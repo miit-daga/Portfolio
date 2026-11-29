@@ -10,6 +10,7 @@ import { MagneticWrapper } from "./ui/magnetic-wrapper"
 import { MiniDesk } from "./ui/mini-desk"
 import { AstronautBuddy } from "./ui/astronaut"
 import { RocketDock } from "./ui/rocket-dock"
+import { HeroMoon } from "./ui/hero-moon"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 import { kolkataNow } from "@/lib/kolkata"
@@ -226,6 +227,8 @@ const Hero = () => {
         <AstronautBuddy className="left-[6%] top-24 lg:left-[8%] lg:top-auto lg:bottom-[22%]" />
         {/* Where the back-to-top rocket parks while you are up here */}
         <RocketDock className="bottom-[13%] left-4 lg:bottom-[8%] lg:left-[3%]" />
+        {/* After dark on the visitor's clock: tonight's Moon, its real phase (ui/hero-moon.tsx) */}
+        <HeroMoon className="right-[9%] top-28" />
         <div className="absolute z-50 inset-0 flex flex-col lg:flex-row items-center justify-center text-white font-bold px-4 pt-16 pb-24 lg:py-0 pointer-events-none w-full h-full gap-6 sm:gap-10 lg:gap-24">
 
           {/* --- LEFT SIDE: TEXT CONTENT --- */}
