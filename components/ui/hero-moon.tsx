@@ -1,12 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { resolveSkyHour } from "@/lib/sky";
 import { nextFact } from "@/lib/space-facts";
 
-// The Moon tonight, in the hero's top-right corner, only after dark on the
-// visitor's own clock (the same 8 pm to 5 am the backdrop calls night;
-// preview with ?sky=21).
+// The Moon, in the hero's top-right corner, only while the real Moon is above
+// the visitor's horizon: worked out from where they are (Vercel's city-level
+// location, or a guess from their timezone) and checked every minute. So some
+// nights it rises late, and some days it is up in daylight, as it really is.
+// Preview it at any time with ?moon=1 (or ?sky=, as for the rest of the sky).
+//
+//   Where     south of the equator the Moon is seen the other way up, so it
+//             is turned round for visitors there
 //
 //   Phase     lit as it really is tonight (astronomy-engine's MoonPhase: the
 //             Sun's angle round the Moon from the Earth), so a crescent is a
@@ -29,14 +33,32 @@ import { nextFact } from "@/lib/space-facts";
 // boost into anything real.) Drawn per pixel on a small canvas, its geometry
 // worked out once.
 
-const SIZE = 148; // CSS px across
+const SIZE = 140; // CSS px across
 const MAP = "/moon/lroc-color-1k.jpg";
 const MINERALS = "/moon/clementine-ratio-1k.jpg";
 const MINERAL_STRENGTH = 0.85; // how much of Clementine's colour shows
 const LOOP_MS = 26000; // one month's wobble, sped up
-const isNight = (h: number) => h >= 20 || h < 5;
-
 type Tonight = { phase: number; lit: number; wobble: { lon: number; lat: number }[] };
+type Place = { lat: number; lon: number };
+
+// Where the visitor is: Vercel's city-level location (no third party), or a
+// rough guess from the timezone's offset when that is missing (localhost)
+async function visitorPlace(): Promise<Place> {
+    try {
+        const d = await fetch("/api/visitor-location").then((r) => (r.ok ? r.json() : null));
+        if (d && Number.isFinite(d.lat) && Number.isFinite(d.lon)) return { lat: d.lat, lon: d.lon };
+    } catch {
+        /* fall through */
+    }
+    return { lat: 20, lon: -new Date().getTimezoneOffset() / 4 };
+}
+
+// A preview with ?moon=1, or alongside the sky's own ?sky= preview
+const forced = () => {
+    if (typeof window === "undefined") return false;
+    const q = new URLSearchParams(window.location.search);
+    return q.has("moon") || q.has("sky");
+};
 
 // Named from how much is lit, and whether it is growing (the Sun's angle
 // round the Moon under 180 degrees) or shrinking
@@ -50,7 +72,10 @@ const phaseName = (e: number, lit: number) => {
 };
 
 export function HeroMoon({ className = "" }: { className?: string }) {
-    const [night, setNight] = useState(false);
+    // How high the Moon stands where the visitor is, in degrees (null until known)
+    const [altitude, setAltitude] = useState<number | null>(null);
+    const [south, setSouth] = useState(false);
+    const [preview, setPreview] = useState(false);
     const [tonight, setTonight] = useState<Tonight | null>(null);
     const [hover, setHover] = useState(false);
     const [fact, setFact] = useState<string | null>(null);
@@ -61,17 +86,35 @@ export function HeroMoon({ className = "" }: { className?: string }) {
     // Restarts the drawing loop when it has stopped (off screen, or still under reduced motion)
     const kick = useRef<() => void>(() => {});
 
-    // Night on the visitor's clock, checked again every minute
+    // Is the Moon up where the visitor is? Checked again every minute
     useEffect(() => {
-        const check = () => setNight(isNight(resolveSkyHour()));
-        check();
-        const id = window.setInterval(check, 60000);
-        return () => window.clearInterval(id);
+        let alive = true;
+        let id = 0;
+        setPreview(forced());
+        Promise.all([import("astronomy-engine"), visitorPlace()])
+            .then(([A, place]) => {
+                if (!alive) return;
+                setSouth(place.lat < 0);
+                const observer = new A.Observer(place.lat, place.lon, 0);
+                const check = () => {
+                    const now = new Date();
+                    const eq = A.Equator(A.Body.Moon, now, observer, true, true);
+                    setAltitude(A.Horizon(now, observer, eq.ra, eq.dec, "normal").altitude);
+                };
+                check();
+                id = window.setInterval(check, 60000);
+            })
+            .catch(() => {});
+        return () => {
+            alive = false;
+            window.clearInterval(id);
+        };
     }, []);
+    const up = preview || (altitude !== null && altitude > 0);
 
     // Tonight's phase and the last month's libration
     useEffect(() => {
-        if (!night || tonight) return;
+        if (!up || tonight) return;
         let alive = true;
         import("astronomy-engine")
             .then((A) => {
@@ -87,12 +130,12 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         return () => {
             alive = false;
         };
-    }, [night, tonight]);
+    }, [up, tonight]);
 
     // Draw: the map on a sphere, lit by tonight's Sun, wobbling
     useEffect(() => {
         const canvas = canvasRef.current;
-        if (!night || !tonight || !canvas) return;
+        if (!up || !tonight || !canvas) return;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -246,15 +289,17 @@ export function HeroMoon({ className = "" }: { className?: string }) {
             io?.disconnect();
             kick.current = () => {};
         };
-    }, [night, tonight, reduce]);
+    }, [up, tonight, reduce]);
 
     const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
         const r = e.currentTarget.getBoundingClientRect();
-        wipeTarget.current = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        // (turned round in the south, so the wipe still follows the pointer)
+        wipeTarget.current = south ? 1 - x : x;
         kick.current();
     };
 
-    if (!night) return null;
+    if (!up) return null;
     const pct = tonight ? Math.round(tonight.lit * 100) : null;
 
     return (
@@ -265,13 +310,13 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                 {tonight && (
                     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.6, ease: "easeOut" }} className="relative flex flex-col items-center">
                         {/* a soft halo, as moonlight scatters */}
-                        <div className="pointer-events-none absolute left-1/2 top-[74px] h-[230px] w-[230px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-200/[0.06] blur-2xl" />
+                        <div className="pointer-events-none absolute left-1/2 top-[70px] h-[220px] w-[220px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-200/[0.06] blur-2xl" />
                         <canvas
                             ref={canvasRef}
-                            style={{ width: SIZE, height: SIZE, touchAction: "none" }}
+                            style={{ width: SIZE, height: SIZE, touchAction: "none", transform: south ? "rotate(180deg)" : undefined }}
                             className="relative cursor-crosshair"
                             role="img"
-                            aria-label={`The Moon tonight, ${pct}% lit, ${phaseName(tonight.phase, tonight.lit)}. Hover across it to see its mineral colours; click for a fact`}
+                            aria-label={`The Moon now, ${pct}% lit, ${phaseName(tonight.phase, tonight.lit)}. Hover across it to see its mineral colours; click for a fact`}
                             onPointerEnter={() => setHover(true)}
                             onPointerMove={onMove}
                             onPointerLeave={() => {
@@ -284,9 +329,15 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                                 window.setTimeout(() => setFact(null), 7000);
                             }}
                         />
-                        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">the moon tonight</p>
+                        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">the moon now</p>
                         <p className="font-mono text-[10px] tracking-[0.12em] text-neutral-400">
                             {pct}% lit · {phaseName(tonight.phase, tonight.lit)}
+                        </p>
+                        {/* how it works, in a line */}
+                        <p className="mt-1 text-center font-mono text-[9px] leading-snug tracking-[0.06em] text-neutral-500">
+                            {altitude !== null && altitude > 0 ? `${Math.round(altitude)}° up where you are` : "a preview"}
+                            <br />
+                            shown only while it&apos;s up
                         </p>
                         <AnimatePresence>
                             {(hover || fact) && (
