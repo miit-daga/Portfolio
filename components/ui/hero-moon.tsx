@@ -23,7 +23,12 @@ import { nextFact } from "@/lib/space-facts";
 //             ratio survey (blue: titanium-rich lava plains; yellow and orange:
 //             iron-rich lava; red: the old highlands), laid over the photo's
 //             own light and shade. Where Clementine has no data, the plain Moon
-//   Fact      click for a Moon fact, the same ones as the backdrop's Moon
+//   Turn      drag to turn it and explore the far side, which never faces
+//             Earth: while turned, it is lit all over (the far side is often
+//             in the dark from here), and after a few seconds untouched it
+//             eases back to tonight's real view
+//   Fact      click (without dragging) for a Moon fact, the same ones as the
+//             backdrop's Moon
 //
 // The maps: NASA's Scientific Visualization Studio CGI Moon Kit, from the
 // Lunar Reconnaissance Orbiter's wide-angle camera, for the Moon as it looks;
@@ -38,6 +43,8 @@ const MAP = "/moon/lroc-color-1k.jpg";
 const MINERALS = "/moon/clementine-ratio-1k.jpg";
 const MINERAL_STRENGTH = 0.85; // how much of Clementine's colour shows
 const LOOP_MS = 26000; // one month's wobble, sped up
+const RETURN_MS = 8000; // untouched this long, a turned Moon eases back
+const FACT_MS = 10000;
 type Tonight = { phase: number; lit: number; wobble: { lon: number; lat: number }[] };
 type Place = { lat: number; lon: number };
 
@@ -79,6 +86,12 @@ export function HeroMoon({ className = "" }: { className?: string }) {
     const [tonight, setTonight] = useState<Tonight | null>(null);
     const [hover, setHover] = useState(false);
     const [fact, setFact] = useState<string | null>(null);
+    const factTimer = useRef(0);
+    // Turned by hand (degrees of longitude and latitude), and whether the far side shows
+    const turn = useRef({ lon: 0, lat: 0, at: 0 });
+    const drag = useRef<{ x: number; y: number; lon: number; lat: number; moved: boolean } | null>(null);
+    const [farSide, setFarSide] = useState(false);
+    const farRef = useRef(false);
     const reduce = useReducedMotion();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const wipe = useRef(0); // 0..1 across the disc: left of it, the mineral colours
@@ -208,6 +221,23 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                     lonOff = a.lon + (b.lon - a.lon) * t;
                     latOff = a.lat + (b.lat - a.lat) * t;
                 }
+                // turned by hand: left a while, it eases back to the real view
+                const tn = turn.current;
+                if (!drag.current && performance.now() - tn.at > RETURN_MS && (Math.abs(tn.lon) > 0.05 || Math.abs(tn.lat) > 0.05)) {
+                    const k = reduce ? 1 : 0.06;
+                    tn.lon -= tn.lon * k;
+                    tn.lat -= tn.lat * k;
+                }
+                lonOff += tn.lon;
+                latOff += tn.lat;
+                // while turned, lit all over, so the far side can be seen
+                const explore = Math.min(1, Math.max(Math.abs(tn.lon), Math.abs(tn.lat)) / 25);
+                // (the far side faces us once it has turned more than 90 degrees either way)
+                const far = Math.abs((((tn.lon % 360) + 540) % 360) - 180) > 90;
+                if (far !== farRef.current) {
+                    farRef.current = far;
+                    setFarSide(far);
+                }
                 // the wipe eases toward the pointer
                 wipe.current += (wipeTarget.current - wipe.current) * (reduce ? 1 : 0.18);
                 const wipeX = wipe.current * N;
@@ -242,7 +272,8 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                     // sunlit side, a soft terminator, and faint earthshine on the dark side
                     const d = c.nx * L[0] + c.ny * L[1] + c.nz * L[2];
                     const day = Math.max(0, Math.min(1, (d + 0.04) / 0.1));
-                    const light = day * (0.62 + 0.5 * Math.max(0, d)) + (1 - day) * 0.045;
+                    const phaseLight = day * (0.62 + 0.5 * Math.max(0, d)) + (1 - day) * 0.045;
+                    const light = explore > 0 ? phaseLight + (0.6 + 0.45 * c.nz - phaseLight) * explore : phaseLight;
                     o[c.i] = Math.max(0, Math.min(255, r * light));
                     o[c.i + 1] = Math.max(0, Math.min(255, g * light));
                     o[c.i + 2] = Math.max(0, Math.min(255, b * light));
@@ -266,7 +297,7 @@ export function HeroMoon({ className = "" }: { className?: string }) {
             const loop = (now: number) => {
                 if (!alive) return void (running = false);
                 draw(now);
-                const moving = Math.abs(wipeTarget.current - wipe.current) > 0.002;
+                const moving = Math.abs(wipeTarget.current - wipe.current) > 0.002 || Math.abs(turn.current.lon) > 0.05 || Math.abs(turn.current.lat) > 0.05;
                 if (visible && (!reduce || moving)) timer = window.setTimeout(() => requestAnimationFrame(loop), 33);
                 else running = false;
             };
@@ -291,7 +322,40 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         };
     }, [up, tonight, reduce]);
 
+    const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        drag.current = { x: e.clientX, y: e.clientY, lon: turn.current.lon, lat: turn.current.lat, moved: false };
+        e.currentTarget.setPointerCapture(e.pointerId);
+    };
+    const onUp = () => {
+        const d = drag.current;
+        drag.current = null;
+        turn.current.at = performance.now();
+        // a press that didn't move is a click: a fact
+        if (d && !d.moved) {
+            window.clearTimeout(factTimer.current);
+            setFact(nextFact("Moon"));
+            factTimer.current = window.setTimeout(() => setFact(null), FACT_MS);
+        }
+    };
+    useEffect(() => () => window.clearTimeout(factTimer.current), []);
+
     const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        // dragging: turn it (the other way round in the south, where it is shown upside down)
+        const d = drag.current;
+        if (d) {
+            const dx = e.clientX - d.x;
+            const dy = e.clientY - d.y;
+            if (!d.moved && Math.hypot(dx, dy) < 4) return;
+            d.moved = true;
+            // (turning, not wiping: the mineral colours clear)
+            wipeTarget.current = 0;
+            const sign = south ? -1 : 1;
+            turn.current.lon = d.lon - sign * (dx / SIZE) * 180;
+            turn.current.lat = Math.max(-70, Math.min(70, d.lat + sign * (dy / SIZE) * 180));
+            turn.current.at = performance.now();
+            kick.current();
+            return;
+        }
         const r = e.currentTarget.getBoundingClientRect();
         const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
         // (turned round in the south, so the wipe still follows the pointer)
@@ -314,19 +378,18 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                         <canvas
                             ref={canvasRef}
                             style={{ width: SIZE, height: SIZE, touchAction: "none", transform: south ? "rotate(180deg)" : undefined }}
-                            className="relative cursor-crosshair"
+                            className="relative cursor-grab active:cursor-grabbing"
                             role="img"
-                            aria-label={`The Moon now, ${pct}% lit, ${phaseName(tonight.phase, tonight.lit)}. Hover across it to see its mineral colours; click for a fact`}
+                            aria-label={`The Moon now, ${pct}% lit, ${phaseName(tonight.phase, tonight.lit)}. Hover across it to see its mineral colours, drag to turn it and see the far side, click for a fact`}
                             onPointerEnter={() => setHover(true)}
+                            onPointerDown={onDown}
+                            onPointerUp={onUp}
+                            onPointerCancel={() => (drag.current = null)}
                             onPointerMove={onMove}
                             onPointerLeave={() => {
                                 setHover(false);
                                 wipeTarget.current = 0;
                                 kick.current();
-                            }}
-                            onClick={() => {
-                                setFact(nextFact("Moon"));
-                                window.setTimeout(() => setFact(null), 7000);
                             }}
                         />
                         <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">the moon now</p>
@@ -340,20 +403,25 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                             shown only while it&apos;s up
                         </p>
                         <AnimatePresence>
-                            {(hover || fact) && (
+                            {(hover || fact || farSide) && (
                                 <motion.p
-                                    key={fact ?? "minerals"}
+                                    key={fact ?? (farSide ? "far" : "minerals")}
                                     initial={{ opacity: 0, y: -4 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0 }}
                                     className="absolute right-full top-10 mr-4 w-[210px] rounded-lg border border-white/10 bg-black/80 px-2.5 py-1.5 text-left font-mono text-[10px] leading-snug text-neutral-300 backdrop-blur-sm"
                                 >
-                                    {fact ?? (
+                                    {fact ?? (farSide ? (
+                                        <>
+                                            the far side: it never faces Earth, so no one saw it until a Soviet probe photographed it in 1959. Fewer dark lava plains, far more craters.
+                                            <span className="mt-1 block text-neutral-500">let go and it turns back</span>
+                                        </>
+                                    ) : (
                                         <>
                                             what the ground is made of: <span className="text-sky-300">blue</span>, titanium-rich lava plains · <span className="text-amber-300">yellow-orange</span>, iron-rich lava · <span className="text-rose-400">red</span>, the old highlands
                                             <span className="mt-1 block text-neutral-500">maps: NASA LRO · USGS Clementine colour ratios</span>
                                         </>
-                                    )}
+                                    ))}
                                 </motion.p>
                             )}
                         </AnimatePresence>
