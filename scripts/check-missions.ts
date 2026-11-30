@@ -9,7 +9,27 @@
 // the target moves, aiming at where it is now is itself a puzzle; where a
 // flyby is asked for, a straight shot that arrives has made it.)
 
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { LEVELS, bodyAt, fly } from "../app/arcade/assist-sim";
+
+// The result depends only on the missions and physics (assist-sim.ts, which
+// imports nothing) and on this script, so a pass is remembered by their hash
+// in .next/cache, which Vercel restores before each build. Unchanged since the
+// last pass: skipped (it took ~3 of a build's ~4.5 minutes). Any edit to
+// either file changes the hash, so a broken mission still never goes live.
+// `pnpm check:missions --force` flies them anyway.
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const inputs = ["app/arcade/assist-sim.ts", "scripts/check-missions.ts"];
+const hash = createHash("sha256");
+for (const f of inputs) hash.update(f).update(readFileSync(join(root, f)));
+const passMark = join(root, ".next/cache/mission-check", `${hash.digest("hex").slice(0, 16)}.passed`);
+if (existsSync(passMark) && !process.argv.includes("--force")) {
+    console.log(`Missions unchanged since they last passed (${inputs.join(", ")}): check skipped`);
+    process.exit(0);
+}
 
 const MAX_SHARE = 0.06; // more than 6% of shots arriving is too easy
 const STRAIGHT_OK = 3; // the first three missions may be won by aiming at the target
@@ -56,3 +76,5 @@ if (problems.length) {
     console.error(`\nMission check failed:\n  ${problems.join("\n  ")}`);
     process.exit(1);
 }
+mkdirSync(dirname(passMark), { recursive: true });
+writeFileSync(passMark, `${new Date().toISOString()}\n`);
