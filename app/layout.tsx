@@ -16,7 +16,7 @@ const outfit = Outfit({ subsets: ["latin"] })
 // Display face for headings only; body copy stays on Outfit
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-display" })
 
-const baseUrl = "https://miitdaga.dev"
+const baseUrl = "https://miitdaga.in"
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),

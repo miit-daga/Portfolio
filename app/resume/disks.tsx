@@ -204,7 +204,7 @@ function Contact({ phosphor }: Props) {
         ["PHONE", "+91 7003816564", "tel:+917003816564"],
         ["LINKEDIN", "linkedin.com/in/miit-daga", "https://www.linkedin.com/in/miit-daga"],
         ["GITHUB", "github.com/miit-daga", "https://github.com/miit-daga"],
-        ["SITE", "miitdaga.dev", "https://miitdaga.dev"],
+        ["SITE", "miitdaga.in", "https://miitdaga.in"],
     ];
     const [saved, setSaved] = useState(false);
     return (

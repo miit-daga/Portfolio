@@ -4,8 +4,8 @@ import { LegalPage, Section, Sub } from "@/components/ui/legal-page";
 
 export const metadata: Metadata = {
     title: "Privacy policy",
-    description: "What miitdaga.dev collects, why, and what you can do about it: no accounts, no payments, no cookies.",
-    openGraph: { title: "Privacy policy · Miit Daga", description: "What miitdaga.dev collects, why, and what you can do about it." },
+    description: "What miitdaga.in collects, why, and what you can do about it: no accounts, no payments, no cookies.",
+    openGraph: { title: "Privacy policy · Miit Daga", description: "What miitdaga.in collects, why, and what you can do about it." },
 };
 
 // What the site collects, feature by feature. Keep it in step with the code:
@@ -18,7 +18,7 @@ export default function PrivacyPage() {
             title="Privacy policy"
             intro={
                 <>
-                    <p>This policy explains what miitdaga.dev collects, why, and what you can do about it. The site is a personal portfolio run by Miit Daga, based in Kolkata, India.</p>
+                    <p>This policy explains what miitdaga.in collects, why, and what you can do about it. The site is a personal portfolio run by Miit Daga, based in Kolkata, India.</p>
                     <p className="mt-3">
                         The short version: there are no accounts, no logins, no payments and no cookies. Most of the site works without collecting anything about you personally. The few features that store something (the guestbook, the arcade leaderboards and Mission Control) are described below.
                     </p>

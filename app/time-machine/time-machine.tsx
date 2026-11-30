@@ -97,7 +97,7 @@ const VERSIONS: Version[] = [
         url: null,
         // (the terminal's embed mode: straight to the site, past the entry screen)
         frame: "/?embed=1",
-        host: "miitdaga.dev",
+        host: "miitdaga.in",
         commits: "251 commits since",
         height: 13653,
         what: "The crew arcade with three 3D games, Mission Control to ask about my work, live NASA data, the flight-path minimap, and research cards that explain themselves.",
@@ -128,7 +128,7 @@ function LiveScreen({ v }: { v: Version }) {
             {size.w > 0 && (
                 <iframe
                     src={v.frame}
-                    title={`miitdaga.dev as it was in ${v.month}, running live`}
+                    title={`miitdaga.in as it was in ${v.month}, running live`}
                     onLoad={() => window.setTimeout(() => setLoaded(true), 700)}
                     className="absolute left-0 top-0 origin-top-left border-0"
                     style={{ width, height, transform: `scale(${scale})` }}
@@ -196,7 +196,7 @@ export function TimeMachine() {
             <Neighbour side="left" v={VERSIONS[at - 1]} onGo={() => setAt(at - 1)} />
             <Neighbour side="right" v={VERSIONS[at + 1]} onGo={() => setAt(at + 1)} />
             <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
-                ← miitdaga.dev
+                ← miitdaga.in
             </Link>
             <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Time machine</p>
             <h1 className="font-display mt-2 text-3xl font-bold md:text-4xl">How this site grew</h1>

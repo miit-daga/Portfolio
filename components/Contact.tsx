@@ -35,7 +35,7 @@ type ContactType = "email" | "phone" | null;
 
 const CONTACT = getSection("contact");
 
-const MAILTO = "mailto:miitcodes27@gmail.com?subject=Hello%20from%20miitdaga.dev";
+const MAILTO = "mailto:miitcodes27@gmail.com?subject=Hello%20from%20miitdaga.in";
 
 export function Contact() {
     // "Send a message" is delivered by the scene's saucer (mail-courier.tsx)

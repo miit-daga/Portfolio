@@ -289,7 +289,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                         window.open(terminalCmd ? `/terminal.html?cmd=${encodeURIComponent(terminalCmd)}` : "/terminal.html", "_blank"),
                                                     )
                                                 }
-                                                hint={terminalCmd ? "opens the terminal with it running" : "try  > which gcp,  > git log,  > dig miitdaga.dev"}
+                                                hint={terminalCmd ? "opens the terminal with it running" : "try  > which gcp,  > git log,  > dig miitdaga.in"}
                                             >
                                                 {terminalCmd ? (
                                                     <>

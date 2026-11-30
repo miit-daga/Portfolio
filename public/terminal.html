@@ -42,14 +42,14 @@
     <meta name="description" content="A real shell on a desk in orbit. Type help, or tour.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Miit Daga">
-    <meta property="og:url" content="https://miitdaga.dev/terminal">
+    <meta property="og:url" content="https://miitdaga.in/terminal">
     <meta property="og:title" content="Miit Daga · Terminal">
     <meta property="og:description" content="A real shell on a desk in orbit. Type help, or tour: games, a rubber duck, a phone that AirDrops, and chai.">
-    <meta property="og:image" content="https://miitdaga.dev/og/terminal.jpg">
+    <meta property="og:image" content="https://miitdaga.in/og/terminal.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://miitdaga.dev/og/terminal.jpg">
+    <meta name="twitter:image" content="https://miitdaga.in/og/terminal.jpg">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2342,7 +2342,7 @@
             if (!host || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)) {
                 SoundFX.error();
                 await typeRaw(`<span class="error-text">usage: ${mode} &lt;domain&gt;${mode === 'dig' ? ' [A|AAAA|MX|TXT|NS|CNAME]' : ''}</span>`);
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('${mode} miitdaga.dev')">${mode} miitdaga.dev</span>.`);
+                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('${mode} miitdaga.in')">${mode} miitdaga.in</span>.`);
                 return;
             }
             const started = performance.now();
@@ -4436,7 +4436,7 @@
             } else {
                 // A bare hostname resolves as a relative path against this
                 // origin, so `open example.com` would have framed
-                // miitdaga.dev/example.com. Anything that looks like a host and
+                // miitdaga.in/example.com. Anything that looks like a host and
                 // is not a local filename gets https:// put in front of it.
                 let raw = target;
                 const firstSeg = raw.split(/[/?#]/)[0];
@@ -4538,7 +4538,7 @@
             catch (e) { return 0; }
         }
 
-        // The crew arcade's 3D games (miitdaga.dev/arcade) keep their boards
+        // The crew arcade's 3D games (miitdaga.in/arcade) keep their boards
         // in the same place: shown after the terminal's own, or alone with
         // "leaderboard arcade". (Added round the command, which is unchanged.)
         const ARCADE_BOARDS = [
@@ -4568,7 +4568,7 @@
                     await typeRaw(`  <span class="highlight-dim">${place.padStart(4)}</span>  <span class="highlight-name">${escapeHtml(r.name).padEnd(18)}</span><span class="highlight-value">${escapeHtml(b.fmt(r.score))}</span>`);
                 }
             }
-            await typeRaw(`<span class="highlight-dim">Play them at <a class="nav-link" href="/arcade" target="_blank" rel="noopener">miitdaga.dev/arcade</a>; sign your run there with three initials.</span>`);
+            await typeRaw(`<span class="highlight-dim">Play them at <a class="nav-link" href="/arcade" target="_blank" rel="noopener">miitdaga.in/arcade</a>; sign your run there with three initials.</span>`);
         }
         async function showLeaderboard(arg) {
             const game = (arg || '').trim().toLowerCase();

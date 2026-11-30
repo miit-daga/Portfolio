@@ -208,7 +208,7 @@ const FILES = {
     "CONTACT.TXT": [
         "EMAIL     miitcodes27@gmail.com",
         "PHONE     +91 7003816564",
-        "SITE      https://miitdaga.dev",
+        "SITE      https://miitdaga.in",
         "LINKEDIN  linkedin.com/in/miit-daga",
         "GITHUB    github.com/miit-daga",
         "BASE      Kolkata, India",

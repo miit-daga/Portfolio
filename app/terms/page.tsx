@@ -4,8 +4,8 @@ import { LegalPage, Section } from "@/components/ui/legal-page";
 
 export const metadata: Metadata = {
     title: "Terms of use",
-    description: "The terms for using miitdaga.dev: a free personal portfolio with games, a guestbook and an AI assistant.",
-    openGraph: { title: "Terms of use · Miit Daga", description: "The terms for using miitdaga.dev." },
+    description: "The terms for using miitdaga.in: a free personal portfolio with games, a guestbook and an AI assistant.",
+    openGraph: { title: "Terms of use · Miit Daga", description: "The terms for using miitdaga.in." },
 };
 
 export default function TermsPage() {
@@ -13,7 +13,7 @@ export default function TermsPage() {
         <LegalPage
             eyebrow="Terms"
             title="Terms of use"
-            intro={<p>These terms apply to your use of miitdaga.dev, a personal portfolio run by Miit Daga, Kolkata, India. By using the site you agree to them. If you don&apos;t agree, please don&apos;t use the site.</p>}
+            intro={<p>These terms apply to your use of miitdaga.in, a personal portfolio run by Miit Daga, Kolkata, India. By using the site you agree to them. If you don&apos;t agree, please don&apos;t use the site.</p>}
         >
             <Section title="What the site is">
                 <p>

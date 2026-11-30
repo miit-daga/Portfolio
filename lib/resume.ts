@@ -18,4 +18,4 @@ export const RESUME_DRIVE_URL = `https://drive.google.com/file/d/${RESUME_DRIVE_
 
 /** The on-site page every resume link opens. */
 export const RESUME_PAGE = "/resume";
-export const RESUME_PAGE_ABSOLUTE = "https://miitdaga.dev/resume";
+export const RESUME_PAGE_ABSOLUTE = "https://miitdaga.in/resume";

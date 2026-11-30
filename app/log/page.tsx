@@ -20,7 +20,7 @@ export default function LogPage() {
         <main className="min-h-dvh bg-black text-white">
             <div className="mx-auto max-w-3xl px-4 pb-20 pt-8 md:px-8">
                 <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
-                    ← miitdaga.dev
+                    ← miitdaga.in
                 </Link>
                 <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Engineering log</p>
                 <h1 className="font-display mt-2 text-3xl font-bold md:text-4xl">How this site is built</h1>

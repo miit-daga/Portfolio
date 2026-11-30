@@ -500,7 +500,7 @@ export const Phone = forwardRef<
                     {app === "qr" && (
                         <div className="flex h-full flex-col items-center justify-center gap-2 px-2 text-center">
                             <div className="rounded-lg bg-white p-1.5">
-                                <QRCodeSVG value="https://miitdaga.dev" size={72} bgColor="#ffffff" fgColor="#0b1020" level="M" />
+                                <QRCodeSVG value="https://miitdaga.in" size={72} bgColor="#ffffff" fgColor="#0b1020" level="M" />
                             </div>
                             <p className="text-[8px] leading-tight text-neutral-300">Scan to take the site with you</p>
                         </div>

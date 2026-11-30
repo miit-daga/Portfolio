@@ -40,7 +40,7 @@ export default async function LogPost({ params }: { params: Promise<{ slug: stri
                     <p className="text-sm text-neutral-400">
                         By Miit Daga ·{" "}
                         <Link href="/" className="text-teal-300 hover:text-teal-200">
-                            miitdaga.dev
+                            miitdaga.in
                         </Link>
                     </p>
                     {next.slug !== post.slug && (

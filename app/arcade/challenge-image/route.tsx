@@ -62,7 +62,7 @@ export async function GET(request: Request) {
                     <div style={{ fontSize: 26, marginTop: 10, color: "#a3a3a3" }}>{`A friend reached ${nameOf(target)} in`}</div>
                     <div style={{ fontSize: 96, fontWeight: 700, color: "#fcd34d", marginTop: 6, lineHeight: 1 }}>{fmt(flight.flight)}</div>
                     <div style={{ fontSize: 30, marginTop: 20, color: "#fff" }}>Can you beat it?</div>
-                    <div style={{ fontSize: 20, marginTop: 36, color: "#737373" }}>miitdaga.dev/arcade</div>
+                    <div style={{ fontSize: 20, marginTop: 36, color: "#737373" }}>miitdaga.in/arcade</div>
                 </div>
                 <div style={{ position: "absolute", right: 36, top: 45, width: PW, height: PH, display: "flex" }}>
                     <svg width={PW} height={PH} viewBox={`0 0 ${PW} ${PH}`}>

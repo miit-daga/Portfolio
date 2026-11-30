@@ -23,20 +23,20 @@ const VCARD_LINES = [
     "TITLE:Software Development Engineer",
     "EMAIL;TYPE=INTERNET:miitcodes27@gmail.com",
     "TEL;TYPE=CELL:+917003816564",
-    "URL:https://miitdaga.dev",
+    "URL:https://miitdaga.in",
     // Labelled links show on Android and elsewhere; X-SOCIALPROFILE is read
     // only by Apple's Contacts, so both are given
     "item1.URL:https://www.linkedin.com/in/miit-daga",
     "item1.X-ABLabel:LinkedIn",
     "item2.URL:https://github.com/miit-daga",
     "item2.X-ABLabel:GitHub",
-    "item3.URL:https://miitdaga.dev/resume",
+    "item3.URL:https://miitdaga.in/resume",
     "item3.X-ABLabel:Resume",
     "X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/miit-daga",
     "X-SOCIALPROFILE;TYPE=github:https://github.com/miit-daga",
     // City and country only, not tagged as a home address
     "ADR:;;;Kolkata;;;India",
-    "NOTE:Saved from miitdaga.dev. Software Development Engineer\\, backend development.",
+    "NOTE:Saved from miitdaga.in. Software Development Engineer\\, backend development.",
 ];
 
 // The face on the contact: the crew card's headshot, 240px (public/contact-photo.jpg)
@@ -262,7 +262,7 @@ async function drawPass(callsign: string, origin: string, boarded: Date, photo?:
     const fields: [string, string][] = [
         ["ORIGIN", origin],
         ["BOARDED", when],
-        ["DESTINATION", "miitdaga.dev"],
+        ["DESTINATION", "miitdaga.in"],
         ["CLEARANCE", "Visitor · all decks"],
     ];
     fields.forEach(([label, value], i) => {
@@ -298,7 +298,7 @@ async function drawPass(callsign: string, origin: string, boarded: Date, photo?:
     g.fillText("ISSUED BY MIIT DAGA", W - 56, 552);
     g.fillStyle = "#fbbf24";
     g.font = `600 20px ${display}`;
-    g.fillText("miitdaga.dev", W - 56, 582);
+    g.fillText("miitdaga.in", W - 56, 582);
     g.textAlign = "left";
     g.restore();
 
