@@ -98,6 +98,10 @@ export function HeroMoon({ className = "" }: { className?: string }) {
     const wipeTarget = useRef(0);
     // Restarts the drawing loop when it has stopped (off screen, or still under reduced motion)
     const kick = useRef<() => void>(() => {});
+    // Where it sits: its corner, beside the portrait's head (left, in px within the
+    // hero) when the corner would cover the face, or not at all when neither fits
+    const boxRef = useRef<HTMLDivElement>(null);
+    const [spot, setSpot] = useState<"corner" | "hidden" | { left: number }>("corner");
 
     // Is the Moon up where the visitor is? Checked again every minute
     useEffect(() => {
@@ -363,13 +367,66 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         kick.current();
     };
 
+    // Shown on laptop and desktop widths only (xl, 1280px and up; smaller
+    // windows and tablets are too tight beside the portrait). On narrower or
+    // shorter of those screens the portrait's head rises into the Moon's
+    // corner. Measured with the Moon in its corner: if the disc or its caption
+    // would sit on the head or shoulders, it moves beside the head instead (not
+    // over the name), and when that doesn't fit either, it stays out of sight.
+    useEffect(() => {
+        if (!up || !tonight) return;
+        let raf = 0;
+        let timer = 0;
+        const measure = () => {
+            const box = boxRef.current;
+            const hero = box?.offsetParent as HTMLElement | null;
+            const portrait = document.querySelector<HTMLImageElement>('img[alt="Miit Daga"]');
+            if (!box || !hero || !portrait || getComputedStyle(box).display === "none") return;
+            const p = portrait.getBoundingClientRect();
+            // the figure within its square: the head in the middle, the shoulders lower and wider
+            const head = { left: p.left + p.width * 0.36, right: p.left + p.width * 0.62, top: p.top + p.height * 0.18, bottom: p.bottom };
+            const body = { left: p.left + p.width * 0.2, right: p.left + p.width * 0.84, top: p.top + p.height * 0.42, bottom: p.bottom };
+            type R = { left: number; right: number; top: number; bottom: number };
+            const hits = (a: R, b: R) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 10 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6;
+            // the disc and each caption line (not the fact bubble, which comes and goes)
+            const parts = [...box.querySelectorAll<HTMLElement>("canvas, p:not(.absolute)")].map((el) => el.getBoundingClientRect());
+            if (!parts.some((r) => hits(r, head) || hits(r, body))) return setSpot("corner");
+            const b = box.getBoundingClientRect();
+            const right = head.left - 20;
+            const beside = { left: right - b.width, right, top: b.top, bottom: b.bottom };
+            const name = hero.querySelector("h1")?.getBoundingClientRect();
+            const clear = beside.left > 16 && !hits(beside, body) && !(name && hits(beside, { ...name, right: name.right + 16 }));
+            setSpot(clear ? { left: beside.left - hero.getBoundingClientRect().left } : "hidden");
+        };
+        // back to the corner first, then measure there (after the portrait has settled in)
+        const refit = (delay: number) => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+                setSpot("corner");
+                raf = requestAnimationFrame(() => (raf = requestAnimationFrame(measure)));
+            }, delay);
+        };
+        refit(1200);
+        const onResize = () => refit(200);
+        window.addEventListener("resize", onResize);
+        return () => {
+            window.clearTimeout(timer);
+            cancelAnimationFrame(raf);
+            window.removeEventListener("resize", onResize);
+        };
+    }, [up, tonight]);
+
     if (!up) return null;
     const pct = tonight ? Math.round(tonight.lit * 100) : null;
 
     return (
         // Above the hero's content layer (z-50): the portrait leans toward the
         // cursor, and its box would otherwise take the hover from the Moon
-        <div className={`pointer-events-auto absolute z-[55] hidden flex-col items-center lg:flex ${className}`}>
+        <div
+            ref={boxRef}
+            className={`pointer-events-auto absolute z-[55] hidden flex-col items-center xl:flex ${className} ${spot === "hidden" ? "xl:!hidden" : ""}`}
+            style={typeof spot === "object" ? { left: spot.left, right: "auto" } : undefined}
+        >
             <AnimatePresence>
                 {tonight && (
                     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.6, ease: "easeOut" }} className="relative flex flex-col items-center">
