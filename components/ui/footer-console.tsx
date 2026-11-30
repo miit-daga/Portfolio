@@ -178,7 +178,7 @@ function saveReport(l: Log) {
     }
     x.fillStyle = "#fbbf24";
     x.font = "600 30px ui-monospace, SFMono-Regular, Menlo, monospace";
-    x.fillText("MISSION REPORT · MIITDAGA.DEV", 90, 150);
+    x.fillText("MISSION REPORT · MIITDAGA.IN", 90, 150);
     x.fillStyle = "#ffffff";
     x.font = "700 84px system-ui, sans-serif";
     x.fillText(l.callsign, 90, 260);
