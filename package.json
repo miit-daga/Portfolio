@@ -7,6 +7,7 @@
     "build": "tsx scripts/check-missions.ts && next build",
     "start": "next start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit -p .",
     "check:missions": "tsx scripts/check-missions.ts"
   },
   "dependencies": {

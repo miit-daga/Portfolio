@@ -6,6 +6,12 @@ const nextConfig = {
     // The CSS goes in the page itself, so the first paint waits on no stylesheet request
     inlineCss: true,
   },
+  typescript: {
+    // The type check runs before every push instead (.githooks/pre-push, `pnpm
+    // typecheck`, ~4 s here); on Vercel's 2-core build machine it took ~40 s
+    // of each build
+    ignoreBuildErrors: true,
+  },
   webpack: (config, { isServer, webpack }) => {
     // satellite.js (the orbit maths behind the ISS card and the ISRO globe)
     // re-exports an optional WebAssembly build that imports node:module, which

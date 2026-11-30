@@ -1,0 +1,12 @@
+#!/bin/sh
+# Type check before every push: Vercel's build skips it (next.config.mjs,
+# typescript.ignoreBuildErrors), so this is where type errors are caught.
+# Enabled per clone with: git config core.hooksPath .githooks
+# Skip once, if ever needed: git push --no-verify
+cd "$(git rev-parse --show-toplevel)" || exit 1
+echo "pre-push: type check..."
+if ! ./node_modules/.bin/tsc --noEmit -p .; then
+    echo "pre-push: type errors, push stopped (fix them, or git push --no-verify)"
+    exit 1
+fi
+echo "pre-push: types OK"
