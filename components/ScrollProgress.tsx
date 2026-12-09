@@ -294,21 +294,22 @@ export const ScrollProgress = () => {
             {/* Trailing sparks */}
             {!shouldReduceMotion && (
                 <>
-                    <motion.div
-                        className="absolute top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-200/70 blur-[1px]"
-                        style={{ left: spark1Left }}
-                    />
-                    <motion.div
-                        className="absolute top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-300/50 blur-[1px]"
-                        style={{ left: spark2Left }}
-                    />
+                    {/* (each rides a full-width layer moved by transform, not left:
+                        same position, no layout work per scroll frame) */}
+                    <motion.div className="pointer-events-none absolute inset-0" style={{ x: spark1Left }}>
+                        <div className="absolute left-0 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-200/70 blur-[1px]" />
+                    </motion.div>
+                    <motion.div className="pointer-events-none absolute inset-0" style={{ x: spark2Left }}>
+                        <div className="absolute left-0 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-300/50 blur-[1px]" />
+                    </motion.div>
                 </>
             )}
 
             {/* Live section label riding along with the rocket (hidden over the hero) */}
+            <motion.div className="pointer-events-none absolute inset-0 z-20" style={{ x: labelLeft }}>
             <motion.div
-                className="absolute z-20"
-                style={{ left: labelLeft, top: 12 }}
+                className="absolute left-0"
+                style={{ top: 12 }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: showLabel ? 1 : 0 }}
                 transition={{ duration: 0.2 }}
@@ -319,11 +320,12 @@ export const ScrollProgress = () => {
                     {label}
                 </span>
             </motion.div>
+            </motion.div>
 
             {/* The Rocket Ship Leader (yields to its finale double mid-launch) */}
+            <motion.div className="pointer-events-none absolute inset-0 z-10" style={{ x: rocketX }}>
             <motion.div
-                className="absolute top-1/2 -translate-y-1/2 -ml-3 w-6 h-6 z-10"
-                style={{ left: rocketX }}
+                className="pointer-events-auto absolute left-0 top-1/2 -translate-y-1/2 -ml-3 w-6 h-6"
                 animate={{ opacity: finaleActive ? 0 : 1 }}
                 transition={{ duration: 0.15 }}
             >
@@ -342,6 +344,7 @@ export const ScrollProgress = () => {
                 >
                     <RocketIcon isIgnited={!shouldReduceMotion} />
                 </motion.div>
+            </motion.div>
             </motion.div>
         </div>
 

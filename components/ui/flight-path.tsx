@@ -195,7 +195,10 @@ export const FlightPath = () => {
                 <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
 
                 {/* Ship marker */}
-                <motion.div className="absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2" style={{ top: markerTop }}>
+                {/* (it rides a full-height layer moved by transform, not top:
+                    same position, no layout work per scroll frame) */}
+                <motion.div className="pointer-events-none absolute inset-0 z-10" style={{ y: markerTop }}>
+                <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
                     {!reduce && (
                         <motion.div
                             className="absolute -inset-1.5 rounded-full bg-teal-400/40 blur-[3px]"
@@ -210,6 +213,7 @@ export const FlightPath = () => {
                             boxShadow: "0 0 8px rgba(45,212,191,0.95)",
                         }}
                     />
+                </div>
                 </motion.div>
 
                 {/* Other explorers: faint ships beside the section they're reading */}

@@ -258,7 +258,23 @@ export function SatellitesGlobe() {
         let raf = 0;
         let panelAt = 0;
         const tmp = new THREE.Vector3();
+        // Rests while scrolled out of view; picks up again (without a jump in
+        // the simulated time) when it comes back
+        let onScreen = true;
+        const io = new IntersectionObserver(([e]) => {
+            const was = onScreen;
+            onScreen = e.isIntersecting;
+            if (onScreen && !was && !raf) {
+                state.current.last = performance.now();
+                raf = requestAnimationFrame(loop);
+            }
+        });
+        io.observe(renderer.domElement);
         const loop = () => {
+            if (!onScreen) {
+                raf = 0;
+                return;
+            }
             raf = requestAnimationFrame(loop);
             const t = performance.now();
             const s = state.current;
@@ -370,6 +386,7 @@ export function SatellitesGlobe() {
 
         return () => {
             cancelAnimationFrame(raf);
+            io.disconnect();
             ro.disconnect();
             renderer.domElement.removeEventListener("pointerdown", onDown);
             renderer.domElement.removeEventListener("pointerup", onUp);

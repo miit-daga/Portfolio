@@ -143,7 +143,19 @@ export function Journeys() {
         // the worlds, rendered from their real maps as they arrive (gradients until then)
         const worlds: Partial<Record<BodyKey, HTMLCanvasElement[]>> = {};
         loadBodies((key, c) => (worlds[key] = c));
+        // Rests while scrolled out of view
+        let onScreen = true;
+        const io = new IntersectionObserver(([e]) => {
+            const was = onScreen;
+            onScreen = e.isIntersecting;
+            if (onScreen && !was && !raf) raf = requestAnimationFrame(draw);
+        });
+        io.observe(cv);
         const draw = () => {
+            if (!onScreen) {
+                raf = 0;
+                return;
+            }
             raf = requestAnimationFrame(draw);
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const w = cv.clientWidth;
@@ -413,7 +425,10 @@ export function Journeys() {
             ctx.globalAlpha = 1;
         };
         raf = requestAnimationFrame(draw);
-        return () => cancelAnimationFrame(raf);
+        return () => {
+            cancelAnimationFrame(raf);
+            io.disconnect();
+        };
     }, []);
 
     const pick = (i: number) => {
@@ -449,7 +464,7 @@ export function Journeys() {
                     )}
                     <p className="mt-3 flex-1 text-sm leading-relaxed text-neutral-300">{step.text}</p>
                     <div className="mt-4 flex items-center gap-2">
-                        <button type="button" onClick={() => (setPlaying(false), setSi(Math.max(0, si - 1)))} disabled={si === 0} className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-neutral-300 hover:border-white/30 disabled:opacity-30">
+                        <button type="button" onClick={() => (setPlaying(false), setSi(Math.max(0, si - 1)))} disabled={si === 0} aria-label="Previous step" className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-neutral-300 hover:border-white/30 disabled:opacity-30">
                             ←
                         </button>
                         <button
@@ -462,7 +477,7 @@ export function Journeys() {
                         >
                             {playing ? "Pause" : si === mission.steps.length - 1 ? "Replay the journey" : "Play the journey"}
                         </button>
-                        <button type="button" onClick={() => (setPlaying(false), setSi(Math.min(mission.steps.length - 1, si + 1)))} disabled={si === mission.steps.length - 1} className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-neutral-300 hover:border-white/30 disabled:opacity-30">
+                        <button type="button" onClick={() => (setPlaying(false), setSi(Math.min(mission.steps.length - 1, si + 1)))} disabled={si === mission.steps.length - 1} aria-label="Next step" className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-neutral-300 hover:border-white/30 disabled:opacity-30">
                             →
                         </button>
                     </div>
