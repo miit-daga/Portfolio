@@ -932,6 +932,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       }
     };
 
+    // (no shooting stars for anyone who asked their system to reduce motion)
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const createShootingStar = () => {
       if (shootingStars.filter(s => s.active).length >= MAX_SHOOTING_STARS) return
       if (isImploding) return;
@@ -1241,7 +1243,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         if (!ss.active && ss.trail.length > 0 && ss.life % 2 === 0) ss.trail.shift()
       }
 
-      if (!isImploding) {
+      if (!isImploding && !reduceMotion) {
         shootingStarTimer += 1;
         if (shootingStarTimer > shootingStarInterval) {
           createShootingStar()

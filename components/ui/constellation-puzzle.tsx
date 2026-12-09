@@ -344,6 +344,9 @@ export const ConstellationPuzzle = () => {
                             onClick={() => onStarClick(i)}
                             onMouseEnter={() => setHovered(i)}
                             onMouseLeave={() => setHovered(null)}
+                            // (keyboard focus shows the same halo as hovering)
+                            onFocus={() => setHovered(i)}
+                            onBlur={() => setHovered(null)}
                             onKeyDown={(e) => onStarKeyDown(e, i)}
                             role="button"
                             tabIndex={solved ? -1 : 0}

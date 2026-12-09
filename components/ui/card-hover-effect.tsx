@@ -1,8 +1,8 @@
 "use client";
 import { cn } from "@/utils/cn";
-import { AnimatePresence, motion, useMotionValue, useMotionTemplate, useSpring, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useMotionTemplate, useSpring, useTransform, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { TerminalReel } from "./terminal-reel";
 import type { Reel } from "@/constants/project-reels";
 
@@ -93,6 +93,10 @@ const TiltCard = ({
 
   const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["10deg", "-10deg"]);
   const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-10deg", "10deg"]);
+  // (no tilt under reduced motion; read after mount so the first render matches the server)
+  const reduceMotion = useReducedMotion();
+  const [reduceTilt, setReduceTilt] = useState(false);
+  useEffect(() => setReduceTilt(!!reduceMotion), [reduceMotion]);
 
   // Specular glare that follows the cursor across the glass
   const sheenX = useTransform(mouseXSpring, [-0.5, 0.5], ["0%", "100%"]);
@@ -134,7 +138,7 @@ const TiltCard = ({
       style={{ perspective: 1000 }}
     >
       <motion.div
-        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+        style={reduceTilt ? { transformStyle: "preserve-3d" } : { rotateX, rotateY, transformStyle: "preserve-3d" }}
         className="h-full w-full"
       >
         <Link

@@ -274,6 +274,15 @@ const Home = () => {
       {!showEnterScreen && !isImploding && <ScrollProgress />}
       {/* Pauses the CSS decorations that are out of view */}
       {!showEnterScreen && <OffscreenPause />}
+      {/* Keyboard users can jump past the nav and the hero's toys; shown only on focus */}
+      {!showEnterScreen && (
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[6000] focus:rounded-full focus:bg-black focus:px-4 focus:py-2 focus:text-sm focus:text-white focus:outline-none focus:ring-2 focus:ring-teal-300"
+        >
+          Skip to content
+        </a>
+      )}
 
       <AnimatePresence>
         {showEnterScreen && (
@@ -355,6 +364,7 @@ const Home = () => {
               {/* FIXED: Passing isImploding prop */}
               <FloatingNav navItems={navItems} isImploding={isImploding} />
 
+              <main id="content">
               <Hero />
 
               <Reveal>
@@ -411,6 +421,7 @@ const Home = () => {
               <Reveal>
                 <Contact />
               </Reveal>
+              </main>
 
             </m.div>
           </AnimatedBackground>

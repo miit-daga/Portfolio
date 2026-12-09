@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Heading from "./Heading";
 import Socials from "./Socials";
@@ -44,6 +44,24 @@ export function Contact() {
     const [phoneCopied, setPhoneCopied] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [modalType, setModalType] = useState<ContactType>(null);
+    // The phone pop-up behaves as a dialog: focus moves in, Escape closes it,
+    // and focus goes back to the row that opened it
+    const modalPrimaryRef = useRef<HTMLButtonElement>(null);
+    const modalOpener = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        if (!showModal) return;
+        modalOpener.current = document.activeElement as HTMLElement | null;
+        const focusTimer = window.setTimeout(() => modalPrimaryRef.current?.focus(), 50);
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setShowModal(false);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => {
+            window.clearTimeout(focusTimer);
+            window.removeEventListener("keydown", onKey);
+            modalOpener.current?.focus?.();
+        };
+    }, [showModal]);
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -131,7 +149,7 @@ export function Contact() {
                 {/* Left Side: Text */}
                 <div className="flex flex-col items-center lg:items-start text-center lg:text-left z-20 order-2 lg:order-1">
                     <p className="text-base md:text-lg text-neutral-300 max-w-lg leading-relaxed">
-                        If something I’m building resonates with you, let’s connect. Whether it’s a question about my research, a project idea, or a conversation in the cosmos of code, my frequencies are open.
+                        Questions about my research or a project idea are welcome. My frequencies are open.
                     </p>
 
                     {/* The one call to action, above the rows and the scenery */}
@@ -158,10 +176,11 @@ export function Contact() {
                                 )}
                             >
                                 {emailCopied ? <IconCheck className="h-6 w-6" /> : <IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />}
-                                <span>{emailCopied ? "Email Copied!" : "miitcodes27@gmail.com"}</span>
+                                <span>{emailCopied ? "Email copied" : "miitcodes27@gmail.com"}</span>
                             </a>
+                            <span className="sr-only" aria-live="polite">{emailCopied ? "Email copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] sm:text-[10px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
-                                Left-click: Send • Right-click: Copy
+                                Click to email · right-click to copy
                             </span>
                         </div>
 
@@ -176,10 +195,11 @@ export function Contact() {
                                 )}
                             >
                                 {phoneCopied ? <IconCheck className="h-6 w-6" /> : <IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />}
-                                <span>{phoneCopied ? "Number Copied!" : "+91 7003816564"}</span>
+                                <span>{phoneCopied ? "Number copied" : "+91 7003816564"}</span>
                             </a>
+                            <span className="sr-only" aria-live="polite">{phoneCopied ? "Number copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] sm:text-[10px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
-                                Click to Copy
+                                Click to copy
                             </span>
                         </div>
                     </div>
@@ -298,37 +318,44 @@ export function Contact() {
                                 onClick={() => setShowModal(false)}
                             />
                             <motion.div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="contact-modal-title"
                                 initial={{ scale: 0.9, opacity: 0, y: 20 }}
                                 animate={{ scale: 1, opacity: 1, y: 0 }}
                                 exit={{ scale: 0.9, opacity: 0, y: 20 }}
                                 className="relative z-[999999] bg-neutral-900 border border-white/20 rounded-2xl p-6 w-full max-w-sm shadow-[0_0_30px_rgba(45,212,191,0.15)]"
                             >
                                 <button
+                                    type="button"
+                                    aria-label="Close"
                                     onClick={() => setShowModal(false)}
                                     className="absolute top-4 right-4 text-neutral-400 hover:text-white p-1"
                                 >
                                     <IconX size={20} />
                                 </button>
 
-                                <h3 className="text-xl font-bold text-white mb-2">
+                                <h3 id="contact-modal-title" className="text-xl font-bold text-white mb-6">
                                     {modalType === "email" ? "Email" : "Call"}
                                 </h3>
-                                <p className="text-neutral-400 text-sm mb-6">How would you like to proceed?</p>
 
                                 <div className="space-y-3">
                                     <button
+                                        ref={modalPrimaryRef}
+                                        type="button"
                                         onClick={handleModalPrimaryAction}
                                         className="w-full flex items-center justify-center gap-3 p-4 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20 font-medium hover:bg-teal-500/20 active:bg-teal-500/30 transition-colors"
                                     >
                                         {modalType === "email" ? <IconSend size={20} /> : <IconPhone size={20} />}
-                                        {modalType === "email" ? "Send Email" : "Call Now"}
+                                        {modalType === "email" ? "Send email" : "Call"}
                                     </button>
                                     <button
+                                        type="button"
                                         onClick={handleModalCopyAction}
                                         className="w-full flex items-center justify-center gap-3 p-4 rounded-xl bg-white/5 text-neutral-200 border border-white/10 font-medium hover:bg-white/10 active:bg-white/15 transition-colors"
                                     >
                                         <IconCopy size={20} />
-                                        {modalType === "email" ? "Copy Address" : "Copy Number"}
+                                        {modalType === "email" ? "Copy address" : "Copy number"}
                                     </button>
                                 </div>
                             </motion.div>

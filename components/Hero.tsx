@@ -170,6 +170,9 @@ const Hero = () => {
   const tiltYSpring = useSpring(tiltY, { stiffness: 150, damping: 20 })
   const hologramRotateX = useTransform(tiltYSpring, [-0.5, 0.5], ["5deg", "-5deg"])
   const hologramRotateY = useTransform(tiltXSpring, [-0.5, 0.5], ["-5deg", "5deg"])
+  // (no tilt under reduced motion; read after mount so the first render matches the server)
+  const [tiltOff, setTiltOff] = useState(false)
+  useEffect(() => setTiltOff(!!shouldReduceMotion), [shouldReduceMotion])
 
   const handleHologramMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!hologramRef.current) return
@@ -271,7 +274,8 @@ const Hero = () => {
                 onMouseLeave={handleHologramMouseLeave}
                 onClick={handleAvatarClick}
                 whileTap={{ scale: 0.97 }}
-                style={{ rotateX: hologramRotateX, rotateY: hologramRotateY, transformStyle: "preserve-3d" }}
+                // (no tilt under reduced motion)
+                style={tiltOff ? { transformStyle: "preserve-3d" } : { rotateX: hologramRotateX, rotateY: hologramRotateY, transformStyle: "preserve-3d" }}
                 // select-none: repeated clicks for quotes selected the image and
                 // drew the browser's blue selection box around it
                 className={cn(
@@ -299,8 +303,8 @@ const Hero = () => {
                 />
 
                 <motion.div
-                  animate={heroLive ? { y: [-15, 15, -15] } : { y: -15 }}
-                  transition={heroLive ? { duration: 6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
+                  animate={heroLive && !shouldReduceMotion ? { y: [-15, 15, -15] } : { y: -15 }}
+                  transition={heroLive && !shouldReduceMotion ? { duration: 6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
                   className="relative w-full h-full"
                 >
                   {/* 1. The Image: natural colours, cyan rim light (.holo-figure).

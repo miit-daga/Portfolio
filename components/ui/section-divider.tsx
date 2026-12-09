@@ -1,6 +1,6 @@
 "use client"
 
-import { motion, useInView } from "framer-motion"
+import { motion, useInView, useReducedMotion } from "framer-motion"
 import { useId, useRef } from "react"
 import { RocketIcon } from "./rocket"
 import { getSection, type SectionId, type SectionMeta } from "@/constants/sections"
@@ -53,8 +53,10 @@ export const SectionDivider = ({
   const ref = useRef<HTMLDivElement>(null)
   const isInView = useInView(ref, { once: true, margin: "-40px" })
   // Its loops (pulses, a comet, a spin) only run while it is on screen or
-  // about to be: they rest once it has been scrolled well past
-  const live = useInView(ref, { margin: "200px" })
+  // about to be: they rest once it has been scrolled well past, and never
+  // run for anyone who asked their system to reduce motion
+  const reduceMotion = useReducedMotion()
+  const live = useInView(ref, { margin: "200px" }) && !reduceMotion
   const accent = toAccent(section ? getSection(section) : TEAL)
 
   return (

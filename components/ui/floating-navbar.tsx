@@ -130,6 +130,16 @@ export const FloatingNav = ({
     window.dispatchEvent(new CustomEvent("nav-menu-toggle", { detail: isMenuOpen }));
   }, [isMenuOpen]);
 
+  // Escape closes the mobile menu
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isMenuOpen]);
+
   // --- SCROLL LOGIC (Pixels + Auto-Hide Timer) ---
   useMotionValueEvent(scrollY, "change", (current) => {
     if (typeof current === "number") {
@@ -545,6 +555,8 @@ export const FloatingNav = ({
         animate={{ opacity: expanded ? 1 : 0 }}
         transition={expanded ? { duration: 0.22, delay: 0.06 } : { duration: 0.18 }}
         style={{ clipPath: contentClip }}
+        // (while collapsed the links are invisible, so keep them out of the tab order too)
+        inert={!expanded}
         className={cn(
           "relative flex items-center justify-center space-x-1 rounded-full py-2 pl-4 pr-2 text-white min-[1400px]:space-x-2 min-[1400px]:pl-6",
           expanded ? "pointer-events-auto" : "pointer-events-none",
@@ -653,6 +665,8 @@ export const FloatingNav = ({
               : "bg-black border border-white/[0.3]"
           )}
           aria-label="Toggle navigation menu"
+          aria-expanded={isMenuOpen}
+          aria-controls="mobile-nav-drawer"
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -684,6 +698,7 @@ export const FloatingNav = ({
               {/* The drawer: each section in its own colour, the one you are in
                   marked with how far through it you are. Swipe it left to close */}
               <motion.div
+                id="mobile-nav-drawer"
                 initial={{ x: "-100%" }}
                 animate={{ x: 0 }}
                 exit={{ x: "-100%" }}

@@ -1,9 +1,9 @@
 "use client";
 import { cn } from "@/utils/cn";
-import { AnimatePresence, motion, useMotionValue, useMotionTemplate, useSpring, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useMotionTemplate, useSpring, useTransform, useReducedMotion } from "framer-motion";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
-import { useState, useRef, useId } from "react";
+import { useState, useRef, useId, useEffect } from "react";
 import { VisualAbstract, type VisualAbstractKind } from "./visual-abstract";
 
 type PublicationItem = {
@@ -247,6 +247,10 @@ const TiltCard = ({
   const mouseYSpring = useSpring(y);
   const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["10deg", "-10deg"]);
   const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-10deg", "10deg"]);
+  // (no tilt under reduced motion; read after mount so the first render matches the server)
+  const reduceMotion = useReducedMotion();
+  const [reduceTilt, setReduceTilt] = useState(false);
+  useEffect(() => setReduceTilt(!!reduceMotion), [reduceMotion]);
 
   // Specular glare that follows the cursor across the glass
   const sheenX = useTransform(mouseXSpring, [-0.5, 0.5], ["0%", "100%"]);
@@ -417,7 +421,7 @@ const TiltCard = ({
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         onMouseEnter={() => setHoveredIndex(idx)}
-        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+        style={reduceTilt ? { transformStyle: "preserve-3d" } : { rotateX, rotateY, transformStyle: "preserve-3d" }}
         className="h-full w-full"
       >
         {hasValidLink ? (
