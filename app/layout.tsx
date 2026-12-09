@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     default: "Miit Daga",
     template: "%s | Miit Daga",
   },
-  description: "Portfolio of Miit Daga, a software developer specializing in full stack development and innovative web applications, with experience in artificial intelligence and machine learning.",
+  description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 11 Scopus-indexed papers and a published patent.",
   alternates: {
     canonical: "/",
   },
@@ -41,8 +41,8 @@ export const metadata: Metadata = {
     type: "website",
     url: baseUrl,
     siteName: "Miit Daga",
-    title: "Miit Daga | Software Developer",
-    description: "Portfolio of Miit Daga, a software developer specializing in full stack development and innovative web applications, with experience in artificial intelligence and machine learning.",
+    title: "Miit Daga · Software Development Engineer",
+    description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 11 Scopus-indexed papers and a published patent.",
     // (the share picture is opengraph-image.jpg, beside this file)
   },
   twitter: {
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     site: "@miit_daga",
     creator: "@miit_daga",
     title: "Miit Daga",
-    description: "Portfolio of Miit Daga, a software developer specializing in full stack development and innovative web applications, with experience in artificial intelligence and machine learning.",
+    description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 11 Scopus-indexed papers and a published patent.",
   },
 }
 
@@ -59,7 +59,7 @@ const jsonLd = {
   "@type": "Person",
   name: "Miit Daga",
   url: baseUrl,
-  jobTitle: "Software Developer",
+  jobTitle: "Software Development Engineer",
   alumniOf: {
     "@type": "CollegeOrUniversity",
     name: "Vellore Institute of Technology",

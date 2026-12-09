@@ -51,7 +51,7 @@ export const FACTS: { section: SectionId; text: string; keys?: string }[] = [
     },
     {
         section: "workex",
-        text: "SDE Intern at Seculinx, Vellore, Sep 2024 to Jan 2025. Built the digital foundation and backend API for a smart home automation startup: a high-performance, SEO-optimized website, scalable responsive UI components and real-time product features; improved load times by 35%.",
+        text: "SDE Intern at Seculinx, Vellore, Sep 2024 to Jan 2025. Built the website and backend API for a smart home automation startup: an SEO-optimized site, scalable responsive UI components and real-time product features; improved load times by 35%.",
         keys: "internship intern frontend website seo smart home",
     },
     {

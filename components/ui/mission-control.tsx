@@ -157,7 +157,7 @@ export function MissionControl() {
                 <div
                     role="dialog"
                     aria-label="Mission Control"
-                    className="fixed inset-x-3 bottom-3 z-[6500] flex max-h-[78vh] flex-col overflow-hidden rounded-2xl border border-sky-300/25 bg-[#060a14]/95 shadow-[0_0_40px_rgba(56,189,248,0.18)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-3 duration-200 sm:inset-x-auto sm:bottom-44 sm:right-9 sm:w-[390px] sm:max-h-[min(560px,70vh)]"
+                    className="fixed inset-x-3 bottom-3 z-[6500] flex max-h-[78vh] flex-col overflow-hidden rounded-2xl border border-sky-300/25 bg-[#060a14]/95 shadow-[0_0_40px_rgba(56,189,248,0.18)] backdrop-blur-xl mc-enter sm:inset-x-auto sm:bottom-44 sm:right-9 sm:w-[390px] sm:max-h-[min(560px,70vh)]"
                 >
                     {/* heading */}
                     <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
@@ -234,7 +234,7 @@ export function MissionControl() {
                             maxLength={300}
                             placeholder={busy ? "Waiting for the answer…" : "Ask a question…"}
                             aria-label="Your question"
-                            className="min-w-0 flex-1 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-sky-300/50 focus:outline-none"
+                            className="min-w-0 flex-1 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-base text-white placeholder:text-neutral-500 focus:border-sky-300/50 focus:outline-none sm:text-sm"
                         />
                         <button type="submit" disabled={busy || !draft.trim()} aria-label="Send" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-400 text-neutral-950 transition-opacity hover:bg-sky-300 disabled:opacity-40">
                             <IconSend2 className="h-4 w-4" />

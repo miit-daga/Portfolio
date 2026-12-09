@@ -337,13 +337,14 @@ export const GuestbookSignal = () => {
                         }}
                         onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
                     >
+                        {/* (16px on phones, so iOS doesn't zoom in when they are tapped) */}
                         <input
                             aria-label="Your name"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             maxLength={24}
                             placeholder={callsign || "name"}
-                            className="w-[5.5rem] shrink-0 bg-transparent text-[11px] uppercase tracking-wider text-teal-200 placeholder:text-teal-200/40 focus:outline-none"
+                            className="w-[6.5rem] shrink-0 bg-transparent text-base uppercase tracking-wider text-teal-200 placeholder:text-teal-200/40 focus:outline-none sm:w-[5.5rem] sm:text-[11px]"
                         />
                         <span className="h-4 w-px shrink-0 bg-white/15" />
                         <input
@@ -354,7 +355,7 @@ export const GuestbookSignal = () => {
                             onChange={(e) => setMessage(e.target.value)}
                             maxLength={140}
                             placeholder="say something to the crew"
-                            className="min-w-0 flex-1 bg-transparent text-xs text-neutral-100 placeholder:text-neutral-500 focus:outline-none"
+                            className="min-w-0 flex-1 bg-transparent text-base text-neutral-100 placeholder:text-neutral-500 focus:outline-none sm:text-xs"
                         />
                         <button
                             type="submit"

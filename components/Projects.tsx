@@ -41,7 +41,7 @@ const Projects = () => {
   // the same list in the same order.
   const toItem = (repo: CuratedRepo) => ({
     title: repo.name,
-    description: repo.description || "Please check the GitHub repository for more details.",
+    description: repo.description || "No description on GitHub.",
     link: repo.html_url,
     languages: repo.languages,
     homepage: repo.homepage,
@@ -94,15 +94,15 @@ const Projects = () => {
             }}
           >
             <div className="text-4xl mb-4">📡</div>
-            <h3 className="text-xl font-bold text-zinc-100 mb-2">Signal Lost...</h3>
+            <h3 className="text-xl font-bold text-zinc-100 mb-2">Signal lost</h3>
             <p className="text-sm text-zinc-400 mb-6">
-              Could not reach the GitHub transmission. {error}
+              Could not load the repositories from GitHub. {error}
             </p>
             <button
               onClick={fetchRepositories}
               className="px-5 py-2 rounded-full bg-teal-500/20 border border-teal-500/40 text-teal-300 text-sm font-medium hover:bg-teal-500/30 transition-colors duration-300"
             >
-              Retry Transmission
+              Retry
             </button>
           </div>
         </div>
@@ -116,9 +116,9 @@ const Projects = () => {
             }}
           >
             <div className="text-4xl mb-4">🔭</div>
-            <h3 className="text-xl font-bold text-zinc-100 mb-2">No Projects Found</h3>
+            <h3 className="text-xl font-bold text-zinc-100 mb-2">No projects found</h3>
             <p className="text-sm text-zinc-400">
-              The void is empty... no repositories detected in this sector.
+              GitHub returned no repositories.
             </p>
           </div>
         </div>

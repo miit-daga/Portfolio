@@ -245,13 +245,13 @@ export function WorkExp() {
           metrics={["6 min \u2192 30 s", "35 s \u2192 <5 s", "80+ units fixed", "-40% response lag"]}
         >
           <p>
-            Improved the reliability and performance of operational data systems across Tata Power’s Maithon, PPGCL, and Jojobera plants by automating daily logging workflows and modernizing backend infrastructure. Replaced manual CSV-based processes with a cloud-hosted PostgreSQL database, orchestrated using AWS Step Functions and scheduled cron jobs. This made data collection for blower states and temperature violations significantly more consistent and maintainable. Fixed critical data issues, including a UTC to IST time conversion bug and incorrect API usage, which had caused discrepancies across over 80 units. These fixes helped restore accuracy in real-time dashboards and improved trust in key operational metrics.
+            Improved the reliability and performance of operational data systems across Tata Power’s Maithon, PPGCL, and Jojobera plants by automating daily logging workflows and modernizing backend infrastructure. Replaced manual CSV-based processes with a cloud-hosted PostgreSQL database, orchestrated using AWS Step Functions and scheduled cron jobs. This made data collection for blower states and temperature violations more consistent and easier to maintain. Fixed critical data issues, including a UTC to IST time conversion bug and incorrect API usage, which had caused discrepancies across over 80 units. These fixes helped restore accuracy in real-time dashboards and improved trust in key operational metrics.
           </p>
           <p>
             Focused on speeding up pipelines and dashboards that were slowing down decision-making. Reduced a core processing pipeline’s runtime from six minutes to under thirty seconds and cut dashboard response times from about thirty-five seconds to under five. Achieved this through caching, endpoint optimization, and pushing heavy aggregation work into the database after identifying missing indexes. Built a real-time mill runtime tracking system with reliable job execution by isolating the scheduler in a dedicated thread. Also restructured legacy services into a modular, asynchronous design, which improved scalability and reduced response lag by forty percent.
           </p>
           <p>
-            Enhanced the platform’s analytical capabilities by integrating an existing time-series forecasting model for anomaly detection into the upgraded codebase, ensuring it worked smoothly after migration. On top of that, built a new suite of diagnostic APIs for LRSB health tracking, including caution flags and historical inactivity reports, which enabled a shift toward predictive maintenance and improved system visibility for plant operators.
+            Moved an existing time-series forecasting model for anomaly detection into the upgraded codebase and kept it working after the migration. Also built a new suite of diagnostic APIs for LRSB health tracking, including caution flags and historical inactivity reports, which enabled a shift toward predictive maintenance and improved system visibility for plant operators.
           </p>
         </ExperienceCard>
       ),
@@ -272,10 +272,10 @@ export function WorkExp() {
           metrics={["1,000+ actions/mo", "-40% latency"]}
         >
           <p>
-            Developed backend systems for multiple high-impact projects within the company. Led the development of a comprehensive business management platform for Xceed Electronics, featuring core functionalities such as real-time in-house inventory tracking, order enquiry processing, and secure, role-based admin operations. The platform also integrated the Waldom API to source and manage an extended range of products. Optimized API workflows to reduce backend latency by over 40%. Deployed the application on AWS to ensure scalability and reliability. The system currently handles over 1,000 inventory and order-related actions per month.
+            Developed backend systems for several company projects. Led the build of a business management platform for Xceed Electronics with real-time in-house inventory tracking, order enquiry processing, and secure, role-based admin operations. The platform also integrated the Waldom API to source and manage an extended range of products. Optimized API workflows to reduce backend latency by over 40%. Deployed the application on AWS to ensure scalability and reliability. The system currently handles over 1,000 inventory and order-related actions per month.
           </p>
           <p>
-            Led the complete backend development for a headless inventory and ordering platform, designed as a scalable Software-as-a-Service (SaaS) solution. The system was engineered with a robust, transactional ordering process to ensure data integrity and precise inventory control across products with multiple variants. A secure, dual-role authentication flow was implemented using Firebase JWT to manage distinct permissions for administrators and clients. For file management, the platform was integrated with AWS S3, featuring both single image uploads from product forms and a sophisticated, asynchronous bulk-upload system for ZIP archives that automatically processes images and generates CSV reports. The API was designed to be highly practical, accepting user-friendly identifiers (like product size) to simplify frontend integration and enhance the overall user experience for the authenticated ordering portal.
+            Led the backend for a headless SaaS inventory and ordering platform. Orders run in transactions, so inventory stays exact across products with multiple variants. Firebase JWT gives administrators and clients separate permissions. AWS S3 handles single image uploads from product forms and asynchronous bulk uploads of ZIP archives, which process the images and produce CSV reports. The API accepts readable identifiers such as product size, which keeps the ordering portal's frontend simple.
           </p>
         </ExperienceCard>
       ),
@@ -289,17 +289,17 @@ export function WorkExp() {
           role="SDE Intern"
           date="[Sep 2024 – Jan 2025]"
           points={[
-            "Built the digital foundation and backend API for smart home automation.",
+            "Built the website and backend API for a smart home automation startup.",
             "Improved load times by 35% through SEO strategies and UI component optimization.",
-            "Integrated real-time product features to enhance early brand presence.",
+            "Integrated real-time product features into the site.",
           ]}
           metrics={["-35% load time"]}
         >
           <p>
-            Played a key role in building the digital foundation for Seculinx, a smart home automation startup focused on AI-powered, intuitive living experiences. Designed and developed a high-performance, SEO-optimized website that showcased Seculinx's vision for intelligent home systems and energy-efficient automation.
+            Built the website and backend API for Seculinx, a smart home automation startup. The site was SEO-optimized and presented its home systems and energy-efficient automation.
           </p>
           <p>
-            Implemented scalable, responsive UI components and integrated real-time product features using modern web technologies. Achieved a 35% improvement in load times and enhanced user engagement through interactive, lifestyle-centric content, contributing to stronger early brand presence and lead generation.
+            Built responsive UI components and real-time product features, and cut load times by 35%.
           </p>
         </ExperienceCard>
       ),

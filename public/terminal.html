@@ -206,8 +206,8 @@
         <div id="prompt-row" class="flex items-center">
             <span class="prompt"></span>
             <div class="input-container">
-                <input type="text" id="ghost-input" disabled>
-                <input type="text" id="input-line" class="bg-transparent border-none outline-none flex-grow" autofocus autocomplete="off" spellcheck="false">
+                <input type="text" id="ghost-input" disabled aria-hidden="true" tabindex="-1">
+                <input type="text" id="input-line" class="bg-transparent border-none outline-none flex-grow" autofocus autocomplete="off" spellcheck="false" aria-label="Terminal command">
             </div>
         </div>
     </div>
@@ -445,7 +445,7 @@
             { company: "Akatsuki AI Technologies", role: "Full Stack Engineering Intern \u00b7 Remote", date: "Oct 2025 \u2013 May 2026", metrics: [], points: ["Selected for the CAIO Technical Unit; supported technical research and system design under the CAIO's supervision.", "Led a team and coordinated development efforts alongside senior engineers.", "Drove end-to-end feature development and aligned technical decisions across internal initiatives."] },
             { company: "Tata Power", role: "Project Intern \u00b7 Mumbai, India", date: "May 2025 \u2013 July 2025", metrics: ["6 min \u2192 30 s", "35 s \u2192 <5 s", "80+ units fixed", "-40% response lag"], points: ["Modernized operational data systems for 3 major plants (Maithon, PPGCL, Jojobera) using AWS & PostgreSQL.", "Reduced pipeline processing time from 6 mins to <30 seconds using caching & optimization.", "Fixed critical data discrepancies across 80+ units by resolving UTC/IST bugs."] },
             { company: "TechWire Studio", role: "Full Stack Developer Intern \u00b7 Remote", date: "March 2025 \u2013 June 2025", metrics: ["1,000+ actions/mo", "-40% latency"], points: ["Built backend for 'Xceed Electronics' handling 1000+ monthly inventory & order actions.", "Optimized API workflows to reduce backend latency by over 40%.", "Developed a headless SaaS inventory platform featuring bulk asynchronous S3 uploads."] },
-            { company: "Seculinx", role: "SDE Intern \u00b7 Vellore, India", date: "Sep 2024 \u2013 Jan 2025", metrics: ["-35% load time"], points: ["Built the digital foundation and backend API for smart home automation.", "Improved load times by 35% through SEO strategies and UI component optimization.", "Integrated real-time product features to enhance early brand presence."] }
+            { company: "Seculinx", role: "SDE Intern \u00b7 Vellore, India", date: "Sep 2024 \u2013 Jan 2025", metrics: ["-35% load time"], points: ["Built the website and backend API for a smart home automation startup.", "Improved load times by 35% through SEO strategies and UI component optimization.", "Integrated real-time product features into the site."] }
           ],
           education: [
             { institution: "Vellore Institute of Technology", degree: "B.Tech in Information Technology", date: "2022 \u2013 2026", note: "CGPA: 9.22 / 10" },
