@@ -102,6 +102,8 @@ export function HeroMoon({ className = "" }: { className?: string }) {
     // hero) when the corner would cover the face, or not at all when neither fits
     const boxRef = useRef<HTMLDivElement>(null);
     const [spot, setSpot] = useState<"corner" | "hidden" | { left: number }>("corner");
+    // Kept invisible until its spot is decided, so it never shows in one place and then jumps
+    const [placed, setPlaced] = useState(false);
 
     // Is the Moon up where the visitor is? Checked again every minute
     useEffect(() => {
@@ -380,28 +382,38 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         const measure = () => {
             const box = boxRef.current;
             const hero = box?.offsetParent as HTMLElement | null;
-            const portrait = document.querySelector<HTMLImageElement>('img[alt="Miit Daga"]');
-            if (!box || !hero || !portrait || getComputedStyle(box).display === "none") return;
+            // The portrait's frame, not the image: the image bobs up and down, which
+            // made the answer depend on the moment it was measured
+            const portrait = document.querySelector<HTMLElement>("[data-hologram]");
+            if (!box || !hero || !portrait || getComputedStyle(box).display === "none") return setPlaced(true);
             const p = portrait.getBoundingClientRect();
-            // the figure within its square: the head in the middle, the shoulders lower and wider
-            const head = { left: p.left + p.width * 0.36, right: p.left + p.width * 0.62, top: p.top + p.height * 0.18, bottom: p.bottom };
-            const body = { left: p.left + p.width * 0.2, right: p.left + p.width * 0.84, top: p.top + p.height * 0.42, bottom: p.bottom };
+            const BOB = 15; // the image's float, up and down, in px
+            // the figure within its square: the head in the middle (at the top of its float),
+            // the shoulders lower and wider
+            const head = { left: p.left + p.width * 0.38, right: p.left + p.width * 0.6, top: p.top + p.height * 0.2 - BOB, bottom: p.bottom };
+            const body = { left: p.left + p.width * 0.2, right: p.left + p.width * 0.84, top: p.top + p.height * 0.42 - BOB, bottom: p.bottom };
             type R = { left: number; right: number; top: number; bottom: number };
-            const hits = (a: R, b: R) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 10 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6;
+            // a real overlap, not a graze along the edge of the hair
+            const hits = (a: R, b: R) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 24 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 10;
             // the disc and each caption line (not the fact bubble, which comes and goes)
             const parts = [...box.querySelectorAll<HTMLElement>("canvas, p:not(.absolute)")].map((el) => el.getBoundingClientRect());
-            if (!parts.some((r) => hits(r, head) || hits(r, body))) return setSpot("corner");
+            if (!parts.some((r) => hits(r, head) || hits(r, body))) {
+                setSpot("corner");
+                return setPlaced(true);
+            }
             const b = box.getBoundingClientRect();
             const right = head.left - 20;
             const beside = { left: right - b.width, right, top: b.top, bottom: b.bottom };
             const name = hero.querySelector("h1")?.getBoundingClientRect();
             const clear = beside.left > 16 && !hits(beside, body) && !(name && hits(beside, { ...name, right: name.right + 16 }));
             setSpot(clear ? { left: beside.left - hero.getBoundingClientRect().left } : "hidden");
+            setPlaced(true);
         };
         // back to the corner first, then measure there (after the portrait has settled in)
         const refit = (delay: number) => {
             window.clearTimeout(timer);
             timer = window.setTimeout(() => {
+                setPlaced(false);
                 setSpot("corner");
                 raf = requestAnimationFrame(() => (raf = requestAnimationFrame(measure)));
             }, delay);
@@ -425,11 +437,15 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         <div
             ref={boxRef}
             className={`pointer-events-auto absolute z-[55] hidden flex-col items-center xl:flex ${className} ${spot === "hidden" ? "xl:!hidden" : ""}`}
-            style={typeof spot === "object" ? { left: spot.left, right: "auto" } : undefined}
+            style={{
+                ...(typeof spot === "object" ? { left: spot.left, right: "auto" } : {}),
+                opacity: placed ? 1 : 0,
+                transition: placed ? "opacity 0.5s ease" : "none",
+            }}
         >
             <AnimatePresence>
                 {tonight && (
-                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.6, ease: "easeOut" }} className="relative flex flex-col items-center">
+                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.6, ease: "easeOut" }} className="relative flex flex-col items-center [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">
                         {/* a soft halo, as moonlight scatters */}
                         <div className="pointer-events-none absolute left-1/2 top-[70px] h-[220px] w-[220px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-200/[0.06] blur-2xl" />
                         <canvas
@@ -449,16 +465,20 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                                 kick.current();
                             }}
                         />
-                        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">the moon now</p>
+                        {/* (a faint dark backing: unseen on the dark sky, but it keeps the
+                            caption readable when a bright patch of the aurora drifts behind it) */}
+                        <div className="mt-2 flex flex-col items-center rounded-lg bg-black/45 px-2.5 py-1 backdrop-blur-[2px]">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">the moon now</p>
                         <p className="font-mono text-[10px] tracking-[0.12em] text-neutral-400">
                             {pct}% lit · {phaseName(tonight.phase, tonight.lit)}
                         </p>
                         {/* how it works, in a line */}
-                        <p className="mt-1 text-center font-mono text-[9px] leading-snug tracking-[0.06em] text-neutral-500">
+                        <p className="mt-1 text-center font-mono text-[9px] leading-snug tracking-[0.06em] text-neutral-400/80">
                             {altitude !== null && altitude > 0 ? `${Math.round(altitude)}° up where you are` : "a preview"}
                             <br />
                             shown only while it&apos;s up
                         </p>
+                        </div>
                         <AnimatePresence>
                             {(hover || fact || farSide) && (
                                 <motion.p
