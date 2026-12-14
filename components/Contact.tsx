@@ -7,7 +7,7 @@ import Socials from "./Socials";
 import { IconMail, IconPhone, IconCheck, IconCopy, IconSend, IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/track";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useMailCourier } from "./ui/mail-courier";
 import { BigCrunchKeys, MissionStatus, VisitLog } from "./ui/footer-console";
@@ -175,8 +175,7 @@ export function Contact() {
                                     emailCopied ? "text-green-400" : "text-neutral-200"
                                 )}
                             >
-                                {emailCopied ? <IconCheck className="h-6 w-6" /> : <IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />}
-                                <span>{emailCopied ? "Email copied" : "miitcodes27@gmail.com"}</span>
+                                <CopiedSwap copied={emailCopied} icon={<IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />} text="miitcodes27@gmail.com" copiedText="Email copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{emailCopied ? "Email copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] sm:text-[10px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
@@ -194,8 +193,7 @@ export function Contact() {
                                     phoneCopied ? "text-green-400" : "text-neutral-200"
                                 )}
                             >
-                                {phoneCopied ? <IconCheck className="h-6 w-6" /> : <IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />}
-                                <span>{phoneCopied ? "Number copied" : "+91 7003816564"}</span>
+                                <CopiedSwap copied={phoneCopied} icon={<IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />} text="+91 7003816564" copiedText="Number copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{phoneCopied ? "Number copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] sm:text-[10px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
@@ -365,5 +363,45 @@ export function Contact() {
                 document.body
             )}
         </div>
+    );
+}
+
+// The row's icon crossfades to a check that pops in (a "pop" spring), and the
+// address and "copied" text crossfade rather than swapping in one frame
+const POP = { type: "spring" as const, stiffness: 520, damping: 16 };
+function CopiedSwap({ copied, icon, text, copiedText }: { copied: boolean; icon: React.ReactNode; text: string; copiedText: string }) {
+    const reduce = useReducedMotion();
+    return (
+        <>
+            <span className="relative inline-flex h-6 w-6 shrink-0">
+                <motion.span
+                    className="absolute inset-0 flex items-center justify-center"
+                    initial={false}
+                    animate={{ opacity: copied ? 0 : 1 }}
+                    transition={{ duration: reduce ? 0 : 0.15 }}
+                >
+                    {icon}
+                </motion.span>
+                <motion.span
+                    className="absolute inset-0 flex items-center justify-center"
+                    initial={false}
+                    animate={{ opacity: copied ? 1 : 0, scale: copied ? 1 : reduce ? 1 : 0.6 }}
+                    transition={reduce ? { duration: 0 } : { opacity: { duration: 0.12 }, scale: POP }}
+                >
+                    <IconCheck className="h-6 w-6" />
+                </motion.span>
+            </span>
+            <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                    key={copied ? "copied" : "text"}
+                    initial={reduce ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -4 }}
+                    transition={{ duration: reduce ? 0 : 0.14 }}
+                >
+                    {copied ? copiedText : text}
+                </motion.span>
+            </AnimatePresence>
+        </>
     );
 }

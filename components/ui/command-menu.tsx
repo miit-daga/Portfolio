@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Command } from "cmdk";
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { trackEvent } from "@/lib/track";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -161,10 +162,16 @@ function paletteFilter(value: string, search: string, keywords?: string[]): numb
     return words.every((w) => starts(head, w) || starts(label, w)) ? 1 : 0.4;
 }
 
+// The selected row, shared with the rows so one highlight can glide between them
+const SelectedRow = React.createContext<{ value: string; reduce: boolean }>({ value: "", reduce: false });
+const sameRow = (a?: string, b?: string) => a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
+
 export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) {
     // defaultOpen: the lazy loader mounts this on the first Cmd+K, already open
     const [open, setOpen] = React.useState(defaultOpen);
     const [query, setQuery] = React.useState("");
+    const [selectedRow, setSelectedRow] = React.useState("");
+    const reduceMotion = useReducedMotion();
     const [hits, setHits] = React.useState<Hit[]>([]);
     const [here, setHere] = React.useState("");
     const [toast, setToast] = React.useState<string | null>(null);
@@ -253,6 +260,8 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-teal-400/60 to-transparent" />
 
                             <Command
+                                value={selectedRow}
+                                onValueChange={setSelectedRow}
                                 // Terminal mode shows its own single row, unfiltered
                                 shouldFilter={terminalCmd === null}
                                 filter={paletteFilter}
@@ -273,6 +282,8 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                     <kbd className="ml-2 rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[11px] sm:text-[10px] text-neutral-400">ESC</kbd>
                                 </div>
 
+                                <SelectedRow.Provider value={{ value: selectedRow, reduce: !!reduceMotion }}>
+                                <LayoutGroup id="command-menu">
                                 <Command.List className="max-h-[360px] overflow-y-auto overflow-x-hidden p-2 scrollbar-none">
                                     <Command.Empty className="py-8 text-center text-sm text-neutral-500">
                                         Nothing matches. Try a skill, a company or a paper.
@@ -535,6 +546,8 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                         </>
                                     )}
                                 </Command.List>
+                                </LayoutGroup>
+                                </SelectedRow.Provider>
 
                                 {/* Footer key hints */}
                                 <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-[11px] sm:text-[10px] text-neutral-500">
@@ -593,15 +606,31 @@ function Item({
     /** A small badge, e.g. "you are here". */
     tag?: string;
 }) {
+    const selected = React.useContext(SelectedRow);
+    // One highlight (with its accent bar) glides from row to row instead of each
+    // row lighting up on its own; rows without a value fall back to the old look
+    const glides = value !== undefined;
+    const active = glides && sameRow(selected.value, value);
     return (
         <Command.Item
             value={value}
             keywords={keywords}
             onSelect={onSelect}
-            className="group relative flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-neutral-300 outline-none transition-colors data-[selected=true]:bg-teal-500/10 data-[selected=true]:text-white"
+            className={`group relative isolate flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-neutral-300 outline-none transition-colors data-[selected=true]:text-white ${glides ? "" : "data-[selected=true]:bg-teal-500/10"}`}
         >
-            {/* Left accent bar on the active row */}
-            <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-teal-400 opacity-0 transition-opacity group-data-[selected=true]:opacity-100" />
+            {active && (
+                <motion.span
+                    layoutId="command-menu-highlight"
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-lg bg-teal-500/10"
+                    transition={selected.reduce ? { duration: 0 } : { type: "spring", stiffness: 620, damping: 36 }}
+                >
+                    <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-teal-400" />
+                </motion.span>
+            )}
+            {!glides && (
+                <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-teal-400 opacity-0 transition-opacity group-data-[selected=true]:opacity-100" />
+            )}
             <span className="flex w-[18px] justify-center text-neutral-500 transition-colors group-data-[selected=true]:text-teal-300 [&>svg]:h-[18px] [&>svg]:w-[18px]">
                 {icon}
             </span>

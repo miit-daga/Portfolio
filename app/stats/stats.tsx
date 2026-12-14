@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Odometer } from "@/components/ui/odometer";
 
 // The tally, read with the admin key (kept for this tab only, in
 // sessionStorage, never sent anywhere but /api/tally)
@@ -137,7 +138,7 @@ export function Stats() {
                     <section className="grid gap-3 sm:grid-cols-3">
                         {SINGLES.map(([k, label]) => (
                             <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                                <p className="font-display text-3xl font-bold">{count(k)}</p>
+                                <p className="font-display text-3xl font-bold"><Odometer value={count(k)} /></p>
                                 <p className="mt-1 text-xs text-neutral-400">{label}</p>
                             </div>
                         ))}

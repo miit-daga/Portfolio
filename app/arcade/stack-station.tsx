@@ -11,6 +11,7 @@ import { FullscreenButton } from "./fullscreen";
 import { alignStars, fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, skyTexture, spaceEnvironment, starPoints, todayKey } from "./space";
 import { subscribeIss } from "@/lib/iss";
 import { BASE, H, drop as dropModule, movingAt, newStack, roundTime, type Stack } from "./stack-sim";
+import { Odometer } from "@/components/ui/odometer";
 
 // Stack the Station: build a space station above the Earth, one module at a
 // time. Each module slides in over the last; tap, click or press Space to drop
@@ -1286,7 +1287,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
 
             <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center p-6 text-center">
                 <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Modules</p>
-                <p className="font-display text-5xl font-bold">{hud.score}</p>
+                <p className="font-display text-5xl font-bold"><Odometer value={hud.score} /></p>
                 <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">Best {hud.best}</p>
                 {hud.phase !== "ready" && <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-sky-200/80">Altitude {km(altitude(hud.score))}</p>}
                 {hud.daily && over && (

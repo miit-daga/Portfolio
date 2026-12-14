@@ -1,7 +1,12 @@
 "use client";
-import { useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { cn } from "@/lib/utils";
+
+// Pull toward the pointer: motion values driven by a "follow" spring (no
+// overshoot, no lag), so moving the mouse never re-renders the component. The
+// resting centre is measured once on entering, not from the moving element.
+const FOLLOW = { stiffness: 900, damping: 50 };
 
 export const MagneticWrapper = ({
     children,
@@ -13,29 +18,46 @@ export const MagneticWrapper = ({
     strength?: number;
 }) => {
     const ref = useRef<HTMLDivElement>(null);
-    const [position, setPosition] = useState({ x: 0, y: 0 });
+    const reduce = useReducedMotion();
+    const tx = useMotionValue(0);
+    const ty = useMotionValue(0);
+    const x = useSpring(tx, FOLLOW);
+    const y = useSpring(ty, FOLLOW);
+    const centre = useRef<{ x: number; y: number } | null>(null);
 
-    const handleMouse = (e: React.MouseEvent) => {
-        const { clientX, clientY } = e;
-        const { height, width, left, top } = ref.current?.getBoundingClientRect() || { height: 0, width: 0, left: 0, top: 0 };
+    const measure = () => {
+        const el = ref.current;
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        // (the rect includes the current pull; take it off to get the resting centre)
+        return { x: r.left + r.width / 2 - x.get(), y: r.top + r.height / 2 - y.get() };
+    };
 
-        const middleX = clientX - (left + width / 2);
-        const middleY = clientY - (top + height / 2);
+    const onEnter = () => {
+        centre.current = measure();
+    };
 
-        setPosition({ x: middleX * strength, y: middleY * strength });
+    const onMove = (e: React.MouseEvent) => {
+        if (reduce) return;
+        const c = centre.current ?? (centre.current = measure());
+        if (!c) return;
+        tx.set((e.clientX - c.x) * strength);
+        ty.set((e.clientY - c.y) * strength);
     };
 
     const reset = () => {
-        setPosition({ x: 0, y: 0 });
+        centre.current = null;
+        tx.set(0);
+        ty.set(0);
     };
 
     return (
         <motion.div
             ref={ref}
-            onMouseMove={handleMouse}
+            onMouseEnter={onEnter}
+            onMouseMove={onMove}
             onMouseLeave={reset}
-            animate={{ x: position.x, y: position.y }}
-            transition={{ type: "spring", stiffness: 150, damping: 15, mass: 0.1 }}
+            style={{ x, y }}
             className={cn(className)}
         >
             {children}
