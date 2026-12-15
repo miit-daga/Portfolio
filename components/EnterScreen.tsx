@@ -4,6 +4,10 @@ import { useState, useCallback, useEffect, useRef } from "react"
 import { m, AnimatePresence, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, cubicBezier, frame, cancelFrame, type MotionValue } from "framer-motion"
 import { Porthole } from "./ui/porthole"
 
+// The one style for every small label on this screen (the portal's ENTER, the
+// press hint, the entry picker): same face, size and spacing; only colour varies
+const LABEL = "font-mono text-[11px] uppercase tracking-[0.25em]";
+
 interface EnterScreenProps {
     onAnimationComplete: () => void
     /** Called as the transition starts, so the site can render behind it and be revealed, not swapped in */
@@ -582,12 +586,15 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
                 }
                 transition={porthole ? { duration: 0.9, ease: [0.55, 0, 0.9, 0.4], times: [0, 0.5, 1] } : { duration: COLLAPSE_MS / 1000, ease: [0.55, 0, 0.9, 0.4], times: [0, 0.6, 1] }}
             >
-                <h1 className="font-display mb-4 bg-gradient-to-b from-white via-teal-100 to-slate-400 bg-clip-text pb-2 text-4xl font-light leading-[1.2] tracking-wide text-transparent sm:text-5xl md:text-6xl lg:text-7xl">
+                {/* Type on this screen: three styles and three colours. The name as in the
+                    hero (Space Grotesk, bold, white), the line under it in Outfit with one
+                    teal accent, and every small label in one shared mono style (LABEL) */}
+                <h1 className="font-display mb-4 pb-2 text-4xl font-bold leading-[1.2] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl">
                     Miit Daga
                 </h1>
-                <div className="mx-auto mb-6 h-px w-32 bg-gradient-to-r from-transparent via-teal-400 to-transparent" />
-                <p className="mb-12 text-lg font-light tracking-wide text-slate-300 sm:text-xl md:text-2xl">
-                    Navigate the <span className="font-medium text-teal-400">digital cosmos</span>
+                <div className="mx-auto mb-6 h-px w-32 bg-gradient-to-r from-transparent via-teal-300/70 to-transparent" />
+                <p className="mb-12 text-lg font-light tracking-wide text-neutral-300 sm:text-xl md:text-2xl">
+                    Navigate the <span className="text-teal-300">digital cosmos</span>
                 </p>
 
                 {/* Portal button */}
@@ -609,13 +616,14 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
                     <Porthole reduce={reduce} />
                     {/* Glowing portal ring */}
                     <span className="absolute inset-2.5 rounded-full border border-teal-400/70 bg-teal-500/[0.06] shadow-[0_0_24px_rgba(45,212,191,0.3),inset_0_0_22px_rgba(45,212,191,0.15)] transition-all duration-300 group-hover:border-teal-300 group-hover:shadow-[0_0_42px_rgba(45,212,191,0.5),inset_0_0_30px_rgba(45,212,191,0.22)]" />
-                    <span className="relative z-10 text-sm font-medium uppercase tracking-[0.3em] text-teal-200 transition-colors group-hover:text-white">
+                    {/* (the label style, one step larger: it is the main button) */}
+                    <span className="relative z-10 font-mono text-[13px] font-medium uppercase tracking-[0.25em] text-teal-300 transition-colors group-hover:text-white">
                         Enter
                     </span>
                 </m.button>
 
                 <m.p
-                    className="mt-8 font-mono text-[11px] uppercase tracking-[0.25em] text-slate-500"
+                    className={`mt-8 ${LABEL} text-neutral-500`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.5, delay: 0.5 }}
@@ -634,7 +642,7 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
                     data-entry-choice
                     role="radiogroup"
                     aria-label="How to enter"
-                    className="mt-4 flex items-center gap-2 font-mono text-[11px] sm:text-[10px] uppercase tracking-[0.25em] text-slate-600"
+                    className={`mt-4 flex items-center gap-2 ${LABEL} text-neutral-500`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: isTransitioning ? 0 : 1 }}
                     transition={{ duration: 0.5, delay: isTransitioning ? 0 : 0.7 }}
@@ -650,7 +658,7 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
                                 title={e.hint}
                                 disabled={isTransitioning}
                                 onClick={() => setChoice(e.id)}
-                                className={`rounded-full px-2.5 py-1 tracking-[0.2em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-400 ${choice === e.id ? "bg-teal-400/15 text-teal-200" : "text-slate-500 hover:text-slate-300"}`}
+                                className={`rounded-full px-2.5 py-1 uppercase tracking-[0.25em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-300 ${choice === e.id ? "bg-teal-400/15 text-teal-300" : "text-neutral-500 hover:text-neutral-300"}`}
                             >
                                 {e.label}
                             </button>

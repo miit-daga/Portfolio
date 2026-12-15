@@ -96,7 +96,7 @@ const KolkataStatus = () => {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.8 }}
-      className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3 py-1 font-mono text-[11px] font-normal tracking-wide text-neutral-300 backdrop-blur-sm lg:mt-7"
+      className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3 py-1 font-mono text-xs font-normal tracking-wide text-neutral-300 backdrop-blur-sm lg:mt-7"
     >
       <span className="relative flex h-2 w-2">
         <span
@@ -475,7 +475,7 @@ const Hero = () => {
 
             <div className="flex items-center gap-2 text-xs text-neutral-500 font-mono">
               <span>Navigate</span>
-              <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-[11px] sm:text-[10px] font-medium text-neutral-400 opacity-100">
+              <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-xs font-medium text-neutral-400 opacity-100">
                 {typeof window !== "undefined" &&
                   /Mac|iPhone|iPod|iPad/.test(navigator.platform) ? (
                   <>
@@ -504,7 +504,7 @@ const Hero = () => {
                 transition={heroLive ? { duration: 1.8, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
               />
             </span>
-            <span className="font-mono text-[11px] sm:text-[10px] font-normal uppercase tracking-[0.3em]">Scroll</span>
+            <span className="font-mono text-[10px] font-normal uppercase tracking-[0.3em]">Scroll</span>
           </a>
 
           {/* --- MOBILE SCROLL CUE --- */}
@@ -521,7 +521,7 @@ const Hero = () => {
               animate={shouldReduceMotion ? undefined : heroLive ? { y: [0, 10, 0] } : { y: 0 }}
               transition={heroLive ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
             >
-              <span className="text-[11px] font-mono uppercase tracking-[0.25em]">Scroll</span>
+              <span className="text-[10px] font-mono uppercase tracking-[0.25em]">Scroll</span>
               <span className="flex items-center justify-center h-9 w-9 rounded-full border border-teal-400/40 bg-teal-500/10 backdrop-blur-sm">
                 <ChevronDown className="h-5 w-5" />
               </span>

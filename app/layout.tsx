@@ -1,7 +1,7 @@
 import type React from "react"
 import type { Metadata } from "next"
 import Script from "next/script"
-import { Outfit, Space_Grotesk } from "next/font/google"
+import { JetBrains_Mono, Outfit, Space_Grotesk } from "next/font/google"
 import { Analytics } from "@vercel/analytics/react"
 import { ErrorReporter } from "@/components/error-reporter"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -15,6 +15,11 @@ const outfit = Outfit({ subsets: ["latin"] })
 
 // Display face for headings only; body copy stays on Outfit
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-display" })
+
+// One real monospace for every terminal-style label (font-mono), the same on
+// every computer; before, it fell back to whatever the system had (Menlo,
+// Consolas...), which never matched the two faces above
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" })
 
 const baseUrl = "https://miitdaga.in"
 
@@ -96,7 +101,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
       </head>
-      <body className={`${outfit.className} ${spaceGrotesk.variable}`}>
+      <body className={`${outfit.className} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
         <ErrorReporter />
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           {/* Cinematic grade: animated film grain + edge vignette */}

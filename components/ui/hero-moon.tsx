@@ -549,7 +549,7 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                             {pct}% lit · {phaseName(tonight.phase, tonight.lit)}
                         </p>
                         {/* how it works, in a line */}
-                        <p className="mt-1 text-center font-mono text-[9px] leading-snug tracking-[0.06em] text-neutral-400/80">
+                        <p className="mt-1 text-center font-mono text-[10px] leading-snug tracking-[0.06em] text-neutral-400/80">
                             {altitude !== null && altitude > 0 ? `${Math.round(altitude)}° up where you are` : "a preview"}
                             <br />
                             shown only while it&apos;s up

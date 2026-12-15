@@ -454,7 +454,7 @@ export const SignalRings = () => {
                         border: "1px solid rgba(94,234,212,0.5)",
                         boxShadow: "0 0 14px rgba(94,234,212,0.25)",
                         color: "#bdf0e6",
-                        fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                        fontFamily: "var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace",
                         fontSize: 9.5,
                         lineHeight: 1.35,
                         textAlign: "center",
