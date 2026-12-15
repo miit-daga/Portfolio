@@ -78,6 +78,41 @@ const phaseName = (e: number, lit: number) => {
     return waxing ? "waxing gibbous" : "waning gibbous";
 };
 
+// The hero portrait's outline, read once from its transparent cut-out: which
+// cells of a small grid over the (square) photo have visible pixels. The Moon
+// checks its disc and caption against this, not a guessed head rectangle.
+const BOB = 15; // the portrait floats this many px up and down
+const MARGIN = 8; // the Moon keeps at least this far from the photo
+type PortraitMask = { size: number; alpha: Uint8Array };
+let maskPromise: Promise<PortraitMask | null> | null = null;
+function portraitMask(): Promise<PortraitMask | null> {
+    if (!maskPromise)
+        maskPromise = new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                const size = 216;
+                const c = document.createElement("canvas");
+                c.width = size;
+                c.height = size;
+                const g = c.getContext("2d", { willReadFrequently: true });
+                if (!g) return resolve(null);
+                g.drawImage(img, 0, 0, size, size);
+                const data = g.getImageData(0, 0, size, size).data;
+                const alpha = new Uint8Array(size * size);
+                for (let i = 0; i < size * size; i++) alpha[i] = data[i * 4 + 3] > 60 ? 1 : 0;
+                resolve({ size, alpha });
+            };
+            // a small copy through the image optimizer (transparency kept), the
+            // full PNG only if that fails
+            img.onerror = () => {
+                img.onerror = () => resolve(null);
+                img.src = "/hero-portrait.png";
+            };
+            img.src = "/_next/image?url=%2Fhero-portrait.png&w=256&q=75";
+        });
+    return maskPromise;
+}
+
 export function HeroMoon({ className = "" }: { className?: string }) {
     // How high the Moon stands where the visitor is, in degrees (null until known)
     const [altitude, setAltitude] = useState<number | null>(null);
@@ -379,34 +414,74 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         if (!up || !tonight) return;
         let raf = 0;
         let timer = 0;
-        const measure = () => {
+        let run = 0;
+        const measure = async () => {
+            const mine = ++run;
             const box = boxRef.current;
             const hero = box?.offsetParent as HTMLElement | null;
-            // The portrait's frame, not the image: the image bobs up and down, which
-            // made the answer depend on the moment it was measured
+            // The portrait's frame, not the image: the image floats up and down, so
+            // it is checked at both ends of its float instead
             const portrait = document.querySelector<HTMLElement>("[data-hologram]");
             if (!box || !hero || !portrait || getComputedStyle(box).display === "none") return setPlaced(true);
-            const p = portrait.getBoundingClientRect();
-            const BOB = 15; // the image's float, up and down, in px
-            // the figure within its square: the head in the middle (at the top of its float),
-            // the shoulders lower and wider
-            const head = { left: p.left + p.width * 0.38, right: p.left + p.width * 0.6, top: p.top + p.height * 0.2 - BOB, bottom: p.bottom };
-            const body = { left: p.left + p.width * 0.2, right: p.left + p.width * 0.84, top: p.top + p.height * 0.42 - BOB, bottom: p.bottom };
-            type R = { left: number; right: number; top: number; bottom: number };
-            // a real overlap, not a graze along the edge of the hair
-            const hits = (a: R, b: R) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 24 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 10;
-            // the disc and each caption line (not the fact bubble, which comes and goes)
-            const parts = [...box.querySelectorAll<HTMLElement>("canvas, p:not(.absolute)")].map((el) => el.getBoundingClientRect());
-            if (!parts.some((r) => hits(r, head) || hits(r, body))) {
+            const mask = await portraitMask();
+            if (mine !== run) return;
+            if (!mask) {
                 setSpot("corner");
                 return setPlaced(true);
             }
+            const p = portrait.getBoundingClientRect();
+            type R = { left: number; right: number; top: number; bottom: number };
+            // the photo's real outline (its visible pixels), never closer than MARGIN
+            const covers = (r: R, round: boolean) => {
+                for (const bob of [-BOB, BOB]) {
+                    const x0 = Math.max(0, Math.floor(((r.left - MARGIN - p.left) / p.width) * mask.size));
+                    const x1 = Math.min(mask.size - 1, Math.ceil(((r.right + MARGIN - p.left) / p.width) * mask.size));
+                    const y0 = Math.max(0, Math.floor(((r.top - MARGIN - p.top - bob) / p.height) * mask.size));
+                    const y1 = Math.min(mask.size - 1, Math.ceil(((r.bottom + MARGIN - p.top - bob) / p.height) * mask.size));
+                    const cx = (r.left + r.right) / 2;
+                    const cy = (r.top + r.bottom) / 2;
+                    const rad = (r.right - r.left) / 2 + MARGIN;
+                    for (let y = y0; y <= y1; y++)
+                        for (let x = x0; x <= x1; x++) {
+                            if (!mask.alpha[y * mask.size + x]) continue;
+                            if (!round) return true;
+                            const sx = p.left + ((x + 0.5) / mask.size) * p.width;
+                            const sy = p.top + bob + ((y + 0.5) / mask.size) * p.height;
+                            if (Math.hypot(sx - cx, sy - cy) <= rad) return true;
+                        }
+                }
+                return false;
+            };
+            // the disc (a circle) and the caption block (not the fact bubble, which comes and goes)
+            const disc = box.querySelector("canvas")?.getBoundingClientRect();
+            const caption = box.querySelector("[data-moon-caption]")?.getBoundingClientRect();
+            const blocked = (dx: number) => {
+                const shift = (r: DOMRect): R => ({ left: r.left + dx, right: r.right + dx, top: r.top, bottom: r.bottom });
+                return (!!disc && covers(shift(disc), true)) || (!!caption && covers(shift(caption), false));
+            };
+            if (!blocked(0)) {
+                setSpot("corner");
+                return setPlaced(true);
+            }
+            // Beside the figure: just left of its leftmost visible pixel at the Moon's height
             const b = box.getBoundingClientRect();
-            const right = head.left - 20;
-            const beside = { left: right - b.width, right, top: b.top, bottom: b.bottom };
+            let edge = Infinity;
+            for (const bob of [-BOB, BOB]) {
+                const y0 = Math.max(0, Math.floor(((b.top - p.top - bob) / p.height) * mask.size));
+                const y1 = Math.min(mask.size - 1, Math.ceil(((b.bottom - p.top - bob) / p.height) * mask.size));
+                for (let y = y0; y <= y1; y++)
+                    for (let x = 0; x < mask.size; x++)
+                        if (mask.alpha[y * mask.size + x]) {
+                            edge = Math.min(edge, p.left + (x / mask.size) * p.width);
+                            break;
+                        }
+            }
+            const right = edge - 20;
+            const left = right - b.width;
             const name = hero.querySelector("h1")?.getBoundingClientRect();
-            const clear = beside.left > 16 && !hits(beside, body) && !(name && hits(beside, { ...name, right: name.right + 16 }));
-            setSpot(clear ? { left: beside.left - hero.getBoundingClientRect().left } : "hidden");
+            const overName = !!name && Math.min(right, name.right + 16) > Math.max(left, name.left) && Math.min(b.bottom, name.bottom) > Math.max(b.top, name.top);
+            const clear = Number.isFinite(edge) && left > 16 && !overName && !blocked(left - b.left);
+            setSpot(clear ? { left: left - hero.getBoundingClientRect().left } : "hidden");
             setPlaced(true);
         };
         // back to the corner first, then measure there (after the portrait has settled in)
@@ -422,6 +497,7 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         const onResize = () => refit(200);
         window.addEventListener("resize", onResize);
         return () => {
+            run++;
             window.clearTimeout(timer);
             cancelAnimationFrame(raf);
             window.removeEventListener("resize", onResize);
@@ -467,7 +543,7 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                         />
                         {/* (a faint dark backing: unseen on the dark sky, but it keeps the
                             caption readable when a bright patch of the aurora drifts behind it) */}
-                        <div className="mt-2 flex flex-col items-center rounded-lg bg-black/45 px-2.5 py-1 backdrop-blur-[2px]">
+                        <div data-moon-caption className="mt-2 flex flex-col items-center rounded-lg bg-black/45 px-2.5 py-1 backdrop-blur-[2px]">
                         <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">the moon now</p>
                         <p className="font-mono text-[10px] tracking-[0.12em] text-neutral-400">
                             {pct}% lit · {phaseName(tonight.phase, tonight.lit)}
