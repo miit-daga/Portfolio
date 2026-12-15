@@ -6,11 +6,12 @@ import { cn } from "@/lib/utils";
 // is a column of 0-9 moved by transform on a "settle" spring (one soft
 // overshoot); digits are tabular, so the width doesn't jump as it counts.
 // Screen readers get the plain number; under reduced motion digits switch
-// instantly.
+// instantly. rollIn: on first show the digits roll up from 0 (for a number
+// that appears already final, like a game-over score).
 const SETTLE = { type: "spring" as const, stiffness: 280, damping: 22 };
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-export function Odometer({ value, className }: { value: number; className?: string }) {
+export function Odometer({ value, className, rollIn = false }: { value: number; className?: string; rollIn?: boolean }) {
     const reduce = useReducedMotion();
     const n = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
     const digits = String(n).split("").map(Number);
@@ -23,7 +24,7 @@ export function Odometer({ value, className }: { value: number; className?: stri
                     <span key={digits.length - i} className="relative inline-block h-[1em] overflow-hidden leading-none">
                         <motion.span
                             className="flex flex-col"
-                            initial={false}
+                            initial={rollIn && !reduce ? { y: "0em" } : false}
                             animate={{ y: `${-d}em` }}
                             transition={reduce ? { duration: 0 } : SETTLE}
                         >

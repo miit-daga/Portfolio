@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Odometer } from "./odometer";
 
 // Meteor Dodge, embedded on the 404 page ("while rescue is en route...").
 // Keyboard (arrows / AD) and touch (hold left/right half) steering; shares the
@@ -201,8 +202,8 @@ export const Dodge404 = () => {
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl bg-black/70">
                         {phase === "over" && (
                             <p className="font-mono text-sm text-neutral-300">
-                                Score <span className="font-bold text-teal-300">{score}</span> &middot; Best{" "}
-                                <span className="font-bold text-teal-300">{high}</span>
+                                Score <Odometer rollIn value={score} className="font-bold text-teal-300" /> &middot; Best{" "}
+                                <Odometer rollIn value={high} className="font-bold text-teal-300" />
                             </p>
                         )}
                         <button

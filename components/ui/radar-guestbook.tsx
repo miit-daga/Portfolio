@@ -2,6 +2,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { IconSend, IconX } from "@tabler/icons-react";
+import { Odometer } from "./odometer";
 
 // The guestbook, on the main site: every signature is a blip on the contact
 // scene's radar (signal-rings.tsx). A sweep circles the ground plane and
@@ -389,7 +390,13 @@ export const GuestbookSignal = () => {
                         transition={{ duration: 0.18 }}
                     >
                         <span className="h-1.5 w-1.5 rounded-full bg-teal-300 shadow-[0_0_6px_rgba(94,234,212,0.9)]" />
-                        {count ? `${count} ${count === 1 ? "signal" : "signals"} on the radar` : "the radar is quiet"}
+                        {count ? (
+                            <span>
+                                <Odometer rollIn value={count} /> {count === 1 ? "signal" : "signals"} on the radar
+                            </span>
+                        ) : (
+                            "the radar is quiet"
+                        )}
                         <span className="text-neutral-600">·</span>
                         <span className="text-teal-300/90 group-hover:text-teal-200">leave yours</span>
                     </motion.button>

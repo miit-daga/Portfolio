@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import * as THREE from "three";
 import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
@@ -12,6 +13,7 @@ import { dailyMission, dayKey } from "./assist-daily";
 import { decodeChallenge, encodeChallenge, type Challenge } from "./challenge";
 import { isMuted, setMuted, sfxArrive, sfxDeny, sfxFlyby, sfxHit, sfxLaunch, sfxOver } from "./sound";
 import { FullscreenButton } from "./fullscreen";
+import { PopCheck, SwapText } from "@/components/ui/copied-swap";
 import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints } from "./space";
 import { KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe } from "./assist-sim";
 
@@ -1141,6 +1143,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     const isDaily = hud.level === DAILY;
     const place = placeOf(Math.max(0, hud.level));
     const [tab, setTab] = useState<SectionId>("solar");
+    const reduce = useReducedMotion();
     // (the menu shows the section of the mission picked)
     useEffect(() => {
         if (hud.level >= 0) setTab(sectionOf(hud.level));
@@ -1340,8 +1343,10 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                         const list = inSection(sec.id);
                                         if (sectionOf(hud.level) !== sec.id) api.current.open(list.find((i) => hud.stars[i] === 0 && unlocked(hud.stars, i)) ?? list[0]);
                                     }}
-                                    className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${tab === sec.id ? "bg-violet-400 text-neutral-950" : "text-neutral-300 hover:text-white"}`}
+                                    className={`relative isolate rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${tab === sec.id ? "text-neutral-950" : "text-neutral-300 hover:text-white"}`}
                                 >
+                                    {/* the violet pill glides to the chosen tab (a "lead" spring) */}
+                                    {tab === sec.id && <motion.span layoutId="assist-section-pill" aria-hidden className="absolute inset-0 -z-10 rounded-full bg-violet-400" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 620, damping: 36 }} />}
                                     {sec.title} <span className={tab === sec.id ? "text-neutral-800" : "text-neutral-500"}>· {inSection(sec.id).length}</span>
                                 </button>
                             ))}
@@ -1421,7 +1426,17 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                     onClick={shareChallenge}
                                     className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 px-4 py-1.5 text-sm text-amber-200 hover:border-amber-300/70"
                                 >
-                                    {shared === "copied" ? "Link copied: send it to a friend" : shared === "failed" ? "Couldn't share that" : `Challenge a friend to beat ${fmtTime(hud.result.flight ?? 0)}`}
+                                    <SwapText id={shared} className="inline-flex items-center gap-1.5">
+                                        {shared === "copied" ? (
+                                            <>
+                                                <PopCheck className="h-4 w-4" /> Link copied: send it to a friend
+                                            </>
+                                        ) : shared === "failed" ? (
+                                            "Couldn't share that"
+                                        ) : (
+                                            `Challenge a friend to beat ${fmtTime(hud.result.flight ?? 0)}`
+                                        )}
+                                    </SwapText>
                                 </button>
                                 <div className="mt-4 flex justify-center gap-2">
                                     <button type="button" onClick={() => api.current.retry()} className="rounded-full border border-white/20 px-5 py-2.5 text-sm text-neutral-200 hover:border-white/40">

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useEffect, useRef } from "react"
-import { m, AnimatePresence, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, cubicBezier, frame, cancelFrame, type MotionValue } from "framer-motion"
+import { m, AnimatePresence, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, useSpring, cubicBezier, frame, cancelFrame, type MotionValue } from "framer-motion"
 import { Porthole } from "./ui/porthole"
 
 // The one style for every small label on this screen (the portal's ENTER, the
@@ -312,6 +312,30 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
     const porthole = choice === "porthole"
     // Through the porthole: the window's centre (the button's) and its reach
     const buttonRef = useRef<HTMLButtonElement>(null)
+    // ENTER leans toward the pointer and springs back: MagneticWrapper's "follow"
+    // spring, written here with `m` so this first screen doesn't pull in the full
+    // motion bundle. It holds still once the visitor has gone in
+    const pullX = useMotionValue(0)
+    const pullY = useMotionValue(0)
+    const pullSX = useSpring(pullX, { stiffness: 900, damping: 50 })
+    const pullSY = useSpring(pullY, { stiffness: 900, damping: 50 })
+    const pullRef = useRef<HTMLDivElement>(null)
+    const pullCentre = useRef<{ x: number; y: number } | null>(null)
+    const pullMove = (e: React.MouseEvent) => {
+        if (reduce || isTransitioning || !pullRef.current) return
+        if (!pullCentre.current) {
+            const r = pullRef.current.getBoundingClientRect()
+            pullCentre.current = { x: r.left + r.width / 2 - pullSX.get(), y: r.top + r.height / 2 - pullSY.get() }
+        }
+        pullX.set((e.clientX - pullCentre.current.x) * 0.3)
+        pullY.set((e.clientY - pullCentre.current.y) * 0.3)
+    }
+    const pullReset = () => {
+        if (isTransitioning) return
+        pullCentre.current = null
+        pullX.set(0)
+        pullY.set(0)
+    }
     const holeX = useMotionValue(0)
     const holeY = useMotionValue(0)
     const holeCentre = useRef<{ x: number; y: number } | null>(null)
@@ -598,6 +622,7 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
                 </p>
 
                 {/* Portal button */}
+                <m.div ref={pullRef} onMouseMove={pullMove} onMouseLeave={pullReset} style={{ x: pullSX, y: pullSY }}>
                 <m.button
                     ref={buttonRef}
                     onClick={handleEnterClick}
@@ -621,6 +646,7 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
                         Enter
                     </span>
                 </m.button>
+                </m.div>
 
                 <m.p
                     className={`mt-8 ${LABEL} text-neutral-500`}

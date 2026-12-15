@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { m, AnimatePresence, useReducedMotion, useInView } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { Odometer } from "./odometer";
 
 export const FRAGMENT_IDS = ["workex", "education", "skills", "projects", "publications"] as const;
 const TOTAL = FRAGMENT_IDS.length;
@@ -203,7 +204,7 @@ export function CollectibleHUD({ isImploding = false, onCosmicReset }: { isImplo
                     >
                         <span className="h-2.5 w-2.5 rotate-45 rounded-[2px] bg-gradient-to-br from-teal-200 to-teal-500 shadow-[0_0_6px_rgba(45,212,191,0.8)]" />
                         <span className="font-mono text-xs text-teal-200">
-                            {count} / {total}
+                            <Odometer value={count} /> / {total}
                         </span>
                     </m.div>
                 )}

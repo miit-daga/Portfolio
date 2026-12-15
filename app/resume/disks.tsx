@@ -7,6 +7,7 @@ import { LABEL_KEY } from "./floppy";
 import { Publications } from "@/components/Publications";
 import { saveContact } from "@/components/ui/contact-actions";
 import { playAlienChirps, playPostBeep } from "./crt-sound";
+import { SwapText } from "@/components/ui/copied-swap";
 
 // The programs on the resume computer's floppies (floppy.tsx). Each fills the
 // screen above the function-key bar while its disk is in drive A:
@@ -180,10 +181,10 @@ function Papers({ phosphor }: Props) {
                             {cite && (
                                 <>
                                     <button type="button" className="underline decoration-dotted" onClick={() => copy(cite.bibtex, `bib${i}`)}>
-                                        {copied === `bib${i}` ? "[copied]" : "[BibTeX]"}
+                                        <SwapText id={copied === `bib${i}` ? "copied" : "label"} className="inline-block underline decoration-dotted">{copied === `bib${i}` ? "[copied]" : "[BibTeX]"}</SwapText>
                                     </button>
                                     <button type="button" className="underline decoration-dotted" onClick={() => copy(cite.apa, `apa${i}`)}>
-                                        {copied === `apa${i}` ? "[copied]" : "[APA]"}
+                                        <SwapText id={copied === `apa${i}` ? "copied" : "label"} className="inline-block underline decoration-dotted">{copied === `apa${i}` ? "[copied]" : "[APA]"}</SwapText>
                                     </button>
                                 </>
                             )}

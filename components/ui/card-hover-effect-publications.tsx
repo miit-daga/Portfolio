@@ -5,6 +5,7 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
 import { useState, useRef, useId, useEffect } from "react";
 import { VisualAbstract, type VisualAbstractKind } from "./visual-abstract";
+import { PopCheck, SwapText } from "./copied-swap";
 
 type PublicationItem = {
   title: string;
@@ -81,7 +82,17 @@ const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
               title={`Copy the ${k === "bibtex" ? "BibTeX entry" : "APA reference"}`}
               className={cn(chip, copied === k ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" : "border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20")}
             >
-              {copied === k ? "copied ✓" : k === "bibtex" ? "BibTeX" : "APA"}
+              <SwapText id={copied === k ? "copied" : "label"} className="inline-flex items-center gap-1">
+                {copied === k ? (
+                  <>
+                    copied <PopCheck className="h-3 w-3" />
+                  </>
+                ) : k === "bibtex" ? (
+                  "BibTeX"
+                ) : (
+                  "APA"
+                )}
+              </SwapText>
             </motion.button>
           ))}
       </AnimatePresence>
@@ -240,6 +251,8 @@ const TiltCard = ({
   const collapsible = !!item.visual;
   // The plain-English version first; the abstract a tap away
   const [plain, setPlain] = useState(!!item.tldr);
+  // (its own id per card, so each card's pill glides only between its own two)
+  const pillId = useId();
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -337,10 +350,19 @@ const TiltCard = ({
                     setPlain(k === "plain");
                   }}
                   className={cn(
-                    "rounded-full px-3 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400",
-                    (k === "plain") === plain ? "bg-violet-500/20 text-violet-100" : "text-neutral-400 hover:text-neutral-200"
+                    "relative isolate rounded-full px-3 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400",
+                    (k === "plain") === plain ? "text-violet-100" : "text-neutral-400 hover:text-neutral-200"
                   )}
                 >
+                  {/* the pill glides to the chosen side (a "lead" spring) */}
+                  {(k === "plain") === plain && (
+                    <motion.span
+                      layoutId={`pub-view-${pillId}`}
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-violet-500/20"
+                      transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 620, damping: 36 }}
+                    />
+                  )}
                   {label}
                 </button>
               ))}

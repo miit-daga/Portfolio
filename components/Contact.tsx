@@ -4,12 +4,13 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Heading from "./Heading";
 import Socials from "./Socials";
-import { IconMail, IconPhone, IconCheck, IconCopy, IconSend, IconX } from "@tabler/icons-react";
+import { IconMail, IconPhone, IconCopy, IconSend, IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/track";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useMailCourier } from "./ui/mail-courier";
+import { CopiedSwap } from "./ui/copied-swap";
 import { BigCrunchKeys, MissionStatus, VisitLog } from "./ui/footer-console";
 
 // The scenes at the foot of the page (UFO, crew card with its QR library,
@@ -363,45 +364,5 @@ export function Contact() {
                 document.body
             )}
         </div>
-    );
-}
-
-// The row's icon crossfades to a check that pops in (a "pop" spring), and the
-// address and "copied" text crossfade rather than swapping in one frame
-const POP = { type: "spring" as const, stiffness: 520, damping: 16 };
-function CopiedSwap({ copied, icon, text, copiedText }: { copied: boolean; icon: React.ReactNode; text: string; copiedText: string }) {
-    const reduce = useReducedMotion();
-    return (
-        <>
-            <span className="relative inline-flex h-6 w-6 shrink-0">
-                <motion.span
-                    className="absolute inset-0 flex items-center justify-center"
-                    initial={false}
-                    animate={{ opacity: copied ? 0 : 1 }}
-                    transition={{ duration: reduce ? 0 : 0.15 }}
-                >
-                    {icon}
-                </motion.span>
-                <motion.span
-                    className="absolute inset-0 flex items-center justify-center"
-                    initial={false}
-                    animate={{ opacity: copied ? 1 : 0, scale: copied ? 1 : reduce ? 1 : 0.6 }}
-                    transition={reduce ? { duration: 0 } : { opacity: { duration: 0.12 }, scale: POP }}
-                >
-                    <IconCheck className="h-6 w-6" />
-                </motion.span>
-            </span>
-            <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                    key={copied ? "copied" : "text"}
-                    initial={reduce ? false : { opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -4 }}
-                    transition={{ duration: reduce ? 0 : 0.14 }}
-                >
-                    {copied ? copiedText : text}
-                </motion.span>
-            </AnimatePresence>
-        </>
     );
 }
