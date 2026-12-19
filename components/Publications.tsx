@@ -99,7 +99,7 @@ const PublicationsSection = () => {
         <div className="max-w-5xl mx-auto px-8 py-16" id="publications" style={accentVars(getSection("publications"))}>
             <Heading section="publications" />
             <p className="mt-4 text-center text-sm md:text-base text-neutral-400">
-                A few highlights below, drawn from 11 Scopus-indexed papers (with more under review), plus a book chapter and a published patent.
+                A few highlights below, drawn from 12 Scopus-indexed papers (with more under review), plus a book chapter and a published patent.
             </p>
             {/* The whole list lives on ORCID */}
             <div className="mt-4 flex justify-center">

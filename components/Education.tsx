@@ -65,7 +65,7 @@ const STAGES: Stage[] = [
 ];
 
 // What shipped during the degree. Figures come from the rest of the page:
-// Publications (11 Scopus-indexed papers, 1 patent), the hackathon medals, and
+// Publications (12 Scopus-indexed papers, 1 patent), the hackathon medals, and
 // the four internships in Work Experience that fall within 2022-2026.
 const WHILE_STUDYING = [
     { value: "11", label: "Scopus-indexed papers", to: "#publications" },

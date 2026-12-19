@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     default: "Miit Daga",
     template: "%s | Miit Daga",
   },
-  description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 11 Scopus-indexed papers and a published patent.",
+  description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 12 Scopus-indexed papers and a published patent.",
   alternates: {
     canonical: "/",
   },
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     url: baseUrl,
     siteName: "Miit Daga",
     title: "Miit Daga · Software Development Engineer",
-    description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 11 Scopus-indexed papers and a published patent.",
+    description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 12 Scopus-indexed papers and a published patent.",
     // (the share picture is opengraph-image.jpg, beside this file)
   },
   twitter: {
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     site: "@miit_daga",
     creator: "@miit_daga",
     title: "Miit Daga",
-    description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 11 Scopus-indexed papers and a published patent.",
+    description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 12 Scopus-indexed papers and a published patent.",
   },
 }
 
