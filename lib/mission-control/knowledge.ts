@@ -31,7 +31,7 @@ export const FACTS: { section: SectionId; text: string; keys?: string }[] = [
     },
     {
         section: "workex",
-        text: "Software Development Engineer at Talendy Holdings (via Tech Japan Lab), remote, June 2026 to present. Builds and ships full-stack features across internal products, from specification and design through to production deployment. Owns technical workstreams, partners with senior engineers to deliver on schedule, helps shape architecture and design decisions, resolves production issues, and steadily improves performance and stability.",
+        text: "Software Development Engineer at Talendy Holdings (via Tech Japan Lab), remote, June 2026 to present. Builds and ships full-stack features across internal products and client projects, from specification and design through to production deployment. Owns technical workstreams, partners with senior engineers to deliver on schedule, helps shape architecture and design decisions, resolves production issues, and steadily improves performance and stability.",
         keys: "current job role now present employer full time sde",
     },
     {

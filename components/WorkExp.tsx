@@ -189,13 +189,13 @@ export function WorkExp() {
           role="Software Development Engineer"
           date="[June 2026 – Present]"
           points={[
-            "Build and ship full-stack features across internal products, from spec and design through to production.",
+            "Build and ship full-stack features across internal products and client projects, from spec and design through to production.",
             "Own technical workstreams and partner with senior engineers to deliver on schedule.",
             "Shape architecture and design decisions, debug production issues, and tighten performance and stability.",
           ]}
         >
           <p>
-            Full-time Software Development Engineer (remote), building and shipping full-stack features across internal products and owning work from specification and design through to production deployment.
+            Full-time Software Development Engineer (remote), building and shipping full-stack features across internal products and client projects, owning work from specification and design through to production deployment.
           </p>
           <p>
             Working closely with senior engineers to plan and deliver technical initiatives, helping shape architecture and design decisions, resolving production issues, and steadily improving performance and stability.
