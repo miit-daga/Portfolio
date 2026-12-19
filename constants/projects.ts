@@ -16,8 +16,9 @@ export const FEATURED: readonly string[] = [
 // Never rendered anywhere.
 // eye-convnext has no GitHub description, so it would render the placeholder
 // card; ConvoLink's deployment is currently down. mashup-studio,
-// verify-in-browser and vibration-demo are kept off the site by choice.
-export const HIDDEN: readonly string[] = ["eye-convnext", "ConvoLink", "mashup-studio", "verify-in-browser", "vibration-demo"];
+// verify-in-browser, vibration-demo and claude-code-quality are kept off the
+// site by choice.
+export const HIDDEN: readonly string[] = ["eye-convnext", "ConvoLink", "mashup-studio", "verify-in-browser", "vibration-demo", "claude-code-quality"];
 
 // Excluded regardless of curation: the profile README repo and this site.
 export const ALWAYS_EXCLUDED: readonly string[] = ["miit-daga", "Portfolio"];
