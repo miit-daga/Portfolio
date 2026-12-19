@@ -7,13 +7,13 @@ import { motion, useInView, useReducedMotion } from "framer-motion";
 //
 // Every number drawn here comes straight from the paper's own abstract as
 // quoted in components/Publications.tsx. Where an animation needs motion that
-// the paper does not quantify (which kernel a dataset leans on, which fish get
-// set aside), it stays deliberately unlabelled rather than inventing a figure.
+// the paper does not quantify (which rows disagree, which fish get set aside),
+// it stays deliberately unlabelled rather than inventing a figure.
 //
 // They loop only while on screen. Reduced motion gets a still of the finished
 // state.
 
-export type VisualAbstractKind = "verix" | "quantum" | "aquaselect" | "patent" | "hemocline";
+export type VisualAbstractKind = "verix" | "audit" | "aquaselect" | "patent" | "hemocline";
 
 const VIOLET = "#a78bfa";
 const INDIGO = "#818cf8";
@@ -195,89 +195,204 @@ const VerixSvg = ({ play }: Props) => {
 };
 
 /* -------------------------------------------------------------------------- */
-/* Quantum stacking: three feature maps, one meta-learner                      */
+/* Run-to-failure audit: target, provenance, clock screen                      */
 /* -------------------------------------------------------------------------- */
 
-const MAPS = [
-  { y: 26, label: "Angle" },
-  { y: 60, label: "Amplitude" },
-  { y: 94, label: "ZZ" },
-];
+// Three legs, scored on the released files with no model fitted. Numbers from
+// the abstract: a filter's released lifetime equals its row count in 55 of 60
+// runs (drawn as 11 of 12 dots, the same ratio), five release-versus-
+// documentation disagreements, and a skill of 0.379 over an age-based
+// prediction for the channels that pass. Which rows disagree, and where each
+// channel's units sit, is illustrative.
+const AUDIT_T = 6.5;
+const run = (times: number[]) => ({ duration: AUDIT_T, times, repeat: Infinity, ease: "easeInOut" as const });
 
-// Per-phase edge weights. Only the idea (the meta-learner reweights kernels per
-// dataset) is drawn; the paper's per-dataset weights are not implied.
-const WEIGHTS = [
-  [3, 1, 1],
-  [1, 1, 3],
-  [1, 3, 1],
-];
+// Leg 1: record length (x) against released lifetime (y)
+const T_X0 = 14, T_Y0 = 96, T_SPAN = 72;
+const RUNS = [0.1, 0.18, 0.26, 0.33, 0.41, 0.49, 0.57, 0.65, 0.73, 0.81, 0.9].map((f) => ({ f, on: true })).concat([{ f: 0.62, on: false }]);
+const runXY = (r: { f: number; on: boolean }) => ({ x: T_X0 + r.f * T_SPAN, y: T_Y0 - (r.on ? r.f : 0.3) * T_SPAN });
 
-const QuantumSvg = ({ play }: Props) => (
-  <g>
-    <Label x={44} y={10} fill={LAVENDER}>FEATURE MAPS</Label>
-    <Label x={150} y={10} fill={LAVENDER}>GRAM MATRICES</Label>
-    <Label x={250} y={10} fill={LAVENDER}>STACKING</Label>
+// Leg 2: eight released facts against the documentation, five disagree
+const FACTS = [0, 1, 2, 3, 4, 5, 6, 7];
+const DISAGREE = new Set([0, 2, 3, 5, 7]);
+const factY = (r: number) => 28 + r * 8.4;
 
-    {MAPS.map((m, i) => (
-      <g key={m.label}>
-        {/* Edge: map -> Gram -> meta-learner, with flowing dashes */}
-        <motion.path
-          d={`M80 ${m.y} L136 ${m.y} M164 ${m.y} C 190 ${m.y}, 200 60, 216 60`}
-          fill="none"
-          stroke={i === 1 ? INDIGO : VIOLET}
-          strokeOpacity={0.7}
-          strokeDasharray="4 3"
-          initial={false}
-          animate={
-            play
-              ? { strokeDashoffset: [0, -28], strokeWidth: WEIGHTS.map((w) => w[i] * 0.7).concat(WEIGHTS[0][i] * 0.7) }
-              : { strokeDashoffset: 0, strokeWidth: 1.2 }
-          }
-          transition={
-            play
-              ? {
-                  strokeDashoffset: { duration: 1.6, repeat: Infinity, ease: "linear" },
-                  strokeWidth: { duration: 7.5, repeat: Infinity, ease: "easeInOut" },
-                }
-              : { duration: 0 }
-          }
-        />
-        {/* Feature map node with a qubit wave */}
-        <rect x={8} y={m.y - 9} width={72} height={18} rx={4} fill="rgba(167,139,250,0.12)" stroke={VIOLET} strokeWidth={0.6} />
-        <path
-          d={`M13 ${m.y} q 3 -5 6 0 t 6 0 t 6 0`}
-          fill="none"
-          stroke={LAVENDER}
-          strokeWidth={0.8}
-          opacity={0.8}
-        />
-        <text x={35} y={m.y + 2.3} fontSize="6.5" fill="#e4e4e7">{m.label}</text>
-        {/* 3x3 Gram matrix glyph */}
-        {[0, 1, 2].map((r) =>
-          [0, 1, 2].map((c) => (
-            <rect
-              key={`${r}${c}`}
-              x={140 + c * 7.5}
-              y={m.y - 10.5 + r * 7.5}
-              width={6.5}
-              height={6.5}
-              rx={1}
-              fill={i === 1 ? INDIGO : VIOLET}
-              opacity={r === c ? 0.9 : 0.18 + (((r * 3 + c + i * 2) * 37) % 50) / 100}
+// Leg 3: one channel's units on lifetime (x) against excursion (y). The clock
+// null is excursion in proportion to lifetime: the line through the origin
+const C_X0 = 212, C_Y0 = 96;
+const UNITS = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9];
+const CLOCKLIKE = UNITS.map((f) => ({ x: C_X0 + f * 78, y: C_Y0 - f * 64 }));
+const PASSING = UNITS.map((f, i) => ({ x: C_X0 + f * 78 + 2, y: C_Y0 - 30 - [6, -4, 9, -7, 3, -2][i] }));
+
+const AuditSvg = ({ play }: Props) => {
+  const still = { duration: 0 };
+  return (
+    <g>
+      <Label x={50} y={12} fill={LAVENDER}>TARGET</Label>
+      <Label x={150} y={12} fill={LAVENDER}>PROVENANCE</Label>
+      <Label x={252} y={12} fill={LAVENDER}>CLOCK SCREEN</Label>
+      <line x1={100} y1={20} x2={100} y2={110} stroke={FAINT} />
+      <line x1={202} y1={20} x2={202} y2={110} stroke={FAINT} />
+
+      {/* 1. Released lifetime against row count: almost every run on the line */}
+      <line x1={T_X0} y1={T_Y0} x2={T_X0 + T_SPAN + 4} y2={T_Y0} stroke="rgba(255,255,255,0.18)" />
+      <line x1={T_X0} y1={T_Y0} x2={T_X0} y2={T_Y0 - T_SPAN - 4} stroke="rgba(255,255,255,0.18)" />
+      <motion.line
+        x1={T_X0}
+        y1={T_Y0}
+        x2={T_X0 + T_SPAN}
+        y2={T_Y0 - T_SPAN}
+        stroke={AMBER}
+        strokeWidth={0.8}
+        strokeDasharray="2 1.5"
+        initial={false}
+        animate={{ opacity: play ? [0, 0, 1, 1, 0] : 1 }}
+        transition={play ? run([0, 0.34, 0.46, 0.9, 1]) : still}
+      />
+      {RUNS.map((r, i) => {
+        const { x, y } = runXY(r);
+        const t0 = 0.03 + i * 0.022;
+        return (
+          <motion.circle
+            key={i}
+            cx={x}
+            cy={y}
+            r={2}
+            initial={false}
+            animate={
+              play
+                ? { opacity: [0, 0, 1, 1, 1, 0], fill: r.on ? [LAVENDER, LAVENDER, LAVENDER, LAVENDER, AMBER, AMBER] : LAVENDER }
+                : { opacity: 1, fill: r.on ? AMBER : LAVENDER }
+            }
+            transition={play ? run([0, t0, t0 + 0.04, 0.48, 0.54, 0.97]) : still}
+          />
+        );
+      })}
+      <text x={T_X0 + T_SPAN + 4} y={T_Y0 + 7} textAnchor="end" fontSize="5.6" fill={MUTED}>rows →</text>
+      <text x={T_X0 + 3} y={T_Y0 - T_SPAN - 1} fontSize="5.6" fill={MUTED}>life</text>
+      <Label x={50} y={114}>LIFE = ROWS</Label>
+
+      {/* 2. The release against its documentation, swept row by row */}
+      <text x={128} y={22} textAnchor="middle" fontSize="5.2" fill={MUTED}>release</text>
+      <text x={172} y={22} textAnchor="middle" fontSize="5.2" fill={MUTED}>docs</text>
+      {FACTS.map((r) => {
+        const y = factY(r);
+        const off = DISAGREE.has(r);
+        const at = 0.08 + (r / FACTS.length) * 0.5;
+        return (
+          <g key={r}>
+            <rect x={110} y={y} width={36} height={5} rx={1.5} fill="rgba(255,255,255,0.08)" />
+            <motion.rect
+              x={154}
+              y={y}
+              width={off ? 24 : 36}
+              height={5}
+              rx={1.5}
+              strokeWidth={0.6}
+              initial={false}
+              animate={
+                off
+                  ? play
+                    ? { fill: ["rgba(255,255,255,0.08)", "rgba(255,255,255,0.08)", "rgba(251,191,36,0.18)", "rgba(251,191,36,0.18)", "rgba(255,255,255,0.08)"], stroke: ["rgba(251,191,36,0)", "rgba(251,191,36,0)", AMBER, AMBER, "rgba(251,191,36,0)"] }
+                    : { fill: "rgba(251,191,36,0.18)", stroke: AMBER }
+                  : { fill: "rgba(255,255,255,0.08)", stroke: "rgba(0,0,0,0)" }
+              }
+              transition={play && off ? run([0, at, at + 0.04, 0.9, 1]) : still}
             />
-          )),
-        )}
-      </g>
-    ))}
+            <motion.text
+              x={150}
+              y={y + 4.2}
+              textAnchor="middle"
+              fontSize="6"
+              fill={off ? AMBER : MUTED}
+              initial={false}
+              animate={{ opacity: off ? (play ? [0, 0, 1, 1, 0] : 1) : 0.6 }}
+              transition={play && off ? run([0, at, at + 0.04, 0.9, 1]) : still}
+            >
+              {off ? "≠" : "="}
+            </motion.text>
+          </g>
+        );
+      })}
+      {play && (
+        <motion.rect
+          x={106}
+          width={88}
+          height={1.2}
+          fill={LAVENDER}
+          initial={{ y: 25, opacity: 0 }}
+          animate={{ y: [25, 25, 96, 96], opacity: [0, 0.9, 0.9, 0] }}
+          transition={run([0, 0.06, 0.6, 0.66])}
+        />
+      )}
+      <Label x={150} y={114}>5 DISAGREEMENTS</Label>
 
-    {/* Meta-learner, trained on out-of-fold predictions */}
-    <rect x={216} y={44} width={76} height={32} rx={6} fill="rgba(52,211,153,0.1)" stroke={EMERALD} strokeWidth={0.8} />
-    <text x={254} y={57} textAnchor="middle" fontSize="7" fill="#e4e4e7">meta-learner</text>
-    <text x={254} y={67} textAnchor="middle" fontSize="5.5" fill={MUTED}>out-of-fold LR</text>
-    <Label x={254} y={96}>QSVM + QKNN</Label>
-    <Label x={254} y={105}>per kernel</Label>
-  </g>
-);
+      {/* 3. Excursion against lifetime: a clock-like channel rides the null
+          line and is screened out; one that passes does not */}
+      <line x1={C_X0} y1={C_Y0} x2={292} y2={C_Y0} stroke="rgba(255,255,255,0.18)" />
+      <line x1={C_X0} y1={C_Y0} x2={C_X0} y2={C_Y0 - 72} stroke="rgba(255,255,255,0.18)" />
+      <motion.line
+        x1={C_X0}
+        y1={C_Y0}
+        x2={C_X0 + 84}
+        y2={C_Y0 - 69}
+        stroke={AMBER}
+        strokeOpacity={0.7}
+        strokeWidth={0.7}
+        strokeDasharray="2 1.5"
+        initial={false}
+        animate={{ opacity: play ? [0, 0, 1, 1, 0] : 1 }}
+        transition={play ? run([0, 0.3, 0.42, 0.9, 1]) : still}
+      />
+      {CLOCKLIKE.map((d, i) => {
+        const t0 = 0.04 + i * 0.03;
+        return (
+          <motion.circle
+            key={`c${i}`}
+            cx={d.x}
+            cy={d.y}
+            r={1.9}
+            initial={false}
+            animate={play ? { opacity: [0, 0, 1, 1, 0.45, 0.45, 0], fill: [LAVENDER, LAVENDER, LAVENDER, LAVENDER, AMBER, AMBER, AMBER] } : { opacity: 0.45, fill: AMBER }}
+            transition={play ? run([0, t0, t0 + 0.04, 0.46, 0.52, 0.9, 1]) : still}
+          />
+        );
+      })}
+      {PASSING.map((d, i) => {
+        const t0 = 0.06 + i * 0.03;
+        return (
+          <motion.circle
+            key={`p${i}`}
+            cx={d.x}
+            cy={d.y}
+            r={2.1}
+            initial={false}
+            animate={play ? { opacity: [0, 0, 1, 1, 1, 0], fill: [LAVENDER, LAVENDER, LAVENDER, LAVENDER, EMERALD, EMERALD] } : { opacity: 1, fill: EMERALD }}
+            transition={play ? run([0, t0, t0 + 0.04, 0.52, 0.58, 0.97]) : still}
+          />
+        );
+      })}
+      {/* (named once the screen has sorted them) */}
+      {([[C_X0 + 70, C_Y0 - 68, AMBER, "clock-like"], [292, C_Y0 - 44, EMERALD, "passes"]] as const).map(([x, y, fill, word]) => (
+        <motion.text
+          key={word}
+          x={x}
+          y={y}
+          textAnchor="end"
+          fontSize="5.2"
+          fill={fill}
+          initial={false}
+          animate={{ opacity: play ? [0, 0, 1, 1, 0] : 1 }}
+          transition={play ? run([0, 0.48, 0.54, 0.9, 1]) : still}
+        >
+          {word}
+        </motion.text>
+      ))}
+      <text x={292} y={C_Y0 + 7} textAnchor="end" fontSize="5.6" fill={MUTED}>life →</text>
+      <Label x={252} y={114}>CLOCK NULL</Label>
+    </g>
+  );
+};
 
 /* -------------------------------------------------------------------------- */
 /* AquaSelect: learn when to abstain                                           */
@@ -710,9 +825,9 @@ const FIGURES: Record<VisualAbstractKind, { Svg: (p: Props) => React.ReactElemen
     // The paper reports both: 25/28 at a fixed threshold, 27/28 calibrated per dataset
     caption: "caught 25/28, or 27/28 calibrated · no false alarms",
   },
-  quantum: {
-    Svg: QuantumSvg,
-    caption: "Parkinson's specificity 0.585 → 0.813 · recall kept above 0.95",
+  audit: {
+    Svg: AuditSvg,
+    caption: "lifetime = row count in 55 of 60 runs · skill 0.379 over age",
   },
   aquaselect: {
     Svg: AquaSvg,

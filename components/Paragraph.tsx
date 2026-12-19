@@ -53,8 +53,8 @@ const KEYWORDS: Record<string, Keyword> = {
   },
   ml: {
     title: "Published research",
-    detail: "quantum kernels, blood cell staging, anonymisation",
-    target: () => byText("#publications h4", "Quantum")?.closest(".group") ?? null,
+    detail: "dataset audits, blood cell staging, anonymisation",
+    target: () => byText("#publications h4", "Reusability")?.closest(".group") ?? null,
     section: "publications",
   },
   "deep learning": {

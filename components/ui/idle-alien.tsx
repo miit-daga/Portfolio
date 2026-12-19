@@ -73,7 +73,7 @@ const SECTION_LINES: Record<string, string[]> = {
         "Nine languages. I speak forty, but still.",
     ],
     projects: ["A seeding tool. We seed whole planets.", "These little terminals type by themselves. Spooky.", "flowsquire sorts files. Mine are in a black hole."],
-    publications: ["Quantum kernels? Show-off.", "Peer reviewed. My peers review by probing.", "Caught 27 of 28. I'd have been the 28th."],
+    publications: ["Lifetime equals row count? Even I can count rows.", "Peer reviewed. My peers review by probing.", "Caught 27 of 28. I'd have been the 28th."],
     contact: [
         "Ooh, a visitor pass. Do they let aliens aboard?",
         "That UFO down there is my cousin's.",

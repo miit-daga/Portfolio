@@ -9,6 +9,27 @@ import { ORCID_URL } from "@/lib/orcid";
 export const Publications = [
     {
         type: "journal" as const,
+        venue: "Results in Engineering · Elsevier",
+        title: "Reusability of Public Run-to-Failure Datasets for Reliability Prognostics: A Three-Leg Audit of Target Determination, Event Provenance, and Clock-Like Channels",
+        description: "Remaining-life models are trained on public run-to-failure datasets, yet none of four audited releases states whether its target and channels can support that task. A three-leg audit scores the released dataset and fits no model. It tests whether the released target is determined by record length, grades how the documentation establishes the failure event, and screens each channel against a clock null, asking whether its excursion grows in proportion to unit lifetime. A polymer extrusion filter’s released lifetime equals its row count in 55 of 60 runs. The same eleven FEMTO bearings give a target set by definition when released to failure, and one that record length does not determine when truncated (R² = 0.092). Passing the screen rules out a lifetime-proportional excursion but does not show that a channel senses damage, and the test has low power at seventeen units. On the C-MAPSS turbofan simulator, with the audit re-run inside each training fold, channels that pass improve on an age-based prediction with a skill of 0.379 and exceed clock-like channels by 0.060, a margin that shrinks under post hoc size matching. Both margins stay above zero in a four-group stress test that resamples whole sub-datasets. In a post hoc ranking, channels nearest a clock form weaker sets than random ones of equal size, so the screen points to a weaker channel set. The physical deposits do not clearly repeat this. The audit also found five release-versus-documentation disagreements, three of them in a release with several versions.",
+        link: "https://doi.org/10.1016/j.rineng.2026.114829",
+        visual: "audit" as const,
+        tldr: "Models that predict how long a machine has left are trained on public run-to-failure datasets, but nobody checks whether those datasets can actually teach that. This audit checks the released files themselves, without training a model. In one dataset a filter's recorded lifetime simply equals how many rows it has in 55 of 60 runs, so a model can score well just by counting. On a jet-engine simulator, the sensors that pass the audit beat an age-only guess, and the audit found five places where datasets disagree with their own documentation.",
+        cite: {
+            bibtex: `@article{daga2026runtofailure,
+  title     = {Reusability of public run-to-failure datasets for reliability prognostics: A three-leg audit of target determination, event provenance, and clock-like channels},
+  author    = {Daga, Miit and Ramu, Swarna Priya},
+  journal   = {Results in Engineering},
+  pages     = {114829},
+  year      = {2026},
+  publisher = {Elsevier},
+  doi       = {10.1016/j.rineng.2026.114829}
+}`,
+            apa: "Daga, M., & Ramu, S. P. (2026). Reusability of public run-to-failure datasets for reliability prognostics: A three-leg audit of target determination, event provenance, and clock-like channels. Results in Engineering, 114829. https://doi.org/10.1016/j.rineng.2026.114829",
+        },
+    },
+    {
+        type: "journal" as const,
         venue: "Array · Elsevier",
         title: "VeriX-Anon: A multi-layered framework for mathematically verifiable outsourced target-driven data anonymization",
         description: "Organizations increasingly outsource privacy-sensitive data transformations to cloud providers, yet no practical mechanism lets the data owner verify that the contracted algorithm was faithfully executed. VeriX-Anon is a multi-layered verification framework for outsourced Target-Driven k-anonymization combining three orthogonal mechanisms: deterministic verification via Merkle-style hashing of an Authenticated Decision Tree, probabilistic verification via Boundary Sentinels and exact-duplicate Twins with cryptographic identifiers, and utility-based verification via Explainable AI fingerprinting that compares SHAP value distributions before and after anonymization using the Wasserstein distance. Across seven cross-domain datasets and four cloud profiles (28 scenarios), against Lazy (drops records), Dumb (fake hash), and Approximate (valid hash) adversaries, VeriX-Anon detects 25 of 28 deviations under a fixed threshold and 27 of 28 once the threshold is calibrated per dataset, with no false alarms. No single layer achieved this alone. The XAI layer was the only mechanism that caught the Approximate adversary, succeeding on six of seven datasets and missing only a high-dimensional case where honest generalization shifts SHAP as much as the attack. Target-Driven anonymization preserved significantly more utility than blind splitting, with mean F1 gaps of +0.058 to +0.362 and Wilcoxon p ≤ 0.001 on six of seven datasets. Client-side verification completes under one second at one million rows. The threat model covers three empirically evaluated profiles and one theoretical Informed Attacker unable to defeat the cryptographic salt. Sentinel evasion probability ranges from near-zero to 0.82 for the most imbalanced data, which the twin layer offsets in every scenario.",
@@ -47,28 +68,6 @@ export const Publications = [
   publisher={Elsevier}
 }`,
             apa: "Daga, M., Bommineni, K. R., & Ramu, S. P. (2026). HemoCline: Threshold gap dynamics in cumulative-link ordinal models for imbalanced blood cell maturation. Machine Learning with Applications, 101031. https://doi.org/10.1016/j.mlwa.2026.101031",
-        },
-    },
-    {
-        type: "journal" as const,
-        venue: "Scientific Reports · Nature Portfolio",
-        title: "Adaptive Quantum Kernel Selection via Leakage-Free Stacking for Clinical Diagnostics on NISQ Hardware",
-        description: "Quantum kernel methods map clinical features into exponentially large Hilbert spaces where overlapping biological markers can become more separable than in fixed-dimensional classical feature spaces, but existing work evaluates single quantum feature maps, ignores barren-plateau failure modes, and relies on single train–test splits vulnerable to data leakage. Classical diagnostics for Parkinson’s disease, breast cancer, and diabetes remain limited by the Specificity–Recall trade-off that fixed-dimensional kernels impose on overlapping biomarker distributions. We propose an adaptive hybrid quantum framework routing clinical data through three distinct quantum feature maps, namely Angle, Amplitude, and ZZ-entanglement, computing fidelity-based Gram matrices for Quantum SVM and Quantum KNN classifiers. A Logistic Regression meta-learner, trained on strictly out-of-fold predictions from nested cross-validation (5-fold inner, 10-fold outer), learns which quantum kernel generalizes on each dataset and suppresses those that do not. Evaluated on Parkinson’s (195 patients), Breast Cancer (569), and Diabetes (768) with 1,000-iteration bootstrapping, the ensemble raised Parkinson’s Specificity from 0.585 to 0.813 (p < 0.001) while maintaining Recall above 0.95, matched classical RBF-SVM on Breast Cancer (all p > 0.05), and improved Diabetes Recall from 0.553 to 0.621 (p = 0.004). A standalone Variational Quantum Classifier failed on all datasets (ROC-AUC 0.51 to 0.57), confirming barren plateau limitations. Explainability via SHAP, LIME, and Permutation Importance revealed dataset-dependent kernel trust: the meta-learner suppressed QKNN Amplitude on Diabetes (coefficient −0.353) while amplifying it on Parkinson’s (1.761). PCA-based feature backtracking recovered established biomarkers including Insulin and Glucose for Diabetes, vocal perturbation measures for Parkinson’s, and nucleus geometry for Breast Cancer. Noise simulations confirmed graceful degradation under NISQ conditions. The framework performs data-driven kernel selection, removing the need to pre-specify an encoding strategy.",
-        link: "https://doi.org/10.1038/s41598-026-56928-1",
-        visual: "quantum" as const,
-        tldr: "Diagnosing disease from patient data usually means trading catching every case against raising false alarms. This framework encodes patient data three different quantum ways and lets a simple model learn which one to trust for each disease. On Parkinson's it cut false alarms sharply (specificity from 0.585 to 0.813) while still catching over 95% of cases, and it holds up under the noise of today's quantum hardware.",
-        cite: {
-            bibtex: `@article{daga2026quantumkernel,
-  title     = {Adaptive quantum kernel selection via leakage-free stacking for clinical diagnostics on NISQ hardware},
-  author    = {Daga, Miit and Naole, Saransh and Parikh, Dhriti and Bommineni, Kundanika Reddy and Ramu, Swarna Priya},
-  journal   = {Scientific Reports},
-  volume    = {16},
-  number    = {1},
-  year      = {2026},
-  publisher = {Springer Nature},
-  doi       = {10.1038/s41598-026-56928-1}
-}`,
-            apa: "Daga, M., Naole, S., Parikh, D., Bommineni, K. R., & Ramu, S. P. (2026). Adaptive quantum kernel selection via leakage-free stacking for clinical diagnostics on NISQ hardware. Scientific Reports, 16(1). https://doi.org/10.1038/s41598-026-56928-1",
         },
     },
     {
