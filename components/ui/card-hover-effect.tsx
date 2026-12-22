@@ -20,6 +20,8 @@ export type ProjectItem = {
   topics?: string[];
   /** Scripted terminal replay, featured cards only (constants/project-reels.ts). */
   reel?: Reel;
+  /** A page of this site where the project can be tried (constants/projects.ts). */
+  tryIt?: string;
 };
 
 // A repo's homepage becomes a labelled pill, named after where it points.
@@ -93,7 +95,7 @@ const TiltCard = ({
   number: number;
 }) => {
   const wide = column === 1;
-  const ref = useRef<HTMLAnchorElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
@@ -112,7 +114,7 @@ const TiltCard = ({
   const sheenY = useTransform(mouseYSpring, [-0.5, 0.5], ["0%", "100%"]);
   const sheen = useMotionTemplate`radial-gradient(260px circle at ${sheenX} ${sheenY}, rgba(255, 255, 255, 0.10), rgba(var(--accent-rgb, 45, 212, 191), 0.05) 45%, transparent 70%)`;
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!ref.current) return;
     const rect = ref.current.getBoundingClientRect();
     const width = rect.width;
@@ -153,12 +155,9 @@ const TiltCard = ({
         style={reduceTilt ? { transformStyle: "preserve-3d" } : { rotateX, rotateY, transformStyle: "preserve-3d" }}
         className="h-full w-full"
       >
-        <Link
+        <div
           ref={ref}
-          href={item?.link}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="h-full w-full block rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          className="relative h-full w-full rounded-3xl"
           onMouseEnter={() => setHoveredIndex(idx)}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
@@ -181,8 +180,16 @@ const TiltCard = ({
             )}
           </AnimatePresence>
 
-          {/* Card Content with Lift */}
-          <div style={{ transform: "translateZ(20px)" }} className="h-full">
+          {/* Card Content with Lift. The repo's link lies under the whole card, which
+              lets clicks through to it, so a card can hold a second link (tryIt) */}
+          <div style={{ transform: "translateZ(20px)" }} className="pointer-events-none relative h-full">
+            <Link
+              href={item?.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${item.title} on GitHub`}
+              className="pointer-events-auto absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+            />
             <Card
               className="w-full h-full"
               isHovered={hoveredIndex === idx}
@@ -196,6 +203,14 @@ const TiltCard = ({
             >
               <CardTitle className={wide ? "text-2xl md:text-3xl" : undefined}>{item.title}</CardTitle>
               <CardDescription className={wide ? "mt-3 md:text-base" : undefined}>{item.description}</CardDescription>
+              {item.tryIt && (
+                <Link
+                  href={item.tryIt}
+                  className="pointer-events-auto mt-4 inline-flex min-h-10 items-center rounded-full border border-teal-300/50 bg-teal-300/10 px-4 text-sm font-semibold text-white transition-colors hover:border-teal-300 hover:bg-teal-300/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+                >
+                  Try it in your browser
+                </Link>
+              )}
             </Card>
             {/* Cursor-tracked specular sheen */}
             <motion.div
@@ -205,7 +220,7 @@ const TiltCard = ({
               transition={{ duration: 0.3 }}
             />
           </div>
-        </Link>
+        </div>
       </motion.div>
     </motion.div>
   );

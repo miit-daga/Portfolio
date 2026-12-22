@@ -13,6 +13,9 @@ export const FEATURED: readonly string[] = [
   "DisMan",
 ];
 
+// Projects with a page here to try them on
+export const TRY_IT: Readonly<Record<string, string>> = { "quick-seed": "/quick-seed" };
+
 // Never rendered anywhere.
 // eye-convnext has no GitHub description, so it would render the placeholder
 // card; ConvoLink's deployment is currently down. mashup-studio,

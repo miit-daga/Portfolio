@@ -33,7 +33,7 @@ const WORK = [
 ];
 
 const PROJECTS = [
-    { name: "Quick Seed", line: "An npm tool that fills a development database with realistic, connected data. PostgreSQL, MySQL, SQLite, Prisma and Drizzle.", href: "https://github.com/miit-daga/quick-seed" },
+    { name: "Quick Seed", line: "An npm tool that fills a development database with realistic, connected data. PostgreSQL, MySQL, SQLite, Prisma and Drizzle.", href: "https://github.com/miit-daga/quick-seed", tryIt: "/quick-seed" },
     { name: "FlowSquire", line: "An npm tool that sorts files on your computer by rules: invoices, screenshots, downloads.", href: "https://github.com/miit-daga/flowsquire" },
     { name: "FitAI", line: "A fitness dashboard on AWS with an assistant that answers from your own Fitbit data. Built in a team.", href: "https://github.com/miit-daga/FitAI-backend" },
 ];
@@ -81,6 +81,7 @@ export default function BriefPage() {
                                     <a href={p.href} target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>
                                         {p.name}
                                     </a>
+                                    {"tryIt" in p && p.tryIt && <Link href={p.tryIt} className={`ml-3 text-teal-200 ${link}`}>Try it in your browser</Link>}
                                     <span className="mt-0.5 block">{p.line}</span>
                                 </li>
                             ))}

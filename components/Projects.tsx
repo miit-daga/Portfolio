@@ -4,7 +4,7 @@ import { HoverEffect } from "@/components/ui/card-hover-effect"
 import Heading from "./Heading"
 import { cn } from "@/lib/utils"
 import { accentVars, getSection } from "@/constants/sections"
-import type { CuratedRepo } from "@/constants/projects"
+import { TRY_IT, type CuratedRepo } from "@/constants/projects"
 import { PROJECT_REELS } from "@/constants/project-reels"
 
 const SECTION = getSection("projects")
@@ -52,6 +52,7 @@ const Projects = () => {
     topics: repo.topics,
     // Reels belong to the curated block only
     reel: repo.featured ? PROJECT_REELS[repo.name] : undefined,
+    tryIt: TRY_IT[repo.name],
   })
 
   const featured = repositories.filter((r) => r.featured).map(toItem)
@@ -68,13 +69,9 @@ const Projects = () => {
             <div
               key={i}
               className={cn(
-                "rounded-2xl h-full w-full p-4 overflow-hidden bg-black/60 border border-white/10 relative z-20",
+                "rounded-2xl h-full w-full p-4 overflow-hidden bg-black/80 border border-white/10 relative z-20",
                 "animate-pulse"
               )}
-              style={{
-                backdropFilter: "blur(16px)",
-                WebkitBackdropFilter: "blur(16px)",
-              }}
             >
               <div className="relative z-50">
                 <div className="p-4">
@@ -90,11 +87,7 @@ const Projects = () => {
       ) : error ? (
         <div className="flex justify-center py-10">
           <div
-            className="rounded-2xl p-8 overflow-hidden bg-black/60 border border-white/10 relative z-20 max-w-md w-full text-center"
-            style={{
-              backdropFilter: "blur(16px)",
-              WebkitBackdropFilter: "blur(16px)",
-            }}
+            className="rounded-2xl p-8 overflow-hidden bg-black/80 border border-white/10 relative z-20 max-w-md w-full text-center"
           >
             <div className="text-4xl mb-4">📡</div>
             <h3 className="text-xl font-bold text-zinc-100 mb-2">Signal lost</h3>
@@ -112,11 +105,7 @@ const Projects = () => {
       ) : !hasAny ? (
         <div className="flex justify-center py-10">
           <div
-            className="rounded-2xl p-8 overflow-hidden bg-black/60 border border-white/10 relative z-20 max-w-md w-full text-center"
-            style={{
-              backdropFilter: "blur(16px)",
-              WebkitBackdropFilter: "blur(16px)",
-            }}
+            className="rounded-2xl p-8 overflow-hidden bg-black/80 border border-white/10 relative z-20 max-w-md w-full text-center"
           >
             <div className="text-4xl mb-4">🔭</div>
             <h3 className="text-xl font-bold text-zinc-100 mb-2">No projects found</h3>

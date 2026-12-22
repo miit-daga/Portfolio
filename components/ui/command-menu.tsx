@@ -21,6 +21,7 @@ import {
     IconAlien,
     IconHeadset,
     IconHistory,
+    IconDatabase,
     IconActivityHeartbeat,
     IconNotebook,
     IconStars,
@@ -429,6 +430,9 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 </Item>
                                                 <Item value="in brief one page summary recruiter short version" icon={<IconFileText />} hint="everything on one plain page" onSelect={() => runCommand(() => (window.location.href = "/brief"))}>
                                                     In brief
+                                                </Item>
+                                                <Item value="try quick seed playground sqlite database seeding demo" icon={<IconDatabase />} hint="fill a database in your browser" onSelect={() => runCommand(() => (window.location.href = "/quick-seed"))}>
+                                                    Try Quick Seed
                                                 </Item>
                                                 <Item value="time machine history old versions how the site grew" icon={<IconHistory />} hint="every version since March 2025" onSelect={() => runCommand(() => (window.location.href = "/time-machine"))}>
                                                     Time machine
