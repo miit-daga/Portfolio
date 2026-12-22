@@ -77,7 +77,7 @@ export function MissionStatus({ accent }: { accent: string }) {
     };
 
     return (
-        <div data-sky-avoid className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+        <div data-sky-avoid className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4 font-mono text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.2em] text-neutral-500">
             <span>
                 your time <span className="text-neutral-300">{yours}</span>
             </span>
@@ -255,11 +255,11 @@ export function VisitLog() {
     const f = finds(log);
 
     return (
-        <div className="relative">
+        <div data-sky-avoid className="relative">
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}
-                className="font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500 transition-colors hover:text-neutral-300"
+                className="text-balance px-6 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400 transition-colors hover:text-neutral-200 sm:px-0 sm:tracking-[0.2em]"
             >
                 visit log · {log.minutes} min aboard · {log.visited.length}/{SECTIONS.length} sections · {f} {f === 1 ? "find" : "finds"}
                 <span className="ml-1.5 text-neutral-400">{open ? "▴" : "▾"}</span>

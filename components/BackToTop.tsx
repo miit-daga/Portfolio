@@ -313,7 +313,8 @@ export const BackToTop = () => {
                             initial={false}
                             animate={{ opacity: isHovered && !dragging ? 1 : 0, x: isHovered ? 0 : 6 }}
                             transition={{ duration: 0.2 }}
-                            className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-black/80 px-2 py-1 text-xs text-neutral-200 backdrop-blur-sm"
+                            // (a tap leaves it "hovered" on a phone, where it only gets in the way)
+                            className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap [@media(hover:none)]:hidden rounded-md border border-white/10 bg-black/80 px-2 py-1 text-xs text-neutral-200 backdrop-blur-sm"
                         >
                             Back to top <span className="text-neutral-500">· or drag to fly</span>
                         </motion.span>
