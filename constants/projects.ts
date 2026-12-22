@@ -1,6 +1,6 @@
 // Single source of truth for which repositories appear in the Projects section
 // and in the terminal's `projects` command. Both read the already-ordered list
-// from /api/github-repos, so curation only ever lives here.
+// from lib/repos.ts (the terminal by way of /api/github-repos), so curation only ever lives here.
 
 // Rendered first, in exactly this order. Everything else keeps GitHub's own
 // ordering behind them, so a newly pushed repo still shows up on its own.

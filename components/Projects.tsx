@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useContext, useEffect, useState } from "react"
 import { HoverEffect } from "@/components/ui/card-hover-effect"
 import Heading from "./Heading"
 import { cn } from "@/lib/utils"
@@ -7,6 +7,7 @@ import { accentVars, getSection } from "@/constants/sections"
 import { TRY_IT, type CuratedRepo } from "@/constants/projects"
 import { PROJECT_REELS } from "@/constants/project-reels"
 import { MergedUpstream } from "@/components/ui/merged-upstream"
+import { ProjectsData } from "@/components/projects-data"
 
 const SECTION = getSection("projects")
 
@@ -14,8 +15,10 @@ const SECTION = getSection("projects")
 const LEADS = 2
 
 const Projects = () => {
-  const [repositories, setRepositories] = useState<CuratedRepo[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  // They come with the page (app/page.tsx); asked for here only if they didn't
+  const given = useContext(ProjectsData)
+  const [repositories, setRepositories] = useState<CuratedRepo[]>(given ?? [])
+  const [isLoading, setIsLoading] = useState(!given)
   const [error, setError] = useState<string | null>(null)
 
   const fetchRepositories = async () => {
@@ -32,15 +35,15 @@ const Projects = () => {
       console.error("Error fetching repositories:", err)
       setError(err instanceof Error ? err.message : "An unknown error occurred")
     } finally {
-      setTimeout(() => setIsLoading(false), 500)
+      setIsLoading(false)
     }
   }
 
   useEffect(() => {
-    fetchRepositories()
-  }, [])
+    if (!given) fetchRepositories()
+  }, [given])
 
-  // Ordering and exclusions are applied server-side in /api/github-repos from
+  // Ordering and exclusions are applied server-side in lib/repos.ts from
   // constants/projects.ts, so the terminal's `projects` command shows exactly
   // the same list in the same order.
   const toItem = (repo: CuratedRepo) => ({
