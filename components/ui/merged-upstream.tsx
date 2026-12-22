@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
-import { IconArrowUpRight } from "@tabler/icons-react";
+import { IconArrowUpRight, IconPointer } from "@tabler/icons-react";
 import { UPSTREAM, UPSTREAM_PROJECTS } from "@/constants/upstream";
 import { trackEvent } from "@/lib/track";
 import { cn } from "@/lib/utils";
@@ -10,13 +10,15 @@ import { RocketIcon } from "./rocket";
 // Fixes merged into other people's projects (constants/upstream.ts), as a Git
 // graph: a line for each project, and Miit's branches leaving it and joining back
 // in. The first time it's seen, a small rocket flies each branch in turn and docks
-// at the merge; after that nothing here moves. Picking a merge shows what the fix
-// changed, before and after.
+// at the merge; after that nothing here moves. The panel below shows what a fix
+// changed, before and after: it follows the rocket from merge to merge, which also
+// shows that the two belong together, and then whichever number is pressed.
 
 const ORDER = [...UPSTREAM].reverse(); // oldest first, as time runs left to right
 const LINE = 64; // the project's line, in px from its row's top
 const DIP = 36; // how far a branch drops below it
-const FLY_MS = 950;
+const FLY_MS = 1100;
+const REST_MS = 500; // at each merge, with its fix in the panel
 
 // Across the graph, in %: each merge has a slot, in the order they were merged
 const START = 4;
@@ -29,11 +31,13 @@ const BRANCH = `M0,0 C20,0 14,${DIP} 34,${DIP} L66,${DIP} C86,${DIP} 80,0 100,0`
 
 export function MergedUpstream() {
     const [picked, setPicked] = useState(UPSTREAM[0].pr);
+    const chose = useRef(false); // the visitor has pressed one: the panel is theirs
     const ref = useRef<HTMLDivElement>(null);
     const seen = useInView(ref, { once: true, amount: 0.5 });
     const reduce = useReducedMotion();
     // how many merges have docked, and how far along the next one is
     const [docked, setDocked] = useState(0);
+    const [landed, setLanded] = useState(-1); // the one the rocket is resting at
     const flying = seen && !reduce && docked < ORDER.length;
     const branch = useRef<SVGSVGElement>(null);
     const ship = useRef<HTMLSpanElement>(null);
@@ -49,6 +53,7 @@ export function MergedUpstream() {
         const from = leaveAt(docked);
         const span = mergeAt(docked) - from;
         let raf = 0;
+        let rest = 0;
         const start = performance.now();
         const step = (now: number) => {
             const t = Math.min(1, Math.max(0, now - start) / FLY_MS);
@@ -65,10 +70,17 @@ export function MergedUpstream() {
                 ship.current.style.opacity = "1";
             }
             if (t < 1) raf = requestAnimationFrame(step);
-            else setDocked((n) => n + 1);
+            else {
+                setLanded(docked);
+                if (!chose.current) setPicked(ORDER[docked].pr);
+                rest = window.setTimeout(() => setDocked((n) => n + 1), docked < ORDER.length - 1 ? REST_MS : 0);
+            }
         };
         raf = requestAnimationFrame(step);
-        return () => cancelAnimationFrame(raf);
+        return () => {
+            cancelAnimationFrame(raf);
+            window.clearTimeout(rest);
+        };
     }, [flying, docked]);
 
     const chosen = UPSTREAM.find((u) => u.pr === picked) ?? UPSTREAM[0];
@@ -76,9 +88,13 @@ export function MergedUpstream() {
     return (
         <section aria-labelledby="merged-upstream" className="px-2 pb-8 pt-4">
             <h3 id="merged-upstream" data-sky-avoid className="font-display text-xl font-bold text-white">Merged upstream</h3>
-            <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Fixes of mine that are now part of other people&apos;s projects. Pick one to see what it changed.</p>
+            <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Fixes of mine that are now part of other people&apos;s projects.</p>
 
             <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/90">
+                <p className="flex items-center gap-2 border-b border-white/10 px-[4%] py-3 text-sm font-medium text-white">
+                    <IconPointer className="h-4 w-4 shrink-0 text-[rgb(var(--accent-rgb))]" aria-hidden />
+                    Press a number to see what that fix changed
+                </p>
                 <div ref={ref} className="relative px-0 pt-5">
                     {UPSTREAM_PROJECTS.map((project) => (
                         <div key={project.name} className="relative h-36">
@@ -100,6 +116,7 @@ export function MergedUpstream() {
                                 const from = leaveAt(i);
                                 const to = mergeAt(i);
                                 const done = docked > i;
+                                const there = done || landed === i;
                                 const now = flying && docked === i;
                                 const on = picked === u.pr;
                                 return (
@@ -117,13 +134,15 @@ export function MergedUpstream() {
                                         <button
                                             type="button"
                                             aria-pressed={on}
+                                            disabled={!there}
                                             aria-label={`${u.project} pull request ${u.pr}, merged ${u.on}`}
                                             onClick={() => {
+                                                chose.current = true;
                                                 setPicked(u.pr);
                                                 trackEvent("upstream_pick", { pr: u.pr });
                                             }}
-                                            className={cn("group absolute rounded-xl transition-opacity duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent-rgb))]", done ? "opacity-100" : "opacity-0")}
-                                            style={{ left: `${from}%`, width: `calc(${to - from}% + 14px)`, top: LINE - 14, height: DIP + 44 }}
+                                            className={cn("group absolute rounded-xl transition-opacity duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent-rgb))]", there ? "opacity-100" : "opacity-0")}
+                                            style={{ left: `${from}%`, width: `calc(${to - from}% + 14px)`, top: LINE - 14, height: DIP + 52 }}
                                         >
                                             {/* his commit, at the bottom of the branch */}
                                             <span aria-hidden className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[rgb(var(--accent-rgb))]" style={{ left: "calc((100% - 14px) / 2)", top: DIP + 14 }} />
@@ -133,7 +152,10 @@ export function MergedUpstream() {
                                                 className={cn("absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[rgb(var(--accent-rgb))] transition-all duration-200", on ? "h-5 w-5 bg-[rgb(var(--accent-rgb))] shadow-[0_0_14px_rgba(var(--accent-rgb),0.7)]" : "h-4 w-4 bg-neutral-950 group-hover:bg-[rgba(var(--accent-rgb),0.45)]")}
                                                 style={{ left: "calc(100% - 14px)", top: 14 }}
                                             />
-                                            <span className={cn("absolute -translate-x-1/2 font-mono text-xs transition-colors", on ? "text-white" : "text-neutral-300 group-hover:text-white")} style={{ left: "calc((100% - 14px) / 2)", top: DIP + 24 }}>
+                                            <span
+                                                className={cn("absolute -translate-x-1/2 rounded-full border px-2.5 py-1 font-mono text-xs font-medium leading-none transition-colors", on ? "border-[rgb(var(--accent-rgb))] bg-[rgb(var(--accent-rgb))] text-neutral-950" : "border-[rgba(var(--accent-rgb),0.6)] bg-[rgba(var(--accent-rgb),0.12)] text-white group-hover:bg-[rgba(var(--accent-rgb),0.35)]")}
+                                                style={{ left: "calc((100% - 14px) / 2)", top: DIP + 25 }}
+                                            >
                                                 #{u.pr}
                                             </span>
                                         </button>
@@ -150,8 +172,12 @@ export function MergedUpstream() {
                 </div>
 
                 {/* what the picked one changed */}
-                <div aria-live="polite" className="border-t border-white/10 px-[4%] py-5">
-                    <p className="text-base font-semibold leading-snug text-white">{chosen.fix}</p>
+                <div aria-live={flying ? "off" : "polite"} className="border-t border-white/10 px-[4%] py-5">
+                    <p className="flex items-center gap-2 text-sm text-neutral-300">
+                        <span className="rounded-full bg-[rgb(var(--accent-rgb))] px-2.5 py-1 font-mono text-xs font-medium leading-none text-neutral-950">#{chosen.pr}</span>
+                        {chosen.project}
+                    </p>
+                    <p className="mt-2.5 text-base font-semibold leading-snug text-white">{chosen.fix}</p>
                     <dl className="mt-4 grid gap-3 md:grid-cols-2">
                         {[
                             { label: "Before", text: chosen.before, tone: "border-rose-400/35 bg-rose-950/20 text-rose-100", mark: "text-rose-300" },
