@@ -815,7 +815,8 @@ export function createSolarSystem() {
             const h = c.canvas.height;
             // labels go in the first of their spots that's free: not on another label,
             // the Earth, or the page's text; if none is, a name waits for a hover
-            // (the Earth's, the markers and the Voyagers' take their first spot anyway)
+            // (the Earth's, the markers and the Voyagers' take their first spot anyway, unless,
+            // while reading, every spot they have is on the page's text)
             const taken: Box[] = [...clear];
             if (e) taken.push({ x: e.x - e.r - 6, y: e.y - e.r - 6, w: 2 * e.r + 12, h: 2 * e.r + 12 });
             // (and the planets themselves: no name written across one's disc)
@@ -828,17 +829,22 @@ export function createSolarSystem() {
             function spot(id: string, text: string, spots: Spot[], always: boolean): (Spot & { alpha: number }) | null;
             function spot(id: string, text: string, spots: Spot[], always: boolean): (Spot & { alpha: number }) | null {
                 const tw = c.measureText(text).width;
-                const box = (o: Spot): Box => ({ x: o.align === "right" ? o.x - tw : o.x, y: o.y - 9, w: tw, h: 12 });
+                // (where it's drawn: a name running past an edge is moved in, see fit)
+                const box = (o: Spot): Box => ({ x: Math.max(8, Math.min(w - 8 - tw, o.align === "right" ? o.x - tw : o.x)), y: o.y - 9, w: tw, h: 12 });
                 const free = (b: Box) => !taken.some((t) => b.x < t.x + t.w && b.x + b.w > t.x && b.y < t.y + t.h && b.y + b.h > t.y);
                 const kept = labelMemo.get(id) ?? { i: 0, a: always ? 1 : 0 };
                 const last = Math.min(kept.i, spots.length - 1);
                 const order = [last, ...spots.keys()].filter((i, k, all) => all.indexOf(i) === k);
                 const pick = order.find((i) => free(box(spots[i])));
-                const shown = pick !== undefined || always;
+                const onText = (b: Box) => clear.some((t) => b.x < t.x + t.w && b.x + b.w > t.x && b.y < t.y + t.h && b.y + b.h > t.y);
+                // (crowded, but at least off the text)
+                const squeeze = always && pick === undefined && skyE < 0.5 ? order.find((i) => !onText(box(spots[i]))) : undefined;
+                const shown = pick !== undefined || (always && (skyE >= 0.5 || squeeze !== undefined));
                 if (pick !== undefined) kept.i = pick;
-                kept.a = always ? 1 : shown ? Math.min(1, kept.a + 0.12) : Math.max(0, kept.a - 0.12);
+                else if (squeeze !== undefined) kept.i = squeeze;
+                kept.a = always && skyE >= 0.5 ? 1 : shown ? Math.min(1, kept.a + 0.12) : Math.max(0, kept.a - 0.12);
                 labelMemo.set(id, kept);
-                if (kept.a <= 0) return null;
+                if (kept.a <= 0 && !always) return null;
                 const o = spots[Math.min(kept.i, spots.length - 1)];
                 if (shown) taken.push(box(o));
                 return { ...o, alpha: kept.a };
@@ -896,14 +902,14 @@ export function createSolarSystem() {
                     const dy = Math.min(sunAt.r, Math.abs(my - sunAt.y));
                     const mx = Math.max(12, sunAt.x + Math.sqrt(sunAt.r * sunAt.r - dy * dy) + 12);
                     const at = spot(`marker:${p.spec.name}`, `${p.spec.name} · behind the Sun`, [{ x: mx, y: my, align: "left" }, { x: mx, y: my + 14, align: "left" }, { x: mx, y: my - 14, align: "left" }], true);
-                    label(c, `${p.spec.name} · behind the Sun`, at.x, at.y, "left", 0.5 * k);
+                    label(c, `${p.spec.name} · behind the Sun`, at.x, at.y, "left", 0.5 * k * at.alpha);
                 } else {
                     const left = p.x < 0;
                     const right = p.x > w;
                     const text = `${p.y < 0 ? "↑ " : p.y > h ? "↓ " : left ? "← " : ""}${p.spec.name}${right ? " →" : ""}`;
                     const o: Spot = { x: Math.max(12, Math.min(w - 24, p.x)), y: Math.max(16, Math.min(h - 10, p.y)), align: right ? "right" : "left" };
                     const at = spot(`marker:${p.spec.name}`, text, [o, { ...o, y: o.y + (o.y > h / 2 ? -14 : 14) }, { ...o, y: o.y + (o.y > h / 2 ? -28 : 28) }], true);
-                    label(c, text, at.x, at.y, at.align, 0.5 * k);
+                    label(c, text, at.x, at.y, at.align, 0.5 * k * at.alpha);
                 }
                 c.textAlign = "left";
             };
@@ -1007,7 +1013,7 @@ export function createSolarSystem() {
                     const near = focus === `arrow:${a.text}`;
                     if (!near && others <= 0.02) continue;
                     const step = a.y > h / 2 ? -14 : 14;
-                    const { y } = spot(`arrow:${a.text}`, a.text, [0, 1, 2, 3, 4].map((k) => ({ x: a.x, y: a.y + k * step, align: a.align })), true);
+                    const { y, alpha } = spot(`arrow:${a.text}`, a.text, [0, 1, 2, 3, 4].map((k) => ({ x: a.x, y: a.y + k * step, align: a.align })), true);
                     const aw = c.measureText(a.text).width;
                     arrowBoxes.set(a.text, { x: a.align === "right" ? a.x - aw : a.x, y: y - 11, w: aw, h: 15 });
                     // its direction: a dotted line from the Sun's edge out toward it, stopping short of
@@ -1038,7 +1044,7 @@ export function createSolarSystem() {
                             c.restore();
                         }
                     }
-                    label(c, a.text, a.x, y, a.align, near ? 0.95 : 0.5 * others);
+                    label(c, a.text, a.x, y, a.align, near ? 0.95 : 0.5 * others * alpha);
                     if (near && a.detail) more(lines(a.detail(), { x: a.x, y: y + 13, align: a.align }), "rgba(226,232,240,0.85)");
                 }
             }

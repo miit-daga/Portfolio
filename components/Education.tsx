@@ -150,6 +150,7 @@ export function Education() {
                                     whileInView={{ opacity: 1, y: 0 }}
                                     viewport={{ once: true, margin: "-80px" }}
                                     transition={{ duration: 0.45, delay: reduce ? 0 : (i / (STAGES.length - 1)) * DRAW * 0.92 + 0.15 }}
+                                    data-sky-avoid
                                     className={
                                         // Desktop: pinned beside its marker. Phones: a three-column row
                                         // The orbit label sits above its marker: below it,
@@ -240,6 +241,7 @@ export function Education() {
                                         </motion.span>
                                         <motion.div
                                             data-edu-phone-label
+                                            data-sky-avoid
                                             className={right ? "col-start-2 text-left" : "col-start-1 text-right"}
                                             initial={reduce ? false : { opacity: 0, y: 8 }}
                                             whileInView={{ opacity: 1, y: 0 }}

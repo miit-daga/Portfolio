@@ -39,7 +39,7 @@ const Heading = ({
           display face stays width-stable during the scramble. */}
       <h2
         data-sky-avoid
-        className='font-display font-bold text-4xl md:text-6xl lg:text-7xl tracking-tight leading-[1.2] text-white'
+        className='font-display font-bold text-4xl md:text-6xl lg:text-7xl tracking-tight leading-[1.2] text-white [text-shadow:0_2px_14px_rgba(2,6,23,0.9)]'
       >
         {second ? (
           <>

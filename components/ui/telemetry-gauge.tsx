@@ -97,6 +97,8 @@ export function TelemetryGauge({
                             <stop offset="100%" stopColor={accent.light} />
                         </linearGradient>
                     </defs>
+                    {/* a dark face, so a planet passing behind doesn't mix with the arc */}
+                    <circle cx="60" cy="60" r="56" fill="rgba(3,7,16,0.72)" />
                     {/* Inner tick ring: 30 hairline marks */}
                     <circle
                         cx="60"

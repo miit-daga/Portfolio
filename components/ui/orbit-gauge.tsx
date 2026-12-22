@@ -47,6 +47,8 @@ export function OrbitGauge({
         <div ref={ref} className={cn("group flex flex-col items-center text-center", className)}>
             <div className="relative h-28 w-28 transition-transform duration-300 group-hover:scale-[1.04] md:h-32 md:w-32">
                 <svg viewBox="0 0 120 120" className="h-full w-full overflow-visible" aria-hidden>
+                    {/* a dark face, so a planet passing behind doesn't read as a satellite */}
+                    <circle cx="60" cy="60" r="56" fill="rgba(3,7,16,0.72)" />
                     <circle cx="60" cy="60" r="43" fill="none" stroke="rgba(255,255,255,0.13)" strokeWidth="3" strokeDasharray="1 8.01" />
                     <circle cx="60" cy="60" r={R} fill="none" stroke={`rgba(${rgb},0.22)`} strokeWidth="1.2" />
                     <g data-offscreen-pause className="origin-center animate-[spin_70s_linear_infinite] motion-reduce:animate-none">
