@@ -65,24 +65,20 @@ export const BackgroundGradientAnimation = ({
   const isInteractive = interactive && !isMobile;
   const baseSpeed = isMobile ? animationSpeed * 2 : animationSpeed;
 
-  useEffect(() => {
-    document.body.style.setProperty(
-      "--gradient-background-start",
-      gradientBackgroundStart
-    );
-    document.body.style.setProperty(
-      "--gradient-background-end",
-      gradientBackgroundEnd
-    );
-    document.body.style.setProperty("--first-color", firstColor);
-    document.body.style.setProperty("--second-color", secondColor);
-    document.body.style.setProperty("--third-color", thirdColor);
-    document.body.style.setProperty("--fourth-color", fourthColor);
-    document.body.style.setProperty("--fifth-color", fifthColor);
-    document.body.style.setProperty("--pointer-color", pointerColor);
-    document.body.style.setProperty("--size", size);
-    document.body.style.setProperty("--blending-value", blendingValue);
-  }, []);
+  // (on the box itself, which alone uses them: on <body>, every element of the page
+  // inherited them, and all of it was restyled as the hero appeared)
+  const colours = {
+    "--gradient-background-start": gradientBackgroundStart,
+    "--gradient-background-end": gradientBackgroundEnd,
+    "--first-color": firstColor,
+    "--second-color": secondColor,
+    "--third-color": thirdColor,
+    "--fourth-color": fourthColor,
+    "--fifth-color": fifthColor,
+    "--pointer-color": pointerColor,
+    "--size": size,
+    "--blending-value": blendingValue,
+  } as React.CSSProperties;
 
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
     const el = interactiveRef.current;
@@ -118,6 +114,7 @@ export const BackgroundGradientAnimation = ({
   return (
     <div
       ref={containerRef}
+      style={colours}
       className={cn(
         "h-screen w-screen relative overflow-hidden top-0 left-0 bg-[linear-gradient(40deg,var(--gradient-background-start),var(--gradient-background-end))]",
         containerClassName

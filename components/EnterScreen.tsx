@@ -59,13 +59,27 @@ const ENTRIES = [
     { id: "bang", label: "Big Bang", hint: "collapse, then bang (with sound)" },
 ] as const
 
+// The browser's sound engine takes a while to open, long enough to freeze the entry if
+// it's opened on the click: so it's opened while the screen is up, and only woken then
+let sound: AudioContext | null = null
+function openSound() {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (AC && !sound) sound = new AC()
+}
+function takeSound() {
+    openSound()
+    const a = sound
+    sound = null // (each entry closes its own when it's done)
+    if (a?.state === "suspended") a.resume().catch(() => {})
+    return a
+}
+
 // Quieter than the bang: a glassy chime as the window opens, an airy rush
 // rising as you fly at it, and a soft swell as you pass through
 function playPorthole() {
     try {
-        const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-        if (!AC) return
-        const a = new AC()
+        const a = takeSound()
+        if (!a) return
         const t = a.currentTime + 0.02
         const dur = PORTHOLE_MS / 1000
         const out = a.createGain()
@@ -130,9 +144,8 @@ function playPorthole() {
 // Made here, on the click that starts it
 function playBigBang() {
     try {
-        const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-        if (!AC) return
-        const a = new AC()
+        const a = takeSound()
+        if (!a) return
         const t = a.currentTime + 0.02
         const b = t + BANG_AT / 1000
         const noise = (dur: number) => {
@@ -310,6 +323,18 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
         if (variant) setChoice(variant)
     }, [variant])
     const porthole = choice === "porthole"
+    useEffect(() => {
+        // (not for someone this screen is hidden from)
+        if (document.documentElement.hasAttribute("data-entered")) return
+        const id = window.setTimeout(() => {
+            try {
+                openSound()
+            } catch {
+                /* no sound */
+            }
+        }, 400)
+        return () => window.clearTimeout(id)
+    }, [])
     // Through the porthole: the window's centre (the button's) and its reach
     const buttonRef = useRef<HTMLButtonElement>(null)
     // ENTER leans toward the pointer and springs back: MagneticWrapper's "follow"

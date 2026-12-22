@@ -1,8 +1,7 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { m, AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
-import { aboutme } from "@/constants";
 import {
   IconHome,
   IconCode,
@@ -16,44 +15,39 @@ import {
   IconSatellite,
 } from "@tabler/icons-react";
 import { EnterScreen } from "@/components/EnterScreen";
-import { CollectiblesProvider, CollectibleHUD, Fragment as Collectible, FRAGMENTS_STORAGE_KEY } from "@/components/ui/collectibles";
+import { CollectiblesProvider, CollectibleHUD, FRAGMENTS_STORAGE_KEY } from "@/components/ui/collectibles";
 import { BlackHoleOverlay } from "@/components/ui/black-hole";
 import { CONSTELLATION_STORAGE_KEY } from "@/components/ui/constellation-key";
 import { scrollToSection } from "@/lib/scroll-to-section";
+import { setAsleep } from "@/lib/calm";
 import { OffscreenPause } from "@/components/ui/offscreen-pause";
 import { HeroFirst } from "@/components/ui/hero-first";
 
-// The page behind the entry screen, in one chunk of its own
-// (components/site-sections.tsx). A first visit sees only the entry screen, so
-// that is all it waits for; the chunk is fetched while the entry screen is up,
-// ready by the time anyone clicks, and straight away for anyone who has
-// entered already (the page then shows as soon as it arrives).
-const sections = () => import("@/components/site-sections");
+// The page behind the entry screen, in two chunks of its own: the hero with what
+// floats over the page (components/site-hero.tsx), then the sections below it
+// (components/site-sections.tsx). A first visit sees only the entry screen, so that is
+// all it waits for; the chunks are fetched while it is up, and straight away for
+// anyone who has entered already (the page then shows as soon as the hero arrives).
+const heroPart = () => import("@/components/site-hero");
+const sectionsPart = () => import("@/components/site-sections");
 if (typeof window !== "undefined") {
   // (data-entered: set before the first paint by the script in app/layout.tsx)
-  if (document.documentElement.hasAttribute("data-entered")) sections();
+  if (document.documentElement.hasAttribute("data-entered")) heroPart().then(sectionsPart);
 }
-const Hero = dynamic(() => sections().then((m) => m.Hero));
-const Paragraph = dynamic(() => sections().then((m) => m.Paragraph));
-const WorkExp = dynamic(() => sections().then((m) => m.WorkExp));
-const Projects = dynamic(() => sections().then((m) => m.Projects));
-const Publications = dynamic(() => sections().then((m) => m.Publications));
-const Contact = dynamic(() => sections().then((m) => m.Contact));
-const Education = dynamic(() => sections().then((m) => m.Education));
-const SkillsAndAchievements = dynamic(() => sections().then((m) => m.SkillsAndAchievements));
-const Stats = dynamic(() => sections().then((m) => m.Stats));
-const FloatingNav = dynamic(() => sections().then((m) => m.FloatingNav));
-const AnimatedBackground = dynamic(() => sections().then((m) => m.AnimatedBackground));
-const ScrollProgress = dynamic(() => sections().then((m) => m.ScrollProgress));
-const BackToTop = dynamic(() => sections().then((m) => m.BackToTop));
-const SectionDivider = dynamic(() => sections().then((m) => m.SectionDivider));
-const Reveal = dynamic(() => sections().then((m) => m.Reveal));
-const MobileNotice = dynamic(() => sections().then((m) => m.MobileNotice));
-const FlightPath = dynamic(() => sections().then((m) => m.FlightPath));
-const AmbientGlow = dynamic(() => sections().then((m) => m.AmbientGlow));
-const ArcadeTeaser = dynamic(() => sections().then((m) => m.ArcadeTeaser));
+const Hero = dynamic(() => heroPart().then((m) => m.Hero));
+const HeroChunk = dynamic(() => heroPart().then((m) => m.HeroChunk));
+const FloatingNav = dynamic(() => heroPart().then((m) => m.FloatingNav));
+const AnimatedBackground = dynamic(() => heroPart().then((m) => m.AnimatedBackground));
+const ScrollProgress = dynamic(() => heroPart().then((m) => m.ScrollProgress));
+const BackToTop = dynamic(() => heroPart().then((m) => m.BackToTop));
+const MobileNotice = dynamic(() => heroPart().then((m) => m.MobileNotice));
+const FlightPath = dynamic(() => heroPart().then((m) => m.FlightPath));
+const AmbientGlow = dynamic(() => heroPart().then((m) => m.AmbientGlow));
+const Sections = dynamic(() => sectionsPart().then((m) => m.Sections));
 
-// Easter eggs and the About puzzle load just after first paint, in their own
+const whenIdle = (run: () => void) => (window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 500 }) : window.setTimeout(run, 60));
+
+// Easter eggs load just after first paint, in their own
 // chunks, rather than in the page bundle every visitor downloads up front.
 // Each renders exactly as before once loaded. The black hole stays eager: it
 // is part of the timed Konami sequence and must be ready the instant it fires.
@@ -63,10 +57,6 @@ const IdleAlien = dynamic(() => import("@/components/ui/idle-alien").then((m) =>
 const Presence = dynamic(() => import("@/components/ui/explorers").then((m) => m.Presence), { ssr: false });
 const LowPower = dynamic(() => import("@/components/ui/low-power").then((m) => m.LowPower), { ssr: false });
 const MissionControl = dynamic(() => import("@/components/ui/mission-control").then((m) => m.MissionControl), { ssr: false });
-const ConstellationPuzzle = dynamic(
-  () => import("@/components/ui/constellation-puzzle").then((m) => m.ConstellationPuzzle),
-  { ssr: false },
-);
 
 const Home = () => {
   // Shown in the page as sent, so it paints at once; hidden before the first
@@ -79,6 +69,34 @@ const Home = () => {
   // porthole; the visitor can switch either way before entering
   const [entry, setEntry] = useState<"bang" | "porthole" | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  // Building the page takes a moment, which used to land on the click and freeze the
+  // entry. So it's built behind the entry screen, a part at a time while the browser is
+  // idle: the sky, then each section, all asleep (lib/calm.ts), with the hero's slow
+  // pieces made ready. Only the hero itself is left for the click, so it arrives as it
+  // always has
+  const [sky, setSky] = useState(false);
+  const [parts, setParts] = useState(0);
+  const [built, setBuilt] = useState(false); // all there: what measures the page waits for it
+  const awake = !showEnterScreen || revealing;
+  useLayoutEffect(() => {
+    setAsleep(!awake);
+    return () => setAsleep(false);
+  }, [awake]);
+  // The page behind the entry screen can't be scrolled, and shows no scrollbar (nor will
+  // it later, where the flight path stands in for one: said now, since the class
+  // restyles the whole page)
+  useLayoutEffect(() => {
+    if (awake || !sky) return;
+    const root = document.documentElement;
+    root.classList.add("flight-path-active");
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = "";
+    };
+  }, [awake, sky]);
+  const entering = useRef(false); // the entry is playing: nothing else is built meanwhile
+  const awakeRef = useRef(awake);
+  awakeRef.current = awake;
 
   // COSMIC EVENT STATE
   const [isImploding, setIsImploding] = useState(false);
@@ -100,15 +118,7 @@ const Home = () => {
       sessionStorage.removeItem("after-big-crunch");
       setEntry("bang");
     }
-    if (hasEntered || embedded) {
-      setShowEnterScreen(false);
-    } else {
-      // the page behind the entry screen, fetched once it is up and idle
-      const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 300));
-      idle(() => {
-        sections();
-      });
-    }
+    if (hasEntered || embedded) setShowEnterScreen(false);
     setIsLoaded(true);
 
     // --- KONAMI CODE LOGIC ---
@@ -132,6 +142,44 @@ const Home = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isImploding]);
+
+  // Build the page: behind the entry screen, or straight away for anyone past it
+  useEffect(() => {
+    let gone = false;
+    const direct = document.documentElement.hasAttribute("data-entered") || new URLSearchParams(window.location.search).get("embed") === "1";
+    // One section at a time, when idle (and not while the entry is playing). All at once
+    // where the visitor is going straight to a place further down
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const allAtOnce = direct && (window.location.hash.length > 1 || window.scrollY > 0 || (nav && nav.type !== "navigate"));
+    const build = (all: number) => {
+      let n = 0;
+      const next = () => {
+        if (gone) return;
+        if (entering.current) return void window.setTimeout(() => whenIdle(next), 200);
+        n = allAtOnce ? all : n + 1;
+        setParts(n);
+        if (n < all) whenIdle(next);
+        else setBuilt(true);
+      };
+      if (allAtOnce) next();
+      else whenIdle(next);
+    };
+    const start = async () => {
+      const hero = await heroPart();
+      if (gone) return;
+      if (!direct && !awakeRef.current) {
+        setSky(true);
+        whenIdle(hero.warmHero);
+      }
+      const { ALL_PARTS } = await sectionsPart();
+      if (!gone) build(ALL_PARTS);
+    };
+    if (direct) start();
+    else whenIdle(start);
+    return () => {
+      gone = true;
+    };
+  }, []);
 
   // Phase one of the implosion: a few visible elements get plucked into the
   // hole one by one (WAAPI, outside React), before the wrapper takes the rest.
@@ -199,13 +247,18 @@ const Home = () => {
     // scrollToSection re-reads the target's live position each frame, which
     // matters here because Projects loads asynchronously and shifts the page
     // underneath the scroll.
-    const t = setTimeout(() => {
+    let t = 0;
+    let tries = 0;
+    const go = () => {
       if (document.getElementById(id)) scrollToSection(`#${id}`);
-    }, 350);
-    return () => clearTimeout(t);
+      else if (tries++ < 60) t = window.setTimeout(go, 200); // (its chunk is still on its way)
+    };
+    t = window.setTimeout(go, 350);
+    return () => window.clearTimeout(t);
   }, [isLoaded, showEnterScreen]);
 
   const handleEnterComplete = () => {
+    entering.current = false;
     setShowEnterScreen(false);
     sessionStorage.setItem("hasEnteredCosmos", "true");
     document.documentElement.setAttribute("data-entered", "");
@@ -268,15 +321,16 @@ const Home = () => {
   return (
     // Framer's slim core for the first screen: the entry screen, the fragments and
     // the black hole animate with m components and only the features they use
-    // (domAnimation). The sections, in their own chunk, bring the rest with them
+    // (domAnimation). The rest of the page, in its own chunks, brings the rest with them
     <LazyMotion features={domAnimation}>
     <CollectiblesProvider>
       {/* Phones: the hero's words from the page as sent, until the hero is there */}
       <HeroFirst />
+      <HeroChunk />
       {/* Progress Bar - Hide during implosion */}
-      {!showEnterScreen && !isImploding && <ScrollProgress />}
+      {!showEnterScreen && !isImploding && built && <ScrollProgress />}
       {/* Pauses the CSS decorations that are out of view */}
-      {!showEnterScreen && <OffscreenPause />}
+      {(awake || sky) && <OffscreenPause />}
       {/* Keyboard users can jump past the nav and the hero's toys; shown only on focus */}
       {!showEnterScreen && (
         <a
@@ -289,15 +343,22 @@ const Home = () => {
 
       <AnimatePresence>
         {showEnterScreen && (
-          <EnterScreen onAnimationComplete={handleEnterComplete} onReveal={() => setRevealing(true)} variant={entry ?? undefined} />
+          <EnterScreen onAnimationComplete={handleEnterComplete} onReveal={() => {
+            entering.current = true;
+            setRevealing(true);
+          }} variant={entry ?? undefined} />
         )}
       </AnimatePresence>
 
       <AnimatePresence>
-        {(!showEnterScreen || revealing) && (
+        {(awake || sky) && (
           // Pass isImploding to background to control stars
           <AnimatedBackground isImploding={isImploding}>
 
+            {/* (in a box of its own, there from the start: added straight beside the page,
+                each of these had the whole of it restyled on the click) */}
+            <div className="contents">
+            {awake && (<>
             {/* 
               FIX: BackToTop moved OUTSIDE the transformed m.div so 'position: fixed' works correctly.
               We add a transition wrapper so it still disappears during the black hole event.
@@ -306,7 +367,7 @@ const Home = () => {
               <BackToTop />
               <CollectibleHUD isImploding={isImploding} onCosmicReset={triggerCosmicReset} />
               <MobileNotice />
-              <FlightPath />
+              {built && <FlightPath />}
             </div>
 
             {/* The singularity itself - fixed at viewport centre, outside the imploding transform */}
@@ -332,6 +393,8 @@ const Home = () => {
 
             {/* Black and white for a while: at night, in a solar flare, offline */}
             {!isImploding && <LowPower />}
+            </>)}
+            </div>
 
             {/* This Motion Div handles the Spaghettification of the UI */}
             <m.div
@@ -348,7 +411,7 @@ const Home = () => {
                 opacity: [1, 1, 1, 1, 1, 0.9, 0],
                 filter: ["blur(0px)", "blur(0px)", "blur(0px)", "blur(1px)", "blur(1px)", "blur(5px)", "blur(8px)"],
               } : {
-                opacity: 1,
+                opacity: awake ? 1 : 0,
                 scaleX: 1,
                 scaleY: 1,
                 rotate: 0,
@@ -365,69 +428,20 @@ const Home = () => {
               } : {
                 duration: 1.0
               }}
+              data-site
+              // (nothing in it can be reached yet: focus goes back to the way in. Not `inert`,
+              // which restyles the whole page as it comes off, on the click)
+              aria-hidden={awake ? undefined : true}
+              onFocusCapture={awake ? undefined : () => document.querySelector<HTMLElement>('[aria-label="Enter the portfolio"]')?.focus()}
               className="isolate overflow-hidden relative w-full"
               style={{ transformOrigin: implodeOrigin }}
             >
               {/* FIXED: Passing isImploding prop */}
-              <FloatingNav navItems={navItems} isImploding={isImploding} />
+              {awake && <FloatingNav navItems={navItems} isImploding={isImploding} />}
 
               <main id="content">
-              <Hero />
-
-              <Reveal>
-                <div
-                  id="about-me"
-                  className="flex flex-col items-center justify-center gap-12 md:gap-16 mx-10 md:mx-20 my-10 md:my-20"
-                >
-                  <Paragraph para={aboutme} />
-                  <Stats />
-                  <ConstellationPuzzle />
-                </div>
-              </Reveal>
-
-              <SectionDivider variant="comet" section="workex" />
-              <Reveal>
-                <div className="relative">
-                  <WorkExp />
-                  <Collectible id="workex" className="top-10 right-6 md:right-16" />
-                </div>
-              </Reveal>
-              <SectionDivider variant="planet" section="education" />
-              <Reveal>
-                <div className="relative">
-                  <Education />
-                  <Collectible id="education" className="top-12 left-6 md:left-16" />
-                </div>
-              </Reveal>
-              <SectionDivider variant="constellation" section="skills-achievements" />
-              <Reveal>
-                <div className="relative">
-                  <SkillsAndAchievements />
-                  <Collectible id="skills" className="bottom-12 right-8 md:right-20" />
-                </div>
-              </Reveal>
-              <SectionDivider variant="nova" section="projects" />
-              <Reveal>
-                <div className="relative">
-                  <Projects />
-                  <Collectible id="projects" className="top-12 left-8 md:left-20" />
-                </div>
-              </Reveal>
-              {/* the crew arcade, where people will see it */}
-              <Reveal>
-                <ArcadeTeaser />
-              </Reveal>
-              <SectionDivider variant="galaxy" section="publications" />
-              <Reveal>
-                <div className="relative">
-                  <Publications />
-                  <Collectible id="publications" className="bottom-14 right-8 md:right-24" />
-                </div>
-              </Reveal>
-              <SectionDivider variant="rocket" section="contact" />
-              <Reveal>
-                <Contact />
-              </Reveal>
+              <div>{awake ? <Hero /> : <div className="h-dvh" />}</div>
+              {parts > 0 && <Sections parts={parts} />}
               </main>
 
             </m.div>

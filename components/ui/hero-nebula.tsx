@@ -159,11 +159,30 @@ const renderFrames = (palette: SkyPalette): [string, string] | null => {
   }
 }
 
+// drawn once a visit, whoever asks first (hero-warm.ts, before the hero is up)
+let drawn: [string, string] | null | undefined
+export const nebulaFrames = () => (drawn ??= renderFrames(skyPalette(resolveSkyHour())))
+/** The same, drawn and unpacked ahead of time, under short addresses: a picture written out in a style is slow to read. */
+export async function warmNebula() {
+  const frames = nebulaFrames()
+  if (!frames) return
+  const [a, b] = await Promise.all(
+    frames.map(async (f) => {
+      const url = URL.createObjectURL(await (await fetch(f)).blob())
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      return url
+    }),
+  )
+  drawn = [a, b]
+}
+
 export const HeroNebula = () => {
   const [frames, setFrames] = useState<[string, string] | null>(null)
 
   useEffect(() => {
-    setFrames(renderFrames(skyPalette(resolveSkyHour())))
+    setFrames(nebulaFrames())
   }, [])
 
   if (!frames) return null

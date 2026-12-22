@@ -72,3 +72,7 @@ export function renderSunDisc(size: number, tone: "white" | "fire" = "white") {
     g.putImageData(img, 0, 0);
     return c;
 }
+
+let fire: HTMLCanvasElement | null = null;
+/** The background's big Sun, drawn once a visit. */
+export const fireDisc = () => (fire ??= renderSunDisc(768, "fire"));
