@@ -1,29 +1,56 @@
-// Fixes of Miit's merged into other people's projects, newest first. Shown under
-// the featured projects (components/ui/merged-upstream.tsx); the resumes, the
-// GitHub profile, Mission Control's notes and /brief mention the same ones.
-export const UPSTREAM = [
+// Fixes of Miit's merged into other people's projects, newest first. Drawn as a
+// Git graph under the featured projects (components/ui/merged-upstream.tsx): a
+// new one needs only its entry here. The resumes, the GitHub profile, the
+// terminal's `projects`, Mission Control's notes and /brief mention them too.
+export type Merge = {
+    project: string;
+    pr: number;
+    href: string;
+    /** The day it was merged. */
+    on: string;
+    fix: string;
+    /** What came out before and after, as in the pull request's own tests. */
+    before: string;
+    after: string;
+    /** A word on the two, where they need it. */
+    note?: string;
+};
+
+// The projects, as their lines are drawn, top to bottom
+export const UPSTREAM_PROJECTS: { name: string; about: string; next?: string }[] = [
+    { name: "SciPy", about: "Python's core library for scientific computing", next: "2.1.0" },
+    { name: "haystack", about: "deepset's framework for building with AI" },
+];
+
+export const UPSTREAM: Merge[] = [
     {
         project: "SciPy",
-        about: "Python's core library for scientific computing",
-        fix: "Eight image processing functions could crash Python on Linux when given an empty footprint. Now they say what's wrong.",
-        when: "Merged 22 Dec 2026, planned for 2.1.0",
         pr: 27357,
         href: "https://github.com/scipy/scipy/pull/27357",
+        on: "22 Dec 2026",
+        fix: "Eight image processing functions crashed Python when given an empty footprint.",
+        before: "Segmentation fault",
+        after: "ValueError: All-zero footprint is not supported.",
+        note: "The crash was on Linux. On a Mac, the picture quietly came back unchanged. Planned for SciPy 2.1.0.",
     },
     {
         project: "haystack",
-        about: "deepset's framework for building with AI",
-        fix: "A person reviewing an agent's tool call now sees Japanese, Hindi and other text as written, not as codes.",
-        when: "Merged 18 Dec 2026",
         pr: 14311,
         href: "https://github.com/deepset-ai/haystack/pull/14311",
+        on: "18 Dec 2026",
+        fix: "A person checking what an AI agent is about to do couldn't read text that isn't English.",
+        before: "Modify 'cities' (current: [\"\\u6771\\u4eac\", \"\\u0926\\u093f\\u0932\\u094d\\u0932\\u0940\"]):",
+        after: "Modify 'cities' (current: [\"東京\", \"दिल्ली\"]):",
+        note: "The two cities are Tokyo and Delhi.",
     },
     {
         project: "haystack",
-        about: "deepset's framework for building with AI",
-        fix: "When one agent calls another, text in any script now arrives readable instead of turned into codes.",
-        when: "Merged 17 Dec 2026",
         pr: 14279,
         href: "https://github.com/deepset-ai/haystack/pull/14279",
+        on: "17 Dec 2026",
+        fix: "When one AI agent called another, the answer could arrive with its text turned into codes.",
+        before: "{\"city\": \"\\u6771\\u4eac\"}",
+        after: "{\"city\": \"東京\"}",
+        note: "The city is Tokyo.",
     },
-] as const;
+];
