@@ -7,6 +7,7 @@ import { IconChevronDown } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { accentVars, getSection } from "@/constants/sections";
 import Image from "next/image";
+import { HowIShip } from "./ui/how-i-ship";
 
 const WORKEX = getSection("workex");
 
@@ -38,6 +39,7 @@ const ExperienceCard = ({
   points,
   metrics,
   patch,
+  quote,
   children,
 }: {
   company: string;
@@ -48,6 +50,8 @@ const ExperienceCard = ({
   metrics?: string[];
   /** Mission patch artwork in public/patches, shown beside the company name. */
   patch?: string;
+  /** What someone there wrote about the work, word for word. */
+  quote?: { text: string; by: string };
   children: React.ReactNode;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -150,6 +154,13 @@ const ExperienceCard = ({
               </li>
             ))}
           </ul>
+
+          {quote && (
+            <figure className="mt-4 border-l-2 pl-4" style={{ borderColor: `rgba(${WORKEX.rgb.join(",")}, 0.6)` }}>
+              <blockquote className="text-sm italic leading-relaxed text-neutral-200 md:text-base">&ldquo;{quote.text}&rdquo;</blockquote>
+              <figcaption className="mt-1.5 text-xs text-neutral-400 md:text-sm">{quote.by}</figcaption>
+            </figure>
+          )}
         </div>
 
         <AnimatePresence>
@@ -244,6 +255,10 @@ export function WorkExp() {
             "Fixed critical data discrepancies across 80+ units by resolving UTC/IST bugs.",
           ]}
           metrics={["6 min \u2192 30 s", "35 s \u2192 <5 s", "80+ units fixed", "-40% response lag"]}
+          quote={{
+            text: "He approached each challenge with initiative and focus, and demonstrated clear thinking even under tight timelines.",
+            by: "From the recommendation letter by his supervisor, an Analytics Solution Architect",
+          }}
         >
           <p>
             Improved the reliability and performance of operational data systems across Tata Power’s Maithon, PPGCL, and Jojobera plants by automating daily logging workflows and modernizing backend infrastructure. Replaced manual CSV-based processes with a cloud-hosted PostgreSQL database, orchestrated using AWS Step Functions and scheduled cron jobs. This made data collection for blower states and temperature violations more consistent and easier to maintain. Fixed critical data issues, including a UTC to IST time conversion bug and incorrect API usage, which had caused discrepancies across over 80 units. These fixes helped restore accuracy in real-time dashboards and improved trust in key operational metrics.
@@ -315,6 +330,7 @@ export function WorkExp() {
     >
       <Heading section="workex" />
       <Timeline data={data} accent={WORKEX} />
+      <HowIShip />
     </div>
   );
 }

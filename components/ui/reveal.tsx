@@ -34,7 +34,10 @@ export const Reveal = ({
       className={className}
       initial={{ opacity: 0, y: 60 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
+      // Any part of it, a little way in from the edges. Not a share of the section:
+      // a quarter of a tall one can be more than the whole screen, and then it
+      // would never appear
+      viewport={{ once: true, amount: "some", margin: "-12% 0px -12% 0px" }}
       transition={{
         duration: 0.8,
         ease: [0.21, 0.47, 0.32, 0.98],
