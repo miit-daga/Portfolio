@@ -56,7 +56,7 @@ const norm = (q: string) =>
         .replace(/[^a-z0-9 ]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
-const places = (ids: SectionId[]) => ids.map((id) => ({ id, ...PLACES[id] }));
+const places = (ids: (SectionId | "site")[]) => ids.flatMap((id) => (id === "site" ? [] : [{ id, ...PLACES[id] }]));
 
 function clientIp(req: Request) {
     const fwd = req.headers.get("x-forwarded-for");

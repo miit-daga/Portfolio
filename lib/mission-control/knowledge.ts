@@ -6,9 +6,10 @@
 //
 // Sources: constants/index.ts (about), components/WorkExp.tsx, Education.tsx,
 // SkillsAndAchievements.tsx, Publications.tsx, Contact.tsx, and the curated
-// repos in constants/projects.ts (their descriptions are GitHub's).
+// repos in constants/projects.ts (their descriptions are GitHub's), and the
+// pages app/quick-seed and app/brief.
 
-export type SectionId = "about-me" | "workex" | "education" | "skills-achievements" | "projects" | "publications" | "contact" | "arcade";
+export type SectionId = "about-me" | "workex" | "education" | "skills-achievements" | "projects" | "publications" | "contact" | "arcade" | "quick-seed" | "brief";
 
 /** Where each section is, and what it's called, for the answer's buttons. */
 export const PLACES: Record<SectionId, { label: string; href: string }> = {
@@ -20,10 +21,13 @@ export const PLACES: Record<SectionId, { label: string; href: string }> = {
     publications: { label: "Publications & Patents", href: "#publications" },
     contact: { label: "Contact", href: "#contact" },
     arcade: { label: "Crew Arcade", href: "/arcade" },
+    "quick-seed": { label: "Try Quick Seed", href: "/quick-seed" },
+    brief: { label: "One-page version", href: "/brief" },
 };
 
 // (`keys`: words people might use for it, for the no-AI search)
-export const FACTS: { section: SectionId; text: string; keys?: string }[] = [
+// ("site": about the site itself, with nowhere to fly to)
+export const FACTS: { section: SectionId | "site"; text: string; keys?: string }[] = [
     {
         section: "about-me",
         text: "Miit Daga is a software development engineer, full-time since June 2026 (remote), who loves backend development (FastAPI, NodeJS, ExpressJS, PostgreSQL, Nginx). B.Tech in Information Technology from VIT Vellore, CGPA 9.22. Into AI and ML on the side, exploring deep learning lately; happiest turning ideas into systems people use. Speaks English, Hindi, Gujarati and Bengali. Learns fast and works best alongside a team. Based in Kolkata, India. At a glance: 13 Scopus-indexed publications, 1 published patent, 2 hackathon wins, CGPA 9.22.",
@@ -76,8 +80,13 @@ export const FACTS: { section: SectionId; text: string; keys?: string }[] = [
     },
     {
         section: "projects",
-        text: "Also on GitHub: LinkSage (URL shortener with custom links), QRify (Node.js and Express API for QR codes for text and Wi-Fi credentials, custom colours), semi-e-commerce (product catalog with CSV import, Node.js and Prisma backend, React and Chakra UI frontend), TaskFlow (Next.js task manager with auth, a Kanban board and AWS SNS deadline notifications). GitHub: github.com/miit-daga.",
+        text: "Also on GitHub: LinkSage (URL shortener with custom links), QRify (Node.js and Express API for QR codes for text and Wi-Fi credentials, custom colours), TaskFlow (Next.js task manager with auth, a Kanban board and AWS SNS deadline notifications). GitHub: github.com/miit-daga.",
         keys: "projects github side apps",
+    },
+    {
+        section: "quick-seed",
+        text: "Quick Seed can be tried in the browser at /quick-seed, with nothing to install: edit a schema, press Seed, and its tables fill with realistic rows, every reference between tables a link to its row. It runs the published npm package on a real SQLite database in the visitor's own tab; nothing typed there leaves it, and the finished database can be downloaded. The page is limited to 2,000 rows; the package itself is not. To use it in a project: npm i -D @miit-daga/quick-seed, with PostgreSQL, MySQL, SQLite, Prisma or Drizzle.",
+        keys: "quick-seed quick seed playground try demo browser seeding database sqlite schema fake sample test data",
     },
     {
         section: "publications",
@@ -93,6 +102,21 @@ export const FACTS: { section: SectionId; text: string; keys?: string }[] = [
         section: "contact",
         text: "Contact: email miitcodes27@gmail.com; GitHub github.com/miit-daga; LinkedIn linkedin.com/in/miit-daga; the resume is at /resume on this site. The Let's Connect section has a message form, the email and phone, and a guestbook. Miit is open to questions about his research, project ideas and conversations about code.",
         keys: "contact email reach hire hiring message phone linkedin resume cv get in touch",
+    },
+    {
+        section: "brief",
+        text: "In a hurry: the one-page version at /brief has Miit's role, main numbers, three projects, experience, education, resume and email on one plain page, without the planets. It's the page to read or pass on when time is short, for example for recruiters.",
+        keys: "hurry short version one page summary brief recruiter quick overview share",
+    },
+    {
+        section: "publications",
+        text: "Four of the highlighted papers have something to try on their cards: Spot the clock (run-to-failure datasets), Try to cheat it (VeriX-Anon), Move the gap (HemoCline) and Race the scan (DisagreementNet).",
+        keys: "interactive playable try paper demo",
+    },
+    {
+        section: "site",
+        text: "Low power mode: the site sometimes glitches and turns black and white, on purpose. It happens between midnight and 5am on the visitor's own clock (once a night), after a real strong solar flare (class M or X, from NOAA's data, within six hours), or when the visitor's internet connection drops. Pressing the Sun five times quickly sets off a simulated flare, and the command menu (Cmd or Ctrl + K) has Low power mode too. It never ends by itself: the page stays black and white until the visitor presses the button Bring back the colour, at the top right, or picks Low power mode in the command menu again.",
+        keys: "low power mode black white grey gray grayscale greyscale colour color glitch night shift solar flare sun broken",
     },
     {
         section: "arcade",
