@@ -34,7 +34,7 @@ const MetricChips = ({ metrics }: { metrics: string[] }) => (
 const ExperienceCard = ({
   company,
   role,
-  date,
+  place,
   points,
   metrics,
   patch,
@@ -42,7 +42,8 @@ const ExperienceCard = ({
 }: {
   company: string;
   role: string;
-  date: string;
+  /** Where it was. When it was is the timeline's own label, beside the card. */
+  place: string;
   points: string[];
   metrics?: string[];
   /** Mission patch artwork in public/patches, shown beside the company name. */
@@ -123,7 +124,7 @@ const ExperienceCard = ({
               <p className="text-md md:text-lg font-medium text-neutral-400">
                 {role}
               </p>
-              <p className="text-sm font-mono text-neutral-500 mt-1">{date}</p>
+              <p className="text-sm font-mono text-neutral-400 mt-1">{place}</p>
               </div>
             </div>
 
@@ -181,13 +182,13 @@ const ExperienceCard = ({
 export function WorkExp() {
   const data = [
     {
-      title: "Software Development Engineer · Remote",
+      title: "June 2026 – Present",
       content: (
         <ExperienceCard
           company="Talendy Holdings (via Tech Japan Lab)"
           patch="/patches/talendy.svg"
           role="Software Development Engineer"
-          date="[June 2026 – Present]"
+          place="Remote"
           points={[
             "Build and ship full-stack features across internal products and client projects, from spec and design through to production.",
             "Own technical workstreams and partner with senior engineers to deliver on schedule.",
@@ -204,13 +205,13 @@ export function WorkExp() {
       ),
     },
     {
-      title: "Full Stack Engineering Intern · Remote",
+      title: "Oct 2025 – May 2026",
       content: (
         <ExperienceCard
           company="Akatsuki AI Technologies"
           patch="/patches/akatsuki.svg"
           role="Full Stack Engineering Intern"
-          date="[Oct 2025 – May 2026]"
+          place="Remote"
           points={[
             "Selected for the CAIO Technical Unit; supported technical research and system design under the CAIO's supervision.",
             "Led a team and coordinated development efforts alongside senior engineers.",
@@ -230,13 +231,13 @@ export function WorkExp() {
       ),
     },
     {
-      title: "Project Intern · Mumbai, India",
+      title: "May 2025 – July 2025",
       content: (
         <ExperienceCard
           company="Tata Power"
           patch="/patches/tata-power.svg"
           role="Project Intern"
-          date="[May 2025 – July 2025]"
+          place="Mumbai, India"
           points={[
             "Modernized operational data systems for 3 major plants (Maithon, PPGCL, Jojobera) using AWS & PostgreSQL.",
             "Reduced pipeline processing time from 6 mins to <30 seconds using caching & optimization.",
@@ -257,13 +258,13 @@ export function WorkExp() {
       ),
     },
     {
-      title: "Full Stack Developer Intern · Remote",
+      title: "March 2025 – June 2025",
       content: (
         <ExperienceCard
           company="TechWire Studio"
           patch="/patches/techwire.svg"
           role="Full Stack Developer Intern"
-          date="[March 2025 – June 2025]"
+          place="Remote"
           points={[
             "Built backend for 'Xceed Electronics' handling 1000+ monthly inventory & order actions.",
             "Optimized API workflows to reduce backend latency by over 40%.",
@@ -281,13 +282,13 @@ export function WorkExp() {
       ),
     },
     {
-      title: "SDE Intern · Vellore, India",
+      title: "Sep 2024 – Jan 2025",
       content: (
         <ExperienceCard
           company="Seculinx"
           patch="/patches/seculinx.svg"
           role="SDE Intern"
-          date="[Sep 2024 – Jan 2025]"
+          place="Vellore, India"
           points={[
             "Built the website and backend API for a smart home automation startup.",
             "Improved load times by 35% through SEO strategies and UI component optimization.",
