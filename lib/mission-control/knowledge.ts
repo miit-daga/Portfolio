@@ -56,7 +56,7 @@ export const FACTS: { section: SectionId; text: string; keys?: string }[] = [
     },
     {
         section: "education",
-        text: "Vellore Institute of Technology (VIT Vellore), B.Tech in Information Technology, 2022 to 2026, CGPA 9.22 out of 10. Focus: backend engineering, DBMS, cloud computing, AI/ML. While studying: 13 Scopus-indexed papers, 1 published patent, 2 hackathon wins, 4 internships. Before that: Swami Vivekananda Vidyamandir, CBSE Class XII, 92% (2020 to 2022, first serious Python work); St. Helen's School, ICSE Class X, 91.6% (2008 to 2020, Java and object-oriented foundations).",
+        text: "Vellore Institute of Technology (VIT Vellore), B.Tech in Information Technology, 2022 to 2026, CGPA 9.22 out of 10. Focus: backend engineering, DBMS, cloud computing, AI/ML. While studying: 11 research papers written (some came out after graduating; 13 in all now), 1 published patent, 2 hackathon wins, 4 internships. Before that: Swami Vivekananda Vidyamandir, CBSE Class XII, 92% (2020 to 2022, first serious Python work); St. Helen's School, ICSE Class X, 91.6% (2008 to 2020, Java and object-oriented foundations).",
         keys: "education university college degree btech school cgpa gpa grades marks vit",
     },
     {
