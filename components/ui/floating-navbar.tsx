@@ -815,7 +815,7 @@ export const FloatingNav = ({
                       </a>
                     ))}
                   </div>
-                  <p className="text-center font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-600">swipe left to close</p>
+                  <p className="text-center font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-400">swipe left to close</p>
                 </motion.div>
               </motion.div>
             </>

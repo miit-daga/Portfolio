@@ -184,7 +184,7 @@ export const CrewCard = () => {
                     </motion.div>
                 </motion.div>
             </div>
-            <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-neutral-600">
+            <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-neutral-400">
                 {flipped ? "tap to flip back" : "tap to flip"}
             </p>
         </div>

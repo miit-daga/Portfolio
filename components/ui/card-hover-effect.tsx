@@ -386,7 +386,7 @@ export const Card = ({
                   );
                 })}
                 {langEntries.length > 4 && (
-                  <span className="text-[11px] font-mono text-zinc-600 text-right">
+                  <span className="text-[11px] font-mono text-zinc-400 text-right">
                     +{langEntries.length - 4} more
                   </span>
                 )}

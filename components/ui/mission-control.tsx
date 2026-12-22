@@ -240,7 +240,7 @@ export function MissionControl() {
                             <IconSend2 className="h-4 w-4" />
                         </button>
                     </form>
-                    <p className="px-4 pb-2.5 text-center font-mono text-[9px] uppercase tracking-[0.15em] text-neutral-600">Answers come from this site&apos;s content · AI can make mistakes</p>
+                    <p className="px-4 pb-2.5 text-center font-mono text-[9px] uppercase tracking-[0.15em] text-neutral-400">Answers come from this site&apos;s content · AI can make mistakes</p>
                 </div>
             )}
         </>

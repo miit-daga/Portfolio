@@ -83,7 +83,7 @@ export function MissionStatus({ accent }: { accent: string }) {
             </span>
             <span className="text-neutral-700">·</span>
             <span>
-                miit&apos;s <span className="text-neutral-300">{miits}</span> <span className="text-neutral-600">({gap})</span>
+                miit&apos;s <span className="text-neutral-300">{miits}</span> <span className="text-neutral-400">({gap})</span>
             </span>
             <span className="text-neutral-700">|</span>
             {/* The callsign, explained on hover or tap */}
@@ -262,7 +262,7 @@ export function VisitLog() {
                 className="font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500 transition-colors hover:text-neutral-300"
             >
                 visit log · {log.minutes} min aboard · {log.visited.length}/{SECTIONS.length} sections · {f} {f === 1 ? "find" : "finds"}
-                <span className="ml-1.5 text-neutral-600">{open ? "▴" : "▾"}</span>
+                <span className="ml-1.5 text-neutral-400">{open ? "▴" : "▾"}</span>
             </button>
             <AnimatePresence>
                 {open && (
@@ -387,7 +387,7 @@ export function BigCrunchKeys() {
                     );
                 })}
             </motion.div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-600 md:hidden">tap them in order</span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-400 md:hidden">tap them in order</span>
         </div>
     );
 }

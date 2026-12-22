@@ -397,7 +397,7 @@ export const GuestbookSignal = () => {
                         ) : (
                             "the radar is quiet"
                         )}
-                        <span className="text-neutral-600">·</span>
+                        <span className="text-neutral-400">·</span>
                         <span className="text-teal-300/90 group-hover:text-teal-200">leave yours</span>
                     </motion.button>
                 )}

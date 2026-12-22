@@ -970,7 +970,7 @@ export const SignalGlobe = () => {
                             <span style={{ color: kolkataNow(clock).mood.color }}>{kolkataNow(clock).mood.reply}</span>
                         </p>
                     )}
-                    <p className="pt-1 text-[11px] normal-case tracking-[0.12em] text-neutral-600">
+                    <p className="pt-1 text-[11px] normal-case tracking-[0.12em] text-neutral-400">
                         <span className="hidden md:inline">drag to spin · click to ping · double-click for {yourPlace ? "your sky" : "home"}</span>
                         <span className="md:hidden">drag to spin · tap to ping · double-tap for {yourPlace ? "your sky" : "home"}</span>
                     </p>

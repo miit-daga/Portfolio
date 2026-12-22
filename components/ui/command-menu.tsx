@@ -644,9 +644,9 @@ function Item({
                 </span>
             )}
             {external ? (
-                <IconArrowUpRight className="h-3.5 w-3.5 text-neutral-600 transition-colors group-data-[selected=true]:text-teal-300" />
+                <IconArrowUpRight className="h-3.5 w-3.5 text-neutral-400 transition-colors group-data-[selected=true]:text-teal-300" />
             ) : (
-                <span className="font-mono text-[11px] text-neutral-600 opacity-0 transition-opacity group-data-[selected=true]:opacity-100">↵</span>
+                <span className="font-mono text-[11px] text-neutral-400 opacity-0 transition-opacity group-data-[selected=true]:opacity-100">↵</span>
             )}
         </Command.Item>
     );
