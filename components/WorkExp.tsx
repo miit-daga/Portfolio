@@ -190,13 +190,13 @@ export function WorkExp() {
           role="Software Development Engineer, Team Lead"
           place="Remote"
           points={[
-            "Lead a team on two client projects: own the architecture and technical decisions, review the team's code, and plan delivery with the project manager.",
+            "Lead a team on multiple client projects: own the architecture and technical decisions, review the team's code, and plan delivery with the project manager.",
             "Build and ship full-stack features across internal products and client projects, from spec and design through to production.",
             "Debug production issues and tighten performance and stability.",
           ]}
         >
           <p>
-            Full-time Software Development Engineer (remote), leading a team on two client projects: owning the architecture and technical decisions, writing design notes before larger features, reviewing the team's code, and planning delivery with the project manager.
+            Full-time Software Development Engineer (remote), leading a team on multiple client projects: owning the architecture and technical decisions, writing design notes before larger features, reviewing the team's code, and planning delivery with the project manager.
           </p>
           <p>
             Also building and shipping full-stack features across internal products and client projects, from specification and design through to production deployment, resolving production issues, and steadily improving performance and stability.

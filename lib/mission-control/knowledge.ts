@@ -31,7 +31,7 @@ export const FACTS: { section: SectionId; text: string; keys?: string }[] = [
     },
     {
         section: "workex",
-        text: "Software Development Engineer and team lead at Talendy Holdings (via Tech Japan Lab), remote, June 2026 to present. Leads a team on two client projects: owns the architecture and technical decisions, writes design notes before larger features, reviews the team's code, and plans delivery with the project manager. Also builds and ships full-stack features across internal products and client projects, from specification and design through to production deployment, resolves production issues, and steadily improves performance and stability.",
+        text: "Software Development Engineer and team lead at Talendy Holdings (via Tech Japan Lab), remote, June 2026 to present. Leads a team on multiple client projects: owns the architecture and technical decisions, writes design notes before larger features, reviews the team's code, and plans delivery with the project manager. Also builds and ships full-stack features across internal products and client projects, from specification and design through to production deployment, resolves production issues, and steadily improves performance and stability.",
         keys: "current job role now present employer full time sde team lead tech lead leadership",
     },
     {
