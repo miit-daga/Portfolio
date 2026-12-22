@@ -6,11 +6,11 @@ import Heading from "./Heading";
 import Socials from "./Socials";
 import { IconMail, IconPhone, IconCopy, IconSend, IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { trackEvent } from "@/lib/track";
 import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useMailCourier } from "./ui/mail-courier";
 import { CopiedSwap } from "./ui/copied-swap";
+import { MoreToExplore } from "./ui/more-to-explore";
 import { BigCrunchKeys, MissionStatus, VisitLog } from "./ui/footer-console";
 
 // The scenes at the foot of the page (UFO, crew card with its QR library,
@@ -26,9 +26,7 @@ const CrewCard = dynamic(() => import("./ui/crew-card").then((m) => m.CrewCard),
 const SignalGlobe = dynamic(() => import("./ui/signal-globe").then((m) => m.SignalGlobe), { ssr: false, loading: GlobeSpace });
 const ContactActions = dynamic(() => import("./ui/contact-actions").then((m) => m.ContactActions), { ssr: false, loading: ActionsSpace });
 const ExplorersLine = dynamic(() => import("./ui/explorers").then((m) => m.ExplorersLine), { ssr: false });
-const SunToday = dynamic(() => import("./ui/sun-today").then((m) => m.SunToday), { ssr: false });
-const IssPass = dynamic(() => import("./ui/iss-pass").then((m) => m.IssPass), { ssr: false });
-const DsnLive = dynamic(() => import("./ui/dsn-live").then((m) => m.DsnLive), { ssr: false });
+const LiveFromSpace = dynamic(() => import("./ui/live-from-space").then((m) => m.LiveFromSpace), { ssr: false });
 const GuestbookSignal = dynamic(() => import("./ui/radar-guestbook").then((m) => m.GuestbookSignal), { ssr: false });
 import { accentVars, getSection } from "@/constants/sections";
 
@@ -231,12 +229,12 @@ export function Contact() {
                 </div>
             </div>
 
-            {/* How far a signal goes: NASA's Deep Space Network, live */}
-            {near && <DsnLive />}
-            {/* and when the ISS will next fly over the visitor */}
-            {near && <IssPass />}
-            {/* and the Sun, today */}
-            {near && <SunToday />}
+            {/* Live: NASA's Deep Space Network, when the ISS next flies over the
+                visitor, and the Sun today, a tab each */}
+            {near && <LiveFromSpace />}
+
+            {/* The site's other pages */}
+            <MoreToExplore />
 
             {/* Footer. On phones it ends well below the Big Crunch keys, so the
                 back-to-top rocket (fixed, bottom right) does not sit on them */}
@@ -249,58 +247,11 @@ export function Contact() {
                     © {new Date().getFullYear()} Miit Daga. All rights reserved.
                 </p>
                 {/* The privacy policy and terms (app/privacy, app/terms) */}
-                <p data-sky-avoid className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-600 sm:text-xs">
+                <p data-sky-avoid className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400 sm:text-xs">
                     <a href="/privacy" className="transition-colors hover:text-teal-300">Privacy</a>
                     {" · "}
                     <a href="/terms" className="transition-colors hover:text-teal-300">Terms</a>
                 </p>
-                {/* The 3D games (app/arcade) */}
-                <a
-                    data-sky-avoid
-                    href="/arcade"
-                    onClick={() => trackEvent("arcade_link", { from: "footer" })}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300 sm:text-xs"
-                >
-                    ▶ Crew arcade · Gravity Assist · Asteroid Run · Stack the Station
-                </a>
-                {/* How the site grew (app/time-machine) */}
-                <a
-                    data-sky-avoid
-                    href="/time-machine"
-                    onClick={() => trackEvent("time_machine_link", { from: "footer" })}
-                    className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300 sm:text-xs"
-                >
-                    ⏳ Time machine · how this site grew since March 2025
-                </a>
-                {/* The site's own systems, live (app/status) */}
-                <a
-                    data-sky-avoid
-                    href="/status"
-                    onClick={() => trackEvent("status_link", { from: "footer" })}
-                    className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300 sm:text-xs"
-                >
-                    📡 Mission status · the machinery behind this site, live
-                </a>
-                {/* How it's built (app/log) */}
-                <a
-                    data-sky-avoid
-                    href="/log"
-                    onClick={() => trackEvent("log_link", { from: "footer" })}
-                    className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300 sm:text-xs"
-                >
-                    📓 Engineering log · how this site is built
-                </a>
-                {/* India in space (app/isro) */}
-                <a
-                    data-sky-avoid
-                    href="/isro"
-                    onClick={() => trackEvent("isro_link", { from: "footer" })}
-                    className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300 sm:text-xs"
-                >
-                    🛰 India in space · ISRO&apos;s satellites live, and its journeys to scale
-                </a>
                 <BigCrunchKeys />
             </div>
 

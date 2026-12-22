@@ -4,7 +4,7 @@ import * as A from "astronomy-engine";
 import type { SunNow } from "@/app/api/sun/route";
 import { VIEWS } from "@/lib/sun-views";
 
-// The Sun, today, under the ISS card in the contact section:
+// The Sun, today, a tab of the contact section's live panel (live-from-space.tsx):
 // - its latest picture from NASA's Solar Dynamics Observatory, in three
 //   wavelengths, saying how old it is (app/api/sun), and the week's flares
 // - how long its light took to reach you, from today's real Earth-Sun
@@ -92,74 +92,67 @@ export function SunToday() {
     const days = eclipse ? Math.ceil((eclipse.when.getTime() - Date.now()) / 86_400_000) : 0;
 
     return (
-        <div ref={box} className="mx-auto mt-4 w-full max-w-3xl px-4">
-            <div className="rounded-2xl border border-white/10 bg-neutral-950/85 p-5 backdrop-blur-md md:p-7">
-                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/90 ">
-                    <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-300" />
-                    The Sun, today
-                </p>
+        <div ref={box}>
+            <div className="grid gap-5 sm:grid-cols-[200px_1fr]">
+                {/* the picture */}
+                <div className="mx-auto w-full max-w-[200px]">
+                    <div className="relative aspect-square overflow-hidden rounded-full bg-black shadow-[0_0_40px_rgba(251,191,36,0.25)]">
+                        {img && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img key={img.url} src={img.url} alt={`The Sun in ${v.label.toLowerCase()}, from NASA's Solar Dynamics Observatory`} onLoad={() => setLoadedImg(img.url)} className={`h-full w-full scale-[1.14] object-cover transition-opacity duration-500 ${loadedImg === img.url ? "opacity-100" : "opacity-0"}`} />
+                        )}
+                    </div>
+                    <div className="mt-3 flex flex-wrap justify-center gap-1">
+                        {VIEWS.map((x) => (
+                            <button key={x.id} type="button" onClick={() => setView(x.id)} className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] ${view === x.id ? "border-amber-300/60 bg-amber-300/10 text-amber-100" : "border-white/10 text-neutral-500 hover:text-neutral-300"}`}>
+                                {x.id === "HMIIC" ? "Visible" : x.id}
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
-                <div className="mt-4 grid gap-5 sm:grid-cols-[200px_1fr]">
-                    {/* the picture */}
-                    <div>
-                        <div className="relative aspect-square overflow-hidden rounded-full bg-black shadow-[0_0_40px_rgba(251,191,36,0.25)]">
-                            {img && (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img key={img.url} src={img.url} alt={`The Sun in ${v.label.toLowerCase()}, from NASA's Solar Dynamics Observatory`} onLoad={() => setLoadedImg(img.url)} className={`h-full w-full scale-[1.14] object-cover transition-opacity duration-500 ${loadedImg === img.url ? "opacity-100" : "opacity-0"}`} />
+                <div className="space-y-4 text-sm leading-relaxed text-neutral-300 md:text-[15px]">
+                    <p>
+                        <span className="text-white">{v.label}</span>: {v.about}.{" "}
+                        <span className="text-neutral-500">
+                            {img?.at ? `Taken ${ago(img.at)} by NASA's Solar Dynamics Observatory${stale ? ", whose latest pictures are running late" : ""}.` : "From NASA's Solar Dynamics Observatory."}
+                        </span>
+                    </p>
+                    {sun && sun.flaresThisWeek !== null && (
+                        <p>
+                            {sun.flaresThisWeek ? (
+                                <>
+                                    <span className="text-white">{sun.flaresThisWeek} solar {sun.flaresThisWeek === 1 ? "flare" : "flares"}</span> of class C or stronger this week
+                                    {sun.strongestFlare && <>, the strongest {sun.strongestFlare.cls} on {day(new Date(sun.strongestFlare.at))}</>}
+                                    {sun.latestFlare && <>; the latest {ago(Date.parse(sun.latestFlare.at))}</>}.{" "}
+                                </>
+                            ) : (
+                                <>A quiet week: no flares of class C or stronger. </>
                             )}
-                        </div>
-                        <div className="mt-3 flex flex-wrap justify-center gap-1">
-                            {VIEWS.map((x) => (
-                                <button key={x.id} type="button" onClick={() => setView(x.id)} className={`rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] ${view === x.id ? "border-amber-300/60 bg-amber-300/10 text-amber-100" : "border-white/10 text-neutral-500 hover:text-neutral-300"}`}>
-                                    {x.id === "HMIIC" ? "Visible" : x.id}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="space-y-4 text-sm leading-relaxed text-neutral-300 md:text-[15px]">
-                        <p>
-                            <span className="text-white">{v.label}</span>: {v.about}.{" "}
-                            <span className="text-neutral-500">
-                                {img?.at ? `Taken ${ago(img.at)} by NASA's Solar Dynamics Observatory${stale ? ", whose latest pictures are running late" : ""}.` : "From NASA's Solar Dynamics Observatory."}
-                            </span>
+                            <span className="text-neutral-500">Classes run A, B, C, M, X, each ten times stronger than the last.</span>
                         </p>
-                        {sun && sun.flaresThisWeek !== null && (
-                            <p>
-                                {sun.flaresThisWeek ? (
-                                    <>
-                                        <span className="text-white">{sun.flaresThisWeek} solar {sun.flaresThisWeek === 1 ? "flare" : "flares"}</span> of class C or stronger this week
-                                        {sun.strongestFlare && <>, the strongest {sun.strongestFlare.cls} on {day(new Date(sun.strongestFlare.at))}</>}
-                                        {sun.latestFlare && <>; the latest {ago(Date.parse(sun.latestFlare.at))}</>}.{" "}
-                                    </>
-                                ) : (
-                                    <>A quiet week: no flares of class C or stronger. </>
-                                )}
-                                <span className="text-neutral-500">Classes run A, B, C, M, X, each ten times stronger than the last.</span>
-                            </p>
-                        )}
+                    )}
+                    <p>
+                        The sunlight reaching you left the Sun <span className="font-mono text-amber-100">{mmss(light.s)}</span> ago, across {(light.km / 1e6).toFixed(1)} million km.{" "}
+                        <span className="text-neutral-500">
+                            This year it&apos;s quickest on {day(apsides.peri.when)} ({mmss(apsides.peri.s)}) and slowest on {day(apsides.aph.when)} ({mmss(apsides.aph.s)}).
+                        </span>
+                    </p>
+                    {eclipse && (
                         <p>
-                            The sunlight reaching you left the Sun <span className="font-mono text-amber-100">{mmss(light.s)}</span> ago, across {(light.km / 1e6).toFixed(1)} million km.{" "}
-                            <span className="text-neutral-500">
-                                This year it&apos;s quickest on {day(apsides.peri.when)} ({mmss(apsides.peri.s)}) and slowest on {day(apsides.aph.when)} ({mmss(apsides.aph.s)}).
-                            </span>
+                            The next solar eclipse you can see from {eclipse.city} is on <span className="text-white">{eclipse.when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>, in {days.toLocaleString("en-US")} days: {eclipse.kind === "total" ? "a total eclipse" : eclipse.kind === "annular" ? "an annular eclipse, a ring of fire" : "a partial eclipse"}, the Moon covering{" "}
+                            {Math.max(1, Math.round(eclipse.covered * 100))}% of the Sun at its greatest, {eclipse.when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, with the Sun {Math.round(eclipse.altitude)}° up.{" "}
+                            <span className="text-neutral-500">{eclipse.guessed ? "(Worked out for Kolkata: your location wasn't available.) " : ""}Never look at the Sun without eclipse glasses.</span>
                         </p>
-                        {eclipse && (
-                            <p>
-                                The next solar eclipse you can see from {eclipse.city} is on <span className="text-white">{eclipse.when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>, in {days.toLocaleString("en-US")} days: {eclipse.kind === "total" ? "a total eclipse" : eclipse.kind === "annular" ? "an annular eclipse, a ring of fire" : "a partial eclipse"}, the Moon covering{" "}
-                                {Math.max(1, Math.round(eclipse.covered * 100))}% of the Sun at its greatest, {eclipse.when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, with the Sun {Math.round(eclipse.altitude)}° up.{" "}
-                                <span className="text-neutral-500">{eclipse.guessed ? "(Worked out for Kolkata: your location wasn't available.) " : ""}Never look at the Sun without eclipse glasses.</span>
-                            </p>
-                        )}
-                    </div>
+                    )}
                 </div>
+            </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-600">Pictures: NASA SDO · flares: NOAA SWPC · positions: astronomy-engine</p>
-                    <a href="/isro" className="text-sm text-amber-200/90 transition-colors hover:text-amber-100">
-                        India&apos;s Aditya-L1 watches the Sun from L1 →
-                    </a>
-                </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
+                <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-400">Pictures: NASA SDO · flares: NOAA SWPC · positions: astronomy-engine</p>
+                <a href="/isro" className="text-sm text-amber-200/90 transition-colors hover:text-amber-100">
+                    India&apos;s Aditya-L1 watches the Sun from L1 →
+                </a>
             </div>
         </div>
     );

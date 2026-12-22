@@ -4,7 +4,7 @@ import type { IssPassReply } from "@/app/api/iss-pass/route";
 import type { Pass } from "@/lib/iss-pass";
 
 // When the ISS will next be visible where the visitor is (app/api/iss-pass),
-// under the Deep Space Network card: a reason to step outside. Times are in
+// a tab of the contact section's live panel (live-from-space.tsx): a reason to step outside. Times are in
 // the visitor's own time zone; the next pass can go in their calendar.
 
 const clock = (t: number) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(t));
@@ -75,48 +75,42 @@ export function IssPass() {
     const place = data?.city ? `over ${data.city}` : "over you";
 
     return (
-        <div ref={box} className="mx-auto mt-4 w-full max-w-3xl px-4">
-            <div className="rounded-2xl border border-white/10 bg-neutral-950/85 p-5 backdrop-blur-md md:p-7">
-                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-sky-300/90 ">
-                    <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${next ? "animate-pulse bg-sky-300" : "bg-neutral-600"}`} />
-                    The ISS, over your sky
-                </p>
-                <div className="mt-4 min-h-[3.5rem]">
-                    {next ? (
-                        <p className="text-base leading-relaxed text-neutral-200 md:text-lg">
-                            The International Space Station will pass {place} <span className="font-semibold text-white">{when(next.start)}</span>: {bright(next)}, {minutes(next)} {minutes(next) === 1 ? "minute" : "minutes"} long. Look <span className="font-semibold text-white">{next.from}</span>
-                            {next.to !== next.from ? <>, and follow it {next.to}</> : null}.{" "}
-                            <span className="text-neutral-400">It looks like a bright, steady star moving fast.</span>
-                        </p>
-                    ) : data?.located ? (
-                        <p className="text-sm leading-relaxed text-neutral-400">The ISS won&apos;t be visible {place} in the next five days: it&apos;s passing over in daylight just now. Check back soon.</p>
-                    ) : data || failed ? (
-                        <p className="text-sm leading-relaxed text-neutral-500">{failed ? "Couldn't reach the ISS's orbit data just now." : "Couldn't tell where you are, so no pass times this time."}</p>
-                    ) : (
-                        <p className="text-sm text-neutral-500">Working out when the ISS flies over you…</p>
-                    )}
-                </div>
-                {next && (
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
-                        {later.length ? (
-                            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-neutral-400">
-                                <li className="font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-500">Then</li>
-                                {later.map((p) => (
-                                    <li key={p.start}>
-                                        {new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(new Date(p.start))} {clock(p.start)} · {minutes(p)} min · {p.from}
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <span />
-                        )}
-                        <button type="button" onClick={() => calendar(next, data?.city ?? null)} className="rounded-full border border-sky-300/40 px-4 py-1.5 text-sm text-sky-100 transition-colors hover:border-sky-300/80 hover:bg-sky-300/10">
-                            Add to calendar
-                        </button>
-                    </div>
+        <div ref={box}>
+            <div className="min-h-[3.5rem]">
+                {next ? (
+                    <p className="text-base leading-relaxed text-neutral-200 md:text-lg">
+                        The International Space Station will pass {place} <span className="font-semibold text-white">{when(next.start)}</span>: {bright(next)}, {minutes(next)} {minutes(next) === 1 ? "minute" : "minutes"} long. Look <span className="font-semibold text-white">{next.from}</span>
+                        {next.to !== next.from ? <>, and follow it {next.to}</> : null}.{" "}
+                        <span className="text-neutral-400">It looks like a bright, steady star moving fast.</span>
+                    </p>
+                ) : data?.located ? (
+                    <p className="text-sm leading-relaxed text-neutral-400">The ISS won&apos;t be visible {place} in the next five days: it&apos;s passing over in daylight just now. Check back soon.</p>
+                ) : data || failed ? (
+                    <p className="text-sm leading-relaxed text-neutral-500">{failed ? "Couldn't reach the ISS's orbit data just now." : "Couldn't tell where you are, so no pass times this time."}</p>
+                ) : (
+                    <p className="text-sm text-neutral-500">Working out when the ISS flies over you…</p>
                 )}
-                <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-600">From its published orbit (CelesTrak) and your approximate location · nothing is kept</p>
             </div>
+            {next && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
+                    {later.length ? (
+                        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-neutral-400">
+                            <li className="font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-500">Then</li>
+                            {later.map((p) => (
+                                <li key={p.start}>
+                                    {new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(new Date(p.start))} {clock(p.start)} · {minutes(p)} min · {p.from}
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <span />
+                    )}
+                    <button type="button" onClick={() => calendar(next, data?.city ?? null)} className="rounded-full border border-sky-300/40 px-4 py-1.5 text-sm text-sky-100 transition-colors hover:border-sky-300/80 hover:bg-sky-300/10">
+                        Add to calendar
+                    </button>
+                </div>
+            )}
+            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-400">From its published orbit (CelesTrak) and your approximate location · nothing is kept</p>
         </div>
     );
 }

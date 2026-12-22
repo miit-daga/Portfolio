@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dsn, DsnLink } from "@/app/api/dsn/route";
 
-// The Deep Space Network, live (app/api/dsn), under the contact section's
-// signal globe: the farthest conversation humans are having right now, in a
+// The Deep Space Network, live (app/api/dsn), in the contact section's
+// live panel (live-from-space.tsx): the farthest conversation humans are having right now, in a
 // sentence, and the others below it. The globe shows how far the visitor's
 // signal to Miit travels; this shows how far a signal can. It refreshes every
 // minute while in view.
@@ -82,56 +82,48 @@ export function DsnLive() {
     const per = (s: string) => links.filter((l) => l.station === s).length;
 
     return (
-        <div ref={box} className="mx-auto mt-16 w-full max-w-3xl px-4">
-            <div className="rounded-2xl border border-white/10 bg-neutral-950/85 p-5 backdrop-blur-md md:p-7">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/90 ">
-                        <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${dsn && !failed ? "animate-pulse bg-emerald-400" : "bg-neutral-600"}`} />
-                        Deep Space Network · live
-                    </p>
-                    <div className="flex gap-2">
-                        {STATIONS.map((s) => (
-                            <span
-                                key={s}
-                                title={dsn ? `${s}, ${WHERE[s]}: talking to ${per(s)} spacecraft right now` : `${s}, ${WHERE[s]}`}
-                                className="rounded-full border border-white/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400"
-                            >
-                                {s} <span className="hidden text-neutral-600 sm:inline">{WHERE[s]}</span> <span className="text-neutral-200">{dsn ? per(s) : "·"}</span>
-                            </span>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="mt-4 min-h-[3.5rem]">
-                    {lead ? (
-                        <Headline l={lead} />
-                    ) : (
-                        <p className="text-sm text-neutral-500">{failed ? "NASA's feed isn't answering just now. The dishes are still listening." : "Tuning in to the Deep Space Network…"}</p>
-                    )}
-                </div>
-
-                {!!rest.length && (
-                    <ul className="mt-5 grid gap-x-6 gap-y-2 border-t border-white/[0.07] pt-4 sm:grid-cols-2">
-                        {rest.map((l) => (
-                            <li key={l.code} className="flex items-baseline justify-between gap-3 text-sm">
-                                <span className="min-w-0 truncate text-neutral-300" title={l.spacecraft}>
-                                    {l.spacecraft}
-                                </span>
-                                <span className="shrink-0 font-mono text-[11px] text-neutral-500">
-                                    {l.km ? `${distance(l.km)} · ${lightTime(l.light ?? 0)}` : l.down ? `${rate(l.down)} · ${l.station}` : l.station}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-
-                <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-600">
-                    NASA&apos;s three dish sites, spaced round the globe so one can always see each spacecraft · the number is who each is talking to now · data from{" "}
-                    <a href="https://eyes.nasa.gov/dsn/dsn.html" target="_blank" rel="noopener noreferrer" className="underline decoration-neutral-700 underline-offset-2 hover:text-neutral-400">
-                        DSN Now
-                    </a>
-                </p>
+        <div ref={box}>
+            <div className="flex flex-wrap gap-2">
+                {STATIONS.map((s) => (
+                    <span
+                        key={s}
+                        title={dsn ? `${s}, ${WHERE[s]}: talking to ${per(s)} spacecraft right now` : `${s}, ${WHERE[s]}`}
+                        className="rounded-full border border-white/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400"
+                    >
+                        {s} <span className="hidden text-neutral-400 sm:inline">{WHERE[s]}</span> <span className="text-neutral-200">{dsn ? per(s) : "·"}</span>
+                    </span>
+                ))}
             </div>
+
+            <div className="mt-4 min-h-[3.5rem]">
+                {lead ? (
+                    <Headline l={lead} />
+                ) : (
+                    <p className="text-sm text-neutral-500">{failed ? "NASA's feed isn't answering just now. The dishes are still listening." : "Tuning in to the Deep Space Network…"}</p>
+                )}
+            </div>
+
+            {!!rest.length && (
+                <ul className="mt-5 grid gap-x-6 gap-y-2 border-t border-white/[0.07] pt-4 sm:grid-cols-2">
+                    {rest.map((l) => (
+                        <li key={l.code} className="flex items-baseline justify-between gap-3 text-sm">
+                            <span className="min-w-0 truncate text-neutral-300" title={l.spacecraft}>
+                                {l.spacecraft}
+                            </span>
+                            <span className="shrink-0 font-mono text-[11px] text-neutral-500">
+                                {l.km ? `${distance(l.km)} · ${lightTime(l.light ?? 0)}` : l.down ? `${rate(l.down)} · ${l.station}` : l.station}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-400">
+                NASA&apos;s three dish sites, spaced round the globe so one can always see each spacecraft · the number is who each is talking to now · data from{" "}
+                <a href="https://eyes.nasa.gov/dsn/dsn.html" target="_blank" rel="noopener noreferrer" className="underline decoration-neutral-700 underline-offset-2 hover:text-neutral-400">
+                    DSN Now
+                </a>
+            </p>
         </div>
     );
 }
