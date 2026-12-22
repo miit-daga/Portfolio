@@ -72,7 +72,7 @@ export default function BriefPage() {
                     ))}
                 </dl>
 
-                <div className="mt-7 grid gap-x-12 gap-y-8 lg:grid-cols-2">
+                <div className="mt-5 grid gap-x-12 gap-y-8 lg:grid-cols-2">
                     <section>
                         <H>Projects</H>
                         <ul className="mt-3 space-y-3.5">
@@ -100,10 +100,13 @@ export default function BriefPage() {
                             ))}
                         </ul>
                         <p className="mt-4 text-[15px] leading-snug text-neutral-300">B.Tech in Information Technology, VIT Vellore, CGPA 9.22. AWS Certified Cloud Practitioner.</p>
+                        <p className="mt-2 text-[15px] leading-snug text-neutral-300">
+                            Fixes merged into <a href="https://github.com/scipy/scipy/pull/27357" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>SciPy</a> and <a href="https://github.com/deepset-ai/haystack/pulls?q=is%3Apr+is%3Amerged+author%3Amiit-daga" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>haystack</a>.
+                        </p>
                     </section>
                 </div>
 
-                <footer className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-5 text-[15px] text-neutral-300">
+                <footer className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-5 text-[15px] text-neutral-300">
                     <a className={link} href={`mailto:${EMAIL}`}>{EMAIL}</a>
                     <a className={link} href="https://github.com/miit-daga" target="_blank" rel="noopener noreferrer">GitHub</a>
                     <a className={link} href="https://www.linkedin.com/in/miit-daga" target="_blank" rel="noopener noreferrer">LinkedIn</a>

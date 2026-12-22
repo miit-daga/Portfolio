@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import { accentVars, getSection } from "@/constants/sections"
 import { TRY_IT, type CuratedRepo } from "@/constants/projects"
 import { PROJECT_REELS } from "@/constants/project-reels"
+import { MergedUpstream } from "@/components/ui/merged-upstream"
 
 const SECTION = getSection("projects")
 
@@ -121,6 +122,8 @@ const Projects = () => {
           {featured.length > LEADS && (
             <HoverEffect items={featured.slice(LEADS)} column={2} groupId="featured" startIndex={LEADS} className="pt-0" />
           )}
+
+          <MergedUpstream />
 
           {rest.length > 0 && (
             <>

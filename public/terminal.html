@@ -5830,6 +5830,13 @@
                         for (const proj of repos) {
                             if (!proj.featured && !dividerShown) {
                                 dividerShown = true;
+                                // The same three as the site's cards (constants/upstream.ts)
+                                await typeRaw(`\n<span class="highlight-dim">- merged into other people's projects -</span>`);
+                                for (const [name, what, href] of [
+                                    ['SciPy', 'A crash in eight image processing functions, planned for 2.1.0', 'https://github.com/scipy/scipy/pull/27357'],
+                                    ['haystack', "Readable text in any script when a person reviews an agent's tool call", 'https://github.com/deepset-ai/haystack/pull/14311'],
+                                    ['haystack', 'Readable text in any script when one agent calls another', 'https://github.com/deepset-ai/haystack/pull/14279'],
+                                ]) await typeRaw(`  <span class="highlight-name">${name}</span>  ${what}  <a href="${href}" target="_blank" class="nav-link">#${href.split('/').pop()}</a>`);
                                 await typeRaw(`\n<span class="highlight-dim">- also on the shelf -</span>`);
                             }
                             const star = proj.featured ? `<span class="highlight-value">*</span> ` : '  ';

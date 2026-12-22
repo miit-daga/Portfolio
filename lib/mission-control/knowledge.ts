@@ -80,6 +80,11 @@ export const FACTS: { section: SectionId | "site"; text: string; keys?: string }
     },
     {
         section: "projects",
+        text: "Open source contributions merged into other projects: SciPy (pull request 27357, merged 22 December 2026, planned for SciPy 2.1.0), where eight image processing functions could crash Python on Linux when given an empty footprint and now raise a clear error; and two in haystack, deepset's framework for building AI applications (pull requests 14279 and 14311, merged 17 and 18 December 2026), which keep Japanese, Hindi and other non-English text readable when one agent calls another and when a person reviews an agent's tool call. Each came with new tests.",
+        keys: "open source contributions contributor contributed merged upstream pull request pr scipy haystack deepset fix",
+    },
+    {
+        section: "projects",
         text: "Also on GitHub: LinkSage (URL shortener with custom links), QRify (Node.js and Express API for QR codes for text and Wi-Fi credentials, custom colours), TaskFlow (Next.js task manager with auth, a Kanban board and AWS SNS deadline notifications). GitHub: github.com/miit-daga.",
         keys: "projects github side apps",
     },
