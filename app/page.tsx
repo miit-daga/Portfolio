@@ -18,7 +18,7 @@ import { EnterScreen } from "@/components/EnterScreen";
 import { CollectiblesProvider, CollectibleHUD, FRAGMENTS_STORAGE_KEY } from "@/components/ui/collectibles";
 import { BlackHoleOverlay } from "@/components/ui/black-hole";
 import { CONSTELLATION_STORAGE_KEY } from "@/components/ui/constellation-key";
-import { scrollToSection } from "@/lib/scroll-to-section";
+import { arriveAtSection } from "@/lib/scroll-to-section";
 import { setAsleep } from "@/lib/calm";
 import { OffscreenPause } from "@/components/ui/offscreen-pause";
 import { HeroFirst } from "@/components/ui/hero-first";
@@ -249,12 +249,16 @@ const Home = () => {
     // underneath the scroll.
     let t = 0;
     let tries = 0;
+    let leave: (() => void) | undefined;
     const go = () => {
-      if (document.getElementById(id)) scrollToSection(`#${id}`);
+      if (document.getElementById(id)) leave = arriveAtSection(id);
       else if (tries++ < 60) t = window.setTimeout(go, 200); // (its chunk is still on its way)
     };
     t = window.setTimeout(go, 350);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      leave?.();
+    };
   }, [isLoaded, showEnterScreen]);
 
   const handleEnterComplete = () => {

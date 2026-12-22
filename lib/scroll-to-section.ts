@@ -1,5 +1,7 @@
 import { warpForJump } from "@/components/ui/warp-overlay";
 
+const topOf = (el: Element) => Math.max(0, el.getBoundingClientRect().top + window.scrollY - 16);
+
 // In-page jumps: scroll the WINDOW to the element's absolute position. Using
 // window.scrollTo (not scrollIntoView) avoids scrolling the overflow-hidden
 // wrapper, which the reveal transforms turn into a nested scroll container and
@@ -9,16 +11,19 @@ import { warpForJump } from "@/components/ui/warp-overlay";
 // frame, so it's a visible smooth glide that still follows any layout shift
 // (sections revealing below) without the settle-then-jump of a fixed target.
 // Pass "#" (or "#hero") to glide back to the top of the page.
-export function scrollToSection(link: string) {
+// `landed` is called once it is there, not if the visitor took over.
+export function scrollToSection(link: string, landed?: () => void) {
     const id = link.replace(/^#/, "");
     const el = id ? document.getElementById(id) : null;
     if (id && !el) return;
 
-    const getTop = () => (el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - 16) : 0);
+    // (looked up each time: while the page is still being built, the element can be swapped for a new one)
+    const getTop = () => (id ? topOf(document.getElementById(id) ?? el!) : 0);
 
     // Reduced motion: no glide and no warp, just go there
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         window.scrollTo({ top: getTop(), behavior: "instant" as ScrollBehavior });
+        landed?.();
         return;
     }
 
@@ -66,7 +71,40 @@ export function scrollToSection(link: string) {
             window.scrollTo({ top: getTop(), behavior: "instant" as ScrollBehavior });
             document.body.style.pointerEvents = "";
             stopListening();
+            landed?.();
         }
     };
     requestAnimationFrame(step);
+}
+
+const TAKES_OVER = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+
+// Arriving on a link to a section (/#contact). On a slow connection a section above
+// it (Projects is its own chunk) can turn up after the glide, and push it thousands
+// of pixels down: so the page stays with it for a while as it grows, until the
+// visitor does anything. Returns its undo.
+export function arriveAtSection(id: string, ms = 20_000) {
+    let over = false;
+    let ro: ResizeObserver | null = null;
+    let timer = 0;
+    const end = () => {
+        over = true;
+        ro?.disconnect();
+        window.clearTimeout(timer);
+        TAKES_OVER.forEach((t) => window.removeEventListener(t, end, true));
+    };
+    TAKES_OVER.forEach((t) => window.addEventListener(t, end, { capture: true, passive: true }));
+    scrollToSection(`#${id}`, () => {
+        if (over) return;
+        let height = document.body.scrollHeight;
+        ro = new ResizeObserver(() => {
+            const el = document.getElementById(id);
+            if (!el || document.body.scrollHeight === height) return;
+            height = document.body.scrollHeight;
+            window.scrollTo({ top: topOf(el), behavior: "instant" as ScrollBehavior });
+        });
+        ro.observe(document.body);
+        timer = window.setTimeout(end, ms);
+    });
+    return end;
 }
