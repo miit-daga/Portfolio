@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Odometer } from "@/components/ui/odometer";
+import { countOwnVisits, isOwnVisit, markOwnBrowser } from "@/lib/own-visits";
 
 // The site's tally, read with the admin key (kept for this tab only, in
 // sessionStorage, never sent anywhere but /api/tally)
@@ -70,6 +71,7 @@ export function Stats() {
     const [problems, setProblems] = useState<Problems | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [skipped, setSkipped] = useState(false); // this browser, left out of the counts
 
     const load = async (k: string) => {
         setBusy(true);
@@ -79,6 +81,8 @@ export function Stats() {
             const d = await r.json();
             if (!r.ok) throw new Error(d?.error || "Rejected.");
             setTally(d);
+            markOwnBrowser();
+            setSkipped(isOwnVisit());
             fetch("/api/errors", { headers: { "x-admin-key": k }, cache: "no-store" })
                 .then((r) => (r.ok ? r.json() : null))
                 .then((p) => setProblems(p))
@@ -135,8 +139,26 @@ export function Stats() {
     return (
         <div className="mx-auto max-w-3xl">
             <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Private</p>
-            <h1 className="font-display mt-1 text-3xl font-bold">The site, counted</h1>
-            <p className="mt-2 text-sm text-neutral-400">The last {DAYS} days, by the site&apos;s own tally. Page views are in Vercel Analytics.</p>
+            {/* (nothing about what's here until the key is in) */}
+            {tally && (
+                <>
+                    <h1 className="font-display mt-1 text-3xl font-bold">The site, counted</h1>
+                    <p className="mt-2 text-sm text-neutral-400">The last {DAYS} days, by the site&apos;s own tally. Page views are in Vercel Analytics.</p>
+                    <p className="mt-1 text-sm text-neutral-400">
+                        {skipped ? "This browser isn't counted." : "This browser is counted."}{" "}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                countOwnVisits(skipped);
+                                setSkipped(isOwnVisit());
+                            }}
+                            className="rounded-sm text-teal-300 underline underline-offset-4 hover:text-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+                        >
+                            {skipped ? "Count it" : "Don't count it"}
+                        </button>
+                    </p>
+                </>
+            )}
 
             {!tally && (
                 <form

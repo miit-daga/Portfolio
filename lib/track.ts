@@ -1,9 +1,11 @@
 import { track } from "@vercel/analytics";
+import { isOwnVisit } from "@/lib/own-visits";
 
 // Custom Vercel Analytics events, for how the arcade gets found and played.
 // (They show under Analytics, Events, on plans that include custom events;
 // elsewhere, and on localhost, they're simply not recorded.) Never throws.
 export function trackEvent(name: string, props?: Record<string, string | number | boolean>) {
+    if (isOwnVisit()) return;
     try {
         track(name, props);
     } catch {

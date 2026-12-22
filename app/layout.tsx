@@ -2,10 +2,9 @@ import type React from "react"
 import type { Metadata } from "next"
 import Script from "next/script"
 import { JetBrains_Mono, Outfit, Space_Grotesk } from "next/font/google"
-import { Analytics } from "@vercel/analytics/react"
+import { SiteAnalytics } from "@/components/analytics"
 import { ErrorReporter } from "@/components/error-reporter"
 import { ClickCounter } from "@/components/click-counter"
-import { SpeedInsights } from "@vercel/speed-insights/next"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { CommandMenuLoader } from "@/components/ui/command-menu-loader"
@@ -115,8 +114,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 
           {children}
           <CommandMenuLoader />
-          <Analytics />
-          <SpeedInsights />
+          <SiteAnalytics />
         </ThemeProvider>
         <Script
           id="person-schema"
