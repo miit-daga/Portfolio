@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     robots: { index: false, follow: false },
 };
 
-// The site's own tally of the arcade (app/api/tally), behind the admin key
+// The site's own tally (app/api/tally), behind the admin key
 export default function StatsPage() {
     return (
         <main className="min-h-dvh bg-black px-4 py-10 text-white md:px-8">

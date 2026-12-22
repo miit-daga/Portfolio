@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { hasKv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/store";
 
-// A tally of the arcade's analytics events, kept by the site itself, for
+// A tally of the site's analytics events, kept by the site itself, for
 // hosting plans where Vercel doesn't keep custom events. lib/track.ts sends
 // each event here as well as to Vercel. Counts only, by day: no ids, no IPs
 // kept. Stored as tally.json in the guestbook's gist (a PATCH only touches
@@ -30,7 +30,20 @@ const KEEP_DAYS = 90;
 
 // What may be counted: each event, and which of its props split the count
 // (anything else is ignored, so the file can't be filled with junk)
-const EVENTS: Record<string, { split?: string[]; values?: string[] }> = {
+const EVENTS: Record<string, { split?: string[] }> = {
+    // what the site is for (components/click-counter.tsx)
+    resume_open: { split: ["from"] },
+    resume_download: { split: ["from"] },
+    email_click: { split: ["from"] },
+    profile_link: { split: ["to"] },
+    project_link: { split: ["project"] },
+    paper_link: { split: ["paper"] },
+    brief_link: { split: ["from"] },
+    // things to try
+    quick_seed_run: {},
+    mission_control_ask: {},
+    low_power: { split: ["why"] },
+    // the arcade
     arcade_link: { split: ["from"] },
     arcade_game_open: { split: ["game"] },
     asteroid_run_over: {},

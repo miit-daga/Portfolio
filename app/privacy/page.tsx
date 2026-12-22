@@ -36,6 +36,9 @@ export default function PrivacyPage() {
                     <p>
                         The site uses <strong>Vercel Web Analytics</strong> and <strong>Vercel Speed Insights</strong> to count page views and measure how fast pages load. These record the page, the referring site, your country, and your browser, operating system and device type. They don&apos;t use cookies, and they don&apos;t identify you across days.
                     </p>
+                    <p>
+                        The site also keeps its own daily counts of a few actions: how many times the resume, an email address, a profile, a project or a paper was opened, and how often things like the Quick Seed playground, Mission Control and low power mode were used. These are totals only, kept for 90 days, with nothing about who did it.
+                    </p>
                 </Sub>
                 <Sub title="When you sign the guestbook">
                     <p>

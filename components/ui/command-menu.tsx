@@ -363,6 +363,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                     hint={EMAIL}
                                                     onSelect={() =>
                                                         runCommand(() => {
+                                                            trackEvent("email_click", { from: "command-menu" });
                                                             navigator.clipboard?.writeText(EMAIL).then(
                                                                 () => notify(`Copied ${EMAIL}`),
                                                                 () => notify(EMAIL),
@@ -377,6 +378,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                     icon={<IconDownload />}
                                                     onSelect={() =>
                                                         runCommand(() => {
+                                                            trackEvent("resume_download", { from: "command-menu" });
                                                             window.location.href = RESUME_DOWNLOAD_URL;
                                                             notify("Downloading the resume");
                                                         })
@@ -416,19 +418,19 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                             <Command.Separator className="my-2 h-px bg-white/10" />
 
                                             <Command.Group heading="Links">
-                                                <Item value="resume page view" external icon={<IconFileText />} onSelect={() => runCommand(() => window.open(RESUME_PAGE, "_blank"))}>
+                                                <Item value="resume page view" external icon={<IconFileText />} onSelect={() => runCommand(() => { trackEvent("resume_open", { from: "command-menu" }); window.open(RESUME_PAGE, "_blank"); })}>
                                                     Resume
                                                 </Item>
-                                                <Item value="github code" external icon={<IconBrandGithub />} onSelect={() => runCommand(() => window.open("https://github.com/miit-daga", "_blank"))}>
+                                                <Item value="github code" external icon={<IconBrandGithub />} onSelect={() => runCommand(() => { trackEvent("profile_link", { to: "github" }); window.open("https://github.com/miit-daga", "_blank"); })}>
                                                     GitHub
                                                 </Item>
-                                                <Item value="linkedin" external icon={<IconBrandLinkedin />} onSelect={() => runCommand(() => window.open("https://www.linkedin.com/in/miit-daga", "_blank"))}>
+                                                <Item value="linkedin" external icon={<IconBrandLinkedin />} onSelect={() => runCommand(() => { trackEvent("profile_link", { to: "linkedin" }); window.open("https://www.linkedin.com/in/miit-daga", "_blank"); })}>
                                                     LinkedIn
                                                 </Item>
-                                                <Item value="orcid publications papers research record" external icon={<OrcidIcon />} hint="every publication, not only the highlights" onSelect={() => runCommand(() => window.open(ORCID_URL, "_blank"))}>
+                                                <Item value="orcid publications papers research record" external icon={<OrcidIcon />} hint="every publication, not only the highlights" onSelect={() => runCommand(() => { trackEvent("profile_link", { to: "orcid" }); window.open(ORCID_URL, "_blank"); })}>
                                                     ORCID
                                                 </Item>
-                                                <Item value="in brief one page summary recruiter short version" icon={<IconFileText />} hint="everything on one plain page" onSelect={() => runCommand(() => (window.location.href = "/brief"))}>
+                                                <Item value="in brief one page summary recruiter short version" icon={<IconFileText />} hint="everything on one plain page" onSelect={() => runCommand(() => { trackEvent("brief_link", { from: "command-menu" }); window.location.href = "/brief"; })}>
                                                     In brief
                                                 </Item>
                                                 <Item value="try quick seed playground sqlite database seeding demo" icon={<IconDatabase />} hint="fill a database in your browser" onSelect={() => runCommand(() => (window.location.href = "/quick-seed"))}>

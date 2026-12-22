@@ -9,6 +9,7 @@ import { DISKS, DiskShelf, Drive, LABEL_KEY, type DiskId } from "./floppy";
 import { DiskScreen } from "./disk-screen";
 import { playFloppyEject, playFloppyInsert, playFloppyRead } from "./crt-sound";
 import type { Section } from "./pdf-screen";
+import { trackEvent } from "@/lib/track";
 
 // The resume on a beige 1980s CRT monitor, floating in zero-g: a speaker
 // grille, vents and a mission sticker, on its stand. The screen is the resume
@@ -168,6 +169,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     const downloadPdf = () => {
         const withPrinter = window.matchMedia("(min-width: 640px)").matches && !reduce;
         if (!withPrinter) {
+            trackEvent("resume_download", { from: "resume" });
             window.location.href = download;
             return;
         }
@@ -584,6 +586,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                         printing={printing}
                         seconds={PRINT_SECONDS}
                         onDone={() => {
+                            trackEvent("resume_download", { from: "resume" });
                             window.location.href = download;
                         }}
                     />

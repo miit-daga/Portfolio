@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import type { Phosphor } from "./pdf-screen";
 import { playModem, playPostBeep } from "./crt-sound";
+import { trackEvent } from "@/lib/track";
 
 // The resume computer's operating system: MIIT-DOS (retro-computer.tsx).
 //   DosBoot    power-on self test, memory count, drives, then C:\> RESUME.EXE
@@ -385,6 +386,7 @@ export function DosPrompt({
             return;
         } else if (cmd === "hire") {
             say("Opening a message to miitcodes27@gmail.com ...");
+            trackEvent("email_click", { from: "resume" });
             window.location.href = "mailto:miitcodes27@gmail.com?subject=" + encodeURIComponent("Found you on MIIT-DOS") + "&body=" + encodeURIComponent("Hi Miit,\n\n");
         } else if (cmd === "mem") {
             say(

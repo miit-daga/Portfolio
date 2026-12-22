@@ -104,6 +104,7 @@ export function Contact() {
     const handleEmailContextMenu = (e: React.MouseEvent) => {
         e.preventDefault();
         copyEmail();
+        trackEvent("email_click", { from: "copy" });
     };
 
     const copyPhone = () => {
@@ -249,7 +250,7 @@ export function Contact() {
                 </p>
                 {/* The privacy policy and terms (app/privacy, app/terms) */}
                 <p data-sky-avoid className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400 sm:text-xs">
-                    <a href="/brief" onClick={() => trackEvent("brief_link", { from: "footer" })} className="transition-colors hover:text-teal-300">In brief</a>
+                    <a href="/brief" className="transition-colors hover:text-teal-300">In brief</a>
                     {" · "}
                     <a href="/privacy" className="transition-colors hover:text-teal-300">Privacy</a>
                     {" · "}

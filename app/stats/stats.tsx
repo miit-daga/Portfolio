@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Odometer } from "@/components/ui/odometer";
 
-// The tally, read with the admin key (kept for this tab only, in
+// The site's tally, read with the admin key (kept for this tab only, in
 // sessionStorage, never sent anywhere but /api/tally)
 type Tally = { days: Record<string, Record<string, number>> };
 type Problems = { days: Record<string, Record<string, number>>; latest: { at: string; game: string; kind: string; message: string; browser: string }[] };
@@ -29,7 +29,30 @@ const KIND_NAME: Record<string, string> = {
 const KEY = "stats-admin-key";
 const DAYS = 14;
 
-const GROUPS: { title: string; prefix: string; label?: (v: string) => string }[] = [
+type Group = { title: string; prefix: string; label?: (v: string) => string };
+const PLACE: Record<string, string> = { home: "Home page", brief: "In brief", resume: "Resume page", "command-menu": "Command menu", copy: "Copied it", privacy: "Privacy", terms: "Terms" };
+const place = (v: string) => PLACE[v] ?? v;
+// What the site is for (components/click-counter.tsx)
+const MAIN: [string, string][] = [
+    ["resume_download", "Resume downloads"],
+    ["resume_open", "Resume page opened"],
+    ["email_click", "Email pressed or copied"],
+    ["project_link", "Project links"],
+    ["paper_link", "Paper links"],
+    ["profile_link", "Profile links"],
+    ["brief_link", "In brief opened"],
+    ["quick_seed_run", "Quick Seed runs"],
+    ["mission_control_ask", "Mission Control questions"],
+];
+const PAPER: Record<string, string> = { "j-rineng-2026-114829": "Three-leg audit", "j-array-2026-101169": "VeriX-Anon", "j-mlwa-2026-101031": "HemoCline" };
+const MAIN_GROUPS: Group[] = [
+    { title: "Resume downloaded from", prefix: "resume_download:from=", label: place },
+    { title: "Email pressed or copied on", prefix: "email_click:from=", label: place },
+    { title: "Projects", prefix: "project_link:project=" },
+    { title: "Papers", prefix: "paper_link:paper=", label: (v) => PAPER[v] ?? v },
+    { title: "Profiles", prefix: "profile_link:to=", label: (v) => ({ github: "GitHub", linkedin: "LinkedIn", orcid: "ORCID" })[v] ?? v },
+];
+const GROUPS: Group[] = [
     { title: "Came to the arcade from", prefix: "arcade_link:from=" },
     { title: "Games opened", prefix: "arcade_game_open:game=", label: (v) => ({ run: "Asteroid Run", flight: "Free flight", stack: "Stack the Station", assist: "Gravity Assist" })[v] ?? v },
     { title: "Gravity Assist missions arrived", prefix: "gravity_assist_arrived:mission=", label: (v) => `Mission ${v}` },
@@ -85,10 +108,34 @@ export function Stats() {
     const count = (k: string, d?: string) => (d ? (tally?.days[d]?.[k] ?? 0) : days.reduce((n, dd) => n + (tally?.days[dd]?.[k] ?? 0), 0));
     const keysWith = (prefix: string) => [...new Set(days.flatMap((d) => Object.keys(tally?.days[d] ?? {}).filter((k) => k.startsWith(prefix))))];
 
+    const group = (g: Group) => {
+        const ks = keysWith(g.prefix).sort((a, b) => count(b) - count(a));
+        return (
+            <section key={g.prefix}>
+                <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-neutral-400">{g.title}</h2>
+                {ks.length ? (
+                    <ul className="mt-2 divide-y divide-white/5 rounded-xl border border-white/10">
+                        {ks.map((k) => {
+                            const v = k.slice(g.prefix.length);
+                            return (
+                                <li key={k} className="flex justify-between px-4 py-2 text-sm">
+                                    <span className="text-neutral-200">{g.label ? g.label(v) : v}</span>
+                                    <span className="font-mono text-neutral-400">{count(k)}</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                ) : (
+                    <p className="mt-2 text-sm text-neutral-500">Nothing yet.</p>
+                )}
+            </section>
+        );
+    };
+
     return (
         <div className="mx-auto max-w-3xl">
             <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Private</p>
-            <h1 className="font-display mt-1 text-3xl font-bold">The arcade, counted</h1>
+            <h1 className="font-display mt-1 text-3xl font-bold">The site, counted</h1>
             <p className="mt-2 text-sm text-neutral-400">The last {DAYS} days, by the site&apos;s own tally. Page views are in Vercel Analytics.</p>
 
             {!tally && (
@@ -117,6 +164,17 @@ export function Stats() {
 
             {tally && (
                 <div className="mt-8 space-y-8">
+                    <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        {MAIN.map(([k, label]) => (
+                            <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                                <p className="font-display text-3xl font-bold"><Odometer value={count(k)} /></p>
+                                <p className="mt-1 text-xs text-neutral-400">{label}</p>
+                            </div>
+                        ))}
+                    </section>
+                    {MAIN_GROUPS.map(group)}
+
+                    <h2 className="font-display border-t border-white/10 pt-8 text-xl font-bold">The arcade</h2>
                     {/* the day-by-day of games opened */}
                     <section>
                         <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-neutral-400">Games opened, day by day</h2>
@@ -187,29 +245,7 @@ export function Stats() {
                         )}
                     </section>
 
-                    {GROUPS.map((g) => {
-                        const ks = keysWith(g.prefix).sort((a, b) => count(b) - count(a));
-                        return (
-                            <section key={g.prefix}>
-                                <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-neutral-400">{g.title}</h2>
-                                {ks.length ? (
-                                    <ul className="mt-2 divide-y divide-white/5 rounded-xl border border-white/10">
-                                        {ks.map((k) => {
-                                            const v = k.slice(g.prefix.length);
-                                            return (
-                                                <li key={k} className="flex justify-between px-4 py-2 text-sm">
-                                                    <span className="text-neutral-200">{g.label ? g.label(v) : v}</span>
-                                                    <span className="font-mono text-neutral-400">{count(k)}</span>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                ) : (
-                                    <p className="mt-2 text-sm text-neutral-500">Nothing yet.</p>
-                                )}
-                            </section>
-                        );
-                    })}
+                    {GROUPS.map(group)}
                 </div>
             )}
         </div>

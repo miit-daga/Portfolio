@@ -4,6 +4,7 @@ import Script from "next/script"
 import { JetBrains_Mono, Outfit, Space_Grotesk } from "next/font/google"
 import { Analytics } from "@vercel/analytics/react"
 import { ErrorReporter } from "@/components/error-reporter"
+import { ClickCounter } from "@/components/click-counter"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -105,6 +106,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className={`${outfit.className} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
         <ErrorReporter />
+        <ClickCounter />
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           {/* Cinematic grade: animated film grain + edge vignette */}
           <div className="bg-noise" />
