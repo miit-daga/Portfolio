@@ -9,6 +9,9 @@ import { PROJECT_REELS } from "@/constants/project-reels"
 
 const SECTION = getSection("projects")
 
+// How many of FEATURED (constants/projects.ts), from the top, get a wide card
+const LEADS = 2
+
 const Projects = () => {
   const [repositories, setRepositories] = useState<CuratedRepo[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -124,7 +127,11 @@ const Projects = () => {
         </div>
       ) : (
         <>
-          {featured.length > 0 && <HoverEffect items={featured} column={3} groupId="featured" />}
+          {/* The first LEADS get the full width each, then the rest two by two */}
+          {featured.length > 0 && <HoverEffect items={featured.slice(0, LEADS)} column={1} groupId="lead" className="pb-0" />}
+          {featured.length > LEADS && (
+            <HoverEffect items={featured.slice(LEADS)} column={2} groupId="featured" startIndex={LEADS} className="pt-0" />
+          )}
 
           {rest.length > 0 && (
             <>

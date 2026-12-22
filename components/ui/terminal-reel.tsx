@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import type { Reel, ReelLine, ReelTone } from "@/constants/project-reels";
 
 // A tiny terminal inside a featured project card that replays a scripted run
@@ -39,7 +40,7 @@ function pauseAfter(line: ReelLine): number {
   return 150 + Math.min(260, line.text.length * 2);
 }
 
-export const TerminalReel = ({ reel }: { reel: Reel }) => {
+export const TerminalReel = ({ reel, className }: { reel: Reel; className?: string }) => {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.5 });
   const reduce = useReducedMotion();
@@ -130,7 +131,7 @@ export const TerminalReel = ({ reel }: { reel: Reel }) => {
     <div
       ref={ref}
       aria-hidden
-      className="mt-5 overflow-hidden rounded-lg border border-white/10 bg-black/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+      className={cn("mt-5 overflow-hidden rounded-lg border border-white/10 bg-black/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]", className)}
     >
       {/* Title bar */}
       <div className="flex items-center gap-2 border-b border-white/[0.07] bg-white/[0.03] px-2.5 py-1.5">

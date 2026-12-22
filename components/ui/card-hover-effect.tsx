@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useMotionValue, useMotionTemplate, useSpring, 
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { TerminalReel } from "./terminal-reel";
+import { CardBackdrop } from "./card-backdrop";
 import type { Reel } from "@/constants/project-reels";
 
 export type ProjectItem = {
@@ -39,10 +40,14 @@ export const HoverEffect = ({
   className,
   column = 3,
   groupId = "default",
+  startIndex = 0,
 }: {
   items: ProjectItem[];
   className?: string;
-  column?: 2 | 3;
+  /** 1 gives each card the full width, its reel beside the text (from md up). */
+  column?: 1 | 2 | 3;
+  /** Where the "featured · 01" numbering picks up, when the block spans two grids. */
+  startIndex?: number;
   /** Scopes the shared-layout highlight. Two grids on one page must not
       collide on the same layoutId, or the highlight animates between them. */
   groupId?: string;
@@ -62,6 +67,7 @@ export const HoverEffect = ({
           setHoveredIndex={setHoveredIndex}
           column={column}
           groupId={groupId}
+          number={startIndex + idx + 1}
         />
       ))}
     </div>
@@ -76,14 +82,17 @@ const TiltCard = ({
   setHoveredIndex,
   column,
   groupId,
+  number,
 }: {
   item: ProjectItem;
   idx: number;
   hoveredIndex: number | null;
   setHoveredIndex: (idx: number | null) => void;
-  column: 2 | 3;
+  column: 1 | 2 | 3;
   groupId: string;
+  number: number;
 }) => {
+  const wide = column === 1;
   const ref = useRef<HTMLAnchorElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -91,8 +100,8 @@ const TiltCard = ({
   const mouseXSpring = useSpring(x);
   const mouseYSpring = useSpring(y);
 
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["10deg", "-10deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-10deg", "10deg"]);
+  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], wide ? ["4deg", "-4deg"] : ["10deg", "-10deg"]);
+  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], wide ? ["-4deg", "4deg"] : ["-10deg", "10deg"]);
   // (no tilt under reduced motion; read after mount so the first render matches the server)
   const reduceMotion = useReducedMotion();
   const [reduceTilt, setReduceTilt] = useState(false);
@@ -125,6 +134,8 @@ const TiltCard = ({
   let itemResponsiveBasisClasses: string[];
   if (column === 3) {
     itemResponsiveBasisClasses = ["basis-full", "md:basis-1/2", "lg:basis-1/3"];
+  } else if (wide) {
+    itemResponsiveBasisClasses = ["basis-full"];
   } else {
     itemResponsiveBasisClasses = ["basis-full", "md:basis-1/2", "lg:basis-1/2"];
   }
@@ -137,6 +148,7 @@ const TiltCard = ({
       className={cn(linkWrapperBaseClasses, ...itemResponsiveBasisClasses)}
       style={{ perspective: 1000 }}
     >
+      <CardBackdrop tilt={reduceTilt ? undefined : { rotateX, rotateY }} />
       <motion.div
         style={reduceTilt ? { transformStyle: "preserve-3d" } : { rotateX, rotateY, transformStyle: "preserve-3d" }}
         className="h-full w-full"
@@ -176,13 +188,14 @@ const TiltCard = ({
               isHovered={hoveredIndex === idx}
               languages={item.languages}
               featured={item.featured}
-              featuredIndex={idx}
+              number={number}
+              wide={wide}
               homepage={item.homepage}
               topics={item.topics}
               reel={item.reel}
             >
-              <CardTitle>{item.title}</CardTitle>
-              <CardDescription>{item.description}</CardDescription>
+              <CardTitle className={wide ? "text-2xl md:text-3xl" : undefined}>{item.title}</CardTitle>
+              <CardDescription className={wide ? "mt-3 md:text-base" : undefined}>{item.description}</CardDescription>
             </Card>
             {/* Cursor-tracked specular sheen */}
             <motion.div
@@ -204,7 +217,8 @@ export const Card = ({
   isHovered = false,
   languages,
   featured = false,
-  featuredIndex = 0,
+  number = 1,
+  wide = false,
   homepage,
   topics,
   reel,
@@ -214,7 +228,9 @@ export const Card = ({
   isHovered?: boolean;
   languages?: Record<string, number>;
   featured?: boolean;
-  featuredIndex?: number;
+  number?: number;
+  /** Full width: the text on the left, the reel on the right. */
+  wide?: boolean;
   homepage?: string | null;
   topics?: string[];
   reel?: Reel;
@@ -233,8 +249,6 @@ export const Card = ({
         className
       )}
       style={{
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
         background: "rgba(0, 0, 0, 0.6)",
         // Featured cards sit a touch brighter so the curated block reads as
         // deliberate without changing the grid geometry.
@@ -249,7 +263,8 @@ export const Card = ({
       }}
     >
       <div className="relative z-50">
-        <div className="p-4">
+        <div className={cn("p-4", wide && reel && "md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-8")}>
+          <div>
           {/* Featured index + live/npm link, both visible at rest */}
           {(featured || pill) && (
             <div className="mb-1 flex items-center justify-between gap-2">
@@ -258,7 +273,7 @@ export const Card = ({
                   className="font-mono text-[11px] uppercase tracking-[0.22em]"
                   style={{ color: "rgb(var(--accent-rgb, 45, 212, 191))" }}
                 >
-                  featured · {String(featuredIndex + 1).padStart(2, "0")}
+                  featured · {String(number).padStart(2, "0")}
                 </span>
               ) : (
                 <span />
@@ -287,7 +302,7 @@ export const Card = ({
             </div>
           )}
 
-          {reel && <TerminalReel reel={reel} />}
+          {reel && !wide && <TerminalReel reel={reel} />}
 
           {/* Top languages, readable without hovering. The animated breakdown
               below stays as the hover reward; on touch it never fired at all. */}
@@ -308,7 +323,8 @@ export const Card = ({
               ))}
             </div>
           )}
-          {langEntries.length > 0 && (
+          {/* (not on a wide card: growing under the cursor would push the reel about) */}
+          {langEntries.length > 0 && !wide && (
             <motion.div
               className="mt-5 overflow-hidden"
               animate={{
@@ -377,6 +393,8 @@ export const Card = ({
               </div>
             </motion.div>
           )}
+          </div>
+          {reel && wide && <TerminalReel reel={reel} className="md:mt-0" />}
         </div>
       </div>
     </motion.div>

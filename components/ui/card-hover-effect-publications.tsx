@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState, useRef, useId, useEffect } from "react";
 import { VisualAbstract, type VisualAbstractKind } from "./visual-abstract";
 import { PopCheck, SwapText } from "./copied-swap";
+import { CardBackdrop } from "./card-backdrop";
 
 type PublicationItem = {
   title: string;
@@ -258,7 +259,9 @@ const TiltCard = ({
   const y = useMotionValue(0);
   const mouseXSpring = useSpring(x);
   const mouseYSpring = useSpring(y);
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["10deg", "-10deg"]);
+  // (gentle up and down: these cards are tall, and at 10deg the buttons at the foot
+  // slid out from under the pointer, onto the DOI link)
+  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["3deg", "-3deg"]);
   const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-10deg", "10deg"]);
   // (no tilt under reduced motion; read after mount so the first render matches the server)
   const reduceMotion = useReducedMotion();
@@ -438,6 +441,7 @@ const TiltCard = ({
       className={wrapperClass}
       style={{ perspective: 1000 }}
     >
+      <CardBackdrop tilt={reduceTilt ? undefined : { rotateX, rotateY }} />
       <motion.div
         ref={ref}
         onMouseMove={handleMouseMove}
@@ -491,8 +495,6 @@ export const Card = ({
         className
       )}
       style={{
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
         background: "rgba(0, 0, 0, 0.6)",
       }}
       animate={{

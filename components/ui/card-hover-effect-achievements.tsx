@@ -1,6 +1,7 @@
 "use client";
 import { cn } from "@/utils/cn";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, useReducedMotion } from "framer-motion";
+import { CardBackdrop } from "./card-backdrop";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Card, CardTitle, CardDescription } from "./card-hover-effect-publications";
@@ -93,6 +94,7 @@ const TiltCard = ({
             )}
             style={{ perspective: 1000 }}
         >
+            <CardBackdrop tilt={reduceTilt ? undefined : { rotateX, rotateY }} />
             <motion.div
                 style={reduceTilt ? { transformStyle: "preserve-3d" } : { rotateX, rotateY, transformStyle: "preserve-3d" }}
                 className="h-full w-full"
