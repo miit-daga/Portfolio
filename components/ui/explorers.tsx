@@ -23,7 +23,8 @@ export function Presence() {
     }, [arrived]);
     if (!note) return null;
     return (
-        <div key={note.at} role="status" className="pointer-events-none fixed inset-x-4 top-20 z-[5000] flex justify-center animate-in fade-in slide-in-from-bottom-2 duration-500 sm:bottom-28 sm:top-auto">
+        // (on phones it would sit on low power mode's notice: low-power.tsx)
+        <div key={note.at} role="status" className="[[data-low-power=on]_&]:max-sm:hidden pointer-events-none fixed inset-x-4 top-20 z-[5000] flex justify-center animate-in fade-in slide-in-from-bottom-2 duration-500 sm:bottom-28 sm:top-auto">
             <p className="rounded-2xl border border-violet-300/25 bg-black/80 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-center text-violet-100 sm:rounded-full">
                 <span aria-hidden className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-violet-300 align-middle shadow-[0_0_6px_rgba(196,181,253,0.9)]" />
                 {note.place === NOWHERE ? "Someone just came aboard" : `Someone in ${note.place} just came aboard`}
@@ -39,7 +40,7 @@ export function ExplorersLine() {
     const places = [...new Set(explorers.map(placeOf))];
     const shown = places.slice(0, 3).join(", ") + (places.length > 3 ? ` and ${places.length - 3} more` : "");
     return (
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+        <p data-sky-avoid className="text-balance px-6 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400 sm:tracking-[0.2em]">
             <span aria-hidden className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300 align-middle" />
             {explorers.length === 1 ? "1 other explorer" : `${explorers.length} other explorers`} aboard now · {shown}
         </p>

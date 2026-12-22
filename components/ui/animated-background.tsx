@@ -442,8 +442,21 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         skyDraggedRef.current = false
         return
       }
-      if (issPausedRef.current || bodyModalRef.current) return
       const target = e.target as Element | null
+      // The Sun pressed five times quickly: a (simulated) solar flare, ui/low-power.tsx.
+      // The presses count with its fact open too, which the first one opens
+      if (!issPausedRef.current && !target?.closest("a, button, input, textarea, select, label, [data-defense-mode], [data-hero]") && solarRef.current?.hitTest(e.clientX, e.clientY)?.name === "Sun") {
+        const now = performance.now()
+        sunPresses.current = [...sunPresses.current.filter((t) => now - t < 4000), now]
+        if (sunPresses.current.length >= 5) {
+          sunPresses.current = []
+          setBodyModal(null)
+          window.dispatchEvent(new CustomEvent("solar-flare"))
+          return
+        }
+        if (sunPresses.current.length > 1) return
+      }
+      if (issPausedRef.current || bodyModalRef.current) return
       if (target?.closest("a, button, input, textarea, select, label, img, svg, p, h1, h2, h3, h4, h5, h6, li, [role='button'], [role='dialog'], [data-defense-mode], [data-hero]")) return
       if (document.querySelector("[data-defense-mode]")) return
       const hit = solarRef.current?.hitTest(e.clientX, e.clientY)
@@ -453,6 +466,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     window.addEventListener("click", onClick)
     return () => window.removeEventListener("click", onClick)
   }, [])
+  const sunPresses = useRef<number[]>([])
   const bodyModalRef = useRef(false)
   bodyModalRef.current = bodyModal !== null
 

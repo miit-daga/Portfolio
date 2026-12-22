@@ -379,6 +379,24 @@ html[data-mac] .enter-key-other { display: none; }
 .meteor-border[data-offscreen]::before,
 [data-offscreen-pause][data-offscreen] { animation-play-state: paused; }
 
+/* Low power mode (components/ui/low-power.tsx): the colour drains, and comes back
+   when asked. On the root element, where a filter leaves position: fixed alone */
+html[data-low-power] { transition: filter 0.9s ease; }
+html[data-low-power="on"] { filter: grayscale(1); }
+/* its glitch: a few torn bands sliding once, no flashing */
+@keyframes low-power-tear {
+  0% { transform: translateX(-3%); opacity: 0; }
+  20% { transform: translateX(2%); opacity: 0.55; }
+  55% { transform: translateX(-1.5%) translateY(10px); opacity: 0.45; }
+  100% { transform: translateX(1%) translateY(18px); opacity: 0; }
+}
+.low-power-glitch i { position: absolute; left: -4%; width: 108%; opacity: 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(148, 163, 184, 0.3) 40%, rgba(255, 255, 255, 0.08)); border-top: 1px solid rgba(255, 255, 255, 0.5); animation: low-power-tear 0.5s steps(6) both; }
+.low-power-glitch i:nth-child(1) { top: 11%; height: 3%; }
+.low-power-glitch i:nth-child(2) { top: 29%; height: 8%; animation-delay: 0.05s; animation-direction: reverse; }
+.low-power-glitch i:nth-child(3) { top: 48%; height: 2%; animation-delay: 0.02s; }
+.low-power-glitch i:nth-child(4) { top: 66%; height: 6%; animation-delay: 0.08s; animation-direction: reverse; }
+.low-power-glitch i:nth-child(5) { top: 87%; height: 3%; animation-delay: 0.04s; }
+
 /* The arcade (app/arcade): a hit's red flash */
 @keyframes arcade-hit { from { opacity: 1; } to { opacity: 0; } }
 /* Stack the Station: the glow of the radiation belts, and a meteor's streak */

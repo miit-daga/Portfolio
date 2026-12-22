@@ -528,6 +528,12 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 <Item value="view the solar system planets sun orbits today" icon={<IconSun />} hint="where every planet is today" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("solar-system-view")))}>
                                                     View the solar system
                                                 </Item>
+                                                <Item value="set off a solar flare sun storm simulation" icon={<IconSun />} hint="or press the Sun five times" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("solar-flare")))}>
+                                                    Set off a solar flare
+                                                </Item>
+                                                <Item value="low power mode black and white grayscale night shift" icon={<IconMoon />} hint="black and white, and back" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("low-power")))}>
+                                                    Low power mode
+                                                </Item>
                                                 <Item value="hail the iss space station satellite" icon={<IconSatellite />} hint="live from orbit" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("iss-hail")))}>
                                                     Hail the ISS
                                                 </Item>
