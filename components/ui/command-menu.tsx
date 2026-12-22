@@ -427,6 +427,9 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 <Item value="orcid publications papers research record" external icon={<OrcidIcon />} hint="every publication, not only the highlights" onSelect={() => runCommand(() => window.open(ORCID_URL, "_blank"))}>
                                                     ORCID
                                                 </Item>
+                                                <Item value="in brief one page summary recruiter short version" icon={<IconFileText />} hint="everything on one plain page" onSelect={() => runCommand(() => (window.location.href = "/brief"))}>
+                                                    In brief
+                                                </Item>
                                                 <Item value="time machine history old versions how the site grew" icon={<IconHistory />} hint="every version since March 2025" onSelect={() => runCommand(() => (window.location.href = "/time-machine"))}>
                                                     Time machine
                                                 </Item>

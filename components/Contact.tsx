@@ -6,6 +6,7 @@ import Heading from "./Heading";
 import Socials from "./Socials";
 import { IconMail, IconPhone, IconCopy, IconSend, IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/track";
 import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useMailCourier } from "./ui/mail-courier";
@@ -248,6 +249,8 @@ export function Contact() {
                 </p>
                 {/* The privacy policy and terms (app/privacy, app/terms) */}
                 <p data-sky-avoid className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400 sm:text-xs">
+                    <a href="/brief" onClick={() => trackEvent("brief_link", { from: "footer" })} className="transition-colors hover:text-teal-300">In brief</a>
+                    {" · "}
                     <a href="/privacy" className="transition-colors hover:text-teal-300">Privacy</a>
                     {" · "}
                     <a href="/terms" className="transition-colors hover:text-teal-300">Terms</a>

@@ -691,6 +691,19 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
                         ))}
                     </span>
                 </m.div>
+
+                {/* For someone with a minute: everything on one plain page (app/brief) */}
+                <m.a
+                    href="/brief"
+                    // (Enter opens the portal; on this link it should follow the link)
+                    onKeyDown={(e) => e.stopPropagation()}
+                    className="mt-5 rounded-sm text-sm text-neutral-300 [@media(max-height:500px)]:hidden underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-teal-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-teal-300"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: isTransitioning ? 0 : 1 }}
+                    transition={{ duration: 0.5, delay: isTransitioning ? 0 : 0.8 }}
+                >
+                    In a hurry? Read the one-page version
+                </m.a>
             </m.div>
 
           </m.div>
