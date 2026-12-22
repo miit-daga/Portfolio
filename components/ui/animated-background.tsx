@@ -1422,6 +1422,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       <div
         className={cn("relative z-10 transition-opacity", skyView ? "pointer-events-none opacity-0 duration-500" : "opacity-100 delay-700 duration-700")}
         aria-hidden={skyView || undefined}
+        // (unseen isn't enough: its buttons and pictures still took the presses meant for the Sun)
+        inert={skyView}
       >
         {children}
       </div>
@@ -1463,7 +1465,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
             <button
               type="button"
               onClick={() => setSkyView(false)}
-              className="pointer-events-auto absolute left-4 top-4 rounded-full border border-white/15 bg-neutral-950/70 px-4 py-2 text-sm text-neutral-200 backdrop-blur-md transition-colors hover:border-white/30 hover:text-white"
+              className="pointer-events-auto absolute left-4 top-4 rounded-full border border-white/15 bg-neutral-950/70 px-4 py-2 max-[379px]:px-2.5 text-sm text-neutral-200 backdrop-blur-md transition-colors hover:border-white/30 hover:text-white"
             >
               ← Back to the page
             </button>
@@ -1500,7 +1502,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                 </button>
               )}
             </div>
-            <div data-sky-view-avoid className="absolute inset-x-0 top-16 px-4 text-center sm:top-5">
+            <div data-sky-view-avoid className="absolute inset-x-0 top-16 px-4 text-center md:top-5">
               <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/85 ">
                 {!skyTime || skyTime.now ? "The solar system, right now" : "The solar system, back in time"}
               </p>
@@ -1522,7 +1524,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
               </p>
             </div>
             {/* back in time: a reverse time-lapse, never ahead of now */}
-            <div data-sky-view-avoid className="absolute inset-x-0 bottom-14 flex flex-wrap items-center justify-center gap-1.5 px-4 sm:bottom-12">
+            <div data-sky-view-avoid className="absolute inset-x-0 bottom-14 flex flex-wrap items-center justify-center gap-1.5 px-4 md:bottom-16 xl:bottom-12">
               <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-500">Rewind</span>
               {[
                 { label: "a week a second", short: "week/s", rate: -7 },
@@ -1577,8 +1579,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
               )}
             </div>
             <p data-sky-view-avoid className="absolute inset-x-0 bottom-5 px-4 text-center font-mono text-[11px] uppercase tracking-[0.15em] text-neutral-500 ">
-              <span className="sm:hidden">Real positions, in real time · not to scale · tap one for a fact</span>
-              <span className="hidden sm:inline">Every planet where it really is, moving at its real pace · seen from above, distances not to scale · hover for more, click for a fact · Esc to go back</span>
+              <span className="md:hidden">Real positions, in real time · not to scale · tap one for a fact</span>
+              <span className="hidden md:inline">Every planet where it really is, moving at its real pace · seen from above, distances not to scale · hover for more, click for a fact · Esc to go back</span>
             </p>
           </motion.div>
         )}

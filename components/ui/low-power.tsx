@@ -1,8 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { SunNow } from "@/app/api/sun/route";
 import { trackEvent } from "@/lib/track";
+import { cn } from "@/lib/utils";
 
 // Low power mode: a short glitch, the page's colour drains away, and it stays
 // black and white until the visitor presses the button. What sets it off:
@@ -54,6 +56,17 @@ export function LowPower() {
     const [glitch, setGlitch] = useState(false);
     const [restored, setRestored] = useState(false);
     const on = useRef<Why | null>(null);
+    // The solar system view (animated-background.tsx) fades the page away, and this
+    // with it: while it's open, the notice and its button sit above it instead
+    const [solar, setSolar] = useState(false);
+    useEffect(() => {
+        const html = document.documentElement;
+        const read = () => setSolar(html.hasAttribute("data-solar-view"));
+        read();
+        const mo = new MutationObserver(read);
+        mo.observe(html, { attributes: true, attributeFilter: ["data-solar-view"] });
+        return () => mo.disconnect();
+    }, []);
 
     const start = useCallback((n: Notice) => {
         const already = on.current !== null;
@@ -165,7 +178,7 @@ export function LowPower() {
         };
     }, [start, restore]);
 
-    return (
+    const ui = (
         <>
             {glitch && !reduce && (
                 <div aria-hidden className="low-power-glitch pointer-events-none fixed inset-0 z-[9990] overflow-hidden">
@@ -173,7 +186,10 @@ export function LowPower() {
                 </div>
             )}
             {/* top right, clear of the menu, the section label and the rocket; under open menus and dialogs */}
-            <div className="pointer-events-none fixed left-[4.25rem] right-4 top-11 z-[4990] flex justify-end lg:left-auto lg:right-6 lg:top-[6.5rem]">
+            <div
+                data-sky-view-avoid
+                className={cn("pointer-events-none fixed left-[4.25rem] right-4 z-[4990] flex justify-end lg:left-auto lg:right-6 lg:top-[6.5rem]", solar ? "top-[7.25rem]" : "top-11")}
+            >
                 <AnimatePresence mode="wait">
                     {notice ? (
                         <motion.div
@@ -213,4 +229,5 @@ export function LowPower() {
             </div>
         </>
     );
+    return solar ? createPortal(ui, document.body) : ui;
 }
