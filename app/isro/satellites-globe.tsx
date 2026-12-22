@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { ecfToLookAngles, eciToEcf, gstime, json2satrec, propagate, type SatRec } from "satellite.js";
-import { buildEarth } from "@/app/arcade/earth";
+import { EARTH_MAPS_HALF, buildEarth } from "@/app/arcade/earth";
 import { starPoints } from "@/app/arcade/space";
 import { sun } from "@/lib/iss-pass";
 import { CATEGORY, SATELLITES, SITES, type Category, type Satellite } from "@/lib/isro/satellites";
@@ -52,6 +52,18 @@ export function SatellitesGlobe() {
     state.current.selected = selected;
     state.current.hidden = hidden;
     state.current.me = me;
+
+    // The Earth's pictures, fetched while the orbits are, so it's there as
+    // soon as the globe is (asked for as three.js will, so they're fetched once)
+    useEffect(() => {
+        const pictures = Object.values(EARTH_MAPS_HALF).map((file) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.src = `/arcade/${file}`;
+            return img;
+        });
+        return () => void (pictures.length = 0);
+    }, []);
 
     // the orbits, and the visitor's rough location (for "above your horizon")
     useEffect(() => {
@@ -107,13 +119,30 @@ export function SatellitesGlobe() {
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x000000);
         const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 200);
-        const manager = new THREE.LoadingManager();
+        let starsIn = false;
+        const manager = new THREE.LoadingManager(() => (starsIn = true));
         scene.add(starPoints(90, manager));
 
         // the Earth, lit by the real Sun (its direction, Earth-fixed)
         const sunDir = new THREE.Vector3(1, 0, 0);
-        const earth = buildEarth(renderer, 1, sunDir);
+        const earth = buildEarth(renderer, 1, sunDir, true);
         scene.add(earth.group);
+        // Its half-size pictures are all a screen can show from where it opens.
+        // The full ones come at the first sign of a closer look: the mouse
+        // over it, a wheel, two fingers, a button, or already close
+        let sharpened = false;
+        const sharpenEarth = () => {
+            // (once the first ones are in: they go into the same textures)
+            if (sharpened || !earth.ready()) return;
+            sharpened = true;
+            earth.sharpen(() => (redraw = true));
+        };
+        let wantSharp = false;
+        const onIntent = (e: Event) => {
+            if (e.type === "touchstart" ? (e as TouchEvent).touches.length > 1 : (e as PointerEvent).pointerType !== "touch" || !!(e.target as Element).closest("button")) wantSharp = true;
+        };
+        const intents = ["pointerover", "pointerdown", "touchstart", "wheel", "focusin"] as const;
+        intents.forEach((k) => el.parentElement?.addEventListener(k, onIntent, { passive: true }));
 
         // the geostationary ring, faint, for scale
         const ringPts = Array.from({ length: 181 }, (_, i) => {
@@ -213,7 +242,10 @@ export function SatellitesGlobe() {
         let wantDist: number | null = null;
         let lastZoom = state.current.zoom;
 
+        // whether the next frame has to be drawn (see the loop)
+        let redraw = true;
         const fit = () => {
+            redraw = true;
             const w = el.clientWidth;
             const h = el.clientHeight;
             renderer.setSize(w, h, false);
@@ -265,11 +297,21 @@ export function SatellitesGlobe() {
             const was = onScreen;
             onScreen = e.isIntersecting;
             if (onScreen && !was && !raf) {
+                redraw = true;
                 state.current.last = performance.now();
                 raf = requestAnimationFrame(loop);
             }
         });
         io.observe(renderer.domElement);
+        // At live speed with nobody turning it, nothing on the globe moves by
+        // as much as a pixel for a good while: so a frame is drawn only when
+        // something has changed, or a satellite (7.6 km/s at the fastest) may have
+        // moved a quarter of a pixel, and at least four times a second
+        let drawnAt = 0;
+        let settledAt = 0; // when its pictures were all in
+        let pixels = Infinity; // how many the nearest thing moves on screen, moving an Earth radius
+        const drawnFrom = new THREE.Vector3();
+        const drawn = { selected: state.current.selected, hidden: state.current.hidden, me: state.current.me };
         const loop = () => {
             if (!onScreen) {
                 raf = 0;
@@ -280,6 +322,32 @@ export function SatellitesGlobe() {
             const s = state.current;
             s.simT += (t - s.last) * s.speed;
             s.last = t;
+            if (wantSharp || camera.position.length() < 8) sharpenEarth();
+            if (!settledAt && starsIn && earth.ready()) settledAt = t;
+            // (this also carries on the glide after a drag)
+            controls.update();
+            const turned = camera.position.distanceTo(drawnFrom) * pixels > 0.1;
+            if (
+                !redraw &&
+                !turned &&
+                s.speed === 1 &&
+                settledAt &&
+                t - settledAt > 1000 &&
+                wantDist === null &&
+                s.zoom === lastZoom &&
+                s.selected === drawn.selected &&
+                s.hidden === drawn.hidden &&
+                s.me === drawn.me &&
+                t - panelAt <= 500 &&
+                t - drawnAt < Math.min(250, (0.25 / ((7.6 / R_KM) * pixels)) * 1000)
+            )
+                return;
+            redraw = false;
+            drawnAt = t;
+            drawnFrom.copy(camera.position);
+            drawn.selected = s.selected;
+            drawn.hidden = s.hidden;
+            drawn.me = s.me;
             const date = new Date(s.simT);
 
             // the Sun, where it is, Earth-fixed
@@ -379,8 +447,10 @@ export function SatellitesGlobe() {
 
             earth.update(0);
             earth.earth.rotation.y = 0;
-            controls.update();
             renderer.render(scene, camera);
+            let near = camera.position.length() - 1;
+            for (let i = 0; i < n; i++) near = Math.min(near, camera.position.distanceTo(tmp.fromArray(pos, i * 3)));
+            pixels = renderer.domElement.height / (2 * Math.tan((camera.fov / 2) * RAD) * Math.max(near, 0.001));
         };
         raf = requestAnimationFrame(loop);
 
@@ -388,6 +458,7 @@ export function SatellitesGlobe() {
             cancelAnimationFrame(raf);
             io.disconnect();
             ro.disconnect();
+            intents.forEach((k) => el.parentElement?.removeEventListener(k, onIntent));
             renderer.domElement.removeEventListener("pointerdown", onDown);
             renderer.domElement.removeEventListener("pointerup", onUp);
             controls.dispose();

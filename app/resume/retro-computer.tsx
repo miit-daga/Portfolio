@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { PdfScreen, type Phosphor, type Tube } from "./pdf-screen";
 import { DosBoot, DosPrompt, FKeyBar, HelpBox, dosColours, type FKey } from "./dos";
 import { playDegauss, playDiskTick, playPowerOff, playPowerOn, playPrinter } from "./crt-sound";
 import { JumpMenu, Printer, Starfield } from "./extras";
 import { DISKS, DiskShelf, Drive, LABEL_KEY, type DiskId } from "./floppy";
-import { DiskProgram } from "./disks";
+import { DiskScreen } from "./disk-screen";
 import { playFloppyEject, playFloppyInsert, playFloppyRead } from "./crt-sound";
 import type { Section } from "./pdf-screen";
 
@@ -28,6 +28,11 @@ import type { Section } from "./pdf-screen";
 // Also: a dot-matrix printer that prints the resume before it downloads, a
 // jump menu of its sections (5), zoom (+ and -, or the pill on the screen), a
 // degauss button, and a starfield screensaver after 30 seconds idle.
+
+// The disks' programs (with the publications they list) come once the resume is
+// up, ahead of the first disk; one put in sooner reads its drive meanwhile
+const loadDisks = () => import("./disks");
+const DiskProgram = lazy(() => loadDisks().then((m) => ({ default: m.DiskProgram })));
 
 const TUBES: Tube[] = ["off", "soft", "full"];
 const PHOSPHORS: Phosphor[] = ["paper", "green", "amber"];
@@ -65,6 +70,9 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     const [boot, setBoot] = useState(0); // bumped to replay the start-up
     const [booted, setBooted] = useState(false);
     const [ready, setReady] = useState(false);
+    useEffect(() => {
+        if (ready) loadDisks().catch(() => {}); // (asked for again when a disk goes in)
+    }, [ready]);
     // The resume, or quit to the C:\> prompt
     const [mode, setMode] = useState<"resume" | "prompt" | "disk">("resume");
     // Drive A: the disk in it, a key to replay its slide-in, its light, and
@@ -341,7 +349,9 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                             {/* The disk in drive A:, running */}
                             {power && booted && mode === "disk" && floppy && (
                                 <div className="absolute inset-x-0 top-0 bottom-[26px]">
-                                    <DiskProgram key={`${floppy}-${insertKey}`} disk={floppy} phosphor={phosphor} onDisk={setFloppyBusy} onLabel={setFloppyLabel} />
+                                    <Suspense fallback={<DiskScreen disk={floppy} phosphor={phosphor} />}>
+                                        <DiskProgram key={`${floppy}-${insertKey}`} disk={floppy} phosphor={phosphor} onDisk={setFloppyBusy} onLabel={setFloppyLabel} />
+                                    </Suspense>
                                 </div>
                             )}
                             {power && booted && <FKeyBar keys={fkeys} phosphor={phosphor} />}

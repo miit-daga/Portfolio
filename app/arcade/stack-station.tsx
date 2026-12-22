@@ -8,7 +8,7 @@ import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setMuted, sfxCrackle, sfxDock, sfxOver, sfxPlace, sfxPerfect, sfxSlice } from "./sound";
 import { FullscreenButton } from "./fullscreen";
-import { alignStars, fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, skyTexture, spaceEnvironment, starPoints, todayKey } from "./space";
+import { alignStars, fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey } from "./space";
 import { subscribeIss } from "@/lib/iss";
 import { BASE, H, drop as dropModule, movingAt, newStack, roundTime, type Stack } from "./stack-sim";
 import { Odometer } from "@/components/ui/odometer";
@@ -386,6 +386,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         const manager = new THREE.LoadingManager(() => {
             ready = true;
             setLoaded(true);
+            startSharpening(manager);
         });
         // (a stalled download mustn't leave it on the loading screen: after a
         // while it opens anyway, and anything late appears when it arrives;
@@ -404,6 +405,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         const giveUp = window.setTimeout(() => {
             if (!ready) reportError("stack", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
             setLoaded(true);
+            startSharpening(manager);
         }, 12_000);
         const loader = new THREE.TextureLoader(manager);
 
@@ -444,8 +446,8 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         // it, the day side sharpens to 8K and the city lights to 4K once
         // they've loaded, and the clouds to 8K, kept as one channel (the
         // shader reads only their red), so they take no more memory than now
-        const sharp = (t: THREE.Texture, file: string) => (sharpen(renderer, t, file), t);
-        const sharpGrey = (t: THREE.Texture, file: string) => (sharpen(renderer, t, file, true, true), t);
+        const sharp = (t: THREE.Texture, file: string) => (sharpen(renderer, manager, t, file), t);
+        const sharpGrey = (t: THREE.Texture, file: string) => (sharpen(renderer, manager, t, file, true, true), t);
         const earthMat = new THREE.ShaderMaterial({
             uniforms: {
                 uDay: { value: sharp(loadTexture(renderer, loader, "earth-day.jpg"), "earth-day-8k.webp") },

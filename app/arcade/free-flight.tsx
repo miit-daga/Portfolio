@@ -7,7 +7,7 @@ import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxCollect, sfxHit, sfxOver, sfxShield, stopEngine } from "./sound";
 import { FullscreenButton } from "./fullscreen";
-import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, todayKey } from "./space";
+import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey } from "./space";
 import { buildShip } from "./ship";
 import { encodeTape } from "./tape";
 import type { RunNeo } from "./run-sim";
@@ -94,6 +94,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const manager = new THREE.LoadingManager(() => {
             ready = true;
             setLoaded(true);
+            startSharpening(manager);
         });
         // (as in the other games: a stalled download doesn't hold the loading
         // screen for ever, and it's reported, with what was still loading)
@@ -111,6 +112,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const giveUp = window.setTimeout(() => {
             if (!ready) reportError("flight", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
             setLoaded(true);
+            startSharpening(manager);
         }, 12_000);
         const loader = new THREE.TextureLoader(manager);
 

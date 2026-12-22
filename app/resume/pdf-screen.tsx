@@ -104,6 +104,7 @@ export function PdfScreen({
         const doc = docRef.current as { numPages: number; getPage: (n: number) => Promise<any> } | null;
         if (!doc || !width || !pages.length) return;
         let cancelled = false;
+        let drawing: { cancel: () => void } | null = null;
         (async () => {
             try {
                 const next: Page[] = [];
@@ -122,7 +123,9 @@ export function PdfScreen({
                     canvas.height = Math.floor(vp.height * dpr);
                     canvas.style.width = `${vp.width}px`;
                     canvas.style.height = `${vp.height}px`;
-                    await page.render({ canvas, viewport: page.getViewport({ scale: scale * dpr }) }).promise;
+                    const task = page.render({ canvas, viewport: page.getViewport({ scale: scale * dpr }) });
+                    drawing = task;
+                    await task.promise;
                     const annots = await page.getAnnotations({ intent: "display" });
                     const links: Link[] = annots
                         .filter((a: { subtype: string; url?: string }) => a.subtype === "Link" && a.url)
@@ -164,6 +167,9 @@ export function PdfScreen({
         })();
         return () => {
             cancelled = true;
+            // (a page can't be drawn twice at once: without this, resizing or
+            // zooming mid-drawing failed the next one, and fell back to Drive)
+            drawing?.cancel();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [width, pages.length, zoom]);

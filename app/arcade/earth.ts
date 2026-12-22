@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { loadTexture } from "./space";
+import { fetchSharper, loadTexture } from "./space";
 
 // The Earth as Stack the Station draws it (its shaders, copied, so that game
 // is left as it is), for Asteroid Run's opening flyby: day and night in one,
@@ -85,21 +85,28 @@ const airFrag = /* glsl */ `
         #include <colorspace_fragment>
     }`;
 
+// (the half-size ones are 2048 px wide, each pixel the average of four)
+export const EARTH_MAPS = { day: "earth-day.jpg", night: "earth-night.jpg", water: "earth-water.jpg", clouds: "earth-clouds.jpg" };
+export const EARTH_MAPS_HALF = { ...EARTH_MAPS, day: "isro/earth-day-2k.jpg", clouds: "isro/earth-clouds-2k.jpg" };
+
 /**
  * An Earth of the given radius, lit from `sun` (a world direction), its
  * textures loading on their own (not holding up the game); `ready()` says
- * when they're in.
+ * when they're in. `half` starts on half-size day and cloud pictures, all
+ * that shows from a distance (the ISRO page's globe); `sharpen()` then swaps
+ * in the full ones, for a closer look.
  */
-export function buildEarth(renderer: THREE.WebGLRenderer, radius: number, sun: THREE.Vector3) {
+export function buildEarth(renderer: THREE.WebGLRenderer, radius: number, sun: THREE.Vector3, half = false) {
+    const files = half ? EARTH_MAPS_HALF : EARTH_MAPS;
     let loaded = false;
     const manager = new THREE.LoadingManager(() => (loaded = true));
     const loader = new THREE.TextureLoader(manager);
     const earthMat = new THREE.ShaderMaterial({
         uniforms: {
-            uDay: { value: loadTexture(renderer, loader, "earth-day.jpg") },
-            uNight: { value: loadTexture(renderer, loader, "earth-night.jpg") },
-            uWater: { value: loadTexture(renderer, loader, "earth-water.jpg", false) },
-            uClouds: { value: loadTexture(renderer, loader, "earth-clouds.jpg", false) },
+            uDay: { value: loadTexture(renderer, loader, files.day) },
+            uNight: { value: loadTexture(renderer, loader, files.night) },
+            uWater: { value: loadTexture(renderer, loader, files.water, false) },
+            uClouds: { value: loadTexture(renderer, loader, files.clouds, false) },
             uSun: { value: sun },
             uCloudShift: { value: 0 },
             uAlpha: { value: 1 },
@@ -125,6 +132,11 @@ export function buildEarth(renderer: THREE.WebGLRenderer, radius: number, sun: T
         group,
         earth,
         ready: () => loaded,
+        /** the full-size day and clouds, in place of the half-size ones; `done` runs as each goes in */
+        sharpen(done: () => void) {
+            fetchSharper(earthMat.uniforms.uDay.value, EARTH_MAPS.day, true, false, done);
+            fetchSharper(earthMat.uniforms.uClouds.value, EARTH_MAPS.clouds, true, true, done);
+        },
         /** turning slowly, the clouds a little faster; the air centred on it */
         update(dt: number) {
             earth.rotation.y += dt * 0.02;

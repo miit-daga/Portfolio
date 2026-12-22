@@ -105,7 +105,14 @@ function onOrbit(rp: number, ra: number, frac: number): [number, number] {
     // perigee on the left, apogee on the right
     return [-a * (Math.cos(E) - e), b * Math.sin(E)];
 }
-const orbitPath = (rp: number, ra: number, n = 240) => Array.from({ length: n + 1 }, (_, i) => onOrbit(rp, ra, i / n));
+// (each orbit worked out once: they're drawn every frame, and never change)
+const orbits = new Map<string, [number, number][]>();
+const orbitPath = (rp: number, ra: number, n = 240) => {
+    const key = `${rp},${ra},${n}`;
+    let pts = orbits.get(key);
+    if (!pts) orbits.set(key, (pts = Array.from({ length: n + 1 }, (_, i) => onOrbit(rp, ra, i / n))));
+    return pts;
+};
 
 export function Journeys() {
     const [mi, setMi] = useState(0);
@@ -140,9 +147,18 @@ export function Journeys() {
         const ctx = cv.getContext("2d")!;
         let raf = 0;
         const stars = Array.from({ length: 140 }, () => [Math.random(), Math.random(), Math.random() * 0.8 + 0.2]);
-        // the worlds, rendered from their real maps as they arrive (gradients until then)
+        // the worlds, as their pictures arrive (gradients until then): fetched
+        // once this is within a screen or so, well before it scrolls into view
         const worlds: Partial<Record<BodyKey, HTMLCanvasElement[]>> = {};
-        loadBodies((key, c) => (worlds[key] = c));
+        const near = new IntersectionObserver(
+            ([e]) => {
+                if (!e.isIntersecting) return;
+                near.disconnect();
+                loadBodies((key, c) => (worlds[key] = c));
+            },
+            { rootMargin: "1000px 0px" },
+        );
+        near.observe(cv);
         // Rests while scrolled out of view
         let onScreen = true;
         const io = new IntersectionObserver(([e]) => {
@@ -428,6 +444,7 @@ export function Journeys() {
         return () => {
             cancelAnimationFrame(raf);
             io.disconnect();
+            near.disconnect();
         };
     }, []);
 

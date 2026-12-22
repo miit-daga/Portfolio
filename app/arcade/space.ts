@@ -17,6 +17,25 @@ export function loadTexture(renderer: THREE.WebGLRenderer, loader: THREE.Texture
     return t;
 }
 
+/** The same, but fetched only when `load` is called; `done` runs once it's in (or has failed). */
+export function laterTexture(renderer: THREE.WebGLRenderer, file: string) {
+    const texture = new THREE.Texture();
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const load = (done: () => void) =>
+        new THREE.ImageLoader().load(
+            ASSET + file,
+            (img) => {
+                texture.image = img;
+                texture.needsUpdate = true;
+                done();
+            },
+            undefined,
+            done,
+        );
+    return { texture, load };
+}
+
 /**
  * Whether this screen gets the sharper pictures: a desktop (fine pointer, a
  * wide screen) whose GPU takes 16K textures and which has the memory for
@@ -37,15 +56,32 @@ function sharpScreen(renderer: THREE.WebGLRenderer) {
     return sharp;
 }
 
+// The sharper pictures each game has asked for, held back until its loading
+// set is in: they're several times its size, and would slow it down
+const held = new WeakMap<THREE.LoadingManager, (() => void)[]>();
+
+/** The loading set is in (or it's been long enough): fetch the sharper pictures. */
+export function startSharpening(manager: THREE.LoadingManager) {
+    const waiting = held.get(manager);
+    held.delete(manager);
+    waiting?.forEach((go) => go());
+}
+
 /**
  * On a sharpScreen, fetch a higher-resolution copy of a texture's picture in
  * the background and put it in the same texture once it's here, so everything
  * using the texture sharpens in place. It stays off the loading manager: the
- * game starts on the standard picture and never waits for this one. Decoded
- * off the main thread (an ImageBitmap), so the swap doesn't stall a frame.
+ * game starts on the standard picture and never waits for this one, which
+ * isn't fetched until the game calls startSharpening. Decoded off the main
+ * thread (an ImageBitmap), so the swap doesn't stall a frame.
  */
-export function sharpen(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: string, mipmaps = true, grey = false) {
+export function sharpen(renderer: THREE.WebGLRenderer, manager: THREE.LoadingManager, t: THREE.Texture, file: string, mipmaps = true, grey = false) {
     if (!sharpScreen(renderer)) return;
+    held.set(manager, [...(held.get(manager) ?? []), () => fetchSharper(t, file, mipmaps, grey)]);
+}
+
+/** The swap itself, at once and on any screen; `done` runs when it's in place. */
+export function fetchSharper(t: THREE.Texture, file: string, mipmaps = true, grey = false, done?: () => void) {
     const loader = new THREE.ImageBitmapLoader();
     loader.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none" });
     loader.load(
@@ -63,6 +99,7 @@ export function sharpen(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: s
                 t.minFilter = THREE.LinearFilter;
             }
             t.needsUpdate = true;
+            done?.();
         },
         undefined,
         () => {}, // the standard picture is still there
@@ -75,7 +112,7 @@ export function skyTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureL
     t.mapping = THREE.EquirectangularReflectionMapping;
     // The sky is only ever seen magnified (a fifth of it fills the screen), so
     // its 8K copy skips the smaller mip levels, which only shrinking uses
-    sharpen(renderer, t, "sky-8k.jpg", false);
+    sharpen(renderer, loader.manager, t, "sky-8k.jpg", false);
     return t;
 }
 

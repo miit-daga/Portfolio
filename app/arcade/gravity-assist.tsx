@@ -14,7 +14,7 @@ import { decodeChallenge, encodeChallenge, type Challenge } from "./challenge";
 import { isMuted, setMuted, sfxArrive, sfxDeny, sfxFlyby, sfxHit, sfxLaunch, sfxOver } from "./sound";
 import { FullscreenButton } from "./fullscreen";
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
-import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints } from "./space";
+import { alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, startSharpening } from "./space";
 import { KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe } from "./assist-sim";
 
 // Gravity Assist: send a probe from Earth to another world, bending its path
@@ -206,6 +206,9 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     const [shared, setShared] = useState<"idle" | "copied" | "failed">("idle");
     const [muted, setMutedState] = useState(false);
     const [loaded, setLoaded] = useState(false);
+    // whether the open mission's planets are in (on a slow line, one opened
+    // before the rest of the pictures have arrived waits for its own)
+    const [mapsIn, setMapsIn] = useState(true);
     const [noGl, setNoGl] = useState(false);
     const api = useRef<{ open: (i: number) => void; begin: () => void; retry: () => void; next: () => void; menu: () => void; daily: (l: Level) => void; hint: () => void; launch: () => void }>({ open() {}, begin() {}, retry() {}, next() {}, menu() {}, daily() {}, hint() {}, launch() {} });
     // Today's sky: fetched from the server, so everyone flies the same one
@@ -259,6 +262,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const manager = new THREE.LoadingManager(() => {
             ready = true;
             setLoaded(true);
+            loadTheRest();
         });
         // (a stalled download mustn't leave it on the loading screen: after a
         // while it opens anyway, and anything late appears when it arrives;
@@ -277,6 +281,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const giveUp = window.setTimeout(() => {
             if (!ready) reportError("assist", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
             setLoaded(true);
+            loadTheRest();
         }, 12_000);
         const loader = new THREE.TextureLoader(manager);
 
@@ -289,8 +294,38 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         (starField.material as THREE.ShaderMaterial).uniforms.uScale.value = renderer.getPixelRatio();
         scene.add(starField);
 
+        // The mission it opens on: where the player left off, or a challenge
+        // link's. The loading screen waits for that one's planets; the other
+        // planets come right behind, then the sharper sky
+        const first = Math.max(0, stars.findIndex((s) => s === 0));
+        const code = new URLSearchParams(window.location.search).get("c");
+        const linked = code ? decodeChallenge(code) : null;
+        const opening = new Set<Kind>(LEVELS[first].bodies.map((b) => b.kind));
+        if (linked && (!linked.day || linked.day === dayKey())) (linked.day ? dailyMission(linked.day) : LEVELS[linked.level])?.bodies.forEach((b) => opening.add(b.kind));
         const maps = new Map<Kind, THREE.Texture>();
-        (Object.keys(MAPS) as Kind[]).forEach((k) => maps.set(k, loadTexture(renderer, loader, MAPS[k]!)));
+        const later = new Map<Kind, (done: () => void) => void>();
+        (Object.keys(MAPS) as Kind[]).forEach((k) => {
+            if (opening.has(k)) return void maps.set(k, loadTexture(renderer, loader, MAPS[k]!));
+            const { texture, load } = laterTexture(renderer, MAPS[k]!);
+            maps.set(k, texture);
+            later.set(k, load);
+        });
+        const checkMaps = () => setMapsIn(!level.bodies.some((b) => later.has(b.kind)));
+        let restAsked = false;
+        let restGiveUp = 0;
+        const loadTheRest = () => {
+            if (restAsked) return;
+            restAsked = true;
+            if (!later.size) return startSharpening(manager);
+            const settle = (kinds: Kind[]) => {
+                kinds.forEach((k) => later.delete(k));
+                checkMaps();
+                if (!later.size) startSharpening(manager);
+            };
+            [...later].forEach(([k, load]) => load(() => settle([k])));
+            // (as above: a stalled one doesn't hold a mission back for ever)
+            restGiveUp = window.setTimeout(() => settle([...later.keys()]), 12_000);
+        };
         const ringTex = loadTexture(renderer, loader, "saturn-ring.png");
         const glowWarm = glowTexture("rgba(255,190,110,1)", "rgba(255,110,20,0)");
         const glowProbe = glowTexture("rgba(220,245,255,1)", "rgba(120,200,255,0)");
@@ -475,6 +510,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 }
                 shown.push(s);
             });
+            checkMaps();
             // faint orbits, where a mission draws them (today's sky)
             for (const g of level.guides ?? []) {
                 const o = circle(g.R, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.07 }));
@@ -497,6 +533,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const ghostMat = new LineMaterial({ color: 0x8090a0, linewidth: 1.5, transparent: true, opacity: 0.35, depthWrite: false });
         const aimMat = new LineMaterial({ color: 0x5eead4, linewidth: 3, transparent: true, opacity: 0.95, depthWrite: false });
         let trail: Line2 | null = null;
+        let trailDrawn = 0;
         let ghost: Line2 | null = null;
         let aimLine: Line2 | null = null;
         const makeLine = (pts: number[], mat: LineMaterial) => {
@@ -505,7 +542,51 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             const l = new Line2(g, mat);
             l.computeLineDistances();
             scene.add(l);
+            // (the aim is drawn over the other lines, so it's added again after a new one)
+            aimLine = drop(aimLine);
             return l;
+        };
+        // A line that changes every frame (the trail, the aim): the same
+        // buffer written again, with room for `room` stretches, instead of a
+        // new line each time
+        const liveLine = (mat: LineMaterial, room: number) => {
+            const g = new LineGeometry();
+            const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(room * 6), 6, 1).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer;
+            g.setAttribute("instanceStart", new THREE.InterleavedBufferAttribute(buf, 3, 0));
+            g.setAttribute("instanceEnd", new THREE.InterleavedBufferAttribute(buf, 3, 3));
+            g.instanceCount = 0;
+            const l = new Line2(g, mat);
+            l.frustumCulled = false; // (its bounds aren't kept up)
+            scene.add(l);
+            return l;
+        };
+        const lineBuffer = (l: Line2) => (l.geometry.getAttribute("instanceStart") as THREE.InterleavedBufferAttribute).data;
+        /** The trail: the path so far, and on to where the probe is now. */
+        const drawTrail = (x: number, y: number, z: number) => {
+            const n = path.length / 3; // its stretches, the last one to the probe
+            if (!trail || lineBuffer(trail).count < n) {
+                const room = trail ? lineBuffer(trail).count * 2 : 512;
+                trail = drop(trail);
+                trail = liveLine(trailMat, Math.max(room, n));
+                trailDrawn = 0;
+            }
+            const buf = lineBuffer(trail);
+            const a = buf.array as Float32Array;
+            // (from the last one drawn, which ended at the probe, not at a point of the path)
+            const from = Math.max(0, trailDrawn - 1);
+            for (let i = from; i < n; i++) {
+                const end = i === n - 1;
+                a[i * 6] = path[i * 3];
+                a[i * 6 + 1] = path[i * 3 + 1];
+                a[i * 6 + 2] = path[i * 3 + 2];
+                a[i * 6 + 3] = end ? x : path[i * 3 + 3];
+                a[i * 6 + 4] = end ? y : path[i * 3 + 4];
+                a[i * 6 + 5] = end ? z : path[i * 3 + 5];
+            }
+            buf.addUpdateRange(from * 6, (n - from) * 6);
+            buf.needsUpdate = true;
+            trail.geometry.instanceCount = n;
+            trailDrawn = n;
         };
         const drop = (l: Line2 | null) => {
             if (!l) return null;
@@ -1039,10 +1120,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                     pushHud();
                 }
                 toWorld(probe.x, probe.y, probeGlow.position).setY(0.1);
-                if (path.length >= 6) {
-                    trail = drop(trail);
-                    trail = makeLine(path.concat([probe.x, 0.05, -probe.y]), trailMat);
-                }
+                if (path.length >= 6) drawTrail(probe.x, 0.05, -probe.y);
                 if (probe.state !== "flying") finish();
                 hudTimer -= dt;
                 if (hudTimer <= 0) {
@@ -1072,9 +1150,13 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 const e = bodyAt(level.bodies[level.start], t);
                 const r0 = level.bodies[level.start].r + 0.5;
                 const len = r0 + 2 + power * 7;
-                aimLine = drop(aimLine);
-                if (phase === "aim")
-                    aimLine = makeLine([e[0] + Math.cos(angle) * r0, 0.08, -(e[1] + Math.sin(angle) * r0), e[0] + Math.cos(angle) * len, 0.08, -(e[1] + Math.sin(angle) * len)], aimMat);
+                if (phase === "aim") {
+                    aimLine ??= liveLine(aimMat, 1);
+                    const buf = lineBuffer(aimLine);
+                    (buf.array as Float32Array).set([e[0] + Math.cos(angle) * r0, 0.08, -(e[1] + Math.sin(angle) * r0), e[0] + Math.cos(angle) * len, 0.08, -(e[1] + Math.sin(angle) * len)]);
+                    buf.needsUpdate = true;
+                    aimLine.geometry.instanceCount = 1;
+                } else aimLine = drop(aimLine);
                 const p = launch(level, angle, power, t);
                 let dist = 0;
                 let px = p.x;
@@ -1106,16 +1188,14 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             renderer.render(scene, camera);
         };
         // start where the player left off
-        const first = stars.findIndex((s) => s === 0);
-        open(first === -1 ? 0 : first);
+        open(first);
         // a challenge link opens its mission, with the friend's course
-        const code = new URLSearchParams(window.location.search).get("c");
-        const c = code ? decodeChallenge(code) : null;
-        if (code) setChallengeNote(c ? openChallenge(c) : "That challenge link is damaged.");
+        if (code) setChallengeNote(linked ? openChallenge(linked) : "That challenge link is damaged.");
         raf = requestAnimationFrame(loop);
 
         return () => {
             window.clearTimeout(giveUp);
+            window.clearTimeout(restGiveUp);
             cancelAnimationFrame(raf);
             ro.disconnect();
             window.removeEventListener("keydown", onKey);
@@ -1175,7 +1255,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     if (noGl) return <NoWebGL onExit={onExit} title="Gravity Assist" />;
     return (
         <div className="fixed inset-0 z-50 bg-black text-white">
-            <div ref={mount} className={`absolute inset-0 transition-opacity duration-700 ${loaded ? "opacity-100" : "opacity-0"}`} aria-label="Gravity Assist: a 3D game" role="application" />
+            <div ref={mount} className={`absolute inset-0 transition-opacity duration-700 ${loaded && mapsIn ? "opacity-100" : "opacity-0"}`} aria-label="Gravity Assist: a 3D game" role="application" />
             {/* the pull's power, by the finger */}
             <div
                 ref={pullRef}
@@ -1185,7 +1265,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 <span className="text-lg font-bold leading-none text-teal-200">55%</span>
                 <span className="mt-0.5 text-[10px] uppercase tracking-[0.15em] text-neutral-400">km/s</span>
             </div>
-            {!loaded && (
+            {(!loaded || !mapsIn) && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <p className="animate-pulse font-mono text-xs uppercase tracking-[0.3em] text-teal-300/80">Fuelling up…</p>
                 </div>

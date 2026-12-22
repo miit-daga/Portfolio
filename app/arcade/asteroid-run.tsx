@@ -7,7 +7,7 @@ import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxBoost, sfxCollect, sfxHit, sfxOver, sfxShield, sfxSmash, sfxStar, stopEngine } from "./sound";
 import { FullscreenButton } from "./fullscreen";
-import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, todayKey } from "./space";
+import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey } from "./space";
 import { encodeTape } from "./tape";
 import { buildEarth } from "./earth";
 import { buildStop, type Stop } from "./worlds";
@@ -134,6 +134,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const manager = new THREE.LoadingManager(() => {
             ready = true;
             setLoaded(true);
+            startSharpening(manager);
         });
         // (a stalled download mustn't leave it on the loading screen: after a
         // while it opens anyway, and anything late appears when it arrives;
@@ -152,6 +153,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const giveUp = window.setTimeout(() => {
             if (!ready) reportError("run", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
             setLoaded(true);
+            startSharpening(manager);
         }, 12_000);
         const loader = new THREE.TextureLoader(manager);
 

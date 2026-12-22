@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Phosphor } from "./pdf-screen";
 import { dosColours } from "./dos";
+import { DiskScreen } from "./disk-screen";
 import type { DiskId } from "./floppy";
 import { LABEL_KEY } from "./floppy";
 import { Publications } from "@/components/Publications";
@@ -38,7 +39,6 @@ const store = {
 };
 
 export function DiskProgram(props: Props) {
-    const c = dosColours(props.phosphor);
     const [loading, setLoading] = useState(true);
     // Every disk takes a moment to read
     useEffect(() => {
@@ -47,18 +47,9 @@ export function DiskProgram(props: Props) {
         return () => window.clearTimeout(id);
     }, [props.disk]);
 
-    const name = props.disk === "blank" ? "SIGN.EXE" : props.disk === "alien" ? "?????.EXE" : `${props.disk.toUpperCase()}.EXE`;
     return (
-        <div
-            className="resume-scroll absolute inset-0 overflow-y-auto px-4 py-3 font-mono text-[11px] leading-relaxed sm:px-6 sm:text-[13px]"
-            style={{ color: c.text, background: c.bg, textShadow: c.glow }}
-        >
-            <p style={{ color: c.dim }}>A:\&gt;{name}</p>
-            {loading ? (
-                <p>
-                    Reading drive A: <span className="animate-pulse motion-reduce:animate-none">...</span>
-                </p>
-            ) : props.disk === "projects" ? (
+        <DiskScreen disk={props.disk} phosphor={props.phosphor}>
+            {loading ? null : props.disk === "projects" ? (
                 <Projects {...props} />
             ) : props.disk === "papers" ? (
                 <Papers {...props} />
@@ -71,7 +62,7 @@ export function DiskProgram(props: Props) {
             ) : (
                 <Alien {...props} />
             )}
-        </div>
+        </DiskScreen>
     );
 }
 
