@@ -1,6 +1,7 @@
 "use client";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
+import { PAPER_PLAY, PlayArea } from "./paper-play";
 
 // Small animated diagrams that sit on the publication cards, so a visitor gets
 // the idea of each paper before (or instead of) reading its abstract.
@@ -9,6 +10,8 @@ import { motion, useInView, useReducedMotion } from "framer-motion";
 // quoted in components/Publications.tsx. Where an animation needs motion that
 // the paper does not quantify (which rows disagree, which fish get set aside),
 // it stays deliberately unlabelled rather than inventing a figure.
+//
+// Each one also opens into a small hands-on version (paper-play.tsx).
 //
 // They loop only while on screen. Reduced motion gets a still of the finished
 // state.
@@ -34,14 +37,40 @@ export const VisualAbstract = ({ kind }: { kind: VisualAbstractKind }) => {
   const play = inView && !reduce;
 
   const Figure = FIGURES[kind];
+  const demo = PAPER_PLAY[kind];
+  const [trying, setTrying] = useState(false);
+  const toggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setTrying((v) => !v);
+  };
   return (
-    <div ref={ref} aria-hidden className="mt-5 rounded-xl border border-white/[0.07] bg-black/40 px-2 pb-2 pt-1.5">
-      <svg viewBox="0 0 300 120" className="block h-auto w-full" style={{ fontFamily: MONO }}>
-        <Figure.Svg play={play} />
-      </svg>
-      <p className="mt-1 text-center font-mono text-[10px] leading-snug tracking-tight text-violet-200/80">
-        {Figure.caption}
-      </p>
+    // data-no-tilt: the card holds still under the pointer while this is used
+    <div ref={ref} data-no-tilt={trying || undefined} className={`mt-5 rounded-xl border bg-black/40 px-2 pb-2 pt-1.5 ${trying ? "pointer-events-auto relative z-20 cursor-default border-violet-300/30" : "border-white/[0.07]"}`}>
+      {trying ? (
+        <PlayArea kind={kind} />
+      ) : (
+        <div aria-hidden>
+          <svg viewBox="0 0 300 120" className="block h-auto w-full" style={{ fontFamily: MONO }}>
+            <Figure.Svg play={play} />
+          </svg>
+          <p className="mt-1 text-center font-mono text-[11px] leading-snug tracking-tight text-violet-200/80">
+            {Figure.caption}
+          </p>
+        </div>
+      )}
+      {demo && (
+        <div className="mt-2 flex justify-center">
+          <button
+            type="button"
+            data-no-tilt
+            onClick={toggle}
+            aria-expanded={trying}
+            className="pointer-events-auto relative z-20 min-h-9 rounded-full border border-violet-300/40 bg-violet-500/15 px-4 py-1 text-xs font-semibold text-violet-100 transition-colors hover:border-violet-200/70 hover:bg-violet-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+          >
+            {trying ? "Back to the diagram" : `▶ ${demo.cta}`}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

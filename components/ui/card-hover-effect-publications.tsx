@@ -277,6 +277,12 @@ const TiltCard = ({
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!ref.current) return;
+    // Hold still while a paper's demo is being used
+    if ((e.target as Element).closest?.("[data-no-tilt]")) {
+      x.set(0);
+      y.set(0);
+      return;
+    }
     const rect = ref.current.getBoundingClientRect();
     const width = rect.width;
     const height = rect.height;
