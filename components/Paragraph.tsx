@@ -173,7 +173,7 @@ const Word = ({
 
 // Shared card chrome for a keyword's evidence and a language's greeting
 const cardClass =
-  "pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 leading-snug -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-xl border border-sky-400/30 bg-slate-950/95 px-3.5 py-2 text-center font-normal opacity-0 shadow-[0_0_24px_rgba(56,189,248,0.18)] backdrop-blur-sm transition-all duration-200 group-hover/kw:translate-y-0 group-hover/kw:opacity-100 group-focus-visible/kw:translate-y-0 group-focus-visible/kw:opacity-100";
+  "pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 leading-snug -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-xl border border-sky-400/30 bg-slate-950/95 px-3.5 py-2 text-center font-normal opacity-0 shadow-[0_0_24px_rgba(56,189,248,0.18)] transition-all duration-200 group-hover/kw:translate-y-0 group-hover/kw:opacity-100 group-focus-visible/kw:translate-y-0 group-focus-visible/kw:opacity-100";
 
 const KeywordCard = ({ k }: { k: Keyword }) => (
   <span aria-hidden className={cardClass}>

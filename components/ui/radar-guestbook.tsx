@@ -327,7 +327,7 @@ export const GuestbookSignal = () => {
                 {editing ? (
                     <motion.form
                         key="form"
-                        className="flex w-full items-center gap-1.5 rounded-full border border-teal-400/30 bg-black/70 p-1 pl-3 shadow-[0_0_18px_rgba(45,212,191,0.12)] backdrop-blur-sm"
+                        className="flex w-full items-center gap-1.5 rounded-full border border-teal-400/30 bg-black/80 p-1 pl-3 shadow-[0_0_18px_rgba(45,212,191,0.12)]"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 6 }}
@@ -383,7 +383,7 @@ export const GuestbookSignal = () => {
                             setEditing(true);
                             setStatus(null);
                         }}
-                        className="group flex items-center gap-2 rounded-full border border-teal-400/25 bg-black/50 px-3.5 py-1.5 text-[11px] uppercase tracking-[0.18em] text-neutral-400 backdrop-blur-sm transition hover:border-teal-300/50 hover:text-teal-100"
+                        className="group flex items-center gap-2 rounded-full border border-teal-400/25 bg-black/70 px-3.5 py-1.5 text-[11px] uppercase tracking-[0.18em] text-neutral-400 transition hover:border-teal-300/50 hover:text-teal-100"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 6 }}

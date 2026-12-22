@@ -38,7 +38,7 @@ export function HowIShip() {
 
     return (
         <section aria-labelledby="how-i-ship" className="relative z-10 mx-auto -mt-10 w-full max-w-5xl px-4 md:px-8" style={accentVars(SECTION)}>
-            <div className="rounded-3xl border border-white/10 bg-neutral-950/70 p-5 backdrop-blur-md md:p-8">
+            <div className="rounded-3xl border border-white/10 bg-neutral-950/85 p-5 md:p-8">
                 <h3 id="how-i-ship" className="font-display text-xl font-bold text-white md:text-2xl">How I ship</h3>
                 <p className="mt-1 max-w-2xl text-sm leading-relaxed text-neutral-400 md:text-base">The pipeline I built at work for a two-service web platform, with GitHub Actions, Terraform and Google Cloud.</p>
 

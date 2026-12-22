@@ -96,7 +96,7 @@ const KolkataStatus = () => {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.8 }}
-      className="mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-black/30 px-3 py-1 font-mono text-[11px] font-normal text-neutral-300 backdrop-blur-sm max-[359px]:tracking-tighter sm:text-xs sm:tracking-wide lg:mt-7"
+      className="mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[11px] font-normal text-neutral-300 max-[359px]:tracking-tighter sm:text-xs sm:tracking-wide lg:mt-7"
     >
       <span className="relative flex h-2 w-2">
         <span
@@ -435,7 +435,7 @@ const Hero = () => {
                 <div className="absolute -inset-1 bg-gradient-to-r from-teal-500 to-blue-600 rounded-3xl blur opacity-30 group-hover:opacity-80 transition duration-500" />
 
                 {/* 2. The Container */}
-                <div className="relative w-full h-full rounded-3xl overflow-hidden border border-white/10 bg-black/50 backdrop-blur-sm transition-colors duration-500 group-hover:border-teal-500/50">
+                <div className="relative w-full h-full rounded-3xl overflow-hidden border border-white/10 bg-black/70 transition-colors duration-500 group-hover:border-teal-500/50">
                   <Image
                     src="/profile.png"
                     alt="Profile"
@@ -471,7 +471,7 @@ const Hero = () => {
                 href="/terminal.html"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-2 px-4 py-2 bg-black/30 backdrop-blur-sm border border-white/20 rounded-full hover:bg-black/50 hover:border-white/40 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 focus:ring-offset-black"
+                className="group flex items-center gap-2 px-4 py-2 bg-black/60 border border-white/20 rounded-full hover:bg-black/75 hover:border-white/40 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 focus:ring-offset-black"
               >
                 <Terminal className="h-4 w-4 text-gray-300 group-hover:text-white" />
                 <span className="text-sm font-medium text-gray-300 group-hover:text-white">Terminal Mode</span>
@@ -482,7 +482,7 @@ const Hero = () => {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent("mission-control"))}
-                className="group flex items-center gap-2 px-4 py-2 bg-black/30 backdrop-blur-sm border border-white/20 rounded-full hover:bg-black/50 hover:border-white/40 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 focus:ring-offset-black"
+                className="group flex items-center gap-2 px-4 py-2 bg-black/60 border border-white/20 rounded-full hover:bg-black/75 hover:border-white/40 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 focus:ring-offset-black"
               >
                 <Headset className="h-4 w-4 text-gray-300 group-hover:text-white" />
                 <span className="text-sm font-medium text-gray-300 group-hover:text-white">Ask Mission Control</span>
@@ -538,7 +538,7 @@ const Hero = () => {
               transition={heroLive ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
             >
               <span className="text-[10px] font-mono uppercase tracking-[0.25em]">Scroll</span>
-              <span className="flex items-center justify-center h-9 w-9 rounded-full border border-teal-400/40 bg-teal-500/10 backdrop-blur-sm">
+              <span className="flex items-center justify-center h-9 w-9 rounded-full border border-teal-400/40 bg-teal-500/10">
                 <ChevronDown className="h-5 w-5" />
               </span>
             </motion.a>

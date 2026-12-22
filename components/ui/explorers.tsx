@@ -24,7 +24,7 @@ export function Presence() {
     if (!note) return null;
     return (
         <div key={note.at} role="status" className="pointer-events-none fixed inset-x-4 top-20 z-[5000] flex justify-center animate-in fade-in slide-in-from-bottom-2 duration-500 sm:bottom-28 sm:top-auto">
-            <p className="rounded-2xl border border-violet-300/25 bg-black/70 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-center text-violet-100 backdrop-blur-md sm:rounded-full">
+            <p className="rounded-2xl border border-violet-300/25 bg-black/80 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-center text-violet-100 sm:rounded-full">
                 <span aria-hidden className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-violet-300 align-middle shadow-[0_0_6px_rgba(196,181,253,0.9)]" />
                 {note.place === NOWHERE ? "Someone just came aboard" : `Someone in ${note.place} just came aboard`}
             </p>

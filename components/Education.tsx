@@ -269,7 +269,7 @@ export function Education() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: "-60px" }}
                     transition={{ duration: 0.55, delay: reduce ? 0 : 0.3, ease: "easeOut" }}
-                    className="relative mt-14 overflow-hidden rounded-3xl border bg-neutral-950/55 backdrop-blur-sm md:mt-24"
+                    className="relative mt-14 overflow-hidden rounded-3xl border bg-neutral-950/80 md:mt-24"
                     style={{ borderColor: `rgba(${rgb},0.28)` }}
                 >
                     {/* Orbit glow in the corner, echoing the trajectory's end */}

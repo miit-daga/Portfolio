@@ -81,7 +81,7 @@ function SystemPanel({
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.5, delay: index * 0.08, ease: "easeOut" }}
-            className="group relative overflow-hidden rounded-2xl border bg-neutral-950/50 backdrop-blur-sm transition-colors duration-300"
+            className="group relative overflow-hidden rounded-2xl border bg-neutral-950/80 transition-colors duration-300"
             style={{ borderColor: `rgba(${RGB}, 0.22)` }}
         >
             {/* Console header strip */}

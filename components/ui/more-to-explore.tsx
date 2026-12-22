@@ -27,7 +27,7 @@ export function MoreToExplore() {
                             onClick={() => trackEvent(event, { from: "footer" })}
                             {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                             style={{ ["--c" as string]: rgb }}
-                            className="group flex h-full flex-col rounded-2xl border border-white/10 bg-neutral-950/70 p-4 backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[rgba(var(--c),0.55)] hover:bg-neutral-950/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--c),0.8)] motion-reduce:transform-none"
+                            className="group flex h-full flex-col rounded-2xl border border-white/10 bg-neutral-950/85 p-4 transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[rgba(var(--c),0.55)] hover:bg-neutral-950/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--c),0.8)] motion-reduce:transform-none"
                         >
                             <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[rgba(var(--c),0.3)] bg-[rgba(var(--c),0.1)] text-[rgb(var(--c))]">
                                 <Icon className="h-5 w-5" stroke={1.7} aria-hidden />

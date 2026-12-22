@@ -543,7 +543,7 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                         />
                         {/* (a faint dark backing: unseen on the dark sky, but it keeps the
                             caption readable when a bright patch of the aurora drifts behind it) */}
-                        <div data-moon-caption className="mt-2 flex flex-col items-center rounded-lg bg-black/45 px-2.5 py-1 backdrop-blur-[2px]">
+                        <div data-moon-caption className="mt-2 flex flex-col items-center rounded-lg bg-black/60 px-2.5 py-1">
                         <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">the moon now</p>
                         <p className="font-mono text-[10px] tracking-[0.12em] text-neutral-400">
                             {pct}% lit · {phaseName(tonight.phase, tonight.lit)}

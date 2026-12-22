@@ -349,8 +349,8 @@ const Home = () => {
                 rotateX: 0,
                 z: 0,
                 x: 0,
-                // No filter at rest, not even blur(0px): any filter here makes this
-                // the backdrop root, and then no card inside can blur the sky behind it
+                // No filter at rest, not even blur(0px): it would put the whole page
+                // through a filter on every frame
               }}
               transition={isImploding ? {
                 duration: 2.25,

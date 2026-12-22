@@ -40,7 +40,7 @@ export function LiveFromSpace() {
 
     return (
         <section aria-label="Live from space" className="mx-auto mt-16 w-full max-w-3xl px-4">
-            <div className="rounded-2xl border border-white/10 bg-neutral-950/85 p-5 backdrop-blur-md md:p-7">
+            <div className="rounded-2xl border border-white/10 bg-neutral-950/90 p-5 md:p-7">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/90">
                         <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400 motion-reduce:animate-none" />

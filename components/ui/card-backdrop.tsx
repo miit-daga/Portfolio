@@ -1,10 +1,12 @@
 "use client";
 import { motion, type MotionStyle } from "framer-motion";
 
-// The frosted glass behind a tilting card. Browsers don't blur what is behind an
-// element inside a 3D scene (transform-style: preserve-3d), which the cards need
-// for their lift. So the blur is its own flat layer, a sibling placed before the
-// card's 3D box, tilting by the same values. Sits in the wrapper's p-2.
+// The dark pane behind a tilting card, so the sky stays faint behind its text.
+// Not a backdrop blur: the sky is a canvas that moves on every frame, so each
+// blurred card had to be blurred again on each of them, and in Chrome a card could
+// blink to the bare sky. The same goes for every card in the page's
+// body: a darker background, no blur. Sits in the wrapper's p-2, tilting by the
+// card's own values.
 export const CardBackdrop = ({ tilt }: { tilt?: Pick<MotionStyle, "rotateX" | "rotateY"> }) => (
-    <motion.div aria-hidden style={tilt} className="pointer-events-none absolute inset-2 rounded-2xl backdrop-blur-lg" />
+    <motion.div aria-hidden style={tilt} className="pointer-events-none absolute inset-2 rounded-2xl bg-black/60" />
 );
