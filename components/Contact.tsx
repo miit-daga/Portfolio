@@ -149,7 +149,7 @@ export function Contact() {
 
                 {/* Left Side: Text */}
                 <div className="flex flex-col items-center lg:items-start text-center lg:text-left z-20 order-2 lg:order-1">
-                    <p className="text-base md:text-lg text-neutral-300 max-w-lg leading-relaxed">
+                    <p data-sky-avoid className="text-base md:text-lg text-neutral-300 max-w-lg leading-relaxed">
                         Questions about my research or a project idea are welcome. My frequencies are open.
                     </p>
 

@@ -349,7 +349,8 @@ const Home = () => {
                 rotateX: 0,
                 z: 0,
                 x: 0,
-                filter: "blur(0px)"
+                // No filter at rest, not even blur(0px): any filter here makes this
+                // the backdrop root, and then no card inside can blur the sky behind it
               }}
               transition={isImploding ? {
                 duration: 2.25,
@@ -358,7 +359,7 @@ const Home = () => {
               } : {
                 duration: 1.0
               }}
-              className="overflow-hidden relative w-full"
+              className="isolate overflow-hidden relative w-full"
               style={{ transformOrigin: implodeOrigin }}
             >
               {/* FIXED: Passing isImploding prop */}

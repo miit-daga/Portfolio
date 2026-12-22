@@ -257,6 +257,7 @@ export const Timeline = ({
               className="flex items-center md:w-1/3 pl-20 mb-4 md:mb-0"
             >
               <h3
+                data-sky-avoid
                 className={`text-xl lg:text-2xl font-bold md:pl-4 transition-colors duration-500 ${
                   glowingBalls.has(index) ? "" : "text-neutral-400"
                 }`}

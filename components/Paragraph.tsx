@@ -281,7 +281,7 @@ const Paragraph: React.FC<ParagraphProps> = ({ para, className }) => {
 
   return (
     <div className={wrapClass}>
-      <p ref={ref} className={textClass}>
+      <p ref={ref} data-sky-avoid className={textClass}>
         {out}
       </p>
     </div>

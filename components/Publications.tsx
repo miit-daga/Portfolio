@@ -98,7 +98,7 @@ const PublicationsSection = () => {
     return (
         <div className="max-w-5xl mx-auto px-8 py-16" id="publications" style={accentVars(getSection("publications"))}>
             <Heading section="publications" />
-            <p className="mt-4 text-center text-sm md:text-base text-neutral-400">
+            <p data-sky-avoid className="mt-4 text-center text-sm md:text-base text-neutral-400">
                 A few highlights below, drawn from 13 Scopus-indexed papers (with more under review), plus a book chapter and a published patent.
             </p>
             {/* The whole list lives on ORCID */}
