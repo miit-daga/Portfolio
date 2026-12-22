@@ -5,23 +5,29 @@ import { CardBackdrop } from "./card-backdrop";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Card, CardTitle, CardDescription } from "./card-hover-effect-publications";
-import { Medal, placeFromTitle } from "./medal";
+import { CertBadge, Medal } from "./medal";
+
+type AchievementItem = {
+    title: string;
+    /** Small line above the title: the placing and the event, or the kind of certificate. */
+    eyebrow: string;
+    description: string;
+    link: string;
+    /** Podium place, for a medal. Without one the card carries the certificate badge. */
+    place?: number;
+};
 
 export const HoverEffectAchievements = ({
     items,
     className,
 }: {
-    items: {
-        title: string;
-        description: string;
-        link: string;
-    }[];
+    items: AchievementItem[];
     className?: string;
 }) => {
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
     return (
-        <div className={cn("grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 py-10", className)}>
+        <div className={cn("grid grid-cols-1 py-10 md:grid-cols-2", items.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2", className)}>
             {items.map((item, idx) => {
                 const isLastItem = idx === items.length - 1;
                 const isLonelyItem = isLastItem && items.length % 2 === 1;
@@ -48,7 +54,7 @@ const TiltCard = ({
     hoveredIndex,
     setHoveredIndex,
 }: {
-    item: { title: string; description: string; link: string };
+    item: AchievementItem;
     idx: number;
     isLonelyItem: boolean;
     hoveredIndex: number | null;
@@ -89,8 +95,8 @@ const TiltCard = ({
         <motion.div
             className={cn(
                 "relative group block p-2 h-full perspective-1000",
-                isLonelyItem ? "md:w-1/2 lg:w-1/2" : "w-full",
-                isLonelyItem && "md:col-span-2 md:justify-self-center lg:col-span-2 lg:justify-self-center",
+                isLonelyItem ? "md:w-1/2 lg:w-full" : "w-full",
+                isLonelyItem && "md:col-span-2 md:justify-self-center lg:col-span-1 lg:justify-self-auto",
             )}
             style={{ perspective: 1000 }}
         >
@@ -129,12 +135,14 @@ const TiltCard = ({
                     <div style={{ transform: "translateZ(20px)" }} className="h-full">
                         <Card className="w-full h-full" isHovered={hoveredIndex === idx}>
                             <div className="flex flex-col items-center text-center p-4">
-                                <Medal
-                                    place={placeFromTitle(item.title)}
-                                    isHovered={hoveredIndex === idx}
-                                    pointerX={mouseXSpring}
-                                    pointerY={mouseYSpring}
-                                />
+                                {item.place ? (
+                                    <Medal place={item.place} isHovered={hoveredIndex === idx} pointerX={mouseXSpring} pointerY={mouseYSpring} />
+                                ) : (
+                                    <CertBadge isHovered={hoveredIndex === idx} />
+                                )}
+                                <p className="mb-1.5 whitespace-nowrap font-mono text-[11px] tracking-tight" style={{ color: "rgb(var(--accent-rgb, 167, 139, 250))" }}>
+                                    {item.eyebrow}
+                                </p>
                                 <CardTitle className="mt-0">{item.title}</CardTitle>
                                 <CardDescription className="mt-2">{item.description}</CardDescription>
                             </div>

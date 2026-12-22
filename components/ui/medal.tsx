@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from "react";
 import { motion, useMotionTemplate, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 
 // Podium medal for the hackathon cards. The disc is struck in the metal of the
-// placing (gold / silver / bronze, read from the title), hangs from a ribbon in
+// placing (gold / silver / bronze), hangs from a ribbon in
 // the section's accent, and catches the light where the cursor is. Hovering the
 // card flips it once, like a coin turned over in the hand.
 
@@ -16,12 +16,6 @@ const METALS: Record<number, Metal> = {
 };
 
 const ORDINAL: Record<number, string> = { 1: "ST", 2: "ND", 3: "RD" };
-
-/** "2nd Place Winner | ..." -> 2. Anything unparseable reads as a winner's gold. */
-export function placeFromTitle(title: string): number {
-    const m = title.match(/^\s*(\d+)(st|nd|rd|th)\b/i);
-    return m ? Number(m[1]) : 1;
-}
 
 // The disc sits at (32, 60) r=22 inside the 64 x 88 medal box
 const DISC = { cx: 32, cy: 60, r: 22 };
@@ -137,5 +131,21 @@ export const Medal = ({
                 />
             </motion.div>
         </div>
+    );
+};
+
+// A certificate's badge, the size of a medal: a hexagon in the section's accent
+// with a cloud and a tick. Drawn here; it is not the issuer's own mark.
+export const CertBadge = ({ isHovered }: { isHovered: boolean }) => {
+    const reduce = useReducedMotion();
+    return (
+        <motion.div className="mb-4 h-[88px] w-20" aria-hidden animate={reduce ? undefined : { y: isHovered ? -3 : 0 }} transition={{ type: "spring", stiffness: 280, damping: 22 }}>
+            <svg viewBox="0 0 80 88" className="h-full w-full drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" fill="none">
+                <path d="M40 3 74 22.5v43L40 85 6 65.5v-43Z" fill="rgba(9,11,24,0.9)" stroke="rgb(var(--accent-rgb, 167, 139, 250))" strokeWidth="2.5" strokeLinejoin="round" />
+                <path d="M40 10 68 26v36L40 78 12 62V26Z" stroke="rgb(var(--accent-rgb-2, 129, 140, 248))" strokeOpacity="0.6" strokeWidth="1" strokeLinejoin="round" />
+                <path d="M28 55a9 9 0 0 1-.8-18 13 13 0 0 1 25-1.6A10 10 0 0 1 53 55Z" fill="rgba(167,139,250,0.16)" stroke="#e2e8f0" strokeWidth="2" strokeLinejoin="round" />
+                <motion.path d="m33.5 45.5 5 5 9-9.5" stroke="rgb(52,211,153)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" initial={false} animate={reduce ? undefined : { pathLength: isHovered ? [0, 1] : 1 }} transition={{ duration: 0.45, ease: "easeOut" }} />
+            </svg>
+        </motion.div>
     );
 };

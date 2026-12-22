@@ -27,15 +27,25 @@ const CATEGORY_ICONS: Record<string, ComponentType<{ className?: string; stroke?
 
 const achievementsData = [
     {
-        title: "2nd Place Winner | Synapse Hackathon (Yantra-2025)",
+        place: 2,
+        eyebrow: "2nd of 75 teams · Yantra 2025",
+        title: "Synapse Hackathon",
         description: "Developed the backend for a tool that automates the MoCA cognitive test, enabling at-home assessment for dementia patients.",
         link: "https://drive.google.com/file/d/1Vlum8GZOXLz00Fti1dgI3qeT8yNSUB4J/view",
     },
     {
-        title: "2nd Place Winner | Hackovation Hackathon (GraVITas-2024)",
+        place: 2,
+        eyebrow: "2nd of 50 teams · GraVITas 2024",
+        title: "Hackovation Hackathon",
         description: "Engineered the backend for a high-volume emergency system that auto-prioritizes calls by severity and dispatches the nearest response teams.",
         link: "https://drive.google.com/file/d/1MxDTGQdqa6crxf11ZEfn_Q_KUPHDnYSX/view",
-    }
+    },
+    {
+        eyebrow: "Certification · CLF-C02",
+        title: "AWS Certified Cloud Practitioner",
+        description: "Amazon's foundation exam on its cloud: the core services, security, architecture and pricing.",
+        link: "https://www.credly.com/badges/9d8bff6b-df69-43ef-abb6-152499c0247f/",
+    },
 ];
 
 // Four subsystem consoles instead of one flat wall of 35 identical chips.
@@ -98,7 +108,7 @@ function SystemPanel({
                 >
                     sys·0{index + 1}
                 </span>
-                <span className="font-mono text-[11px] text-neutral-600">
+                <span className="font-mono text-[11px] text-neutral-400">
                     {String(skills.length).padStart(2, "0")}
                 </span>
             </header>
@@ -176,7 +186,7 @@ function SystemPanel({
                         </span>
                     </>
                 ) : (
-                    <span className="uppercase tracking-[0.2em] text-neutral-600">
+                    <span className="uppercase tracking-[0.2em] text-neutral-400">
                         hover or tap a skill to trace it
                     </span>
                 )}
@@ -209,8 +219,8 @@ export function SkillsAndAchievements() {
                 </div>
 
                 <div className="mt-20">
-                    <h3 className="font-display text-2xl md:text-3xl font-bold text-neutral-300 mb-2 text-center">Hackathon Achievements</h3>
-                    <div className="max-w-4xl mx-auto">
+                    <h3 className="font-display text-2xl md:text-3xl font-bold text-neutral-300 mb-2 text-center">Hackathons &amp; Certification</h3>
+                    <div className="mx-auto">
                         <HoverEffectAchievements items={achievementsData} />
                     </div>
                 </div>

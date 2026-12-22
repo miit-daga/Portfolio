@@ -66,8 +66,8 @@ export const FACTS: { section: SectionId; text: string; keys?: string }[] = [
     },
     {
         section: "skills-achievements",
-        text: "Hackathons: 2nd place at the Synapse Hackathon (Yantra-2025), building the backend for a tool that automates the MoCA cognitive test for at-home dementia assessment. 2nd place at the Hackovation Hackathon (GraVITas-2024), building the backend for a high-volume emergency system that prioritizes calls by severity and dispatches the nearest response teams.",
-        keys: "hackathon hackathons competition award prize win wins winner",
+        text: "Hackathons: 2nd place at the Synapse Hackathon (Yantra-2025), building the backend for a tool that automates the MoCA cognitive test for at-home dementia assessment. 2nd place at the Hackovation Hackathon (GraVITas-2024), building the backend for a high-volume emergency system that prioritizes calls by severity and dispatches the nearest response teams. Certification: AWS Certified Cloud Practitioner (CLF-C02).",
+        keys: "hackathon hackathons competition award prize win wins winner aws cloud practitioner certificate certification certified",
     },
     {
         section: "projects",
