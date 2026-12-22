@@ -1,8 +1,11 @@
 // Scripted terminal reels for the featured project cards (TerminalReel).
 //
 // Nothing here executes. Each reel is a replay written from the repo itself:
-//   quick-seed, flowsquire, env-guard  - commands from the READMEs, output
-//     strings copied from the CLIs' own console.log calls.
+//   quick-seed  - version 2.1.0 run on a SQLite database: first with two typos in
+//     the schema (which it finds before touching the database), then fixed. The
+//     first message is cut after its first sentence.
+//   flowsquire, env-guard  - commands from the READMEs, output strings copied
+//     from the CLIs' own console.log calls.
 //   DriftGuard-ETC  - condensed from the notebook's saved cell output (the
 //     drift loop over CIC-IDS2017), numbers unchanged.
 //   FitAI-backend, DisMan  - the services are offline, so these are sample
@@ -39,17 +42,14 @@ export const PROJECT_REELS: Record<string, Reel> = {
     title: "~/blog-api",
     lines: [
       { kind: "cmd", text: "npx quick-seed seed --schema schema.js" },
-      { kind: "out", text: "🌱 Starting the seeding process..." },
-      { kind: "out", text: "Database connection established.", tone: "dim" },
-      { kind: "out", text: "Seeding order: users -> posts", tone: "accent" },
-      { kind: "out", text: "Processing table: users" },
-      { kind: "out", text: "Generated 10 records for users.", tone: "dim" },
-      { kind: "out", text: "Successfully inserted data into users.", tone: "dim" },
-      { kind: "out", text: "Processing table: posts" },
-      { kind: "out", text: "Generated 50 records for posts.", tone: "dim" },
-      { kind: "out", text: "Successfully inserted data into posts.", tone: "dim" },
-      { kind: "bar", label: "Records processed", total: 60 },
-      { kind: "out", text: "✅ Seeding completed successfully in 1.84s!", tone: "ok" },
+      { kind: "out", text: "Seeding failed: Invalid schema:", tone: "err" },
+      { kind: "out", text: '  - Field "posts.title": "lorem.sentense" is not a Faker.js method (see https://fakerjs.dev/api/).' },
+      { kind: "out", text: '  - Field "posts.user_id" references table "user", which is not in the schema.' },
+      { kind: "gap" },
+      { kind: "cmd", text: "npx quick-seed seed --schema schema.js" },
+      { kind: "bar", label: "tables (done: posts)", total: 2 },
+      { kind: "bar", label: "records", total: 60 },
+      { kind: "out", text: "Seeded 60 rows into 2 tables in 0.01s.", tone: "ok" },
     ],
   },
 

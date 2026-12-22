@@ -29,7 +29,8 @@ const ACCENT = "rgb(var(--accent-rgb, 45, 212, 191))";
 function barText(pct: number, total: number, label: string) {
   const filled = Math.round((pct / 100) * BAR_CELLS);
   const value = Math.round((pct / 100) * total);
-  return `${"█".repeat(filled)}${"░".repeat(BAR_CELLS - filled)} ${pct}% | ${value}/${total} | ${label}`;
+  // (cli-progress draws its bars with these)
+  return `${"=".repeat(filled)}${"-".repeat(BAR_CELLS - filled)} ${pct}% | ${value}/${total} | ${label}`;
 }
 
 // How long a finished line waits before the next one starts

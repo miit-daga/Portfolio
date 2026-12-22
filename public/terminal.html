@@ -1645,54 +1645,37 @@
                     },
                     {
                         "kind": "out",
-                        "text": "🌱 Starting the seeding process..."
+                        "text": "Seeding failed: Invalid schema:",
+                        "tone": "err"
                     },
                     {
                         "kind": "out",
-                        "text": "Database connection established.",
-                        "tone": "dim"
+                        "text": "  - Field \"posts.title\": \"lorem.sentense\" is not a Faker.js method (see https://fakerjs.dev/api/)."
                     },
                     {
                         "kind": "out",
-                        "text": "Seeding order: users -> posts",
-                        "tone": "accent"
+                        "text": "  - Field \"posts.user_id\" references table \"user\", which is not in the schema."
                     },
                     {
-                        "kind": "out",
-                        "text": "Processing table: users"
+                        "kind": "gap"
                     },
                     {
-                        "kind": "out",
-                        "text": "Generated 10 records for users.",
-                        "tone": "dim"
-                    },
-                    {
-                        "kind": "out",
-                        "text": "Successfully inserted data into users.",
-                        "tone": "dim"
-                    },
-                    {
-                        "kind": "out",
-                        "text": "Processing table: posts"
-                    },
-                    {
-                        "kind": "out",
-                        "text": "Generated 50 records for posts.",
-                        "tone": "dim"
-                    },
-                    {
-                        "kind": "out",
-                        "text": "Successfully inserted data into posts.",
-                        "tone": "dim"
+                        "kind": "cmd",
+                        "text": "npx quick-seed seed --schema schema.js"
                     },
                     {
                         "kind": "bar",
-                        "label": "Records processed",
+                        "label": "tables (done: posts)",
+                        "total": 2
+                    },
+                    {
+                        "kind": "bar",
+                        "label": "records",
                         "total": 60
                     },
                     {
                         "kind": "out",
-                        "text": "✅ Seeding completed successfully in 1.84s!",
+                        "text": "Seeded 60 rows into 2 tables in 0.01s.",
                         "tone": "ok"
                     }
                 ]
@@ -2162,7 +2145,7 @@
                     outputContainer.appendChild(div);
                     for (let pct = 0; pct <= 100; pct += 5) {
                         const filled = Math.round((pct / 100) * 20);
-                        div.textContent = `${'█'.repeat(filled)}${'░'.repeat(20 - filled)} ${pct}% | ${Math.round((pct / 100) * line.total)}/${line.total} | ${line.label}`;
+                        div.textContent = `${'='.repeat(filled)}${'-'.repeat(20 - filled)} ${pct}% | ${Math.round((pct / 100) * line.total)}/${line.total} | ${line.label}`;
                         terminal.scrollTop = terminal.scrollHeight;
                         await reelPause(45);
                     }
