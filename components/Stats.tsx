@@ -3,7 +3,7 @@ import { TelemetryGauge, type GaugeAccent } from "./ui/telemetry-gauge";
 import { getSection } from "@/constants/sections";
 
 const STATS: { to: number; decimals?: number; label: string }[] = [
-    { to: 12, label: "Scopus-Indexed Publications" },
+    { to: 13, label: "Scopus-Indexed Publications" },
     { to: 1, label: "Patent Published" },
     { to: 2, label: "Hackathon Wins" },
     { to: 9.22, decimals: 2, label: "CGPA" },
