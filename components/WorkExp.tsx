@@ -187,19 +187,19 @@ export function WorkExp() {
         <ExperienceCard
           company="Talendy Holdings (via Tech Japan Lab)"
           patch="/patches/talendy.svg"
-          role="Software Development Engineer"
+          role="Software Development Engineer, Tech Lead"
           place="Remote"
           points={[
+            "Tech lead for a team on two client projects: own the architecture and technical decisions, review the team's code, and plan delivery with the project manager.",
             "Build and ship full-stack features across internal products and client projects, from spec and design through to production.",
-            "Own technical workstreams and partner with senior engineers to deliver on schedule.",
-            "Shape architecture and design decisions, debug production issues, and tighten performance and stability.",
+            "Debug production issues and tighten performance and stability.",
           ]}
         >
           <p>
-            Full-time Software Development Engineer (remote), building and shipping full-stack features across internal products and client projects, owning work from specification and design through to production deployment.
+            Full-time Software Development Engineer (remote), leading a team on two client projects: owning the architecture and technical decisions, writing design notes before larger features, reviewing the team's code, and planning delivery with the project manager.
           </p>
           <p>
-            Working closely with senior engineers to plan and deliver technical initiatives, helping shape architecture and design decisions, resolving production issues, and steadily improving performance and stability.
+            Also building and shipping full-stack features across internal products and client projects, from specification and design through to production deployment, resolving production issues, and steadily improving performance and stability.
           </p>
         </ExperienceCard>
       ),
