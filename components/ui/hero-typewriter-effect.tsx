@@ -27,6 +27,10 @@ export const HeroTypewriterEffect = ({
 
     const [scope, animate] = useAnimate()
     const isInView = useInView(scope, { once: true })
+    // Off the screen it stops at the full line, and its cursor with it
+    const live = useInView(scope, { margin: "200px" })
+    const liveRef = useRef(true)
+    liveRef.current = live
     const [animationCycle, setAnimationCycle] = useState(0)
     const [isComplete, setIsComplete] = useState(false)
     const timeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -64,7 +68,11 @@ export const HeroTypewriterEffect = ({
             setIsComplete(true)
 
             await new Promise((resolve) => {
-                timeoutRef.current = setTimeout(resolve, repeatDelay)
+                const next = () => {
+                    if (liveRef.current) resolve(undefined)
+                    else timeoutRef.current = setTimeout(next, 300)
+                }
+                timeoutRef.current = setTimeout(next, repeatDelay)
             })
             await animate(
                 "span",
@@ -147,7 +155,7 @@ export const HeroTypewriterEffect = ({
                     }}
                     transition={{
                         duration: 0.8,
-                        repeat: isComplete ? 0 : Number.POSITIVE_INFINITY,
+                        repeat: isComplete || !live ? 0 : Number.POSITIVE_INFINITY,
                         repeatType: "reverse",
                     }}
                     className={cn("inline-block rounded-sm w-[4px]", cursorClassName)}

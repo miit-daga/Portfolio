@@ -3,6 +3,7 @@ import { motion, useReducedMotion, useInView, type Transition } from "framer-mot
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Ufo } from "./ufo";
 import { Alien } from "./tiny-alien";
+import { CalmLoop } from "./calm-loop";
 import { RadarBlips, RadarSweep } from "./radar-guestbook";
 
 // Deterministic PRNG so the server and client render identical star positions
@@ -308,12 +309,15 @@ export const SignalRings = () => {
             {/* Starfield (flat) */}
             <div className="absolute inset-0" style={{ zIndex: 0 }}>
                 {stars.map((s) => (
-                    <motion.span
+                    <CalmLoop
                         key={s.key}
                         className="absolute rounded-full bg-white"
                         style={{ top: `${s.top}%`, left: `${s.left}%`, width: s.size, height: s.size, opacity: s.opacity }}
-                        animate={reduce ? undefined : { opacity: [s.opacity, s.opacity * 0.25, s.opacity] }}
-                        transition={reduce ? undefined : { duration: s.twinkleDur, delay: s.twinkleDelay, repeat: Infinity, ease: "easeInOut" }}
+                        frames={{ opacity: [s.opacity, s.opacity * 0.25, s.opacity] }}
+                        duration={s.twinkleDur}
+                        delay={s.twinkleDelay}
+                        ease={[0.42, 0, 0.58, 1]}
+                        on={!reduce}
                     />
                 ))}
             </div>
@@ -338,11 +342,13 @@ export const SignalRings = () => {
 
                     {/* Rotating dashed scanner ring */}
                     <div className="absolute" style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}>
-                        <motion.div
-                            className="rounded-full border border-dashed border-teal-400/25"
+                        <CalmLoop
+                            className="block rounded-full border border-dashed border-teal-400/25"
                             style={{ width: 300, height: 300 }}
-                            animate={reduce ? undefined : { rotate: 360 }}
-                            transition={reduce ? undefined : { duration: 42, repeat: Infinity, ease: "linear" }}
+                            frames={{ rotate: [0, 360] }}
+                            duration={42}
+                            ease={[0, 0, 1, 1]}
+                            on={!reduce}
                         />
                     </div>
 

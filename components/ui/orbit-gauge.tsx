@@ -1,5 +1,8 @@
 "use client";
+import { useRef } from "react";
+import { useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { useCalmLoop } from "./calm-loop";
 import { useGaugeProgress, type GaugeAccent } from "./telemetry-gauge";
 
 // A count drawn as an orbit: one satellite per item, so the picture says the
@@ -11,6 +14,9 @@ import { useGaugeProgress, type GaugeAccent } from "./telemetry-gauge";
 // a share of something (a score out of 10).
 
 const R = 50;
+
+// Once round every 70 seconds
+const ROUND = { frames: { rotate: [0, 360] }, duration: 70, ease: [0, 0, 1, 1] as [number, number, number, number] };
 
 // A point on the orbit, clockwise from 12 o'clock
 const at = (turn: number) => {
@@ -37,6 +43,9 @@ export function OrbitGauge({
     className?: string;
 }) {
     const { ref, progress } = useGaugeProgress(index);
+    const orbit = useRef<SVGGElement>(null);
+    const reduce = useReducedMotion();
+    useCalmLoop(orbit, ROUND, !reduce);
     const rgb = accent.rgb.join(",");
     const shown = Math.round(count * progress);
     // Few satellites are drawn larger, and trail a longer wake
@@ -51,7 +60,7 @@ export function OrbitGauge({
                     <circle cx="60" cy="60" r="56" fill="rgba(3,7,16,0.72)" />
                     <circle cx="60" cy="60" r="43" fill="none" stroke="rgba(255,255,255,0.13)" strokeWidth="3" strokeDasharray="1 8.01" />
                     <circle cx="60" cy="60" r={R} fill="none" stroke={`rgba(${rgb},0.22)`} strokeWidth="1.2" />
-                    <g data-offscreen-pause className="origin-center animate-[spin_70s_linear_infinite] motion-reduce:animate-none">
+                    <g ref={orbit} className="origin-center">
                         {Array.from({ length: count }, (_, i) => {
                             const turn = i / count;
                             const p = at(turn);

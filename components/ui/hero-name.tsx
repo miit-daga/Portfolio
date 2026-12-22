@@ -156,14 +156,19 @@ export function HeroName({ glitching, reduce }: { glitching: boolean; reduce: bo
     useEffect(() => {
         if (reduce || !nameWidth) return;
         const band = nameWidth * 0.45;
-        const controls = animate(sweep, [-band, nameWidth + band], {
-            duration: 1.8,
-            ease: "easeInOut",
-            delay: 2.2,
-            repeat: Infinity,
-            repeatDelay: 6.5,
-        });
-        return () => controls.stop();
+        // (a sweep at a time, none running in between, and none while the name is off the screen)
+        let controls: { stop: () => void } | undefined;
+        let id = 0;
+        const go = () => {
+            id = window.setTimeout(go, 8300);
+            if (window.scrollY > window.innerHeight) return;
+            controls = animate(sweep, [-band, nameWidth + band], { duration: 1.8, ease: "easeInOut" });
+        };
+        id = window.setTimeout(go, 2200);
+        return () => {
+            window.clearTimeout(id);
+            controls?.stop();
+        };
     }, [reduce, nameWidth, sweep]);
 
     const onDriftStart = () => {

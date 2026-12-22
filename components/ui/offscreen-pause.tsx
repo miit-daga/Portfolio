@@ -2,12 +2,12 @@
 import { useEffect } from "react";
 
 // Some decorations animate in CSS forever: the meteor borders round the cards
-// (.meteor-border, a spinning conic gradient) and the headings' flowing
-// gradients (marked data-offscreen-pause). Both are repainted on every frame
-// they run, seen or not. This marks each one that is well out of view with
+// (.meteor-border, a spinning conic gradient), the headings' flowing gradients
+// (marked data-offscreen-pause), pulses and the hero's nebula. They take work on
+// every frame they run, seen or not. This marks each one that is well out of view with
 // data-offscreen, and globals.css pauses it there; on screen nothing changes.
 // Elements that mount later (sections load as the page is used) are picked up.
-const SELECTOR = ".meteor-border, [data-offscreen-pause]";
+const SELECTOR = ".meteor-border, .pulse-border, .nebula-layer, .holo-beam, .animate-pulse, .animate-ping, [data-offscreen-pause]";
 
 export function OffscreenPause() {
     useEffect(() => {

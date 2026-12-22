@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { describeLocation } from "@/lib/locate";
 import { LAND_COLS, LAND_MASK, LAND_ROWS, LAND_STEP } from "@/constants/land-mask";
 import { issNow, subscribeIss } from "@/lib/iss";
+import { onBeat } from "@/lib/calm";
 
 // A slowly swaying wireframe globe with a glowing signal arc from the
 // visitor's location (IP-geolocated by Vercel's edge headers, with a
@@ -671,20 +672,22 @@ export const SignalGlobe = () => {
             }
         };
 
-        let raf = 0;
         let last = performance.now();
         const start = last;
         const frame = (now: number) => {
-            draw((now - start) / 1000, Math.min(0.05, (now - last) / 1000));
+            draw((now - start) / 1000, Math.min(0.1, Math.max(0, now - last) / 1000));
             last = now;
-            if (!reduce) raf = requestAnimationFrame(frame);
         };
+        // On its own it turns slowly, on the page's shared rhythm (lib/calm.ts); in
+        // someone's hand, and while it settles, flies or zooms, on every frame
+        const lively = () =>
+            !!drag.current || pingRef.current !== null || performance.now() - v.lastTouch < SETTLE_MS + 2500 || Math.abs((homeRef.current ? ZOOM_HOME : 1) - v.zoom) > 0.002;
         // With reduced motion there is no loop: interactions ask for a frame
         redraw.current = () => {
             if (reduce) requestAnimationFrame((n) => draw((n - start) / 1000, 1));
         };
-        raf = requestAnimationFrame(frame);
-        return () => cancelAnimationFrame(raf);
+        requestAnimationFrame(frame);
+        return reduce ? undefined : onBeat(frame, lively);
     }, [origin, inView, reduce]);
 
     // ---- pointer ----------------------------------------------------------

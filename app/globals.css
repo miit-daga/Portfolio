@@ -359,10 +359,10 @@ html {
 html[data-entered] [data-enter-screen] { display: none !important; }
 /* Phones have no entry screen: the hero's words, until the hero is there */
 html[data-phone] [data-hero-first] { display: flex; }
-/* (each goes as its own part of the hero comes in: components/Hero.tsx) */
-html:has([data-hero]) [data-hero-first] > * > * { opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
-html:has([data-hero]) [data-hero-first] [data-name] { transition: opacity 0.4s 0.5s, visibility 0s 0.9s; }
-html:has([data-hero]) [data-hero-first] [data-role] { transition: opacity 0.3s 0.8s, visibility 0s 1.1s; }
+/* (each goes as its own part of the hero comes in: components/Hero.tsx marks it done) */
+[data-hero-first][data-done] > * > * { opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
+[data-hero-first][data-done] [data-name] { transition: opacity 0.4s 0.5s, visibility 0s 0.9s; }
+[data-hero-first][data-done] [data-role] { transition: opacity 0.3s 0.8s, visibility 0s 1.1s; }
 .enter-hint-tap, .enter-key-mac { display: none; }
 html[data-mac] .enter-key-mac { display: inline; }
 html[data-mac] .enter-key-other { display: none; }
@@ -377,6 +377,11 @@ html[data-mac] .enter-key-other { display: none; }
 
 /* Paused while well out of view (components/ui/offscreen-pause.tsx) */
 .meteor-border[data-offscreen]::before,
+.pulse-border[data-offscreen]::before,
+.nebula-layer[data-offscreen],
+.holo-beam[data-offscreen],
+.animate-pulse[data-offscreen],
+.animate-ping[data-offscreen],
 [data-offscreen-pause][data-offscreen] { animation-play-state: paused; }
 
 /* Low power mode (components/ui/low-power.tsx): the colour drains, and comes back

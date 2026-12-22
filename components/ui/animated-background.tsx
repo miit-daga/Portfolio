@@ -6,10 +6,11 @@ import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { describeLocation } from "@/lib/locate"
 import { skyPalette } from "@/lib/sky"
-import { renderSunDisc } from "@/lib/sun-disc"
+import { fireDisc } from "@/lib/sun-disc"
 import { createSolarSystem } from "@/lib/solar-system"
 import { nextFact } from "@/lib/space-facts"
 import { subscribeIss } from "@/lib/iss"
+import { isAsleep, onBeat } from "@/lib/calm"
 
 interface AnimatedBackgroundProps {
   children: React.ReactNode
@@ -664,7 +665,9 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
 
     // (over the hero, the solar system's names and readouts don't answer the pointer)
     let overHero = false
+    let movedAt = -Infinity // when the pointer last moved
     const handleMouseMove = (e: MouseEvent) => {
+      movedAt = performance.now()
       mouseRef.current = {
         x: (e.clientX / window.innerWidth) - 0.5,
         y: (e.clientY / window.innerHeight) - 0.5
@@ -764,6 +767,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     solarRef.current = solar
     // the page's text its labels should keep off (marked data-sky-avoid), a few times a second as it scrolls
     const keepClear = () =>
+      !isAsleep() &&
       solar.keepClear(
         // (in the solar system view, the page is hidden: its own words instead)
         [...document.querySelectorAll<HTMLElement>(skyViewRef.current ? "[data-sky-view-avoid]" : "[data-sky-avoid]")]
@@ -800,7 +804,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       c.globalCompositeOperation = "source-over"
       // (opaque, so the planets behind it are hidden)
       c.globalAlpha = 1
-      sunDisc ??= renderSunDisc(768, "fire")
+      sunDisc ??= fireDisc()
       if (skyE < 1) c.drawImage(sunDisc, x - r, y - r, r * 2, r * 2)
       // in the solar system view, its real map, turning (faded in over the drawn one as it arrives)
       // (painted at its size in the view, or finer when zoomed in, in steps, so not at every size)
@@ -1041,7 +1045,10 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     const twinkling = new Set<Star>()
 
     // --- Animation Logic ---
-    let animationFrame: number
+    // The sky moves on the page's shared rhythm (lib/calm.ts), 30 times a second, and on
+    // every frame while the pointer moves it, in the solar system view, and in the implosion
+    let stopSky: (() => void) | undefined
+    const eager = () => isImploding || skyViewRef.current || skyP > 0 || performance.now() - movedAt < 250
     let shootingStarTimer = 0
     let shootingStarInterval = SHOOTING_STAR_INTERVAL_MIN + Math.random() * (SHOOTING_STAR_INTERVAL_MAX - SHOOTING_STAR_INTERVAL_MIN)
     const ROAMING_ISS = false
@@ -1051,17 +1058,12 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     let implosionFrame = 0;
 
     const drawSpace = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-
       if (isImploding) {
         bgCtx.fillStyle = 'rgba(0, 0, 0, 0.1)';
         bgCtx.fillRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
       } else {
         bgCtx.clearRect(0, 0, backgroundCanvas.width, backgroundCanvas.height)
       }
-
-      ctx.globalCompositeOperation = "source-over"
-      ctx.globalAlpha = 1
 
       const centerX = canvas.width / 2;
       const centerY = canvas.height / 2;
@@ -1187,11 +1189,35 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         }
       });
 
+      // the ISS clicked for its telemetry pop-up is now the one circling the
+      // Earth in the solar system (held still while the pop-up is open)
+      solar.setIssPaused(issPausedRef.current)
+      const issDot = solar.issAt()
+      satellitePosRef.current = ROAMING_ISS ? satellites.map((s) => ({ x: s.x, y: s.y })) : issDot ? [issDot] : []
+    }
+
+    // The twinkles and the shooting stars, on their own layer: a shooting star is quick
+    // enough to be drawn on every frame, which needs only this. They step by sixtieths of
+    // a second, whatever the screen's own rate, so they're as quick on every screen
+    let lightsAt = performance.now()
+    let owed = 0
+    const drawLights = (now: number) => {
+      const ticks = isImploding ? 1 : Math.min(6, Math.max(0, now - lightsAt) / (1000 / 60))
+      lightsAt = now
+      owed += ticks
+      const steps = isImploding ? 1 : Math.floor(owed + 0.02)
+      owed = Math.max(0, owed - steps)
+      const centerX = canvas.width / 2
+      const centerY = canvas.height / 2
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.globalCompositeOperation = "source-over"
+      ctx.globalAlpha = 1
+
       // 3. Twinkling (Only in Normal Mode)
       if (!isImploding) {
         for (let i = activeTwinklers.length - 1; i >= 0; i--) {
           const star = activeTwinklers[i]
-          star.twinklePhase += star.twinkleSpeed
+          star.twinklePhase += star.twinkleSpeed * ticks
 
           const offsetX = mouseRef.current.x * star.parallaxFactor;
           const offsetY = mouseRef.current.y * star.parallaxFactor;
@@ -1235,16 +1261,22 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         }
 
         let fadeFactor = 1
-        if (ss.life > ss.fadeOutStart) fadeFactor = 1 - (ss.life - ss.fadeOutStart) / (ss.maxLife - ss.fadeOutStart)
-        if (ss.active) ss.trail.push({ x: ss.x, y: ss.y, opacity: ss.brightness * fadeFactor })
-        const maxTrailLength = ss.comet ? 150 : ss.distance === "near" ? 80 : ss.distance === "medium" ? 60 : 40
-        if (ss.trail.length > maxTrailLength) ss.trail.shift()
+        for (let k = 0; k < steps; k++) {
+          fadeFactor = ss.life > ss.fadeOutStart ? 1 - (ss.life - ss.fadeOutStart) / (ss.maxLife - ss.fadeOutStart) : 1
+          if (ss.active) ss.trail.push({ x: ss.x, y: ss.y, opacity: ss.brightness * fadeFactor })
+          const maxTrailLength = ss.comet ? 150 : ss.distance === "near" ? 80 : ss.distance === "medium" ? 60 : 40
+          if (ss.trail.length > maxTrailLength) ss.trail.shift()
 
-        if (ss.active) {
-          ss.x += ss.vx;
-          ss.y += ss.vy;
+          if (ss.active) {
+            ss.x += ss.vx;
+            ss.y += ss.vy;
+          }
+          ss.life++
+          if ((ss.vx > 0 && ss.x > canvas.width + 100) || (ss.vx < 0 && ss.x < -100) || ss.y > canvas.height + 100) ss.active = false
+          if (!ss.active && ss.trail.length > 0 && ss.life % 2 === 0) ss.trail.shift()
         }
-        ss.life++
+        // (a frame between two steps: as faded as it was)
+        if (!steps && ss.life > ss.fadeOutStart) fadeFactor = 1 - (ss.life - 1 - ss.fadeOutStart) / (ss.maxLife - ss.fadeOutStart)
 
         ss.trail.forEach((p, index) => {
           const trailOpacity = (index / ss.trail.length) * p.opacity * 0.5
@@ -1261,13 +1293,11 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
           ctx.beginPath(); ctx.arc(ss.x, ss.y, ss.size, 0, Math.PI * 2); ctx.fill()
         }
 
-        if ((ss.vx > 0 && ss.x > canvas.width + 100) || (ss.vx < 0 && ss.x < -100) || ss.y > canvas.height + 100) ss.active = false
         if (!ss.active && ss.trail.length === 0) shootingStars.splice(i, 1)
-        if (!ss.active && ss.trail.length > 0 && ss.life % 2 === 0) ss.trail.shift()
       }
 
       if (!isImploding && !reduceMotion) {
-        shootingStarTimer += 1;
+        shootingStarTimer += ticks;
         if (shootingStarTimer > shootingStarInterval) {
           createShootingStar()
           shootingStarTimer = 0
@@ -1281,7 +1311,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       // with where it really is on hover). The drift and its telemetry card
       // are left in place, idle.
       if (!isImploding && ROAMING_ISS) {
-        satelliteTimer += 1;
+        satelliteTimer += ticks;
         if (satelliteTimer > satelliteInterval) {
           createSatellite()
           satelliteTimer = 0
@@ -1292,21 +1322,15 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         const sat = satellites[i]
         // Hold position (and lifetime) while someone is bothering the crew
         if (!issPausedRef.current) {
-          sat.x += sat.vx
-          sat.y += sat.vy
-          sat.life++
+          sat.x += sat.vx * ticks
+          sat.y += sat.vy * ticks
+          sat.life += ticks
         }
         drawISS(ctx, sat.x, sat.y, Math.atan2(sat.vy, sat.vx))
         if (sat.life > sat.maxLife) satellites.splice(i, 1)
       }
-      // the ISS clicked for its telemetry pop-up is now the one circling the
-      // Earth in the solar system (held still while the pop-up is open)
-      solar.setIssPaused(issPausedRef.current)
-      const issDot = solar.issAt()
-      satellitePosRef.current = ROAMING_ISS ? satellites.map((s) => ({ x: s.x, y: s.y })) : issDot ? [issDot] : []
 
       ctx.shadowColor = "transparent"; ctx.shadowBlur = 0
-      animationFrame = requestAnimationFrame(drawSpace)
     }
 
     const manageTwinkling = () => {
@@ -1333,6 +1357,23 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
 
     resizeCanvas()
     drawSpace()
+    drawLights(performance.now())
+    // Behind the entry screen: drawn once more when the planets' maps are in, so their
+    // first painting (the slowest) isn't left for the click
+    const warmTimer = window.setTimeout(() => {
+      if (!isAsleep()) return
+      drawSpace()
+      solar.fadeIn()
+    }, 1800)
+    stopSky = onBeat(
+      (now, beat) => {
+        const all = beat || eager()
+        if (all) drawSpace()
+        // (no oftener than 60 times a second)
+        if (all || now - lightsAt > 12) drawLights(now)
+      },
+      () => eager() || shootingStars.length > 0,
+    )
     twinkleIntervalHandle = window.setInterval(manageTwinkling, TWINKLE_INTERVAL)
     window.addEventListener("resize", handleResize)
 
@@ -1354,7 +1395,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       window.removeEventListener("mousemove", handleMouseMove)
       window.removeEventListener("scroll", handleHeroScroll)
       document.removeEventListener("visibilitychange", handleVisibility)
-      if (animationFrame) cancelAnimationFrame(animationFrame)
+      stopSky?.()
+      window.clearTimeout(warmTimer)
       if (twinkleIntervalHandle) clearInterval(twinkleIntervalHandle)
       window.clearInterval(keepClearTimer)
       solar.dispose()

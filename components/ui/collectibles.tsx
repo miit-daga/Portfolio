@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { m, AnimatePresence, useReducedMotion, useInView } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { Odometer } from "./odometer";
+import { CalmLoop, useCalmLoop } from "./calm-loop";
 
 export const FRAGMENT_IDS = ["workex", "education", "skills", "projects", "publications"] as const;
 const TOTAL = FRAGMENT_IDS.length;
@@ -118,6 +118,8 @@ export function CollectiblesProvider({ children }: { children: ReactNode }) {
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+const BOB = { frames: { y: [0, -3, 0] }, duration: 2.4 };
+
 // A single hidden fragment. Drop inside any `relative` container with a position className.
 export function Fragment({ id, className }: { id: string; className?: string }) {
     const { found, collect } = useCollectibles();
@@ -126,6 +128,8 @@ export function Fragment({ id, className }: { id: string; className?: string }) 
     // its halo and bob only run while it is on screen or about to be
     const ref = useRef<HTMLButtonElement>(null);
     const live = useInView(ref, { margin: "200px" });
+    const shard = useRef<HTMLSpanElement>(null);
+    useCalmLoop(shard, BOB, !reduce && !picked);
 
     if (found.has(id)) return null;
 
@@ -148,17 +152,19 @@ export function Fragment({ id, className }: { id: string; className?: string }) 
         >
             {/* Pulsing halo */}
             {!reduce && !picked && live && (
-                <m.span
+                <CalmLoop
                     className="absolute h-7 w-7 rounded-full bg-teal-400/20 blur-md"
-                    animate={{ scale: [1, 1.6, 1], opacity: [0.5, 0, 0.5] }}
-                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                    frames={{ scale: [1, 1.6, 1], opacity: [0.5, 0, 0.5] }}
+                    duration={2}
+                    ease={[0.42, 0, 0.58, 1]}
                 />
             )}
             {/* The shard */}
             <m.span
+                ref={shard}
                 className="block h-3.5 w-3.5 rotate-45 rounded-[3px] bg-gradient-to-br from-teal-100 to-teal-500 shadow-[0_0_12px_rgba(45,212,191,0.85)] transition-transform group-hover:scale-125"
-                animate={picked ? { scale: [1, 2.2], opacity: [1, 0], rotate: 225 } : reduce ? undefined : live ? { y: [0, -3, 0] } : { y: 0 }}
-                transition={picked ? { duration: 0.36, ease: "easeOut" } : live ? { duration: 2.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
+                animate={picked ? { scale: [1, 2.2], opacity: [1, 0], rotate: 225 } : undefined}
+                transition={{ duration: 0.36, ease: "easeOut" }}
             />
             {/* Burst ring on pickup */}
             {picked && (
@@ -170,6 +176,30 @@ export function Fragment({ id, className }: { id: string; className?: string }) 
                 />
             )}
         </button>
+    );
+}
+
+// The badge's number, rolling as ui/odometer.tsx does, but with `m`: that one is
+// also used outside LazyMotion, and would bring the whole of `motion` into the
+// first download. (One digit: there are five fragments)
+const SETTLE = { type: "spring" as const, stiffness: 280, damping: 22 };
+function Count({ value }: { value: number }) {
+    const reduce = useReducedMotion();
+    return (
+        <span className="inline-flex tabular-nums">
+            <span className="sr-only">{value}</span>
+            <span aria-hidden className="inline-flex">
+                <span className="relative inline-block h-[1em] overflow-hidden leading-none">
+                    <m.span className="flex flex-col" initial={false} animate={{ y: `${-value}em` }} transition={reduce ? { duration: 0 } : SETTLE}>
+                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => (
+                            <span key={k} className="block h-[1em] leading-none">
+                                {k}
+                            </span>
+                        ))}
+                    </m.span>
+                </span>
+            </span>
+        </span>
     );
 }
 
@@ -204,7 +234,7 @@ export function CollectibleHUD({ isImploding = false, onCosmicReset }: { isImplo
                     >
                         <span className="h-2.5 w-2.5 rotate-45 rounded-[2px] bg-gradient-to-br from-teal-200 to-teal-500 shadow-[0_0_6px_rgba(45,212,191,0.8)]" />
                         <span className="font-mono text-xs text-teal-200">
-                            <Odometer value={count} /> / {total}
+                            <Count value={count} /> / {total}
                         </span>
                     </m.div>
                 )}

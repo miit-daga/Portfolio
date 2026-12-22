@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { IconArrowRight, IconHeadset, IconSend2, IconX } from "@tabler/icons-react";
 import { scrollToSection } from "@/lib/scroll-to-section";
 import { trackEvent } from "@/lib/track";
+import { CalmLoop } from "./calm-loop";
 
 // Mission Control: ask anything about Miit, and get an answer from the site's
 // own content (app/api/mission-control), with buttons that fly you to the
@@ -138,7 +139,7 @@ export function MissionControl() {
                     className="group fixed bottom-24 right-4 z-[5000] flex [[data-mobile-notice]_&]:hidden h-12 w-12 items-center justify-center rounded-full border border-sky-300/30 bg-black/60 text-sky-100 shadow-[0_0_18px_rgba(56,189,248,0.25)] backdrop-blur-md transition-colors hover:border-sky-300/60 hover:bg-black/80 sm:bottom-28 sm:right-9"
                 >
                     {open ? <IconX className="h-5 w-5" /> : <IconHeadset className="h-5 w-5" />}
-                    {!seen && !open && <span aria-hidden className="absolute right-0.5 top-0.5 h-2.5 w-2.5 animate-pulse rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]" />}
+                    {!seen && !open && <CalmLoop className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]" />}
                     {!open && (
                         <span className="pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-black/80 px-2 py-1 text-xs text-neutral-200 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 sm:block">
                             Ask Mission Control

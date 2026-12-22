@@ -1,14 +1,39 @@
 "use client"
-import { useId } from "react"
-import { motion, SVGMotionProps } from "framer-motion"
+import { useId, useRef } from "react"
+import { motion, SVGMotionProps, useInView } from "framer-motion"
+import { useCalmLoop } from "./calm-loop"
 interface RocketIconProps extends SVGMotionProps<SVGSVGElement> {
+    ref?: React.Ref<SVGSVGElement>
     isIgnited?: boolean
+    /** Burn on the page's shared rhythm (lib/calm.ts): for one that's small, and always on the screen. */
+    calm?: boolean
+}
+
+// The same five flames as below, for `calm`
+const FLAMES = [
+    { d: "M46 76L48 88L46 92L44 86Z", fill: "#F59E0B", frames: { scaleY: [1, 1.2, 0.8, 1.1, 1], y: [0, 1, -1, 0.5, 0] }, duration: 0.5, delay: 0 },
+    { d: "M50 76L51 90L50 95L49 88Z", fill: "#EF4444", frames: { scaleY: [1, 0.9, 1.2, 1], y: [0, -1, 1, 0] }, duration: 0.4, delay: 0.1 },
+    { d: "M54 76L56 86L54 92L52 88Z", fill: "#F59E0B", frames: { scaleY: [1, 1.1, 0.9, 1.3, 1], y: [0, 0.5, -0.5, 1, 0] }, duration: 0.6, delay: 0.2 },
+    { d: "M47 76L48 82L47 85L46 81Z", fill: "#FBBF24", frames: { scaleY: [1, 1.3, 0.7, 1], opacity: [0.8, 1, 0.6, 0.8] }, duration: 0.3, delay: 0.05 },
+    { d: "M53 76L54 82L53 85L52 81Z", fill: "#FBBF24", frames: { scaleY: [1, 0.8, 1.2, 1], opacity: [0.8, 0.6, 1, 0.8] }, duration: 0.35, delay: 0.15 },
+]
+const CalmFlame = ({ d, fill, ...loop }: (typeof FLAMES)[number]) => {
+    const ref = useRef<SVGPathElement>(null)
+    useCalmLoop(ref, { ...loop, mirror: true })
+    return <path ref={ref} d={d} fill={fill} style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }} />
+}
+
+/** A rocket whose engine burns only while it's on the screen, or about to be. */
+export const LitRocket = (props: Omit<RocketIconProps, "isIgnited" | "calm" | "ref">) => {
+    const ref = useRef<SVGSVGElement>(null)
+    const near = useInView(ref, { margin: "200px" })
+    return <RocketIcon ref={ref} isIgnited={near} {...props} />
 }
 
 // Each rocket names its own gradients: with shared ids every rocket on the page
 // painted from the first one's, and when that one was hidden (display: none,
 // like the top progress bar's on desktop) the rest lost their colour
-export const RocketIcon = ({ isIgnited = false, ...props }: RocketIconProps) => {
+export const RocketIcon = ({ isIgnited = false, calm = false, ...props }: RocketIconProps) => {
     const uid = useId().replace(/:/g, "")
     return (
     <motion.svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" fill="none" {...props}>
@@ -75,7 +100,8 @@ export const RocketIcon = ({ isIgnited = false, ...props }: RocketIconProps) => 
         <circle cx="50" cy="74" r="1" fill="#374151" />
         <circle cx="54" cy="74" r="1" fill="#374151" />
 
-        {isIgnited && (
+        {isIgnited && calm && FLAMES.map((f) => <CalmFlame key={f.d} {...f} />)}
+        {isIgnited && !calm && (
             <>
                 {/* Flame 1 */}
                 <motion.path

@@ -9,7 +9,7 @@ import {
 } from "framer-motion"
 import type React from "react"
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
-import { RocketIcon } from "./rocket"
+import { LitRocket } from "./rocket"
 
 interface TimelineEntry {
   title: string
@@ -384,8 +384,7 @@ export const Timeline = ({
             className="absolute left-0 top-0 z-10 pointer-events-none"
             style={{ x: rocketX, y: rocketY, rotate: rocketRotSpring }}
           >
-            <RocketIcon
-              isIgnited
+            <LitRocket
               style={{
                 width: ROCKET_W,
                 height: ROCKET_H,

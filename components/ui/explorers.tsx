@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { NOWHERE, placeOf, startPresence, usePresence } from "@/lib/presence";
+import { CalmLoop } from "./calm-loop";
 
 // Other explorers aboard right now (lib/presence.ts). <Presence /> runs the
 // check-ins for the page and, now and then, notes an arrival; <ExplorersLine />
@@ -41,7 +42,7 @@ export function ExplorersLine() {
     const shown = places.slice(0, 3).join(", ") + (places.length > 3 ? ` and ${places.length - 3} more` : "");
     return (
         <p data-sky-avoid className="text-balance px-6 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400 sm:tracking-[0.2em]">
-            <span aria-hidden className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300 align-middle" />
+            <CalmLoop className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-violet-300 align-middle" />
             {explorers.length === 1 ? "1 other explorer" : `${explorers.length} other explorers`} aboard now · {shown}
         </p>
     );

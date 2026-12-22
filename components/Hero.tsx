@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react"
 import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion, useMotionValue, useSpring, useInView } from "framer-motion"
 import { BackgroundGradientAnimation } from "./ui/background-gradient-animation"
 import { HeroNebula } from "./ui/hero-nebula"
@@ -11,6 +11,7 @@ import { MiniDesk } from "./ui/mini-desk"
 import { AstronautBuddy } from "./ui/astronaut"
 import { RocketDock } from "./ui/rocket-dock"
 import { HeroMoon } from "./ui/hero-moon"
+import { CalmLoop, useCalmLoop } from "./ui/calm-loop"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 import { kolkataNow } from "@/lib/kolkata"
@@ -126,6 +127,10 @@ const AVATAR_QUOTES = [
   "Transmission stable. For now.",
 ]
 
+// The portrait's float and the phone's scroll cue
+const FLOAT = { frames: { y: [-15, 15, -15] }, duration: 6 }
+const NUDGE = { frames: { y: [0, 10, 0] }, duration: 1.6 }
+
 const Hero = () => {
   const { scrollY } = useScroll()
   const shouldReduceMotion = useReducedMotion()
@@ -134,8 +139,14 @@ const Hero = () => {
   // Its loops (the portrait's float, the scroll cues, the name's glitch) rest
   // once the hero has been scrolled well out of view
   const heroRef = useRef<HTMLDivElement>(null)
+  // The words a phone had until now give way (ui/hero-first.tsx)
+  useLayoutEffect(() => document.querySelector("[data-hero-first]")?.setAttribute("data-done", ""), [])
   const heroLive = useInView(heroRef, { margin: "200px" })
   const heroLiveRef = useRef(true)
+  const portraitRef = useRef<HTMLDivElement>(null)
+  const cueRef = useRef<HTMLAnchorElement>(null)
+  useCalmLoop(portraitRef, FLOAT, !shouldReduceMotion)
+  useCalmLoop(cueRef, NUDGE, !shouldReduceMotion)
   heroLiveRef.current = heroLive
 
   // Glitch effect state
@@ -318,11 +329,8 @@ const Hero = () => {
                   className="pointer-events-none absolute -bottom-4 left-1/2 z-0 h-3.5 w-[44%] -translate-x-1/2 rounded-[50%] border border-amber-200/60 lg:-bottom-10 lg:h-5 shadow-[0_0_22px_rgba(251,191,36,0.45),inset_0_0_12px_rgba(251,191,36,0.35)]"
                 />
 
-                <motion.div
-                  animate={heroLive && !shouldReduceMotion ? { y: [-15, 15, -15] } : { y: -15 }}
-                  transition={heroLive && !shouldReduceMotion ? { duration: 6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
-                  className="relative w-full h-full"
-                >
+                {/* (its float: lib/calm.ts; it starts, and rests, 15px up) */}
+                <div ref={portraitRef} className="relative w-full h-full" style={{ transform: "translateY(-15px)" }}>
                   {/* 1. The Image: natural colours, cyan rim light (.holo-figure).
                       It used to be hue-shifted until hover, which turned skin
                       blue, and phones can't hover, so they never saw the real
@@ -423,7 +431,7 @@ const Hero = () => {
                     </AnimatePresence>
                   </div>
 
-                </motion.div>
+                </div>
 
                 {/* 4. Glowing Base Platform (Changes color on hover) */}
                 <div className="absolute -bottom-12 left-1/2 -translate-x-1/2 w-[80%] h-12 bg-amber-500/35 blur-[40px] rounded-full transition-colors duration-700 group-hover:bg-amber-400/50" />
@@ -514,10 +522,12 @@ const Hero = () => {
             className="pointer-events-auto absolute bottom-8 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-neutral-400 transition-colors duration-300 hover:text-teal-300 lg:flex"
           >
             <span className="relative block h-9 w-6 rounded-full border-2 border-current">
-              <motion.span
+              <CalmLoop
                 className="absolute left-[calc(50%-2px)] top-1.5 block h-2 w-1 rounded-full bg-current"
-                animate={shouldReduceMotion ? undefined : heroLive ? { y: [0, 9, 0], opacity: [1, 0.15, 1] } : { y: 0, opacity: 1 }}
-                transition={heroLive ? { duration: 1.8, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
+                frames={{ y: [0, 9, 0], opacity: [1, 0.15, 1] }}
+                duration={1.8}
+                ease={[0.42, 0, 0.58, 1]}
+                on={!shouldReduceMotion}
               />
             </span>
             <span className="font-mono text-[10px] font-normal uppercase tracking-[0.3em]">Scroll</span>
@@ -530,18 +540,12 @@ const Hero = () => {
             className="absolute left-1/2 -translate-x-1/2 pointer-events-auto lg:hidden [@media(max-height:780px)]:hidden"
             style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom))" }}
           >
-            <motion.a
-              href="#about-me"
-              aria-label="Scroll to content"
-              className="flex flex-col items-center gap-2 text-teal-300/90"
-              animate={shouldReduceMotion ? undefined : heroLive ? { y: [0, 10, 0] } : { y: 0 }}
-              transition={heroLive ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
-            >
+            <a ref={cueRef} href="#about-me" aria-label="Scroll to content" className="flex flex-col items-center gap-2 text-teal-300/90">
               <span className="text-[10px] font-mono uppercase tracking-[0.25em]">Scroll</span>
               <span className="flex items-center justify-center h-9 w-9 rounded-full border border-teal-400/40 bg-teal-500/10">
                 <ChevronDown className="h-5 w-5" />
               </span>
-            </motion.a>
+            </a>
           </div>
 
         </div>

@@ -11,11 +11,15 @@ import {
     type MotionValue,
 } from "framer-motion";
 import { RocketIcon } from "./ui/rocket"; // Reusing your existing icon
+import { CalmLoop } from "./ui/calm-loop";
+import { useMedia } from "@/lib/use-media";
 
 // On desktop the side rail (ui/flight-path.tsx) shows where you are, so this
 // bar would say it twice: it shows only where the rail doesn't (below lg, and
 // on lg screens under 540px tall), the rail's own rule inverted
 const BAR_ONLY_WITHOUT_RAIL = "lg:hidden [@media(max-height:540px)]:lg:block";
+// (the same, for the rocket's flames and glow: none burning on a hidden bar)
+const BAR_SHOWN = "(max-width: 1023.98px), (max-height: 540px)";
 
 // Sections the rocket "passes" - used for checkpoints and the live label
 const SECTIONS = [
@@ -120,6 +124,7 @@ const ArrivalBurst = () => (
 
 export const ScrollProgress = () => {
     const shouldReduceMotion = useReducedMotion();
+    const shown = useMedia(BAR_SHOWN);
     const { scrollYProgress } = useScroll();
 
     const scaleX = useSpring(scrollYProgress, {
@@ -331,11 +336,12 @@ export const ScrollProgress = () => {
                 transition={{ duration: 0.15 }}
             >
                 {/* Pulsing glow halo */}
-                {!shouldReduceMotion && (
-                    <motion.div
-                        className="absolute inset-0 rounded-full bg-teal-400/40 blur-md"
-                        animate={{ scale: [1, 1.4, 1], opacity: [0.5, 0.9, 0.5] }}
-                        transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                {!shouldReduceMotion && shown && (
+                    <CalmLoop
+                        className="absolute inset-0 block rounded-full bg-teal-400/40 blur-md"
+                        frames={{ scale: [1, 1.4, 1], opacity: [0.5, 0.9, 0.5] }}
+                        duration={1.5}
+                        ease={[0.42, 0, 0.58, 1]}
                     />
                 )}
                 {/* Rotation faces the direction of travel */}
@@ -343,7 +349,7 @@ export const ScrollProgress = () => {
                     className="relative w-full h-full drop-shadow-[0_0_8px_rgba(45,212,191,0.8)]"
                     style={{ rotate: rocketRotSpring }}
                 >
-                    <RocketIcon isIgnited={!shouldReduceMotion} />
+                    <RocketIcon isIgnited={!shouldReduceMotion && shown} calm />
                 </motion.div>
             </motion.div>
             </motion.div>

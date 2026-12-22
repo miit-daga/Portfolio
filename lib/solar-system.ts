@@ -100,11 +100,13 @@ type Map = { w: number; h: number; d: Uint8ClampedArray };
 type Table = { size: number; idx: Int32Array; nx: Float32Array; ny: Float32Array; nz: Float32Array; lat: Float32Array; lon: Float32Array; edge: Float32Array };
 type Sprite = { spec: Spec; map: Map | null; canvas: HTMLCanvasElement; table: Table | null };
 
+// The planets' maps in sky/ are saved at the size they're drawn from (the games use
+// the full-size ones beside it); the Sun's, only ever drawn here, is its own size
 function loadMap(file: string, w = 512): Promise<Map> {
     return new Promise((resolve, reject) => {
         const img = new Image();
-        img.decoding = "async";
-        img.onload = () => {
+        // (decoded off the page's own thread, so it never holds up a frame)
+        const ready = () => {
             const c = document.createElement("canvas");
             c.width = w;
             c.height = w / 2;
@@ -114,6 +116,7 @@ function loadMap(file: string, w = 512): Promise<Map> {
         };
         img.onerror = reject;
         img.src = ASSET + file;
+        img.decode().then(ready, reject);
     });
 }
 
@@ -246,7 +249,7 @@ export function createSolarSystem() {
         const sp: Sprite = { spec, map: null, canvas: document.createElement("canvas"), table: null };
         sprites.set(spec.name, sp);
         // (the Sun, drawn far bigger, from a finer map)
-        loadMap(spec.file, spec === SUN ? 1024 : 512).then((m) => (sp.map = m)).catch(() => {});
+        loadMap(spec === SUN ? spec.file : `sky/${spec.file}`, spec === SUN ? 1024 : 512).then((m) => (sp.map = m)).catch(() => {});
     }
     let now: SolarNow | null = null;
     const refresh = () =>
@@ -377,6 +380,10 @@ export function createSolarSystem() {
     let orbits: { a: number; b: number }[] = [];
     let sunAt: SunPlace | null = null;
     let fade = 0;
+    // how many sixtieths of a second since the last frame: the fades step by it, so
+    // they take as long however often the sky is drawn
+    let ticks = 1;
+    let drawnAt = performance.now();
     let arrows: Arrow[] = [];
     let framing: { key: string; earthAt: number; viewAt: number } | null = null;
     // how far into the solar system view (0 to 1)
@@ -468,7 +475,10 @@ export function createSolarSystem() {
         dots = [];
         earth = moon = null;
         if (!now) return sun;
-        fade = Math.min(1, fade + 0.02);
+        const t = performance.now();
+        ticks = Math.min(6, (t - drawnAt) / (1000 / 60));
+        drawnAt = t;
+        fade = Math.min(1, fade + 0.02 * ticks);
         const earthLon = now.planets.find((p) => p.name === "Earth")!.lon;
         stepSim();
         const at = simPositions();
@@ -842,7 +852,7 @@ export function createSolarSystem() {
                 const shown = pick !== undefined || (always && (skyE >= 0.5 || squeeze !== undefined));
                 if (pick !== undefined) kept.i = pick;
                 else if (squeeze !== undefined) kept.i = squeeze;
-                kept.a = always && skyE >= 0.5 ? 1 : shown ? Math.min(1, kept.a + 0.12) : Math.max(0, kept.a - 0.12);
+                kept.a = always && skyE >= 0.5 ? 1 : shown ? Math.min(1, kept.a + 0.12 * ticks) : Math.max(0, kept.a - 0.12 * ticks);
                 labelMemo.set(id, kept);
                 if (kept.a <= 0 && !always) return null;
                 const o = spots[Math.min(kept.i, spots.length - 1)];
@@ -936,7 +946,7 @@ export function createSolarSystem() {
                         if (on) focus = `arrow:${a.text}`;
                     }
             }
-            focusFade = focus ? Math.min(1, focusFade + 0.15) : Math.max(0, focusFade - 0.1);
+            focusFade = focus ? Math.min(1, focusFade + 0.15 * ticks) : Math.max(0, focusFade - 0.1 * ticks);
             const others = 1 - focusFade;
             // (the Earth's first, so it's the one that keeps its place)
             for (const p of [...placed].sort((a, b) => Number(b.spec.name === "Earth") - Number(a.spec.name === "Earth"))) {
@@ -1167,6 +1177,10 @@ export function createSolarSystem() {
         /** Hold the ISS still (while its pop-up is open), or let it go on. */
         setIssPaused(p: boolean) {
             issPaused = p;
+        },
+        /** The names fade in from nothing, as on arriving. */
+        fadeIn() {
+            fade = 0;
         },
         dispose() {
             window.clearInterval(timer);

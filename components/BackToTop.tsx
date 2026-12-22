@@ -12,6 +12,7 @@ import {
     useMotionValue,
 } from "framer-motion";
 import { RocketIcon } from "@/components/ui/rocket";
+import { CalmLoop } from "./ui/calm-loop";
 import { Rider, RIDER_SPOT, type RiderKind } from "@/components/ui/rocket-rider";
 import { DOCK_ROCKET, THRESHOLD } from "@/components/ui/rocket-dock";
 
@@ -27,6 +28,8 @@ import { DOCK_ROCKET, THRESHOLD } from "@/components/ui/rocket-dock";
 //   Hitchhikers: about one appearance in three, the little alien or a pocket
 //   astronaut is clinging to it, rides the launch, and gets off at the pad.
 //   Preview one with ?rider=alien or ?rider=astronaut.
+
+const BOB = { y: [0, -3, 0] };
 
 // Lazily-created shared AudioContext for the launch whoosh
 let audioCtx: AudioContext | null = null;
@@ -357,11 +360,7 @@ export const BackToTop = () => {
 
                             {/* Rocket (+ hitchhiker), riding the throttle */}
                             <motion.div ref={rocketRef} className="relative h-7 w-7 overflow-visible" style={{ y: rocketY }}>
-                                <motion.div
-                                    className="h-full w-full"
-                                    animate={reduce || dragging ? { y: 0 } : { y: [0, -3, 0] }}
-                                    transition={{ duration: 3, repeat: reduce || dragging ? 0 : Infinity, ease: "easeInOut" }}
-                                >
+                                <CalmLoop className="block h-full w-full" frames={BOB} duration={3} ease={[0.42, 0, 0.58, 1]} on={!reduce && !dragging}>
                                     <motion.div className="relative h-full w-full" animate={{ rotate: nose === "down" ? 180 : 0 }} transition={{ type: "spring", stiffness: 260, damping: 20 }}>
                                         <RocketIcon className="h-full w-full" isIgnited={thrusting} />
                                         {rider && (
@@ -370,7 +369,7 @@ export const BackToTop = () => {
                                             </div>
                                         )}
                                     </motion.div>
-                                </motion.div>
+                                </CalmLoop>
                             </motion.div>
                         </button>
                     </motion.div>

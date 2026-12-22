@@ -1,8 +1,9 @@
 "use client"
 
 import { motion, useInView, useReducedMotion } from "framer-motion"
-import { useId, useRef } from "react"
-import { RocketIcon } from "./rocket"
+import { useEffect, useId, useRef } from "react"
+import { LitRocket } from "./rocket"
+import { CalmLoop, useCalmLoop } from "./calm-loop"
 import { getSection, type SectionId, type SectionMeta } from "@/constants/sections"
 
 type DividerVariant = "constellation" | "comet" | "planet" | "nova" | "galaxy" | "rocket"
@@ -93,6 +94,31 @@ export const SectionDivider = ({
 
 type VariantProps = { isInView: boolean; live: boolean; a: Accent }
 
+const BIG_STAR = { opacity: [1, 0.55, 1] }
+const SMALL_STAR = { opacity: [0.7, 1, 0.7] }
+const SPIN = { frames: { rotate: [0, 360] }, duration: 24, ease: [0, 0, 1, 1] as [number, number, number, number] }
+const FAINT_STAR = { opacity: [0.4, 1, 0.4] }
+
+/** A star that twinkles on the page's shared rhythm (lib/calm.ts), unseen until its first turn comes. */
+function Star({
+  shown,
+  live,
+  frames,
+  duration,
+  delay,
+  dot,
+  ...rest
+}: { shown: boolean; live: boolean; frames: { opacity: number[] }; duration: number; delay: number; dot?: boolean } & Record<string, unknown>) {
+  const ref = useRef<SVGCircleElement & HTMLSpanElement>(null)
+  const lit = useRef(false)
+  useCalmLoop(ref, { frames, duration, delay, before: lit.current ? undefined : 0 }, shown && live)
+  useEffect(() => {
+    if (shown && live) lit.current = true
+  }, [shown, live])
+  const style = { ...(rest.style as object), opacity: shown ? (live ? undefined : frames.opacity[0]) : 0 }
+  return dot ? <span ref={ref} {...rest} style={style} /> : <motion.circle ref={ref} {...rest} style={style} />
+}
+
 // --- Variant 1: Constellation ---
 const CONSTELLATION = [
   { x: 30, y: 26 },
@@ -129,8 +155,13 @@ const ConstellationDivider = ({ isInView, live, a }: VariantProps) => (
       {CONSTELLATION.map((s, i) => {
         const big = i === 3
         return (
-          <motion.circle
+          <Star
             key={`s${i}`}
+            shown={isInView}
+            live={live}
+            frames={big ? BIG_STAR : SMALL_STAR}
+            duration={2.6}
+            delay={1 + i * 0.2}
             cx={s.x}
             cy={s.y}
             r={big ? 2.8 : 1.6}
@@ -139,16 +170,9 @@ const ConstellationDivider = ({ isInView, live, a }: VariantProps) => (
               filter: `drop-shadow(0 0 ${big ? 6 : 3}px ${a.rgba(0.9)})`,
               transformOrigin: `${s.x}px ${s.y}px`,
             }}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={
-              isInView
-                ? { scale: 1, opacity: live ? (big ? [1, 0.55, 1] : [0.7, 1, 0.7]) : big ? 1 : 0.7 }
-                : { scale: 0, opacity: 0 }
-            }
-            transition={{
-              scale: { duration: 0.4, delay: 0.3 + i * 0.12, ease: [0.34, 1.56, 0.64, 1] },
-              opacity: live ? { duration: 2.6, repeat: Infinity, delay: 1 + i * 0.2, ease: "easeInOut" } : { duration: 0.3 },
-            }}
+            initial={{ scale: 0 }}
+            animate={isInView ? { scale: 1 } : { scale: 0 }}
+            transition={{ duration: 0.4, delay: 0.3 + i * 0.12, ease: [0.34, 1.56, 0.64, 1] }}
           />
         )
       })}
@@ -242,15 +266,23 @@ const PlanetDivider = ({ isInView, live, a }: VariantProps) => {
       ].map((p, i) => (
         <motion.div
           key={i}
-          className="absolute h-1 w-1 rounded-full"
-          style={{ ...p, background: a.pale, boxShadow: `0 0 4px ${a.rgba(0.8)}` }}
-          initial={{ opacity: 0, scale: 0 }}
-          animate={isInView ? { opacity: live ? [0.4, 1, 0.4] : 0.4, scale: 1 } : { opacity: 0, scale: 0 }}
-          transition={{
-            scale: { duration: 0.3, delay: 0.6 + i * 0.1 },
-            opacity: live ? { duration: 2.4, repeat: Infinity, delay: 1 + i * 0.3, ease: "easeInOut" } : { duration: 0.3 },
-          }}
-        />
+          className="absolute h-1 w-1"
+          style={p}
+          initial={{ scale: 0 }}
+          animate={isInView ? { scale: 1 } : { scale: 0 }}
+          transition={{ duration: 0.3, delay: 0.6 + i * 0.1 }}
+        >
+          <Star
+            dot
+            shown={isInView}
+            live={live}
+            frames={FAINT_STAR}
+            duration={2.4}
+            delay={1 + i * 0.3}
+            className="block h-full w-full rounded-full"
+            style={{ background: a.pale, boxShadow: `0 0 4px ${a.rgba(0.8)}` }}
+          />
+        </motion.div>
       ))}
 
       {/* The ringed planet */}
@@ -324,10 +356,13 @@ const NovaDivider = ({ isInView, live, a }: VariantProps) => (
       transition={{ duration: 0.55, delay: 0.45, ease: [0.34, 1.56, 0.64, 1] }}
     >
       {/* Soft glow + gentle twinkle */}
-      <motion.div
+      <CalmLoop
         className="relative flex items-center justify-center"
-        animate={isInView ? (live ? { opacity: [0.7, 1, 0.7], scale: [1, 1.12, 1] } : { opacity: 0.7, scale: 1 }) : { opacity: 0 }}
-        transition={live ? { duration: 3, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
+        style={{ opacity: isInView ? 0.7 : 0 }}
+        frames={{ opacity: [0.7, 1, 0.7], scale: [1, 1.12, 1] }}
+        duration={3}
+        ease={[0.42, 0, 0.58, 1]}
+        on={isInView && live}
       >
         <div
           className="absolute rounded-full"
@@ -353,13 +388,15 @@ const NovaDivider = ({ isInView, live, a }: VariantProps) => (
         ))}
         {/* Bright core */}
         <div className="relative rounded-full bg-white" style={{ width: 5, height: 5, boxShadow: `0 0 8px 2px ${a.rgba(0.9)}` }} />
-      </motion.div>
+      </CalmLoop>
     </motion.div>
   </div>
 )
 
 // --- Variant 5: Spiral galaxy ---
 const GalaxyDivider = ({ isInView, live, a }: VariantProps) => {
+  const spin = useRef<SVGSVGElement>(null)
+  useCalmLoop(spin, SPIN, isInView && live) // once round every 24 s
   const coreId = `dividerGalaxyCore-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`
   return (
     <div className="relative flex items-center justify-center h-10">
@@ -370,14 +407,14 @@ const GalaxyDivider = ({ isInView, live, a }: VariantProps) => {
         transition={{ duration: 0.5, delay: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
       >
         <div className="absolute -inset-3 blur-[14px] rounded-full" style={{ background: a.rgba(0.15) }} />
-        <motion.svg
+        <svg
+          ref={spin}
           width="56"
           height="56"
           viewBox="0 0 56 56"
-          className={`relative overflow-visible ${isInView ? "animate-[spin_24s_linear_infinite]" : ""}`}
+          className="relative overflow-visible"
           fill="none"
-          // turning once a day at 24 s a turn: paused while off screen, from the same angle
-          style={{ transformOrigin: "28px 28px", animationPlayState: live ? "running" : "paused" }}
+          style={{ transformOrigin: "28px 28px" }}
         >
           <defs>
             <radialGradient id={coreId} cx="50%" cy="50%" r="50%">
@@ -393,7 +430,7 @@ const GalaxyDivider = ({ isInView, live, a }: VariantProps) => {
           <circle cx="45" cy="42" r="1" fill={a.pale} />
           <circle cx="11" cy="13" r="1" fill={a.pale} />
           <circle cx="28" cy="28" r="9" fill={`url(#${coreId})`} />
-        </motion.svg>
+        </svg>
       </motion.div>
     </div>
   )
@@ -430,7 +467,7 @@ const RocketDivider = ({ isInView, live, a }: VariantProps) => (
           className="absolute top-0 left-0 w-5 h-5"
           style={{ transform: "translate(-50%, -50%) rotate(90deg)", filter: `drop-shadow(0 0 6px ${a.rgba(0.7)})` }}
         >
-          <RocketIcon isIgnited />
+          <LitRocket />
         </div>
       </motion.div>
     )}

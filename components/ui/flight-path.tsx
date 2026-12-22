@@ -4,6 +4,7 @@ import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "fr
 import { scrollToSection } from "@/lib/scroll-to-section";
 import { SECTIONS } from "@/constants/sections";
 import { placeOf, usePresence } from "@/lib/presence";
+import { CalmLoop } from "./calm-loop";
 
 // Vertical flight-path minimap pinned to the right edge (desktop only).
 // Each section is a tiny waypoint planet at its true position along the
@@ -200,10 +201,11 @@ export const FlightPath = () => {
                 <motion.div className="pointer-events-none absolute inset-0 z-10" style={{ y: markerTop }}>
                 <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
                     {!reduce && (
-                        <motion.div
-                            className="absolute -inset-1.5 rounded-full bg-teal-400/40 blur-[3px]"
-                            animate={{ scale: [1, 1.5, 1], opacity: [0.4, 0.8, 0.4] }}
-                            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                        <CalmLoop
+                            className="absolute -inset-1.5 block rounded-full bg-teal-400/40 blur-[3px]"
+                            frames={{ scale: [1, 1.5, 1], opacity: [0.4, 0.8, 0.4] }}
+                            duration={1.6}
+                            ease={[0.42, 0, 0.58, 1]}
                         />
                     )}
                     <div
@@ -225,7 +227,7 @@ export const FlightPath = () => {
                             className="group/aboard absolute -left-3 flex -translate-y-1/2 items-center gap-0.5"
                             style={{ top: `${fracs[i] * 100}%` }}
                         >
-                            <span className="block h-[5px] w-[5px] animate-pulse rounded-full bg-violet-300 shadow-[0_0_6px_rgba(196,181,253,0.9)]" />
+                            <CalmLoop className="block h-[5px] w-[5px] rounded-full bg-violet-300 shadow-[0_0_6px_rgba(196,181,253,0.9)]" />
                             {here.length > 1 && <span className="font-mono text-[9px] leading-none text-violet-200/80">{here.length}</span>}
                             <span className="pointer-events-none absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap rounded-full border border-violet-300/30 bg-black/75 px-2 py-0.5 font-mono text-[10px] tracking-wide text-violet-100 opacity-0 backdrop-blur-sm transition-opacity group-hover/aboard:opacity-100">
                                 {here.length === 1 ? "An explorer" : `${here.length} explorers`} here · {[...new Set(here.map(placeOf))].slice(0, 3).join(", ")}

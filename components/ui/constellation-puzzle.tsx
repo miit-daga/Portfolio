@@ -14,6 +14,7 @@ import { CipherText } from "./cipher-text";
 import { CONSTELLATION_STORAGE_KEY } from "./constellation-key";
 import { todaysFigure } from "@/constants/constellations";
 import { useFragmentGift } from "./collectibles";
+import { useCalmLoop } from "./calm-loop";
 export { CONSTELLATION_STORAGE_KEY };
 const STORAGE_KEY = CONSTELLATION_STORAGE_KEY;
 
@@ -67,6 +68,13 @@ function playNotes(
 }
 
 const edgeKey = (a: number, b: number) => `${Math.min(a, b)}-${Math.max(a, b)}`;
+
+/** A star: while nobody has touched it, it twinkles, each in its own time. */
+function Twinkle({ idle, i, glow, ...circle }: { idle: boolean; i: number; glow: string; cx: number; cy: number; r: number; fill: string }) {
+    const ref = useRef<SVGCircleElement>(null);
+    useCalmLoop(ref, { frames: { opacity: [0.6, 1, 0.6] }, duration: 2.2 + (i % 4) * 0.6, delay: (i % 5) * 0.35 }, idle);
+    return <circle ref={ref} {...circle} style={{ filter: glow, opacity: idle ? undefined : 1, transition: `fill 0.3s, r 0.3s${idle ? "" : ", opacity 0.2s"}` }} />;
+}
 
 export const ConstellationPuzzle = () => {
     const reduce = useReducedMotion();
@@ -374,34 +382,20 @@ export const ConstellationPuzzle = () => {
                             {hov && !sel && (
                                 <circle cx={s.x} cy={s.y} r={11} fill="rgba(94,234,212,0.12)" stroke="rgba(94,234,212,0.45)" strokeWidth={1} pointerEvents="none" />
                             )}
-                            <motion.circle
+                            <Twinkle
+                                idle={!lit && !sel && !reduce}
+                                i={i}
                                 cx={s.x}
                                 cy={s.y}
                                 r={lit ? 5.5 : hov ? 6.5 : sel ? 5 : 4}
                                 fill={lit ? "#99f6e4" : sel ? "#5eead4" : hov ? "#ccfbf1" : "rgba(226,232,240,0.75)"}
-                                animate={
-                                    !lit && !sel && !reduce
-                                        ? { opacity: [0.6, 1, 0.6] }
-                                        : { opacity: 1 }
-                                }
-                                transition={
-                                    !lit && !sel && !reduce
-                                        ? {
-                                              duration: 2.2 + (i % 4) * 0.6,
-                                              repeat: Infinity,
-                                              ease: "easeInOut",
-                                              delay: (i % 5) * 0.35,
-                                          }
-                                        : { duration: 0.2 }
-                                }
-                                style={{
-                                    filter: lit
+                                glow={
+                                    lit
                                         ? "drop-shadow(0 0 8px rgba(45,212,191,1))"
                                         : sel || hov
                                             ? "drop-shadow(0 0 7px rgba(45,212,191,0.9))"
-                                            : "drop-shadow(0 0 4px rgba(255,255,255,0.55))",
-                                    transition: "fill 0.3s, r 0.3s",
-                                }}
+                                            : "drop-shadow(0 0 4px rgba(255,255,255,0.55))"
+                                }
                             />
                         </g>
                     );

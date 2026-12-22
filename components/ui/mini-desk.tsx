@@ -1,16 +1,23 @@
 "use client";
-import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { useInView, useReducedMotion } from "framer-motion";
+import { useCalmLoop } from "./calm-loop";
 
 // A small computer in the hero's corner (Hero.tsx): the terminal desk's
 // display and tower in miniature, typing commands on its screen. It opens the
 // terminal, which on a large screen is the desk (app/terminal/desk.tsx)
 
+const FLOAT = { frames: { y: [0, -4, 0] }, duration: 5 };
 const LINES = ["help", "play snake", "sign hi!", "ls /Volumes", "duck", "selfie"];
 
 export function MiniDesk() {
     const reduce = useReducedMotion();
     const [text, setText] = useState("");
+    // It floats and types only while it's on the screen (never on a phone, which hides it)
+    const ref = useRef<HTMLSpanElement>(null);
+    const seen = useRef(false);
+    seen.current = useInView(ref);
+    useCalmLoop(ref, FLOAT, !reduce);
     useEffect(() => {
         if (reduce) {
             setText(LINES[0]);
@@ -21,6 +28,10 @@ export function MiniDesk() {
         let back = false;
         let id = 0;
         const tick = () => {
+            if (!seen.current) {
+                id = window.setTimeout(tick, 300);
+                return;
+            }
             const word = LINES[line];
             if (!back) {
                 at += 1;
@@ -53,11 +64,7 @@ export function MiniDesk() {
             <span className="pointer-events-none absolute -top-3 right-0 whitespace-nowrap rounded-full border border-teal-400/30 bg-black/80 px-2 py-0.5 font-mono text-[10px] text-teal-200 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
                 a desk in orbit · step in
             </span>
-            <motion.span
-                className="flex items-end gap-1.5"
-                animate={reduce ? undefined : { y: [0, -4, 0] }}
-                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-            >
+            <span ref={ref} className="flex items-end gap-1.5">
                 {/* the display, on its stand */}
                 <span className="flex flex-col items-center">
                     <span
@@ -80,7 +87,7 @@ export function MiniDesk() {
                         style={{ backgroundColor: "#8b9099", backgroundImage: "radial-gradient(circle, #1f2937 0.9px, transparent 1.2px)", backgroundSize: "3px 3px" }}
                     />
                 </span>
-            </motion.span>
+            </span>
         </a>
     );
 }

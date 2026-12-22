@@ -1,5 +1,5 @@
 "use client";
-import { motion } from "framer-motion";
+import { CalmLoop } from "./calm-loop";
 
 // The contact scene's little alien crew member (signal-rings.tsx), also the
 // back-to-top rocket's hitchhiker (BackToTop.tsx). Own module so the rocket,
@@ -13,11 +13,7 @@ export const Alien = ({ reduce, leader = false }: { reduce: boolean | null; lead
             className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{ width: 24, height: 34, background: `radial-gradient(ellipse at center, rgba(125,200,180,${leader ? 0.2 : 0.13}), transparent 70%)`, filter: "blur(2px)" }}
         />
-        <motion.div
-            className="absolute inset-0"
-            animate={reduce ? undefined : { y: [0, -1.5, 0] }}
-            transition={reduce ? undefined : { duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-        >
+        <CalmLoop className="absolute inset-0 block" frames={{ y: [0, -1.5, 0] }} duration={1.6} ease={[0.42, 0, 0.58, 1]} on={!reduce}>
             <svg viewBox="0 0 20 34" width="20" height="34" style={{ overflow: "visible", display: "block" }} aria-hidden>
                 <defs>
                     <radialGradient id="sigAlienHead" cx="0.4" cy="0.28" r="1">
@@ -67,6 +63,6 @@ export const Alien = ({ reduce, leader = false }: { reduce: boolean | null; lead
                     </g>
                 )}
             </svg>
-        </motion.div>
+        </CalmLoop>
     </div>
 );
