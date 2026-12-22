@@ -7,8 +7,7 @@ import { trackEvent } from "@/lib/track";
 // Mission Control: ask anything about Miit, and get an answer from the site's
 // own content (app/api/mission-control), with buttons that fly you to the
 // sections it came from. A small round button above the back-to-top rocket
-// opens it (on a big screen only once past the hero, whose corner has its own
-// "Ask Mission Control"), as do the hero's button and the command menu's (the
+// opens it (only once past the hero, so it covers nothing there), as do the hero's button and the command menu's (the
 // "mission-control" window event, optionally with a question to ask).
 // The conversation lasts the visit (sessionStorage), and only the last two
 // exchanges go with each question, so follow-ups make sense.
@@ -26,19 +25,14 @@ export function MissionControl() {
     const [draft, setDraft] = useState("");
     const [busy, setBusy] = useState(false);
     const [seen, setSeen] = useState(true);
-    // on a big screen the hero has its own "Ask Mission Control" (Hero.tsx), and
-    // this button would sit on its desk: it waits until past the hero
-    const [past, setPast] = useState(true);
+    // Only once past the hero: on a big screen the hero has its own "Ask Mission
+    // Control" (Hero.tsx), and on a phone the button sat on the Kolkata pill
+    const [past, setPast] = useState(false);
     useEffect(() => {
-        const big = window.matchMedia("(min-width: 1024px)");
-        const on = () => setPast(!big.matches || window.scrollY > window.innerHeight * 0.7);
+        const on = () => setPast(window.scrollY > window.innerHeight * 0.7);
         on();
         window.addEventListener("scroll", on, { passive: true });
-        big.addEventListener("change", on);
-        return () => {
-            window.removeEventListener("scroll", on);
-            big.removeEventListener("change", on);
-        };
+        return () => window.removeEventListener("scroll", on);
     }, []);
     const input = useRef<HTMLInputElement>(null);
     const scroller = useRef<HTMLDivElement>(null);
