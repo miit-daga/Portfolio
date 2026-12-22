@@ -187,10 +187,10 @@ export function WorkExp() {
         <ExperienceCard
           company="Talendy Holdings (via Tech Japan Lab)"
           patch="/patches/talendy.svg"
-          role="Software Development Engineer, Tech Lead"
+          role="Software Development Engineer, Team Lead"
           place="Remote"
           points={[
-            "Tech lead for a team on two client projects: own the architecture and technical decisions, review the team's code, and plan delivery with the project manager.",
+            "Lead a team on two client projects: own the architecture and technical decisions, review the team's code, and plan delivery with the project manager.",
             "Build and ship full-stack features across internal products and client projects, from spec and design through to production.",
             "Debug production issues and tighten performance and stability.",
           ]}

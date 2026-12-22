@@ -197,7 +197,7 @@ export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; o
 const FILES = {
     "RESUME.TXT": [
         "MIIT DAGA",
-        "Software Development Engineer, Tech Lead (full-time, remote), June 2026 - present",
+        "Software Development Engineer, Team Lead (full-time, remote), June 2026 - present",
         "",
         "B.Tech, Information Technology, VIT Vellore, 2022 - 2026. CGPA 9.22",
         "Backend development first: FastAPI, NodeJS, PostgreSQL, AWS.",
