@@ -78,6 +78,18 @@ const phaseName = (e: number, lit: number) => {
     return waxing ? "waxing gibbous" : "waning gibbous";
 };
 
+// Resolves once the portrait is in and the browser has a quiet moment, so the
+// ephemeris never competes with it; within two seconds whatever happens
+const afterPortrait = () =>
+    new Promise<void>((done) => {
+        const idle = () => ("requestIdleCallback" in window ? window.requestIdleCallback(() => done(), { timeout: 500 }) : done());
+        const img = document.querySelector<HTMLImageElement>("[data-hologram] img");
+        if (!img || img.complete) return void idle();
+        img.addEventListener("load", idle, { once: true });
+        img.addEventListener("error", idle, { once: true });
+        window.setTimeout(done, 2000);
+    });
+
 // The hero portrait's outline, read once from its transparent cut-out: which
 // cells of a small grid over the (square) photo have visible pixels. The Moon
 // checks its disc and caption against this, not a guessed head rectangle.
@@ -140,12 +152,28 @@ export function HeroMoon({ className = "" }: { className?: string }) {
     // Kept invisible until its spot is decided, so it never shows in one place and then jumps
     const [placed, setPlaced] = useState(false);
 
+    // Only ever shown from xl up (below), so nothing is fetched for it until the
+    // window has been that wide
+    const [wide, setWide] = useState(false);
+    useEffect(() => {
+        const mq = window.matchMedia("(min-width: 1280px)");
+        const check = () => {
+            if (!mq.matches) return;
+            setWide(true);
+            mq.removeEventListener("change", check);
+        };
+        mq.addEventListener("change", check);
+        check();
+        return () => mq.removeEventListener("change", check);
+    }, []);
+
     // Is the Moon up where the visitor is? Checked again every minute
     useEffect(() => {
+        if (!wide) return;
         let alive = true;
         let id = 0;
         setPreview(forced());
-        Promise.all([import("astronomy-engine"), visitorPlace()])
+        Promise.all([afterPortrait().then(() => import("astronomy-engine")), visitorPlace()])
             .then(([A, place]) => {
                 if (!alive) return;
                 setSouth(place.lat < 0);
@@ -163,7 +191,7 @@ export function HeroMoon({ className = "" }: { className?: string }) {
             alive = false;
             window.clearInterval(id);
         };
-    }, []);
+    }, [wide]);
     const up = preview || (altitude !== null && altitude > 0);
 
     // Tonight's phase and the last month's libration
@@ -206,17 +234,18 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         const pixels = (src: string) =>
             new Promise<ImageData>((ok, fail) => {
                 const im = new Image();
-                im.onload = () => {
+                const ready = () => {
                     const c = document.createElement("canvas");
                     c.width = im.naturalWidth;
                     c.height = im.naturalHeight;
-                    const x = c.getContext("2d");
+                    const x = c.getContext("2d", { willReadFrequently: true });
                     if (!x) return fail();
                     x.drawImage(im, 0, 0);
                     ok(x.getImageData(0, 0, c.width, c.height));
                 };
-                im.onerror = fail;
                 im.src = src;
+                // (decoded off the page's own thread, so it never holds up a frame)
+                im.decode().then(ready, fail);
             });
         Promise.all([pixels(MAP), pixels(MINERALS)]).then(([base, mineral]) => {
             if (!alive) return;

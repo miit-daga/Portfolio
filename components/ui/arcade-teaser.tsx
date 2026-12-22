@@ -3,7 +3,8 @@ import { trackEvent } from "@/lib/track";
 
 // A slim card between the sections pointing to the crew arcade (app/arcade):
 // a line on what it is, and a still from each game, each opening that game.
-// The stills are the arcade cards' own, small and loaded only as it nears view.
+// The stills are smaller copies of the arcade cards' (public/arcade/teaser), loaded
+// only as it nears view; `sizes` allows for the crop and the hover's zoom.
 
 const GAMES = [
     { id: "assist", title: "Gravity Assist", hue: "167,139,250" },
@@ -44,7 +45,9 @@ export function ArcadeTeaser() {
                             <span className="relative block aspect-[16/10] overflow-hidden rounded-xl border border-white/10 bg-black transition-colors group-hover:border-[rgba(var(--hue),0.6)] group-focus-visible:border-[rgba(var(--hue),0.9)]">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
-                                    src={`/arcade/preview-${g.id}.webp`}
+                                    src={`/arcade/teaser/${g.id}-720.webp`}
+                                    srcSet={`/arcade/teaser/${g.id}-720.webp 720w, /arcade/teaser/${g.id}-1080.webp 1080w`}
+                                    sizes="(min-width: 768px) 320px, 46vw"
                                     alt=""
                                     width={960}
                                     height={440}

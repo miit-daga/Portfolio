@@ -5,8 +5,10 @@
 //   node scripts/build-quick-seed.mjs 2.1.0    a given one
 //
 // The packages go in a temporary folder, not the site's own dependencies, and
-// the result (public/quick-seed) is committed, so the site's build needs none of it.
+// the result (public/quick-seed, and its version for the page to ask for,
+// app/quick-seed/engine-version.ts) is committed, so the site's build needs none of it.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -47,6 +49,13 @@ try {
         ],
     });
     copyFileSync(join(modules, "sql.js/dist/sql-wasm-browser.wasm"), `${OUT}/sqlite.wasm`);
+    // browsers keep both files for good, so their address changes with what's in them
+    const hash = createHash("sha256");
+    for (const f of ["engine.js", "sqlite.wasm"]) hash.update(readFileSync(`${OUT}/${f}`));
+    writeFileSync(
+        "app/quick-seed/engine-version.ts",
+        `// Written by scripts/build-quick-seed.mjs: changes whenever the files in public/quick-seed do\nexport const ENGINE_VERSION = "${hash.digest("hex").slice(0, 10)}";\n`,
+    );
     console.log(`quick-seed ${version}:`, ["engine.js", "sqlite.wasm"].map((f) => `${f} ${Math.round(statSync(`${OUT}/${f}`).size / 1024)} KB`).join(", "));
 } finally {
     rmSync(dir, { recursive: true, force: true });

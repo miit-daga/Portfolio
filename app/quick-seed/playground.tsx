@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
 import { IconDatabase, IconDownload, IconPlayerPlayFilled } from "@tabler/icons-react";
 import { trackEvent } from "@/lib/track";
 import { cn } from "@/lib/utils";
+import { ENGINE_VERSION } from "./engine-version";
 import { EXAMPLES } from "./examples";
 
 // Edit a schema, press Seed, watch the tables fill. The engine (Quick Seed and
@@ -17,7 +17,9 @@ type Engine = { VERSION: string; seed: (schema: unknown, wasmUrl: string) => Pro
 type Ref = { table: string; column: string };
 
 const MAX_ROWS = 2000;
-const ENGINE = "/quick-seed/engine.js";
+// (the version in the address, so browsers can keep these two for good: next.config.mjs)
+const ENGINE = `/quick-seed/engine.js?v=${ENGINE_VERSION}`;
+const WASM = `/quick-seed/sqlite.wasm?v=${ENGINE_VERSION}`;
 let engine: Promise<Engine> | null = null;
 const loadEngine = () => {
     engine ??= import(/* webpackIgnore: true */ ENGINE).catch((e) => {
@@ -63,7 +65,8 @@ export function Playground() {
     const [shown, setShown] = useState(0);
     const [tab, setTab] = useState(0);
     const [mark, setMark] = useState<{ table: string; row: number } | null>(null);
-    const reduce = useReducedMotion();
+    // (as it was when the page opened; only scrolling and the rows' streaming use it, never the markup)
+    const [reduce] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion)").matches);
     const out = useRef<HTMLDivElement>(null);
     const touched = useRef(false);
 
@@ -84,7 +87,7 @@ export function Playground() {
             } catch {
                 throw new Error("Couldn't load Quick Seed. Check your connection and press Seed again.");
             }
-            const result = await kit.seed(schema, "/quick-seed/sqlite.wasm");
+            const result = await kit.seed(schema, WASM);
             if (!result.tables.length) throw new Error("There are no rows to make. Give a table a count above 0.");
             touched.current = false;
             setTab(0);

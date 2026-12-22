@@ -7,6 +7,10 @@ import { NextRequest, NextResponse } from 'next/server';
 // timezone-based estimate there.
 export const dynamic = 'force-dynamic';
 
+// Several parts of the page ask, so the visitor's own browser keeps the answer
+// for ten minutes (private: never a shared cache, it's one visitor's place)
+const headers = { 'Cache-Control': 'private, max-age=600' };
+
 export async function GET(req: NextRequest) {
   const lat = parseFloat(req.headers.get('x-vercel-ip-latitude') ?? '');
   const lon = parseFloat(req.headers.get('x-vercel-ip-longitude') ?? '');
@@ -22,7 +26,7 @@ export async function GET(req: NextRequest) {
   }
 
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-    return NextResponse.json({ lat: null, lon: null, city: null });
+    return NextResponse.json({ lat: null, lon: null, city: null }, { headers });
   }
-  return NextResponse.json({ lat, lon, city });
+  return NextResponse.json({ lat, lon, city }, { headers });
 }
