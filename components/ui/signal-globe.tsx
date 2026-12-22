@@ -929,7 +929,7 @@ export const SignalGlobe = () => {
             </div>
 
             {origin && distance !== null && (
-                <div className="space-y-1 text-center font-mono text-[11px] sm:text-[10px] uppercase tracking-[0.2em] text-neutral-500">
+                <div className="space-y-1 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">
                     <p>
                         uplink &middot;{" "}
                         {yourPlace ? (
@@ -970,7 +970,7 @@ export const SignalGlobe = () => {
                             <span style={{ color: kolkataNow(clock).mood.color }}>{kolkataNow(clock).mood.reply}</span>
                         </p>
                     )}
-                    <p className="pt-1 text-[11px] sm:text-[9px] normal-case tracking-[0.12em] text-neutral-600">
+                    <p className="pt-1 text-[11px] normal-case tracking-[0.12em] text-neutral-600">
                         <span className="hidden md:inline">drag to spin · click to ping · double-click for {yourPlace ? "your sky" : "home"}</span>
                         <span className="md:hidden">drag to spin · tap to ping · double-tap for {yourPlace ? "your sky" : "home"}</span>
                     </p>
@@ -1425,7 +1425,7 @@ function IssLive({ onClose }: { onClose: () => void }) {
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="mb-1.5 flex items-center justify-between px-0.5">
-                    <p className="flex items-center gap-1.5 text-[11px] sm:text-[10px] uppercase tracking-[0.2em] text-neutral-300">
+                    <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-neutral-300">
                         <span className={cn("h-1.5 w-1.5 rounded-full", f.live ? "bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.9)]" : "bg-neutral-500")} />
                         {f.live ? "live from the iss" : f.badge}
                     </p>
@@ -1453,7 +1453,7 @@ function IssLive({ onClose }: { onClose: () => void }) {
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src="https://i.ytimg.com/vi/0FBiyFpV__g/hqdefault.jpg" alt="" className="h-full w-full object-cover opacity-70 transition-opacity group-hover:opacity-90" />
                             <span className="absolute inset-0 flex items-center justify-center">
-                                <span className="rounded-full bg-black/70 px-3 py-1 text-[11px] sm:text-[10px] text-neutral-100">watch on YouTube ↗</span>
+                                <span className="rounded-full bg-black/70 px-3 py-1 text-[11px] text-neutral-100">watch on YouTube ↗</span>
                             </span>
                         </a>
                     )}
@@ -1466,7 +1466,7 @@ function IssLive({ onClose }: { onClose: () => void }) {
                             type="button"
                             onClick={() => choose(k)}
                             className={cn(
-                                "rounded-full border px-2 py-0.5 text-[11px] sm:text-[9px] tracking-wide transition-colors",
+                                "rounded-full border px-2 py-0.5 text-[11px] tracking-wide transition-colors",
                                 feed === k ? "border-amber-200/40 bg-amber-200/10 text-amber-100" : "border-white/10 text-neutral-400 hover:text-neutral-200",
                             )}
                         >
@@ -1475,7 +1475,7 @@ function IssLive({ onClose }: { onClose: () => void }) {
                         </button>
                     ))}
                 </div>
-                <p className="mt-1.5 px-0.5 text-[11px] sm:text-[9px] leading-snug text-neutral-500">
+                <p className="mt-1.5 px-0.5 text-[11px] leading-snug text-neutral-500">
                     {nightSwap ? (
                         <>
                             It is night over the station, and every live camera is dark, so here is a recorded spacewalk. Live returns
@@ -1548,7 +1548,7 @@ function HomeCard({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5">
-                    <p className="min-w-0 truncate text-[11px] sm:text-[10px] uppercase tracking-[0.22em] text-neutral-300">{place.kolkata ? "kolkata station" : place.city}</p>
+                    <p className="min-w-0 truncate text-[11px] uppercase tracking-[0.22em] text-neutral-300">{place.kolkata ? "kolkata station" : place.city}</p>
                     {other && (
                         <button
                             type="button"
@@ -1591,7 +1591,7 @@ function HomeCard({
                             ))}
                         </div>
                     )}
-                    {tab === "today" && failed && <p className="absolute inset-0 flex items-center justify-center text-[11px] sm:text-[10px] text-neutral-500">no clear pass lately</p>}
+                    {tab === "today" && failed && <p className="absolute inset-0 flex items-center justify-center text-[11px] text-neutral-500">no clear pass lately</p>}
                     {/* Kolkata in amber; the visitor in violet, as on the globe */}
                     <span className={cn("absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full", place.kolkata ? "bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,1)]" : "bg-violet-300 shadow-[0_0_8px_rgba(196,181,253,1)]")} />
                     <span className={cn("absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border motion-reduce:animate-none", place.kolkata ? "border-amber-300/70" : "border-violet-300/70")} />

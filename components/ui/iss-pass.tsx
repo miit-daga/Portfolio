@@ -77,7 +77,7 @@ export function IssPass() {
     return (
         <div ref={box} className="mx-auto mt-4 w-full max-w-3xl px-4">
             <div className="rounded-2xl border border-white/10 bg-neutral-950/85 p-5 backdrop-blur-md md:p-7">
-                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-sky-300/90 sm:text-[10px]">
+                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-sky-300/90 ">
                     <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${next ? "animate-pulse bg-sky-300" : "bg-neutral-600"}`} />
                     The ISS, over your sky
                 </p>

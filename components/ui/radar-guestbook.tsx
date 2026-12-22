@@ -383,7 +383,7 @@ export const GuestbookSignal = () => {
                             setEditing(true);
                             setStatus(null);
                         }}
-                        className="group flex items-center gap-2 rounded-full border border-teal-400/25 bg-black/50 px-3.5 py-1.5 text-[11px] sm:text-[10px] uppercase tracking-[0.18em] text-neutral-400 backdrop-blur-sm transition hover:border-teal-300/50 hover:text-teal-100"
+                        className="group flex items-center gap-2 rounded-full border border-teal-400/25 bg-black/50 px-3.5 py-1.5 text-[11px] uppercase tracking-[0.18em] text-neutral-400 backdrop-blur-sm transition hover:border-teal-300/50 hover:text-teal-100"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 6 }}
@@ -404,7 +404,7 @@ export const GuestbookSignal = () => {
             </AnimatePresence>
             <p
                 aria-live="polite"
-                className={`min-h-[14px] text-[11px] sm:text-[10px] tracking-wider ${status?.kind === "error" ? "text-rose-300" : status?.kind === "sent" ? "text-amber-200" : "text-neutral-500"}`}
+                className={`min-h-[14px] text-[11px] tracking-wider ${status?.kind === "error" ? "text-rose-300" : status?.kind === "sent" ? "text-amber-200" : "text-neutral-500"}`}
             >
                 {status?.text ?? ""}
             </p>

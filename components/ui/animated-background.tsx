@@ -1420,20 +1420,20 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                 type="button"
                 onClick={() => solarRef.current?.zoomTo(skyZoom.follow ? "whole" : "earth")}
                 className={cn(
-                  "pointer-events-auto rounded-full border px-3 py-1.5 font-mono text-[11px] backdrop-blur-md transition-colors sm:text-[10px]",
+                  "pointer-events-auto rounded-full border px-3 py-1.5 font-mono text-[11px] backdrop-blur-md transition-colors ",
                   skyZoom.follow ? "border-teal-300/60 bg-teal-300/15 text-teal-100" : "border-white/15 bg-neutral-950/70 text-neutral-200 hover:border-white/30",
                 )}
               >
                 {skyZoom.follow ? "Whole view" : "Fly to Earth"}
               </button>
               {!skyZoom.follow && skyZoom.z > 1 && (
-                <button type="button" onClick={() => solarRef.current?.zoomTo("whole")} className="pointer-events-auto rounded-full border border-white/15 bg-neutral-950/70 px-3 py-1.5 font-mono text-[11px] text-neutral-200 backdrop-blur-md hover:border-white/30 sm:text-[10px]">
+                <button type="button" onClick={() => solarRef.current?.zoomTo("whole")} className="pointer-events-auto rounded-full border border-white/15 bg-neutral-950/70 px-3 py-1.5 font-mono text-[11px] text-neutral-200 backdrop-blur-md hover:border-white/30 ">
                   Whole view
                 </button>
               )}
             </div>
             <div data-sky-view-avoid className="absolute inset-x-0 top-16 px-4 text-center sm:top-5">
-              <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/85 sm:text-[10px]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/85 ">
                 {!skyTime || skyTime.now ? "The solar system, right now" : "The solar system, back in time"}
               </p>
               <p className="mt-1 flex items-center justify-center gap-2 text-sm tabular-nums text-neutral-300">
@@ -1468,7 +1468,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                   onClick={() => solarRef.current?.timeLapse(o.rate)}
                   aria-pressed={skyTime?.rate === o.rate}
                   className={cn(
-                    "pointer-events-auto rounded-full border px-3 py-1 font-mono text-[11px] transition-colors sm:text-[10px]",
+                    "pointer-events-auto rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ",
                     skyTime?.rate === o.rate ? "border-amber-300/60 bg-amber-300/15 text-amber-100" : "border-white/15 bg-neutral-950/60 text-neutral-300 hover:border-white/30",
                   )}
                 >
@@ -1477,7 +1477,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                 </button>
               ))}
               {/* or straight to a date: any day from year 1 to today */}
-              <label className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/60 py-0.5 pl-3 pr-1.5 font-mono text-[11px] text-neutral-300 hover:border-white/30 sm:text-[10px]">
+              <label className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/60 py-0.5 pl-3 pr-1.5 font-mono text-[11px] text-neutral-300 hover:border-white/30 ">
                 <span className="sr-only sm:not-sr-only">Go to</span>
                 <input
                   type="date"
@@ -1494,21 +1494,21 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                     solarRef.current?.goTo(at.getTime())
                   }}
                   aria-label="Go to a date in the past"
-                  className="bg-transparent font-mono text-[11px] text-neutral-200 [color-scheme:dark] focus:outline-none sm:text-[10px]"
+                  className="bg-transparent font-mono text-[11px] text-neutral-200 [color-scheme:dark] focus:outline-none "
                 />
               </label>
               {skyTime && skyTime.rate < 0 && (
-                <button type="button" onClick={() => solarRef.current?.timeLapse(0)} className="pointer-events-auto rounded-full border border-white/15 bg-neutral-950/60 px-3 py-1 font-mono text-[11px] text-neutral-300 hover:border-white/30 sm:text-[10px]">
+                <button type="button" onClick={() => solarRef.current?.timeLapse(0)} className="pointer-events-auto rounded-full border border-white/15 bg-neutral-950/60 px-3 py-1 font-mono text-[11px] text-neutral-300 hover:border-white/30 ">
                   ⏸ pause
                 </button>
               )}
               {skyTime && !skyTime.now && !skyTime.toNow && (
-                <button type="button" onClick={() => solarRef.current?.toNow()} className="pointer-events-auto rounded-full border border-emerald-400/40 bg-emerald-400/10 px-3 py-1 font-mono text-[11px] text-emerald-200 hover:border-emerald-400/70 sm:text-[10px]">
+                <button type="button" onClick={() => solarRef.current?.toNow()} className="pointer-events-auto rounded-full border border-emerald-400/40 bg-emerald-400/10 px-3 py-1 font-mono text-[11px] text-emerald-200 hover:border-emerald-400/70 ">
                   Back to now →
                 </button>
               )}
             </div>
-            <p data-sky-view-avoid className="absolute inset-x-0 bottom-5 px-4 text-center font-mono text-[11px] uppercase tracking-[0.15em] text-neutral-500 sm:text-[10px]">
+            <p data-sky-view-avoid className="absolute inset-x-0 bottom-5 px-4 text-center font-mono text-[11px] uppercase tracking-[0.15em] text-neutral-500 ">
               <span className="sm:hidden">Real positions, in real time · not to scale · tap one for a fact</span>
               <span className="hidden sm:inline">Every planet where it really is, moving at its real pace · seen from above, distances not to scale · hover for more, click for a fact · Esc to go back</span>
             </p>
@@ -1541,14 +1541,14 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               </button>
-              <p className="font-mono text-[11px] sm:text-[10px] uppercase tracking-[0.3em] text-teal-400/80">incoming transmission</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-400/80">incoming transmission</p>
               <p className="mt-3 text-base font-medium leading-snug text-white">{issModal.sarcasm}</p>
               {issTelemetry && (
                 <motion.p
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.4 }}
-                  className="mt-3 rounded-md border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 font-mono text-[11px] sm:text-[10px] uppercase tracking-[0.14em] text-teal-300/90"
+                  className="mt-3 rounded-md border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-teal-300/90"
                 >
                   <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-teal-400 align-middle motion-reduce:animate-none" />
                   live telemetry &middot; alt {Math.round(issTelemetry.alt)} km &middot;{" "}
@@ -1593,7 +1593,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               </button>
-              <p className="font-mono text-[11px] sm:text-[10px] uppercase tracking-[0.3em] text-amber-300/85">{bodyModal.name === "Pluto" ? "dwarf planet" : bodyModal.name === "Sun" ? "our star" : bodyModal.name === "Moon" ? "our moon" : "planet"}</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/85">{bodyModal.name === "Pluto" ? "dwarf planet" : bodyModal.name === "Sun" ? "our star" : bodyModal.name === "Moon" ? "our moon" : "planet"}</p>
               <p className="mt-2 text-2xl font-bold text-white">{bodyModal.name === "Sun" || bodyModal.name === "Moon" ? `The ${bodyModal.name}` : bodyModal.name}</p>
               {bodyModal.detail && <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400">{bodyModal.detail}</p>}
               <p className="mt-4 text-xs uppercase tracking-wider text-neutral-500">Did you know</p>

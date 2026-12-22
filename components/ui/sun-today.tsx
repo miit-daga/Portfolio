@@ -94,7 +94,7 @@ export function SunToday() {
     return (
         <div ref={box} className="mx-auto mt-4 w-full max-w-3xl px-4">
             <div className="rounded-2xl border border-white/10 bg-neutral-950/85 p-5 backdrop-blur-md md:p-7">
-                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/90 sm:text-[10px]">
+                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/90 ">
                     <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-300" />
                     The Sun, today
                 </p>

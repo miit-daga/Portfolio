@@ -179,7 +179,7 @@ export function Contact() {
                                 <CopiedSwap copied={emailCopied} icon={<IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />} text="miitcodes27@gmail.com" copiedText="Email copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{emailCopied ? "Email copied" : ""}</span>
-                            <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] sm:text-[10px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
+                            <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
                                 Click to email · right-click to copy
                             </span>
                         </div>
@@ -197,7 +197,7 @@ export function Contact() {
                                 <CopiedSwap copied={phoneCopied} icon={<IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />} text="+91 7003816564" copiedText="Number copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{phoneCopied ? "Number copied" : ""}</span>
-                            <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] sm:text-[10px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
+                            <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
                                 Click to copy
                             </span>
                         </div>

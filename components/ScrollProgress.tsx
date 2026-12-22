@@ -315,7 +315,7 @@ export const ScrollProgress = () => {
                 transition={{ duration: 0.2 }}
             >
                 <span
-                    className="block -translate-x-1/2 whitespace-nowrap rounded-full border border-teal-400/40 bg-black/70 px-2 py-0.5 text-[11px] sm:text-[10px] font-medium tracking-wide text-teal-200 backdrop-blur-sm"
+                    className="block -translate-x-1/2 whitespace-nowrap rounded-full border border-teal-400/40 bg-black/70 px-2 py-0.5 text-[11px] font-medium tracking-wide text-teal-200 backdrop-blur-sm"
                 >
                     {label}
                 </span>
