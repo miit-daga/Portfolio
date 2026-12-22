@@ -358,7 +358,7 @@ export const Card = ({
                   const color = langColor(lang);
                   return (
                     <div key={lang} className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono text-zinc-500 w-[52px] truncate flex-shrink-0">
+                      <span className="text-[11px] font-mono text-zinc-500 w-[72px] truncate flex-shrink-0">
                         {lang}
                       </span>
                       {/* Signal bar track */}
@@ -379,7 +379,7 @@ export const Card = ({
                           }}
                         />
                       </div>
-                      <span className="text-[11px] font-mono text-zinc-500 w-[32px] text-right flex-shrink-0">
+                      <span className="text-[11px] font-mono text-zinc-500 w-[40px] text-right flex-shrink-0">
                         {pct.toFixed(1)}%
                       </span>
                     </div>

@@ -245,17 +245,18 @@ export function Contact() {
                 <MissionStatus accent={CONTACT.hex} />
                 <VisitLog />
                 <ExplorersLine />
-                <p className="text-neutral-500 text-sm">
+                <p data-sky-avoid className="text-neutral-500 text-sm">
                     © {new Date().getFullYear()} Miit Daga. All rights reserved.
                 </p>
                 {/* The privacy policy and terms (app/privacy, app/terms) */}
-                <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-600 sm:text-xs">
+                <p data-sky-avoid className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-600 sm:text-xs">
                     <a href="/privacy" className="transition-colors hover:text-teal-300">Privacy</a>
                     {" · "}
                     <a href="/terms" className="transition-colors hover:text-teal-300">Terms</a>
                 </p>
                 {/* The 3D games (app/arcade) */}
                 <a
+                    data-sky-avoid
                     href="/arcade"
                     onClick={() => trackEvent("arcade_link", { from: "footer" })}
                     target="_blank"
@@ -266,6 +267,7 @@ export function Contact() {
                 </a>
                 {/* How the site grew (app/time-machine) */}
                 <a
+                    data-sky-avoid
                     href="/time-machine"
                     onClick={() => trackEvent("time_machine_link", { from: "footer" })}
                     className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300 sm:text-xs"
@@ -274,6 +276,7 @@ export function Contact() {
                 </a>
                 {/* The site's own systems, live (app/status) */}
                 <a
+                    data-sky-avoid
                     href="/status"
                     onClick={() => trackEvent("status_link", { from: "footer" })}
                     className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300 sm:text-xs"
@@ -282,6 +285,7 @@ export function Contact() {
                 </a>
                 {/* How it's built (app/log) */}
                 <a
+                    data-sky-avoid
                     href="/log"
                     onClick={() => trackEvent("log_link", { from: "footer" })}
                     className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300 sm:text-xs"
@@ -290,6 +294,7 @@ export function Contact() {
                 </a>
                 {/* India in space (app/isro) */}
                 <a
+                    data-sky-avoid
                     href="/isro"
                     onClick={() => trackEvent("isro_link", { from: "footer" })}
                     className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300 sm:text-xs"

@@ -77,7 +77,7 @@ export function MissionStatus({ accent }: { accent: string }) {
     };
 
     return (
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+        <div data-sky-avoid className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">
             <span>
                 your time <span className="text-neutral-300">{yours}</span>
             </span>

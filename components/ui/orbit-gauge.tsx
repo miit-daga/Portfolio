@@ -89,11 +89,11 @@ export function OrbitGauge({
                 </div>
             </div>
             {caption && (
-                <span className="mt-3 font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color: `rgba(${rgb},0.7)` }}>
+                <span className="mt-3 font-mono text-[11px] uppercase tracking-[0.3em] [text-shadow:0_1px_3px_rgba(2,6,23,0.95),0_0_10px_rgba(2,6,23,0.8)]" style={{ color: `rgba(${rgb},0.7)` }}>
                     {caption}
                 </span>
             )}
-            <span data-sky-avoid className="mt-1 max-w-[10rem] font-mono text-[11px] uppercase leading-relaxed tracking-[0.18em] text-neutral-400">
+            <span data-sky-avoid className="mt-1 max-w-[10rem] font-mono text-[11px] uppercase leading-relaxed tracking-[0.18em] text-neutral-300 [text-shadow:0_1px_3px_rgba(2,6,23,0.95),0_0_10px_rgba(2,6,23,0.8)]">
                 {label}
             </span>
         </div>
