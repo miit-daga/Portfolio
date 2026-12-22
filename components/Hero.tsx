@@ -96,7 +96,7 @@ const KolkataStatus = () => {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.8 }}
-      className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3 py-1 font-mono text-xs font-normal tracking-wide text-neutral-300 backdrop-blur-sm lg:mt-7"
+      className="mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-black/30 px-3 py-1 font-mono text-[11px] font-normal text-neutral-300 backdrop-blur-sm max-[359px]:tracking-tighter sm:text-xs sm:tracking-wide lg:mt-7"
     >
       <span className="relative flex h-2 w-2">
         <span
@@ -232,7 +232,7 @@ const Hero = () => {
         <RocketDock className="bottom-[13%] left-4 lg:bottom-[8%] lg:left-[3%]" />
         {/* After dark on the visitor's clock: tonight's Moon, its real phase (ui/hero-moon.tsx) */}
         <HeroMoon className="right-[9%] top-[104px]" />
-        <div className="absolute z-50 inset-0 flex flex-col lg:flex-row items-center justify-center text-white font-bold px-4 pt-16 pb-24 lg:py-0 pointer-events-none w-full h-full gap-6 sm:gap-10 lg:gap-24">
+        <div className="absolute z-50 inset-0 flex flex-col lg:flex-row items-center justify-center text-white font-bold px-4 pt-16 pb-24 [@media(max-width:767px)_and_(max-height:780px)]:pb-32 [@media(max-width:1023px)_and_(max-height:500px)]:!flex-row [@media(max-width:1023px)_and_(max-height:500px)]:!gap-8 [@media(max-width:1023px)_and_(max-height:500px)]:!py-0 lg:py-0 pointer-events-none w-full h-full gap-6 sm:gap-10 lg:gap-24">
 
           {/* --- LEFT SIDE: TEXT CONTENT --- */}
           <div className="flex flex-col items-center lg:items-end text-center lg:text-right z-10 order-2 lg:order-1 lg:w-1/2">
@@ -260,7 +260,7 @@ const Hero = () => {
               initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.6 }}
-              className="mt-3 text-base font-medium text-neutral-200 [text-shadow:0_1px_10px_rgba(2,6,23,0.8)] md:text-lg lg:mt-4 lg:text-xl"
+              className="mt-3 text-base font-medium text-neutral-200 max-[359px]:text-sm [@media(max-width:600px)_and_(max-height:500px)]:text-sm [text-shadow:0_1px_10px_rgba(2,6,23,0.8)] md:text-lg lg:mt-4 lg:text-xl"
             >
               Software Development Engineer, Team Lead
             </motion.p>
@@ -292,7 +292,10 @@ const Hero = () => {
                 className={cn(
                   "relative w-64 h-64 md:w-80 md:h-80 lg:w-[500px] lg:h-[500px] group cursor-pointer select-none",
                   // short phones: a little smaller, so the lines under it have room
-                  "[@media(max-width:767px)_and_(max-height:700px)]:h-52 [@media(max-width:767px)_and_(max-height:700px)]:w-52",
+                  "[@media(max-width:767px)_and_(min-height:601px)_and_(max-height:780px)]:h-52 [@media(max-width:767px)_and_(min-height:601px)_and_(max-height:780px)]:w-52",
+                  // a phone held sideways: the portrait beside the text
+                  "[@media(max-width:1023px)_and_(max-height:500px)]:!h-56 [@media(max-width:1023px)_and_(max-height:500px)]:!w-56",
+                  "[@media(max-width:767px)_and_(max-height:600px)]:h-40 [@media(max-width:767px)_and_(max-height:600px)]:w-40",
                   holoDepth.interactive && "cursor-grab active:cursor-grabbing",
                 )}
               >
@@ -524,7 +527,7 @@ const Hero = () => {
           {/* Positioned by a non-animated wrapper (framer's y bob would override the
               centering transform), lifted clear of phone browser bars + safe area */}
           <div
-            className="absolute left-1/2 -translate-x-1/2 pointer-events-auto lg:hidden [@media(max-height:700px)]:hidden"
+            className="absolute left-1/2 -translate-x-1/2 pointer-events-auto lg:hidden [@media(max-height:780px)]:hidden"
             style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom))" }}
           >
             <motion.a

@@ -1379,6 +1379,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
           className={cn(
             "group fixed left-3 top-1/2 z-40 flex -translate-y-1/2 items-center rounded-full border border-amber-300/30 bg-neutral-950/70 p-2 text-amber-200 shadow-[0_0_18px_rgba(251,146,60,0.25)] backdrop-blur-md transition-all duration-500 hover:border-amber-300/60 hover:text-amber-100",
             skyView ? "pointer-events-none opacity-0" : "opacity-100 delay-700",
+            // (and on the narrowest phones there is no room for it beside the name)
+            "max-[359px]:hidden",
             pastHero && "max-lg:pointer-events-none max-lg:invisible max-lg:opacity-0 max-lg:delay-0",
           )}
         >

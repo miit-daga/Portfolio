@@ -17,7 +17,8 @@ export const MobileNotice = () => {
         } catch {
             /* ignore */
         }
-        if (window.innerWidth >= 768) return;
+        // (nor on a phone held sideways, where it would cover the hero)
+        if (window.innerWidth >= 768 || window.innerHeight < 500) return;
         const t = window.setTimeout(() => setShow(true), 3500);
         return () => clearTimeout(t);
     }, []);
