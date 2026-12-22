@@ -254,6 +254,8 @@ const TiltCard = ({
   const [plain, setPlain] = useState(!!item.tldr);
   // (its own id per card, so each card's pill glides only between its own two)
   const pillId = useId();
+  // On phones the summary shows its first lines, the rest a tap away
+  const [allTldr, setAllTldr] = useState(false);
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -341,7 +343,7 @@ const TiltCard = ({
           <CardTitle className="pr-12">{item.title}</CardTitle>
           {item.visual && <VisualAbstract kind={item.visual} />}
           {item.tldr && (
-            <div className="pointer-events-auto mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.03] p-0.5 font-mono text-[11px] tracking-wide">
+            <div className="pointer-events-auto mt-4 inline-flex w-fit rounded-full border border-white/10 bg-white/[0.03] p-0.5 font-mono text-[11px] tracking-wide">
               {([["plain", "in 20 seconds"], ["abstract", "abstract"]] as const).map(([k, label]) => (
                 <button
                   key={k}
@@ -372,7 +374,21 @@ const TiltCard = ({
             </div>
           )}
           {item.tldr && plain ? (
-            <CardDescription className="mt-3 text-zinc-300">{item.tldr}</CardDescription>
+            <>
+              <CardDescription className={cn("mt-3 text-zinc-300", !allTldr && "max-md:line-clamp-4")}>{item.tldr}</CardDescription>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAllTldr((v) => !v);
+                }}
+                aria-expanded={allTldr}
+                className="pointer-events-auto relative z-20 -ml-1 mt-1 inline-flex min-h-9 w-fit items-center gap-1.5 rounded-full px-1 font-mono text-xs tracking-wide text-violet-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 md:hidden"
+              >
+                {allTldr ? "Show less" : "Read more"}
+                <span aria-hidden className={cn("transition-transform duration-300", allTldr && "rotate-180")}>↓</span>
+              </button>
+            </>
           ) : collapsible ? (
             // The collapsed teaser is itself a target: clicking it opens the
             // abstract instead of falling through to the DOI overlay, which is
@@ -402,7 +418,7 @@ const TiltCard = ({
           )}
 
           {/* Footer: DOI link affordance or filed-status chip */}
-          <div className="mt-6">
+          <div className="mt-auto pt-6">
             {hasValidLink ? (
               <span className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-violet-300 transition-colors group-hover:text-violet-200">
@@ -515,8 +531,9 @@ export const Card = ({
           }}
         />
       )}
-      <div className="relative z-50">
-        <div className="p-4">{children}</div>
+      {/* A full-height column, so a card's foot (mt-auto) lines up with its neighbour's */}
+      <div className="relative z-50 h-full">
+        <div className="flex h-full flex-col p-4">{children}</div>
       </div>
     </motion.div>
   );

@@ -45,26 +45,15 @@ export const MobileNotice = () => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 40 }}
                     transition={{ type: "spring", stiffness: 260, damping: 26 }}
-                    className="fixed inset-x-4 bottom-4 z-[6000] mx-auto max-w-sm rounded-2xl border border-teal-500/30 bg-neutral-950/95 p-4 shadow-[0_0_30px_rgba(45,212,191,0.2)]"
+                    className="fixed inset-x-4 bottom-4 z-[6000] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-teal-500/30 bg-neutral-950/95 py-2.5 pl-4 pr-2.5 shadow-[0_0_30px_rgba(45,212,191,0.2)]"
                 >
-                    <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-400/80">
-                        pocket edition detected
-                    </p>
-                    <p className="mt-2 text-sm leading-relaxed text-neutral-200">
-                        You&apos;re seeing the travel-size cosmos. 📱 On a desktop this place
-                        also has a command palette, an asteroid defense mode and a stardust
-                        cursor.
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-neutral-500">
-                        Don&apos;t worry: the hidden shards (and one nosy alien) work right
-                        here, and so does one very illegal keyboard code. Its keys are at
-                        the very bottom; just tap them. Happy hunting.
-                    </p>
+                    <p className="flex-1 text-sm leading-snug text-neutral-200">Pocket edition: there&apos;s more to play with on a desktop.</p>
                     <button
+                        type="button"
                         onClick={dismiss}
-                        className="mt-3 w-full rounded-full border border-teal-500/40 bg-teal-500/15 px-5 py-2 text-sm font-medium text-teal-200 transition-colors hover:bg-teal-500/25"
+                        className="shrink-0 rounded-full border border-teal-500/40 bg-teal-500/15 px-4 py-2 text-sm font-medium text-teal-200 transition-colors hover:bg-teal-500/25"
                     >
-                        Understood, commander
+                        Got it
                     </button>
                 </motion.div>
             )}

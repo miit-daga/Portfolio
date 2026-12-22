@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { placeOf, startPresence, usePresence } from "@/lib/presence";
+import { NOWHERE, placeOf, startPresence, usePresence } from "@/lib/presence";
 
 // Other explorers aboard right now (lib/presence.ts). <Presence /> runs the
 // check-ins for the page and, now and then, notes an arrival; <ExplorersLine />
@@ -23,10 +23,10 @@ export function Presence() {
     }, [arrived]);
     if (!note) return null;
     return (
-        <div key={note.at} role="status" className="pointer-events-none fixed left-1/2 top-20 z-[5000] -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 duration-500 sm:bottom-28 sm:top-auto">
-            <p className="whitespace-nowrap rounded-full border border-violet-300/25 bg-black/70 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-violet-100 backdrop-blur-md">
+        <div key={note.at} role="status" className="pointer-events-none fixed inset-x-4 top-20 z-[5000] flex justify-center animate-in fade-in slide-in-from-bottom-2 duration-500 sm:bottom-28 sm:top-auto">
+            <p className="rounded-2xl border border-violet-300/25 bg-black/70 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-center text-violet-100 backdrop-blur-md sm:rounded-full">
                 <span aria-hidden className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-violet-300 align-middle shadow-[0_0_6px_rgba(196,181,253,0.9)]" />
-                Someone in {note.place} just came aboard
+                {note.place === NOWHERE ? "Someone just came aboard" : `Someone in ${note.place} just came aboard`}
             </p>
         </div>
     );

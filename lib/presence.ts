@@ -23,6 +23,9 @@ let id = "";
 let section = "hero";
 let first = true;
 
+/** What placeOf says when it can't tell. */
+export const NOWHERE = "somewhere on Earth";
+
 /** Where someone is, in words: their city, else their country, else just Earth. */
 export function placeOf(e: Explorer) {
     if (e.city) return e.city;
@@ -33,7 +36,7 @@ export function placeOf(e: Explorer) {
             return e.country;
         }
     }
-    return "somewhere on Earth";
+    return NOWHERE;
 }
 
 /** The section in view: the last whose top is above the upper part of the screen. */

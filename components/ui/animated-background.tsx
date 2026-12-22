@@ -460,6 +460,15 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
   // round the Sun in the middle (the button on the left edge, or the command menu's
   // "solar-system-view" event); Escape or "Back to the page" returns
   const [skyView, setSkyView] = useState(false)
+  // Below lg the page fills the width, so the button into the solar system view
+  // would sit on the text: there it stays with the hero
+  const [pastHero, setPastHero] = useState(false)
+  useEffect(() => {
+    const look = () => setPastHero(window.scrollY > window.innerHeight * 0.6)
+    look()
+    window.addEventListener("scroll", look, { passive: true })
+    return () => window.removeEventListener("scroll", look)
+  }, [])
   const skyViewRef = useRef(false)
   // a drag just ended (panning the zoomed view), so its click opens nothing
   const skyDraggedRef = useRef(false)
@@ -1370,6 +1379,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
           className={cn(
             "group fixed left-3 top-1/2 z-40 flex -translate-y-1/2 items-center rounded-full border border-amber-300/30 bg-neutral-950/70 p-2 text-amber-200 shadow-[0_0_18px_rgba(251,146,60,0.25)] backdrop-blur-md transition-all duration-500 hover:border-amber-300/60 hover:text-amber-100",
             skyView ? "pointer-events-none opacity-0" : "opacity-100 delay-700",
+            pastHero && "max-lg:pointer-events-none max-lg:invisible max-lg:opacity-0 max-lg:delay-0",
           )}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>

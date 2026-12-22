@@ -302,7 +302,8 @@ export const Card = ({
             </div>
           )}
 
-          {reel && !wide && <TerminalReel reel={reel} />}
+          {/* (phones skip it here: the page is long, and the two lead cards have theirs) */}
+          {reel && !wide && <TerminalReel reel={reel} className="max-md:hidden" />}
 
           {/* Top languages, readable without hovering. The animated breakdown
               below stays as the hover reward; on touch it never fired at all. */}
