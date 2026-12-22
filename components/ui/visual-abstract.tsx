@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { useInView, useReducedMotion } from "framer-motion";
+import { calm } from "./calm-motion";
 import { PAPER_PLAY, PlayArea } from "./paper-play";
 
 // Small animated diagrams that sit on the publication cards, so a visitor gets
@@ -122,7 +123,7 @@ const VerixSvg = ({ play }: Props) => {
       {MIDS.map((mx) => (
         <rect key={`mr${mx}`} x={mx - 5} y={59} width={10} height={6} rx={1.5} fill="rgba(129,140,248,0.25)" stroke={INDIGO} strokeWidth={0.6} />
       ))}
-      <motion.circle
+      <calm.circle
         cx={ROOT}
         cy={32}
         r={6}
@@ -135,7 +136,7 @@ const VerixSvg = ({ play }: Props) => {
       <path d="M46.2 32.2 l2 2 l3.8 -4" fill="none" stroke={EMERALD} strokeWidth={1.2} strokeLinecap="round" />
       {play &&
         climbs.map((c, i) => (
-          <motion.circle
+          <calm.circle
             key={`p${i}`}
             r={1.8}
             fill={LAVENDER}
@@ -163,7 +164,7 @@ const VerixSvg = ({ play }: Props) => {
               strokeWidth={0.6}
             />
             {trap && (
-              <motion.path
+              <calm.path
                 d={`M186 ${y + 3} l1.6 1.6 l3 -3.4`}
                 fill="none"
                 stroke={EMERALD}
@@ -182,7 +183,7 @@ const VerixSvg = ({ play }: Props) => {
         );
       })}
       {play && (
-        <motion.rect
+        <calm.rect
           x={108}
           width={78}
           height={1.2}
@@ -196,7 +197,7 @@ const VerixSvg = ({ play }: Props) => {
 
       {/* 3. SHAP distributions before and after: near-identical means faithful */}
       <line x1={212} y1={96} x2={294} y2={96} stroke="rgba(255,255,255,0.15)" />
-      <motion.path
+      <calm.path
         d="M212 96 C 230 96, 238 40, 252 40 S 274 96, 294 96"
         fill="none"
         stroke={VIOLET}
@@ -205,7 +206,7 @@ const VerixSvg = ({ play }: Props) => {
         animate={{ pathLength: play ? [0, 1, 1] : 1 }}
         transition={play ? { duration: 3, times: [0, 0.5, 1], repeat: Infinity, repeatDelay: 0.6 } : { duration: 0 }}
       />
-      <motion.path
+      <calm.path
         d="M212 96 C 231 96, 240 44, 254 44 S 276 96, 294 96"
         fill="none"
         stroke={INDIGO}
@@ -266,7 +267,7 @@ const AuditSvg = ({ play }: Props) => {
       {/* 1. Released lifetime against row count: almost every run on the line */}
       <line x1={T_X0} y1={T_Y0} x2={T_X0 + T_SPAN + 4} y2={T_Y0} stroke="rgba(255,255,255,0.18)" />
       <line x1={T_X0} y1={T_Y0} x2={T_X0} y2={T_Y0 - T_SPAN - 4} stroke="rgba(255,255,255,0.18)" />
-      <motion.line
+      <calm.line
         x1={T_X0}
         y1={T_Y0}
         x2={T_X0 + T_SPAN}
@@ -282,7 +283,7 @@ const AuditSvg = ({ play }: Props) => {
         const { x, y } = runXY(r);
         const t0 = 0.03 + i * 0.022;
         return (
-          <motion.circle
+          <calm.circle
             key={i}
             cx={x}
             cy={y}
@@ -311,7 +312,7 @@ const AuditSvg = ({ play }: Props) => {
         return (
           <g key={r}>
             <rect x={110} y={y} width={36} height={5} rx={1.5} fill="rgba(255,255,255,0.08)" />
-            <motion.rect
+            <calm.rect
               x={154}
               y={y}
               width={off ? 24 : 36}
@@ -328,7 +329,7 @@ const AuditSvg = ({ play }: Props) => {
               }
               transition={play && off ? run([0, at, at + 0.04, 0.9, 1]) : still}
             />
-            <motion.text
+            <calm.text
               x={150}
               y={y + 4.2}
               textAnchor="middle"
@@ -339,12 +340,12 @@ const AuditSvg = ({ play }: Props) => {
               transition={play && off ? run([0, at, at + 0.04, 0.9, 1]) : still}
             >
               {off ? "≠" : "="}
-            </motion.text>
+            </calm.text>
           </g>
         );
       })}
       {play && (
-        <motion.rect
+        <calm.rect
           x={106}
           width={88}
           height={1.2}
@@ -360,7 +361,7 @@ const AuditSvg = ({ play }: Props) => {
           line and is screened out; one that passes does not */}
       <line x1={C_X0} y1={C_Y0} x2={292} y2={C_Y0} stroke="rgba(255,255,255,0.18)" />
       <line x1={C_X0} y1={C_Y0} x2={C_X0} y2={C_Y0 - 72} stroke="rgba(255,255,255,0.18)" />
-      <motion.line
+      <calm.line
         x1={C_X0}
         y1={C_Y0}
         x2={C_X0 + 84}
@@ -376,7 +377,7 @@ const AuditSvg = ({ play }: Props) => {
       {CLOCKLIKE.map((d, i) => {
         const t0 = 0.04 + i * 0.03;
         return (
-          <motion.circle
+          <calm.circle
             key={`c${i}`}
             cx={d.x}
             cy={d.y}
@@ -390,7 +391,7 @@ const AuditSvg = ({ play }: Props) => {
       {PASSING.map((d, i) => {
         const t0 = 0.06 + i * 0.03;
         return (
-          <motion.circle
+          <calm.circle
             key={`p${i}`}
             cx={d.x}
             cy={d.y}
@@ -403,7 +404,7 @@ const AuditSvg = ({ play }: Props) => {
       })}
       {/* (named once the screen has sorted them) */}
       {([[C_X0 + 70, C_Y0 - 68, AMBER, "clock-like"], [292, C_Y0 - 44, EMERALD, "passes"]] as const).map(([x, y, fill, word]) => (
-        <motion.text
+        <calm.text
           key={word}
           x={x}
           y={y}
@@ -415,7 +416,7 @@ const AuditSvg = ({ play }: Props) => {
           transition={play ? run([0, 0.48, 0.54, 0.9, 1]) : still}
         >
           {word}
-        </motion.text>
+        </calm.text>
       ))}
       <text x={292} y={C_Y0 + 7} textAnchor="end" fontSize="5.6" fill={MUTED}>life →</text>
       <Label x={252} y={114}>CLOCK NULL</Label>
@@ -462,7 +463,7 @@ const AquaSvg = ({ play }: Props) => {
 
       {play
         ? FISH.map((f) => (
-            <motion.g
+            <calm.g
               key={f.i}
               initial={{ x: -8, y: 52, opacity: 0 }}
               animate={
@@ -473,7 +474,7 @@ const AquaSvg = ({ play }: Props) => {
               transition={{ duration: 2.4, delay: f.i * 0.45, repeat: Infinity, repeatDelay: 10 * 0.45 - 2.4 + 1.2, ease: "linear" }}
             >
               <Fish color={f.abstain ? MUTED : EMERALD} />
-            </motion.g>
+            </calm.g>
           ))
         : [20, 50, 118, 136].map((x, k) => (
             <g key={k} transform={`translate(${x} 52)`}>
@@ -488,7 +489,7 @@ const AquaSvg = ({ play }: Props) => {
       <line x1={x0 + w} y1={30} x2={x0 + w} y2={90} stroke={FAINT} strokeDasharray="2 2" />
 
       <text x={x0 + 2} y={36} fontSize="6" fill={MUTED}>all predictions</text>
-      <motion.rect
+      <calm.rect
         x={x0}
         y={39}
         height={9}
@@ -499,7 +500,7 @@ const AquaSvg = ({ play }: Props) => {
         transition={play ? { duration: 4, times: [0, 0.3, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
       />
       {/* Each value lands with its bar rather than floating ahead of it */}
-      <motion.text
+      <calm.text
         x={toX(87.3) + 3}
         y={46}
         fontSize="7"
@@ -509,10 +510,10 @@ const AquaSvg = ({ play }: Props) => {
         transition={play ? { duration: 4, times: [0, 0.28, 0.33, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
       >
         87.3%
-      </motion.text>
+      </calm.text>
 
       <text x={x0 + 2} y={64} fontSize="6" fill={MUTED}>at 80% coverage</text>
-      <motion.rect
+      <calm.rect
         x={x0}
         y={67}
         height={9}
@@ -523,7 +524,7 @@ const AquaSvg = ({ play }: Props) => {
         animate={{ width: play ? [0, 0, toX(94.8) - x0, toX(94.8) - x0] : toX(94.8) - x0 }}
         transition={play ? { duration: 4, times: [0, 0.3, 0.6, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
       />
-      <motion.text
+      <calm.text
         x={toX(94.8) + 3}
         y={74}
         fontSize="7"
@@ -533,7 +534,7 @@ const AquaSvg = ({ play }: Props) => {
         transition={play ? { duration: 4, times: [0, 0.58, 0.63, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
       >
         94.8%
-      </motion.text>
+      </calm.text>
     </g>
   );
 };
@@ -575,7 +576,7 @@ const PatentSvg = ({ play }: Props) => {
       {spots.map((s, k) => (
         <g key={k}>
           <circle cx={s.x} cy={s.y} r={s.r} fill="rgba(180,83,9,0.7)" />
-          <motion.rect
+          <calm.rect
             x={s.x - s.r - 3}
             y={s.y - s.r - 3}
             width={(s.r + 3) * 2}
@@ -591,7 +592,7 @@ const PatentSvg = ({ play }: Props) => {
         </g>
       ))}
       {play && (
-        <motion.rect
+        <calm.rect
           y={16}
           width={1.4}
           height={90}
@@ -604,7 +605,7 @@ const PatentSvg = ({ play }: Props) => {
 
       {/* Crops the system supports */}
       {CROPS.map((c, k) => (
-        <motion.g
+        <calm.g
           key={c}
           initial={false}
           animate={{ opacity: play ? [0.35, 1, 0.35] : 1 }}
@@ -613,7 +614,7 @@ const PatentSvg = ({ play }: Props) => {
           <rect x={172} y={22 + k * 17} width={106} height={13} rx={6.5} fill="rgba(251,191,36,0.1)" stroke="rgba(251,191,36,0.5)" strokeWidth={0.6} />
           <circle cx={181} cy={28.5 + k * 17} r={2} fill={AMBER} />
           <text x={188} y={31 + k * 17} fontSize="7" fill="#e4e4e7">{c}</text>
-        </motion.g>
+        </calm.g>
       ))}
     </g>
   );
@@ -688,7 +689,7 @@ const HemoDot = ({ d, play }: { d: Dot; play: boolean }) => {
   if (d.to) {
     const times = [0, d.t0, d.t0 + 0.01, d.t0 + fall, d.t0 + fall + 0.04, d.t0 + fall + 0.09, 1];
     return (
-      <motion.circle
+      <calm.circle
         r={2.4}
         initial={{ cx: d.x, cy: top, opacity: 0, fill: d.color }}
         animate={{
@@ -703,7 +704,7 @@ const HemoDot = ({ d, play }: { d: Dot; play: boolean }) => {
   }
   const times = [0, d.t0, d.t0 + 0.01, d.t0 + fall, 0.93, 0.97, 1];
   return (
-    <motion.circle
+    <calm.circle
       cx={d.x}
       r={d.color === EMERALD ? 2.6 : 2.2}
       fill={d.color}
@@ -755,7 +756,7 @@ const HemoSvg = ({ play }: Props) => {
       {NUCLEI.map((n, i) => {
         const interior = i === 1 || i === 2;
         return (
-          <motion.g
+          <calm.g
             key={n.name}
             initial={false}
             animate={{ opacity: interior ? cell.animate : 1 }}
@@ -768,7 +769,7 @@ const HemoSvg = ({ play }: Props) => {
             <text x={n.x} y={31} textAnchor="middle" fontSize="5.6" letterSpacing="0.3" fill={interior ? EMERALD : MUTED}>
               {n.name}
             </text>
-          </motion.g>
+          </calm.g>
         );
       })}
       {[75, 150, 225].map((x) => (
@@ -790,7 +791,7 @@ const HemoSvg = ({ play }: Props) => {
       </defs>
       <g mask="url(#hemo-ends)">
       {HILLS.map(([from, to], i) => (
-        <motion.path
+        <calm.path
           key={i}
           fill="rgba(167,139,250,0.16)"
           stroke={VIOLET}
@@ -801,7 +802,7 @@ const HemoSvg = ({ play }: Props) => {
         />
       ))}
       </g>
-      <motion.line
+      <calm.line
         x1={36}
         stroke={LAVENDER}
         strokeOpacity={0.6}
@@ -811,7 +812,7 @@ const HemoSvg = ({ play }: Props) => {
         animate={{ y1: ceilY.animate, y2: ceilY.animate, x2: ceilX.animate }}
         transition={ceilY.transition}
       />
-      <motion.text
+      <calm.text
         x={34}
         textAnchor="end"
         fontSize="5"
@@ -822,7 +823,7 @@ const HemoSvg = ({ play }: Props) => {
         transition={ceilY.transition}
       >
         CEILING
-      </motion.text>
+      </calm.text>
 
       {/* The latent score and its thresholds */}
       <line x1={8} y1={HEMO_BASE} x2={292} y2={HEMO_BASE} stroke="rgba(255,255,255,0.22)" />
@@ -830,10 +831,10 @@ const HemoSvg = ({ play }: Props) => {
       {HEMO_THETA.map((t) => {
         const move = widen(t.at[0], t.at[1]);
         return (
-          <motion.g key={t.label} initial={false} animate={{ x: move.animate }} transition={move.transition}>
+          <calm.g key={t.label} initial={false} animate={{ x: move.animate }} transition={move.transition}>
             <line x1={0} y1={44} x2={0} y2={HEMO_BASE + 2} stroke={LAVENDER} strokeOpacity={0.55} strokeWidth={0.6} strokeDasharray="2 2" />
             <text x={0} y={105} textAnchor="middle" fontSize="6" fill={LAVENDER}>{t.label}</text>
-          </motion.g>
+          </calm.g>
         );
       })}
 

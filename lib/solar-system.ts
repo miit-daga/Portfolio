@@ -98,7 +98,19 @@ const MOON: Spec = { name: "Moon", file: "planet-moon.jpg", r: 3.8, spinHours: 6
 
 type Map = { w: number; h: number; d: Uint8ClampedArray };
 type Table = { size: number; idx: Int32Array; nx: Float32Array; ny: Float32Array; nz: Float32Array; lat: Float32Array; lon: Float32Array; edge: Float32Array };
-type Sprite = { spec: Spec; map: Map | null; canvas: HTMLCanvasElement; table: Table | null };
+type Sprite = { spec: Spec; map: Map | null; canvas: HTMLCanvasElement; table: Table | null; img?: ImageData };
+
+// How wide each label is, measured once: they're all in one font, and asked for on
+// every frame, where each measuring left something behind for the browser to clear up
+const widths = new globalThis.Map<string, number>();
+function wide(c: CanvasRenderingContext2D, text: string) {
+    let w = widths.get(text);
+    if (w === undefined) {
+        if (widths.size > 500) widths.clear(); // (some tick over with every kilometre)
+        widths.set(text, (w = c.measureText(text).width));
+    }
+    return w;
+}
 
 // The planets' maps in sky/ are saved at the size they're drawn from (the games use
 // the full-size ones beside it); the Sun's, only ever drawn here, is its own size
@@ -162,7 +174,8 @@ function paint(sp: Sprite, size: number, spin: number, lx: number, ly: number) {
     const t = sp.table;
     const m = sp.map;
     const g = sp.canvas.getContext("2d")!;
-    const img = g.createImageData(size, size);
+    // (the same pixels painted over each time)
+    const img = sp.img?.width === size ? sp.img : (sp.img = g.createImageData(size, size));
     const d = img.data;
     // the light, a little from in front, so a planet shows more than a half
     const ln = Math.hypot(lx, ly, 0.35);
@@ -838,7 +851,7 @@ export function createSolarSystem() {
             function spot(id: string, text: string, spots: Spot[], always: true): Spot & { alpha: number };
             function spot(id: string, text: string, spots: Spot[], always: boolean): (Spot & { alpha: number }) | null;
             function spot(id: string, text: string, spots: Spot[], always: boolean): (Spot & { alpha: number }) | null {
-                const tw = c.measureText(text).width;
+                const tw = wide(c, text);
                 // (where it's drawn: a name running past an edge is moved in, see fit)
                 const box = (o: Spot): Box => ({ x: Math.max(8, Math.min(w - 8 - tw, o.align === "right" ? o.x - tw : o.x)), y: o.y - 9, w: tw, h: 12 });
                 const free = (b: Box) => !taken.some((t) => b.x < t.x + t.w && b.x + b.w > t.x && b.y < t.y + t.h && b.y + b.h > t.y);
@@ -865,14 +878,14 @@ export function createSolarSystem() {
                 const rows: string[] = [];
                 for (const word of text.split(" ")) {
                     const last = rows[rows.length - 1];
-                    if (last !== undefined && c.measureText(`${last} ${word}`).width <= most) rows[rows.length - 1] = `${last} ${word}`;
+                    if (last !== undefined && wide(c, `${last} ${word}`) <= most) rows[rows.length - 1] = `${last} ${word}`;
                     else rows.push(word);
                 }
                 return rows.map((row, i) => ({ text: row, ...fit(row, { ...o, y: o.y + i * 12 }) }));
             };
             // a text kept on the screen: moved in from whichever edge it would run past
             const fit = (text: string, o: Spot): Spot => {
-                const tw = c.measureText(text).width;
+                const tw = wide(c, text);
                 const x0 = o.align === "right" ? o.x - tw : o.x;
                 return { x: Math.max(8, Math.min(w - 8 - tw, x0)), y: o.y, align: "left" };
             };
@@ -884,7 +897,7 @@ export function createSolarSystem() {
                 if (!rows.length) return;
                 later.push(() => {
                     const x0 = Math.min(...rows.map((r) => r.x)) - 6;
-                    const x1 = Math.max(...rows.map((r) => r.x + c.measureText(r.text).width)) + 6;
+                    const x1 = Math.max(...rows.map((r) => r.x + wide(c, r.text))) + 6;
                     const hh = rows.length * 12 + 8;
                     // (above the name instead, if below it would run into the page's own words and
                     // buttons, as the view's rewind, or off the bottom)
@@ -1024,7 +1037,7 @@ export function createSolarSystem() {
                     if (!near && others <= 0.02) continue;
                     const step = a.y > h / 2 ? -14 : 14;
                     const { y, alpha } = spot(`arrow:${a.text}`, a.text, [0, 1, 2, 3, 4].map((k) => ({ x: a.x, y: a.y + k * step, align: a.align })), true);
-                    const aw = c.measureText(a.text).width;
+                    const aw = wide(c, a.text);
                     arrowBoxes.set(a.text, { x: a.align === "right" ? a.x - aw : a.x, y: y - 11, w: aw, h: 15 });
                     // its direction: a dotted line from the Sun's edge out toward it, stopping short of
                     // the words (so two Voyagers read as two ways, not two stray labels)
@@ -1033,7 +1046,7 @@ export function createSolarSystem() {
                         const uy = y - sunAt.y;
                         const len = Math.hypot(ux, uy);
                         // (where the line meets the words' box, a little before)
-                        const tw = c.measureText(a.text).width;
+                        const tw = wide(c, a.text);
                         const bx0 = a.align === "right" ? a.x - tw - 4 : a.x - 4;
                         const bx1 = bx0 + tw + 8;
                         const by0 = y - 13;

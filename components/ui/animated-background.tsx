@@ -766,6 +766,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     const solar = createSolarSystem()
     solarRef.current = solar
     // the page's text its labels should keep off (marked data-sky-avoid), a few times a second as it scrolls
+    const range = document.createRange() // (one, moved from text to text)
     const keepClear = () =>
       !isAsleep() &&
       solar.keepClear(
@@ -773,9 +774,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         [...document.querySelectorAll<HTMLElement>(skyViewRef.current ? "[data-sky-view-avoid]" : "[data-sky-avoid]")]
           .map((el) => {
             // (the text itself, not the whole width of its box)
-            const r = document.createRange()
-            r.selectNodeContents(el)
-            return r.getBoundingClientRect()
+            range.selectNodeContents(el)
+            return range.getBoundingClientRect()
           })
           .filter((b) => b.width > 0 && b.bottom > 0 && b.top < window.innerHeight)
           .map((b) => ({ x: b.left - 6, y: b.top - 4, w: b.width + 12, h: b.height + 8 })),
