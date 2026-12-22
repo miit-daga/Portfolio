@@ -14,7 +14,7 @@ const GAMES = [
 export function ArcadeTeaser() {
     return (
         <aside aria-label="The crew arcade" className="relative z-10 mx-auto my-4 w-full max-w-5xl px-4 md:my-8 md:px-10">
-            <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-neutral-950/60 p-4 backdrop-blur-sm sm:p-5 md:flex-row md:items-center md:gap-6">
+            <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-neutral-950/85 p-4 sm:p-5 md:flex-row md:items-center md:gap-6">
                 <div className="md:w-64 md:shrink-0">
                     <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Off duty · crew arcade</p>
                     <p className="font-display mt-1.5 text-xl font-bold leading-snug text-white">Three space games, built for this site</p>
