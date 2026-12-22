@@ -452,8 +452,10 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                         {[0, 1, 2].map((i) => (
                             <span
                                 key={i}
+                                data-offscreen-pause
                                 className="absolute font-mono font-bold text-indigo-200/80"
-                                style={{ fontSize: 9 + i * 3, animation: `astro-z 3.6s ease-out ${i * 1.2}s infinite` } as CSSProperties}
+                                // (not the shorthand: it would keep them from being paused out of view)
+                                style={{ fontSize: 9 + i * 3, animationName: "astro-z", animationDuration: "3.6s", animationTimingFunction: "ease-out", animationDelay: `${i * 1.2}s`, animationIterationCount: "infinite" } as CSSProperties}
                             >
                                 z
                             </span>

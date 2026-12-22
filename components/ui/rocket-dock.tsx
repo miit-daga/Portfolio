@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { CalmLoop } from "./calm-loop";
 import { RocketIcon } from "./rocket";
 import { Rider, RIDER_SPOT, type RiderKind } from "./rocket-rider";
 
@@ -92,12 +93,14 @@ export const RocketDock = ({ className }: { className?: string }) => {
                 style={{ background: "radial-gradient(ellipse at center, rgba(15,23,42,0.95), rgba(15,23,42,0.4) 70%, transparent)", boxShadow: "0 0 14px rgba(45,212,191,0.25)" }}
             />
             {[-20, 20].map((dx) => (
-                <motion.span
-                    key={dx}
+                <CalmLoop
+                    key={`${dx} ${state === "away"}`}
                     className="absolute bottom-[5px] h-1 w-1 rounded-full bg-teal-300"
                     style={{ left: `calc(50% + ${dx}px)`, boxShadow: "0 0 5px rgba(45,212,191,0.9)" }}
-                    animate={reduce ? undefined : { opacity: state === "away" ? [0.2, 1, 0.2] : [0.5, 0.9, 0.5] }}
-                    transition={{ duration: state === "away" ? 0.9 : 2.4, repeat: Infinity }}
+                    on={!reduce}
+                    frames={{ opacity: state === "away" ? [0.2, 1, 0.2] : [0.5, 0.9, 0.5] }}
+                    duration={state === "away" ? 0.9 : 2.4}
+                    ease={[0, 0, 0.58, 1]}
                 />
             ))}
 
