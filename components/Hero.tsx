@@ -254,6 +254,17 @@ const Hero = () => {
               />
             </div>
 
+            {/* What he does, in one plain line. No buttons: the hero is full
+                enough, and the menu has Projects and Resume */}
+            <motion.p
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.6 }}
+              className="mt-3 text-base font-medium text-neutral-200 [text-shadow:0_1px_10px_rgba(2,6,23,0.8)] md:text-lg lg:mt-4 lg:text-xl"
+            >
+              Software Development Engineer, Team Lead
+            </motion.p>
+
             <KolkataStatus />
           </div>
 
@@ -280,6 +291,8 @@ const Hero = () => {
                 // drew the browser's blue selection box around it
                 className={cn(
                   "relative w-64 h-64 md:w-80 md:h-80 lg:w-[500px] lg:h-[500px] group cursor-pointer select-none",
+                  // short phones: a little smaller, so the lines under it have room
+                  "[@media(max-width:767px)_and_(max-height:700px)]:h-52 [@media(max-width:767px)_and_(max-height:700px)]:w-52",
                   holoDepth.interactive && "cursor-grab active:cursor-grabbing",
                 )}
               >
@@ -511,7 +524,7 @@ const Hero = () => {
           {/* Positioned by a non-animated wrapper (framer's y bob would override the
               centering transform), lifted clear of phone browser bars + safe area */}
           <div
-            className="absolute left-1/2 -translate-x-1/2 pointer-events-auto lg:hidden"
+            className="absolute left-1/2 -translate-x-1/2 pointer-events-auto lg:hidden [@media(max-height:700px)]:hidden"
             style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom))" }}
           >
             <motion.a
