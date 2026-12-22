@@ -797,6 +797,10 @@ export const FloatingNav = ({
                     <IconFileText className="h-4 w-4" />
                     Resume
                   </Link>
+                  {/* (phones have no entry screen, which is where others find it) */}
+                  <Link href="/brief" onClick={toggleMenu} className="flex items-center justify-center rounded-2xl border border-white/15 py-3 text-sm font-semibold text-neutral-100 active:bg-white/5">
+                    The one-page version
+                  </Link>
                   <div className="flex items-center justify-center gap-3">
                     {[
                       { href: "https://github.com/miit-daga", label: "GitHub", Icon: IconBrandGithub },

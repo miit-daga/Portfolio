@@ -93,11 +93,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         {/* Before the first paint: the entry screen is in the page as sent, so it
             shows at once; a visitor who has entered this session (or an ?embed=1
-            preview) gets it hidden before it can flash. And a Mac says Return */}
+            preview) gets it hidden before it can flash. Phones skip it, for a lighter
+            start, and see the hero's words at once instead (ui/hero-first.tsx);
+            only after a Big Crunch do they get its Big Bang. And a Mac says Return */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var d=document.documentElement;if(sessionStorage.getItem('hasEnteredCosmos')||/[?&]embed=1(&|$)/.test(location.search))d.setAttribute('data-entered','');if(/Mac/.test(navigator.platform))d.setAttribute('data-mac','')}catch(e){}",
+              "try{var d=document.documentElement;var p=matchMedia('(max-width:767px),(max-height:500px) and (pointer:coarse)').matches&&!sessionStorage.getItem('after-big-crunch');if(p)d.setAttribute('data-phone','');if(p||sessionStorage.getItem('hasEnteredCosmos')||/[?&]embed=1(&|$)/.test(location.search))d.setAttribute('data-entered','');if(/Mac/.test(navigator.platform))d.setAttribute('data-mac','')}catch(e){}",
           }}
         />
       </head>

@@ -21,6 +21,7 @@ import { BlackHoleOverlay } from "@/components/ui/black-hole";
 import { CONSTELLATION_STORAGE_KEY } from "@/components/ui/constellation-key";
 import { scrollToSection } from "@/lib/scroll-to-section";
 import { OffscreenPause } from "@/components/ui/offscreen-pause";
+import { HeroFirst } from "@/components/ui/hero-first";
 
 // The page behind the entry screen, in one chunk of its own
 // (components/site-sections.tsx). A first visit sees only the entry screen, so
@@ -29,11 +30,8 @@ import { OffscreenPause } from "@/components/ui/offscreen-pause";
 // entered already (the page then shows as soon as it arrives).
 const sections = () => import("@/components/site-sections");
 if (typeof window !== "undefined") {
-  try {
-    if (sessionStorage.getItem("hasEnteredCosmos") || /[?&]embed=1(&|$)/.test(window.location.search)) sections();
-  } catch {
-    /* ignore */
-  }
+  // (data-entered: set before the first paint by the script in app/layout.tsx)
+  if (document.documentElement.hasAttribute("data-entered")) sections();
 }
 const Hero = dynamic(() => sections().then((m) => m.Hero));
 const Paragraph = dynamic(() => sections().then((m) => m.Paragraph));
@@ -95,7 +93,8 @@ const Home = () => {
     // should land on the site itself; an iframe shares the tab's sessionStorage,
     // so without this it would inherit the portal screen.
     const embedded = new URLSearchParams(window.location.search).get("embed") === "1";
-    const hasEntered = sessionStorage.getItem("hasEnteredCosmos");
+    // entered this session, or a phone, which has no entry screen
+    const hasEntered = document.documentElement.hasAttribute("data-entered");
     if (sessionStorage.getItem("after-big-crunch")) {
       sessionStorage.removeItem("after-big-crunch");
       setEntry("bang");
@@ -208,6 +207,7 @@ const Home = () => {
   const handleEnterComplete = () => {
     setShowEnterScreen(false);
     sessionStorage.setItem("hasEnteredCosmos", "true");
+    document.documentElement.setAttribute("data-entered", "");
   };
 
   const navItems = [
@@ -270,6 +270,8 @@ const Home = () => {
     // (domAnimation). The sections, in their own chunk, bring the rest with them
     <LazyMotion features={domAnimation}>
     <CollectiblesProvider>
+      {/* Phones: the hero's words from the page as sent, until the hero is there */}
+      <HeroFirst />
       {/* Progress Bar - Hide during implosion */}
       {!showEnterScreen && !isImploding && <ScrollProgress />}
       {/* Pauses the CSS decorations that are out of view */}
