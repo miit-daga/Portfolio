@@ -346,20 +346,22 @@ export function MergedUpstream() {
                 </div>
 
                 {/* what the picked one changed */}
-                <div aria-live={drawing ? "off" : "polite"} className="border-t border-white/10 px-[4%] py-5">
+                <div aria-live={drawing ? "off" : "polite"} className="border-t border-white/10 px-[4%] py-4">
                     <p className="flex items-center gap-2 text-sm text-neutral-300">
                         <span className="rounded-full bg-[rgb(var(--accent-rgb))] px-2.5 py-1 font-mono text-xs font-medium leading-none text-neutral-950">#{chosen.pr}</span>
                         {chosen.project}
                     </p>
                     <p className="mt-2.5 text-base font-semibold leading-snug text-white">{chosen.fix}</p>
-                    <dl className="mt-4 grid gap-3 md:grid-cols-2">
+                    <dl className="mt-3 grid gap-3 md:grid-cols-2">
                         {[
                             { label: "Before", text: chosen.before, tone: "border-rose-400/35 bg-rose-950/20 text-rose-100", mark: "text-rose-300" },
                             { label: "After", text: chosen.after, tone: "border-emerald-400/35 bg-emerald-950/20 text-emerald-100", mark: "text-emerald-300" },
                         ].map((x) => (
-                            <div key={x.label} className={cn("rounded-xl border px-4 py-3 md:min-h-[5.75rem]", x.tone)}>
+                            <div key={x.label} className={cn("rounded-xl border px-4 py-3 md:min-h-[7rem]", x.tone)}>
                                 <dt className={cn("text-xs font-semibold", x.mark)}>{x.label}</dt>
                                 <dd className="mt-1.5 font-mono text-[13px] leading-relaxed [overflow-wrap:anywhere] [word-break:keep-all]">
+                                    {/* (the code both share, quieter than what comes of it) */}
+                                    {chosen.code?.map((line) => <span key={line} className="block text-neutral-400">{line}</span>)}
                                     {x.label === "After" ? (
                                         // (a new element for each fix: GSAP writes in it)
                                         <span key={chosen.pr}>
@@ -373,7 +375,7 @@ export function MergedUpstream() {
                             </div>
                         ))}
                     </dl>
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
                         <p className="text-neutral-400">{chosen.note}</p>
                         <a href={chosen.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-sm font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-[rgb(var(--accent-rgb))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent-rgb))]">
                             Merged {chosen.on}, #{chosen.pr}

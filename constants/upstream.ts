@@ -12,6 +12,8 @@ export type Merge = {
     /** What came out before and after, as in the pull request's own tests. */
     before: string;
     after: string;
+    /** The code that gives them, where it's the same for both: shown over each, line by line. */
+    code?: string[];
     /** A word on the two, where they need it. */
     note?: string;
 };
@@ -29,10 +31,11 @@ export const UPSTREAM: Merge[] = [
         pr: 19014,
         href: "https://github.com/nestjs/nest/pull/19014",
         on: "23 Dec 2026",
-        fix: "An app started with its logging off couldn't turn it back on by level, so even errors stayed hidden.",
-        before: "app.useLogger(['error'])  // still silent",
-        after: "app.useLogger(['error'])  // errors show again",
-        note: "It had been so since log levels came to NestJS in 2019. Merged within the day.",
+        fix: "Once an app's logging was switched off, asking for errors again did nothing.",
+        code: ["NestFactory.create(App, { logger: false })", "app.useLogger(['error'])"],
+        before: "// errors stay hidden",
+        after: "// errors show again",
+        note: "The bug dated back to 2019. Merged the same day.",
     },
     {
         project: "SciPy",
