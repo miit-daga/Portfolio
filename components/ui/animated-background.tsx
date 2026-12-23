@@ -11,6 +11,7 @@ import { createSolarSystem } from "@/lib/solar-system"
 import { nextFact } from "@/lib/space-facts"
 import { subscribeIss } from "@/lib/iss"
 import { isAsleep, onBeat } from "@/lib/calm"
+import { FlightAgain, SolarFlight, fetchFlight } from "@/components/ui/solar-flight"
 
 interface AnimatedBackgroundProps {
   children: React.ReactNode
@@ -1433,6 +1434,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         <button
           type="button"
           onClick={() => setSkyView(true)}
+          onPointerEnter={fetchFlight}
+          onFocus={fetchFlight}
           aria-label="See the solar system"
           className={cn(
             "group fixed left-3 top-1/2 z-40 flex -translate-y-1/2 items-center rounded-full border border-amber-300/30 bg-neutral-950/70 p-2 text-amber-200 shadow-[0_0_18px_rgba(251,146,60,0.25)] backdrop-blur-md transition-all duration-500 hover:border-amber-300/60 hover:text-amber-100",
@@ -1453,6 +1456,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       )}
 
       {/* the solar system view's own words and way back */}
+      <SolarFlight open={skyView && !isImploding} />
       <AnimatePresence>
         {skyView && (
           <motion.div
@@ -1501,6 +1505,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                   Whole view
                 </button>
               )}
+              <FlightAgain className="pointer-events-auto rounded-full border border-white/15 bg-neutral-950/70 px-3 py-1.5 font-mono text-[11px] text-neutral-200 backdrop-blur-md transition-colors hover:border-white/30" />
             </div>
             <div data-sky-view-avoid className="absolute inset-x-0 top-16 px-4 text-center md:top-5">
               <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/85 ">

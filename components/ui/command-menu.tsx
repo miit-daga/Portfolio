@@ -28,6 +28,7 @@ import {
     IconMoon,
     IconSunrise,
     IconKeyboard,
+    IconRocket,
     IconSun,
     IconChevronRight,
     IconDiamond,
@@ -48,6 +49,7 @@ import { SECTIONS } from "@/constants/sections";
 import { SKILL_USAGE, FALLBACK_USAGE } from "@/constants/skill-usage";
 import { saveContact } from "@/components/ui/contact-actions";
 import { glideTo } from "@/lib/glide";
+import { flightFits, watchFlight } from "@/components/ui/solar-flight";
 import { FRAGMENT_IDS, FRAGMENTS_STORAGE_KEY } from "@/components/ui/collectibles";
 import { OrcidIcon } from "@/components/ui/orcid-icon";
 import { ORCID_URL } from "@/lib/orcid";
@@ -530,6 +532,11 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 <Item value="view the solar system planets sun orbits today" icon={<IconSun />} hint="where every planet is today" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("solar-system-view")))}>
                                                     View the solar system
                                                 </Item>
+                                                {flightFits() && (
+                                                    <Item value="watch the flight film kolkata earth moon mars jupiter saturn space" icon={<IconRocket />} hint="from Kolkata to Saturn" onSelect={() => runCommand(watchFlight)}>
+                                                        Watch the flight
+                                                    </Item>
+                                                )}
                                                 <Item value="set off a solar flare sun storm simulation" icon={<IconSun />} hint="or press the Sun five times" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("solar-flare")))}>
                                                     Set off a solar flare
                                                 </Item>
