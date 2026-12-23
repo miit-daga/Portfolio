@@ -18,13 +18,13 @@ import { cn } from "@/lib/utils";
 // It's all there to begin with, and only wound back if GSAP has come while the graph
 // is still below the screen: so without it, or under reduced motion, nothing is missing.
 
-// Project by project, from the top line down (constants/upstream.ts has the bigger names
-// first), and on each its oldest first, as time runs left to right along it
-const ORDER = UPSTREAM_PROJECTS.flatMap((p) => UPSTREAM.filter((u) => u.project === p.name).reverse());
+// By the day they were merged, oldest first, whichever line they're on: time runs left to
+// right along all of them
+const ORDER = [...UPSTREAM].reverse();
 const LINE = 54; // the project's line, in px from its row's top
 const DIP = 28; // how far a branch drops below it
 const [LEFT, RIGHT] = [4, 96]; // the ends of the lines, in %
-const [PAD, ROW] = [20, 120]; // px above the first project's row, and a row's height
+const [PAD, ROW] = [16, 120]; // px above the first project's row, and a row's height
 const CLOSE = 2.2; // how near the camera goes (one row at a time: the others fade out)
 const SPARKS = 16;
 const rowOf = (i: number) => UPSTREAM_PROJECTS.findIndex((p) => p.name === ORDER[i].project);
@@ -39,7 +39,7 @@ const leaveAt = (i: number) => START + SLOT * i + SLOT * 0.18;
 const BRANCH = `M0,0 C20,0 14,${DIP} 34,${DIP} L66,${DIP} C86,${DIP} 80,0 100,0`;
 
 export function MergedUpstream() {
-    const [picked, setPicked] = useState(ORDER[0].pr);
+    const [picked, setPicked] = useState(UPSTREAM[0].pr);
     const chose = useRef(false); // the visitor has pressed one: the panel is theirs
     const root = useRef<HTMLElement>(null);
     const ref = useRef<HTMLDivElement>(null);
@@ -251,13 +251,13 @@ export function MergedUpstream() {
             <h3 id="merged-upstream" data-sky-avoid className="font-display text-xl font-bold text-white">Merged upstream</h3>
             <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Fixes of mine that are now part of other people&apos;s projects.</p>
 
-            <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/90">
+            <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950">
                 <p className="flex items-center gap-2 border-b border-white/10 px-[4%] py-3 text-sm font-medium text-white">
                     <IconPointer className="h-4 w-4 shrink-0 text-[rgb(var(--accent-rgb))]" aria-hidden />
                     Press a number to see what that fix changed
                 </p>
                 <div ref={ref} className="relative overflow-clip">
-                    <div ref={world} className="relative pt-5" style={{ transformOrigin: "0 0" }}>
+                    <div ref={world} className="relative pb-1.5 pt-4" style={{ transformOrigin: "0 0" }}>
                     {UPSTREAM_PROJECTS.map((project) => (
                         <div key={project.name} data-row className="relative" style={{ height: ROW }}>
                             <p data-name className="absolute left-[4%] right-[4%] top-0 flex flex-wrap items-baseline gap-x-3">
@@ -311,7 +311,7 @@ export function MergedUpstream() {
                                                 trackEvent("upstream_pick", { pr: u.pr });
                                             }}
                                             className={"group absolute rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent-rgb))]"}
-                                            style={{ left: `${from}%`, width: `calc(${to - from}% + 14px)`, top: LINE - 14, height: DIP + 52 }}
+                                            style={{ left: `${from}%`, width: `calc(${to - from}% + 14px)`, top: LINE - 14, height: DIP + 50 }}
                                         >
                                             {/* his commit, at the bottom of the branch */}
                                             <span aria-hidden data-part={i} className="absolute -ml-[5px] -mt-[5px] h-2.5 w-2.5 rounded-full bg-[rgb(var(--accent-rgb))]" style={{ left: "calc((100% - 14px) / 2)", top: DIP + 14 }} />
