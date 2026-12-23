@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import { kolkataNow } from "@/lib/kolkata";
 import { Display, HardDrive, Keyboard, Mouse, Mug, Phone, Plant, SCREEN, StickArt, Tower, WaterGlass, isChaiTime, useChaiTime, type Note, type SendItem, type Stick } from "./props";
+import { Arrival } from "./arrival";
 import { Drawer, Duck, Life, Webcam, asciiFrame, closeCamera, openCamera, type Camera } from "./desk-extras";
 import {
     playAirDrop,
@@ -809,12 +810,14 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
     return (
         <main className="fixed inset-0 select-none overflow-hidden bg-[#03040a] text-white">
             {/* space */}
-            <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(60% 50% at 20% 10%, rgba(99,102,241,0.14), transparent 60%), radial-gradient(50% 40% at 85% 20%, rgba(45,212,191,0.08), transparent 60%)" }}>
+            <div aria-hidden data-desk-space className="absolute inset-0" style={{ background: "radial-gradient(60% 50% at 20% 10%, rgba(99,102,241,0.14), transparent 60%), radial-gradient(50% 40% at 85% 20%, rgba(45,212,191,0.08), transparent 60%)" }}>
                 {STARS.map((st, i) => (
                     <span key={i} className="absolute rounded-full bg-white" style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.s, height: st.s, opacity: st.o }} />
                 ))}
             </div>
 
+            {/* everything on the desk, in one piece, for the arrival to bring closer */}
+            <div data-desk-scene className="absolute inset-0">
             {/* the scene, at design size, scaled to fit */}
             <div className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `translate(${view.ox}px, ${view.oy}px) scale(${view.s})` }}>
                 {/* header */}
@@ -1041,6 +1044,8 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                     />
                 )}
             </AnimatePresence>
+            </div>
+            <Arrival started={on} onDone={refocus} />
             {full && (
                 <button type="button" onClick={() => setFull(false)} className="fixed right-4 top-4 z-50 rounded-full border border-white/20 bg-black/70 px-3 py-1.5 font-mono text-xs text-neutral-200 backdrop-blur hover:text-white">
                     exit full screen · esc

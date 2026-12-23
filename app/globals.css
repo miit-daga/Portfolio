@@ -452,3 +452,8 @@ html[data-solar-view] [data-hide-in-solar-view] {
     animation: mc-enter 200ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 }
+
+/* Arriving at the terminal's desk (app/terminal/arrival.tsx): hidden until the camera has it */
+html[data-desk-arriving] [data-desk-scene] {
+  opacity: 0;
+}
