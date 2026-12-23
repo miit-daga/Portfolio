@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { TimeFlight } from "./time-flight";
 
 // The time machine: how this site grew, one version at a time. Each stop runs
 // that version live, in a browser frame (each is still deployed, on its own
@@ -8,7 +9,8 @@ import Link from "next/link";
 // scaled to fit (on a phone, at the phone's own width, as it looked there).
 // A still of its first screen (public/time-machine/*.jpg) shows until it has
 // loaded. With it, what changed and a link to open it. The bars over the
-// slider are each version's page length, so the growth shows at a glance.
+// slider are each version's page length, so the growth shows at a glance. On a
+// computer the versions first go by as you scroll (./time-flight.tsx).
 //
 // The old versions are the last commit of each month that changed how the
 // site looks (April and July 2025 changed only text, so they're left out).
@@ -98,8 +100,8 @@ const VERSIONS: Version[] = [
         // (the terminal's embed mode: straight to the site, past the entry screen)
         frame: "/?embed=1",
         host: "miitdaga.in",
-        commits: "251 commits since",
-        height: 13653,
+        commits: "369 commits since",
+        height: 15222,
         what: "The crew arcade with three 3D games, Mission Control to ask about my work, live NASA data, the flight-path minimap, and research cards that explain themselves.",
     },
 ];
@@ -111,6 +113,22 @@ function LiveScreen({ v }: { v: Version }) {
     const box = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState({ w: 0, h: 0 });
     const [loaded, setLoaded] = useState(false);
+    // (only once it's nearly in view: a whole site running below the flight would slow it)
+    const [near, setNear] = useState(false);
+    useEffect(() => {
+        const el = box.current;
+        if (!el) return;
+        const io = new IntersectionObserver(
+            ([e]) => {
+                if (!e.isIntersecting) return;
+                io.disconnect();
+                setNear(true);
+            },
+            { rootMargin: "60% 0px" },
+        );
+        io.observe(el);
+        return () => io.disconnect();
+    }, []);
     useEffect(() => {
         const el = box.current;
         if (!el) return;
@@ -125,7 +143,7 @@ function LiveScreen({ v }: { v: Version }) {
     const height = size.h / scale;
     return (
         <div ref={box} className="relative h-[62vh] overflow-hidden bg-black md:h-[68vh]">
-            {size.w > 0 && (
+            {size.w > 0 && near && (
                 <iframe
                     src={v.frame}
                     title={`miitdaga.in as it was in ${v.month}, running live`}
@@ -191,7 +209,8 @@ export function TimeMachine() {
     }, []);
 
     return (
-        <div className="mx-auto max-w-5xl px-4 pb-16 pt-8 md:px-8">
+        <>
+        <div className="mx-auto max-w-5xl px-4 pt-8 md:px-8">
             {/* to the version before or after: arrows in the margins */}
             <Neighbour side="left" v={VERSIONS[at - 1]} onGo={() => setAt(at - 1)} />
             <Neighbour side="right" v={VERSIONS[at + 1]} onGo={() => setAt(at + 1)} />
@@ -204,6 +223,11 @@ export function TimeMachine() {
                 From its first launch in March 2025 to today, one version at a time. Drag through the months: each one runs live below, so scroll it, click around, play with it.
             </p>
 
+        </div>
+
+        <TimeFlight stops={VERSIONS} />
+
+        <div className="mx-auto max-w-5xl px-4 pb-16 md:px-8">
             {/* the slider, with each version's page length as a bar */}
             <div className="mt-8">
                 <div className="relative mx-3 flex h-16 items-end justify-between" aria-hidden>
@@ -302,5 +326,6 @@ export function TimeMachine() {
             </div>
             <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-600">Each version runs live · scroll and click inside it<span className="hidden sm:inline"> · ← → to move through time</span></p>
         </div>
+        </>
     );
 }
