@@ -327,7 +327,23 @@ export function createSolarSystem() {
     // back in time; 0 is real time); `toNow`, gliding to a moment: the present (replaying it
     // forward), or a date picked (`toMs`, then waiting there)
     let Astro: typeof import("astronomy-engine") | null = null;
-    const sim = { days: 0, rate: 0, toNow: false, last: performance.now(), from: 0, fromAt: 0, span: 1, pace: 0, toMs: null as number | null };
+    // Time gathers speed and slows down, never jumping from one pace to another: `speed` is its
+    // pace this moment, on its way from `was` to `rate`; `push`, what it had as a glide began
+    const sim = { days: 0, rate: 0, speed: 0, was: 0, rateAt: 0, push: 0, toNow: false, last: performance.now(), from: 0, fromAt: 0, span: 1, pace: 0, toMs: null as number | null };
+    const CHANGE_S = 0.9; // seconds from one pace to the next
+    const setRate = (rate: number) => {
+        sim.was = sim.speed;
+        sim.rate = rate;
+        sim.rateAt = performance.now();
+    };
+    const setOff = (to: number) => {
+        sim.push = sim.speed;
+        sim.rate = sim.speed = sim.was = 0;
+        sim.toNow = true;
+        sim.from = sim.days;
+        sim.fromAt = performance.now();
+        sim.span = Math.max(1, Math.min(3, 0.6 + Math.log10(Math.abs(to - sim.days) + 1) * 0.5));
+    };
     const stepSim = () => {
         const t = performance.now();
         const dt = Math.min(0.1, (t - sim.last) / 1000);
@@ -338,15 +354,19 @@ export function createSolarSystem() {
             const k = Math.min(1, (t - sim.fromAt) / 1000 / sim.span);
             const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
             const to = sim.toMs === null ? 0 : Math.min(0, (sim.toMs - Date.now()) / 86_400_000);
-            sim.days = sim.from + (to - sim.from) * ease;
+            // (carried on a little by the pace it had)
+            const carried = sim.push * sim.span * (k * k * k - 2 * k * k + k);
+            sim.days = Math.max(-MAX_BACK_DAYS, Math.min(0, sim.from + (to - sim.from) * ease + carried));
             if (k >= 1) {
                 sim.days = to;
                 sim.toNow = false;
                 sim.toMs = null;
             }
         } else if (Astro) {
-            sim.days = Math.max(-MAX_BACK_DAYS, Math.min(0, sim.days + sim.rate * dt));
-            if (sim.days === -MAX_BACK_DAYS) sim.rate = 0;
+            const c = Math.min(1, (t - sim.rateAt) / 1000 / CHANGE_S);
+            sim.speed = c === 1 ? sim.rate : sim.was + (sim.rate - sim.was) * c * c * (3 - 2 * c);
+            sim.days = Math.max(-MAX_BACK_DAYS, Math.min(0, sim.days + sim.speed * dt));
+            if (sim.days === -MAX_BACK_DAYS) sim.rate = sim.speed = sim.was = 0;
         }
         // (how fast time is going, in days a second, either way)
         sim.pace = dt > 0 ? Math.abs(sim.days - before) / dt : 0;
@@ -969,7 +989,7 @@ export function createSolarSystem() {
                     // (not while time runs: they'd flick on and off as the planets whirl round
                     // behind the Sun; the label fades back in as it comes out instead)
                     const kept = labelMemo.get(p.spec.name);
-                    if (sim.rate !== 0 || sim.toNow) {
+                    if (sim.speed !== 0 || sim.toNow) {
                         if (kept && p.spec.name !== "Earth") kept.a = 0;
                     } else marker(p, others);
                     continue;
@@ -1117,18 +1137,14 @@ export function createSolarSystem() {
          */
         timeLapse(rate: number) {
             sim.toNow = false;
-            sim.rate = Math.min(0, rate);
+            setRate(Math.min(0, rate));
             if (!Astro) import("astronomy-engine").then((m) => (Astro = m)).catch(() => {});
         },
         /** Back to now: the past replayed forward, quickly, to the present, then real time. */
         toNow() {
-            sim.rate = 0;
-            if (sim.days === 0) return;
-            sim.toNow = true;
+            if (sim.days === 0) return void (sim.rate = sim.speed = sim.was = 0);
             sim.toMs = null;
-            sim.from = sim.days;
-            sim.fromAt = performance.now();
-            sim.span = Math.max(1, Math.min(3, 0.6 + Math.log10(Math.abs(sim.days) + 1) * 0.5));
+            setOff(0);
         },
         /** To a date in the past (never ahead of now, nor before year 1): a glide there, then waiting on it. */
         goTo(ms: number) {
@@ -1137,12 +1153,8 @@ export function createSolarSystem() {
             if (ms >= Date.now() - 86_400_000 / 2) return this.toNow();
             const toMs = Math.max(Date.now() - MAX_BACK_DAYS * 86_400_000, ms);
             const to = (toMs - Date.now()) / 86_400_000;
-            sim.rate = 0;
-            sim.toNow = true;
             sim.toMs = toMs;
-            sim.from = sim.days;
-            sim.fromAt = performance.now();
-            sim.span = Math.max(1, Math.min(3, 0.6 + Math.log10(Math.abs(to - sim.days) + 1) * 0.5));
+            setOff(to);
         },
         /** The date shown, whether it's now (real time), and the pace (days a second). */
         simNow() {
