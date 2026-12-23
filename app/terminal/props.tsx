@@ -831,6 +831,9 @@ export function useChaiTime() {
 /** Chai, seen from the chair: the front of the mug, and the chai inside, `level` sips of 4 left. */
 export function Mug({ level, hot, pouring }: { level: number; hot: boolean; pouring: boolean }) {
     const reduce = useReducedMotion();
+    // (the steam comes once the page is running: the server can't know who has asked for less motion)
+    const [running, setRunning] = useState(false);
+    useEffect(() => setRunning(true), []);
     // The chai's surface sinks into the mug as it is drunk: full, it sits at
     // the rim; each sip lowers it, so less of it shows past the rim
     const sink = (4 - Math.max(0, Math.min(4, level))) * 2.4;
@@ -867,6 +870,7 @@ export function Mug({ level, hot, pouring }: { level: number; hot: boolean; pour
             {/* steam, while there is hot chai in it */}
             {hot &&
                 level > 0 &&
+                running &&
                 !reduce &&
                 !pouring &&
                 [0, 1, 2].map((i) => (
