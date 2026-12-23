@@ -3,7 +3,7 @@ import { buildEarth } from "@/app/arcade/earth";
 import { starPoints, glowTexture } from "@/app/arcade/space";
 import { buildWorld, type WorldKey } from "@/app/arcade/worlds";
 
-// The picture behind components/ui/solar-flight.tsx: one path between Neptune (0)
+// The picture behind components/ui/solar-flight.tsx: one path between Pluto (0)
 // and Kolkata at night (1), with the arcade's worlds (their real maps) along it.
 // It has no clock of its own: draw(p) paints it at p, so it can play either way.
 
@@ -13,6 +13,7 @@ const KOLKATA = { lat: 22.57, lon: 88.36 };
 
 // where each world is, how big, and which side the sun is on
 const WORLDS: { key: WorldKey; at: [number, number, number]; r: number; sun: [number, number, number]; turn: number }[] = [
+    { key: "pluto", at: [8.5, -0.4, 172], r: 2.9, sun: [-0.55, 0.35, 0.9], turn: 0.04 }, // (its heart toward us)
     { key: "neptune", at: [-10, -0.8, 95], r: 5.4, sun: [1, 0.35, 0.55], turn: 0.7 },
     { key: "uranus", at: [12, 0.8, 24], r: 5.6, sun: [-1, 0.4, 0.6], turn: 0.6 },
     { key: "saturn", at: [-9, -1, -58], r: 7, sun: [1, 0.45, 0.5], turn: 0.5 },
@@ -24,6 +25,9 @@ const WORLDS: { key: WorldKey; at: [number, number, number]; r: number; sun: [nu
 // the camera's way past them, at even steps of p
 const PATH = new THREE.CatmullRomCurve3(
     [
+        [0.5, 1.8, 197],
+        [0.5, 2.2, 184],
+        [1.5, 3, 163],
         [3, 3.6, 140],
         [4, 4, 119],
         [3, 3, 92],
@@ -47,6 +51,9 @@ const PATH = new THREE.CatmullRomCurve3(
 // and what it looks at
 const LOOK = new THREE.CatmullRomCurve3(
     [
+        [4.6, 0, 172],
+        [5.4, 0, 170],
+        [-1, -0.3, 118],
         [-6.5, -0.3, 95],
         [-7, -0.5, 92],
         [4, 0, 45],
@@ -82,12 +89,12 @@ export function buildFlight(canvas: HTMLCanvasElement, changed: () => void) {
     scene.add(stars);
 
     // a little dust along the way: what gives the flight its speed
-    const n = 1350;
+    const n = 1550;
     const dust = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
         const r = 5 + Math.random() * 26;
         const a = Math.random() * Math.PI * 2;
-        dust.set([Math.cos(a) * r, Math.sin(a) * r * 0.7, 150 - Math.random() * 420], i * 3);
+        dust.set([Math.cos(a) * r, Math.sin(a) * r * 0.7, 208 - Math.random() * 478], i * 3);
     }
     const dustGeo = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(dust, 3));
     const dot = glowTexture();
@@ -131,7 +138,7 @@ export function buildFlight(canvas: HTMLCanvasElement, changed: () => void) {
         resize(width: number, height: number) {
             w = width;
             h = height;
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             renderer.setSize(w, h, false);
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
@@ -141,17 +148,17 @@ export function buildFlight(canvas: HTMLCanvasElement, changed: () => void) {
             PATH.getPoint(p, eye);
             LOOK.getPoint(p, to);
             // (the outer worlds are pale: a little less light on them than on the Earth)
-            renderer.toneMappingExposure = 0.66 + 0.34 * THREE.MathUtils.smoothstep(p, 0.827, 0.907);
+            renderer.toneMappingExposure = 0.66 + 0.34 * THREE.MathUtils.smoothstep(p, 0.856, 0.923);
             camera.position.copy(eye);
             camera.lookAt(to);
             stars.position.copy(eye);
             for (const x of worlds) {
-                x.globe.rotation.y = x.from + p * x.turn * 6;
+                x.globe.rotation.y = x.from + p * x.turn * 7.2;
                 // (behind the camera: not drawn; the rest stay, smaller and smaller, in a line toward home)
                 const ahead = eye.z - x.at[2];
                 x.world.group.visible = ahead > -x.r * 2.5;
             }
-            earth.earth.rotation.y = facing + (1 - p) * 2.4;
+            earth.earth.rotation.y = facing + (1 - p) * 2.88;
             earth.update(0);
             renderer.render(scene, camera);
             spot.copy(home).applyAxisAngle(THREE.Object3D.DEFAULT_UP, earth.earth.rotation.y).add(EARTH).project(camera);
@@ -159,7 +166,7 @@ export function buildFlight(canvas: HTMLCanvasElement, changed: () => void) {
         },
         /** Draws each world once, unseen: the first time is the slow one, and would show as a stutter. */
         warm() {
-            for (const p of [0.02, 0.24, 0.4, 0.55, 0.7, 0.8, 1]) this.draw(p);
+            for (const p of [0.02, 0.1, 0.22, 0.36, 0.5, 0.62, 0.75, 0.84, 1]) this.draw(p);
         },
         dispose() {
             window.clearInterval(arriving);

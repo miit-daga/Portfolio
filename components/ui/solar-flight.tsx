@@ -1,9 +1,9 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { setAsleep } from "@/lib/calm";
 
 // The way into the solar system view (animated-background.tsx): from Kolkata at
-// night the camera pulls back past the Moon and the planets, Mars to Neptune, and opens
+// night the camera pulls back past the Moon and the planets, Mars to Neptune, to Pluto, and opens
 // onto the view. It plays by itself (a GSAP timeline; the picture is
 // solar-flight-scene.ts), the wheel moves along it either way, and Escape or the
 // button skips it. Once a visit; after that the view opens straight away, with a
@@ -11,19 +11,20 @@ import { setAsleep } from "@/lib/calm";
 // reduced motion, and never waited for: if it isn't ready in time, the view just opens.
 
 const SEEN = "solar-flight-seen";
-const SECONDS = 17;
+const SECONDS = 19;
 const WAIT_MS = 2500;
 const FITS = "(min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
 // (`at`: from where to where along the path each one is named)
 const STOPS: { at: [number, number]; name: string; line: string }[] = [
-    { at: [0, 0.067], name: "Kolkata", line: "This is where I live." },
-    { at: [0.153, 0.233], name: "The Moon", line: "1.3 seconds away, at the speed of light." },
-    { at: [0.26, 0.347], name: "Mars", line: "Sunlight takes 12 minutes 40 seconds to get here." },
-    { at: [0.38, 0.493], name: "Jupiter", line: "43 minutes." },
-    { at: [0.533, 0.653], name: "Saturn", line: "1 hour 20 minutes." },
-    { at: [0.735, 0.86], name: "Uranus", line: "2 hours 40 minutes." },
-    { at: [0.885, 0.99], name: "Neptune", line: "4 hours 10 minutes. The last of the planets." },
+    { at: [0, 0.056], name: "Kolkata", line: "This is where I live." },
+    { at: [0.128, 0.194], name: "The Moon", line: "1.3 seconds away, at the speed of light." },
+    { at: [0.217, 0.289], name: "Mars", line: "Sunlight takes 12 minutes 40 seconds to get here." },
+    { at: [0.317, 0.411], name: "Jupiter", line: "43 minutes." },
+    { at: [0.444, 0.544], name: "Saturn", line: "1 hour 20 minutes." },
+    { at: [0.613, 0.717], name: "Uranus", line: "2 hours 40 minutes." },
+    { at: [0.738, 0.84], name: "Neptune", line: "4 hours 10 minutes. The last of the planets." },
+    { at: [0.9, 0.995], name: "Pluto", line: "About 5 hours. Not a planet any more, but still worth the trip." },
 ];
 /** When the flight, which starts and ends gently (sine.inOut), is at `q` of the way. */
 const when = (q: number) => Math.acos(1 - 2 * q) / Math.PI;
@@ -63,7 +64,8 @@ export function FlightAgain({ className }: { className?: string }) {
 export function SolarFlight({ open }: { open: boolean }) {
     const [on, setOn] = useState(false);
     const end = useCallback(() => setOn(false), []);
-    useEffect(() => {
+    // (before the next frame is drawn: the Sun must not have set off yet)
+    useLayoutEffect(() => {
         if (!open) return setOn(false);
         const play = () => flightFits() && setOn(true);
         let seen = false;
@@ -88,25 +90,44 @@ function Flight({ end }: { end: () => void }) {
     const skip = useRef<HTMLButtonElement>(null);
     const leave = useRef<() => void>(end);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
+        const html = document.documentElement;
         let gone = false;
         let undo: (() => void) | undefined;
         const from = document.activeElement as HTMLElement | null;
         skip.current?.focus({ preventScroll: true });
 
-        // Cut through black, both ways: the Sun slides to its place under it, and the
-        // flight and the solar system never show through one another
+        // Cut through black, both ways. The solar system holds still while it goes dark; then
+        // it's taken away altogether (globals.css, data-solar-flight), so no dropped frame can
+        // let it through the film, and finds its place unseen; and it's back, and still,
+        // before the dark clears
+        const timers: number[] = [];
+        const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(() => !gone && fn(), ms));
+        setAsleep(true);
         const black = cover.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: "ease-out", fill: "both" });
+        const dark = black.finished.then(
+            () => {
+                if (gone || !cover.current) return;
+                cover.current.style.opacity = "1"; // (its own from here, not the animation's)
+                html.setAttribute("data-solar-flight", "");
+                setAsleep(false);
+                later(1700, () => !clearing && setAsleep(true)); // (nobody sees it: it can rest)
+            },
+            () => {},
+        );
         let clearing = false;
-        const clear = () => {
+        const clear = async () => {
             if (clearing || gone) return;
             clearing = true;
-            setAsleep(false); // the solar system moves again, and finds its place, before it's seen
-            window.setTimeout(() => {
-                if (gone) return;
-                black.cancel();
-                cover.current!.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-in-out", fill: "both" }).onfinish = end;
-            }, 250);
+            await dark;
+            if (gone) return;
+            setAsleep(false);
+            html.removeAttribute("data-solar-flight");
+            // (a moment for it to be drawn, in its place, under the dark)
+            later(300, () => {
+                const out = cover.current!.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-in-out", fill: "forwards" });
+                out.onfinish = end;
+            });
         };
         leave.current = clear;
 
@@ -143,7 +164,7 @@ function Flight({ end }: { end: () => void }) {
                 }
                 await new Promise((r) => setTimeout(r, 60));
             }
-            await black.finished.catch(() => {});
+            await dark;
             if (gone || clearing) return;
             scene.warm();
             redraw();
@@ -158,7 +179,7 @@ function Flight({ end }: { end: () => void }) {
             leave.current = out;
             const film = gsap.timeline({ paused: true, defaults: { ease: "none" }, onUpdate: redraw, onComplete: out });
             film.to(at, { q: 1, duration: 1, ease: "sine.inOut" }, 0);
-            film.to(mark.current, { autoAlpha: 0, duration: 0.05 }, 0.1);
+            film.to(mark.current, { autoAlpha: 0, duration: 0.05 }, 0.09);
             gsap.utils.toArray<HTMLElement>("[data-stop]", stage.current).forEach((s, i) => {
                 const [a, b] = STOPS[i].at.map(when);
                 film.fromTo(s, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.035, ease: "power2.out" }, a);
@@ -193,11 +214,8 @@ function Flight({ end }: { end: () => void }) {
                 ease: "power1.out",
                 onComplete: () => void (leaving || film.play()),
             });
-            // (what's under it needn't move while it can't be seen, once the Sun is in place)
-            const rest = window.setTimeout(() => !leaving && setAsleep(true), 1500);
             const clean = undo;
             undo = () => {
-                window.clearTimeout(rest);
                 gsap.ticker.remove(onTick);
                 box.removeEventListener("wheel", onWheel);
                 gsap.killTweensOf([box, film, at]);
@@ -217,8 +235,10 @@ function Flight({ end }: { end: () => void }) {
         window.addEventListener("keydown", onKey, true);
         return () => {
             gone = true;
+            timers.forEach((t) => window.clearTimeout(t));
             window.removeEventListener("keydown", onKey, true);
             undo?.();
+            html.removeAttribute("data-solar-flight");
             setAsleep(false);
             from?.isConnected && from.focus({ preventScroll: true });
         };
@@ -226,7 +246,7 @@ function Flight({ end }: { end: () => void }) {
 
     return (
         // (a dialog, so the view under it leaves the wheel, the keys and the presses to it)
-        <div role="dialog" aria-label="A flight from Kolkata to Neptune" onClick={(e) => e.stopPropagation()} className="fixed inset-0 z-[60]">
+        <div role="dialog" aria-label="A flight from Kolkata to Pluto" onClick={(e) => e.stopPropagation()} className="fixed inset-0 z-[60]">
             <div ref={cover} className="absolute inset-0 bg-black opacity-0">
                 <div ref={stage} className="invisible absolute inset-0 overflow-hidden opacity-0">
                     <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />

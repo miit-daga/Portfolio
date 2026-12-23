@@ -467,3 +467,15 @@ html[data-arriving] [data-arrive]:not([data-arrive="desk"]) {
 @keyframes arrive-anyway {
   to { opacity: 1; }
 }
+
+/* While the flight plays over the solar system view (components/ui/solar-flight.tsx),
+   what's under it isn't there at all: nothing to show through a dropped frame, and
+   the graphics memory of the page's many layers is free for the film */
+html[data-solar-flight] [data-sky],
+html[data-solar-flight] [data-under-flight],
+html[data-solar-flight] [data-under-flight] *,
+html[data-solar-flight] [data-hide-in-solar-view],
+html[data-solar-flight] .bg-noise,
+html[data-solar-flight] .bg-vignette {
+  visibility: hidden !important;
+}

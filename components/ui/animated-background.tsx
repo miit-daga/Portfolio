@@ -1408,15 +1408,18 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     <div className={cn("relative overflow-hidden", className)}>
       <canvas
         ref={backgroundCanvasRef}
+        data-sky
         style={{ position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", pointerEvents: "none", zIndex: -2 }}
       />
       {/* the still stars: above the planets (same layer, later), under the twinkles */}
       <canvas
         ref={starsCanvasRef}
+        data-sky
         style={{ position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", pointerEvents: "none", zIndex: -2 }}
       />
       <canvas
         ref={canvasRef}
+        data-sky
         style={{ position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", pointerEvents: "none", zIndex: -1 }}
       />
       {/* the page: faded away in the solar system view (back only once the Sun is nearly home) */}
@@ -1425,6 +1428,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         aria-hidden={skyView || undefined}
         // (unseen isn't enough: its buttons and pictures still took the presses meant for the Sun)
         inert={skyView}
+        data-under-flight
       >
         {children}
       </div>
@@ -1461,6 +1465,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         {skyView && (
           <motion.div
             key="sky-view"
+            data-sky
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { duration: 0.6, delay: 0.9 } }}
             exit={{ opacity: 0, transition: { duration: 0.3 } }}
