@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // The page's scroll moves time along it (GSAP's ScrollTrigger): the lines grow, each
 // branch leaves and comes back, its merge lands with its number, and from there on the
 // project's own line carries his colour. On a computer the page holds still for it, a
-// screen and a half of scroll, and the camera goes in close, follows, and pulls back at
+// little under two screens of scroll, and the camera goes in close, follows, and pulls back at
 // the end; elsewhere it's drawn in passing, and once drawn it stays. The panel below shows what a fix changed, before and after: it
 // follows from merge to merge, which also shows that the two belong together, and then
 // whichever number is pressed.
@@ -21,11 +21,11 @@ import { cn } from "@/lib/utils";
 // Project by project, from the top line down (constants/upstream.ts has the bigger names
 // first), and on each its oldest first, as time runs left to right along it
 const ORDER = UPSTREAM_PROJECTS.flatMap((p) => UPSTREAM.filter((u) => u.project === p.name).reverse());
-const LINE = 64; // the project's line, in px from its row's top
-const DIP = 36; // how far a branch drops below it
+const LINE = 54; // the project's line, in px from its row's top
+const DIP = 28; // how far a branch drops below it
 const [LEFT, RIGHT] = [4, 96]; // the ends of the lines, in %
-const [PAD, ROW] = [20, 144]; // px above the first project's row, and a row's height
-const CLOSE = 2.1; // how near the camera goes (one row at a time, none of the next)
+const [PAD, ROW] = [20, 120]; // px above the first project's row, and a row's height
+const CLOSE = 2.2; // how near the camera goes (one row at a time: the others fade out)
 const SPARKS = 16;
 const rowOf = (i: number) => UPSTREAM_PROJECTS.findIndex((p) => p.name === ORDER[i].project);
 
@@ -39,7 +39,7 @@ const leaveAt = (i: number) => START + SLOT * i + SLOT * 0.18;
 const BRANCH = `M0,0 C20,0 14,${DIP} 34,${DIP} L66,${DIP} C86,${DIP} 80,0 100,0`;
 
 export function MergedUpstream() {
-    const [picked, setPicked] = useState(UPSTREAM[0].pr);
+    const [picked, setPicked] = useState(ORDER[0].pr);
     const chose = useRef(false); // the visitor has pressed one: the panel is theirs
     const root = useRef<HTMLElement>(null);
     const ref = useRef<HTMLDivElement>(null);
@@ -63,6 +63,7 @@ export function MergedUpstream() {
             const all = <T extends Element>(q: string) => [...el.querySelectorAll<T & HTMLElement>(q)];
             const lines = all("[data-line]");
             const names = all("[data-name]");
+            const rows = all("[data-row]");
             const mine = all("[data-mine]").map((m) => ({ m, from: Number(m.dataset.mine) }));
             const heads = all("[data-head]");
             const ends = all("[data-end]");
@@ -97,8 +98,10 @@ export function MergedUpstream() {
                     row += (rowOf(k) - rowOf(k - 1)) * t * t * (3 - 2 * t);
                 }
                 const tx = Math.min(0, Math.max(w - w * z, w * 0.55 - (time.x / 100) * w * z));
-                const ty = Math.min(0, Math.max(h - h * z, h / 2 - (PAD + row * ROW + 68) * z));
+                const ty = Math.min(0, Math.max(h - h * z, h / 2 - (PAD + row * ROW + ROW / 2) * z));
                 world.current!.style.transform = z > 1.0005 ? `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${z.toFixed(4)})` : "none";
+                const close = (near() - 1) / (CLOSE - 1);
+                rows.forEach((q, i) => (q.style.opacity = String(1 - 0.96 * close * Math.min(1, Math.abs(row - i)))));
                 // (each project's name stays in sight as its line goes by)
                 names.forEach((q) => (q.style.transform = z > 1.0005 ? `translateX(${(-tx / z).toFixed(2)}px)` : "none"));
             };
@@ -151,7 +154,7 @@ export function MergedUpstream() {
             };
             const whole = root.current!;
             // The page holds still for it where there's a mouse and it all fits on the screen
-            const holds = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches && whole.offsetHeight < window.innerHeight - 30;
+            const holds = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches && whole.offsetHeight < window.innerHeight - 16;
             let end = 0; // where the page is once it has all been drawn, when it's held
             // The keyboard on a number: to the end, where the whole graph is in sight
             const onFocus = (e: FocusEvent) => {
@@ -164,7 +167,7 @@ export function MergedUpstream() {
                     gsap.to(cam, { in: 1, ease: "power1.inOut", onUpdate: look, scrollTrigger: { trigger: whole, start: "top 55%", end: "center center", scrub: 0.5 } });
                     const film = gsap.timeline({
                         onUpdate: paint,
-                        scrollTrigger: { trigger: whole, start: "center center", end: () => `+=${window.innerHeight * 1.5}`, pin: whole, anticipatePin: 1, scrub: 0.6, onRefresh: (self) => (end = self.end - 4) },
+                        scrollTrigger: { trigger: whole, start: "center center", end: () => `+=${window.innerHeight * 1.8}`, pin: whole, anticipatePin: 1, scrub: 0.6, onRefresh: (self) => (end = self.end - 4) },
                     });
                     ORDER.forEach((_, k) => {
                         film.to(time, { x: mergeAt(k) + 0.4, duration: 1, ease: "sine.inOut" });
@@ -256,7 +259,7 @@ export function MergedUpstream() {
                 <div ref={ref} className="relative overflow-clip">
                     <div ref={world} className="relative pt-5" style={{ transformOrigin: "0 0" }}>
                     {UPSTREAM_PROJECTS.map((project) => (
-                        <div key={project.name} className="relative h-36">
+                        <div key={project.name} data-row className="relative" style={{ height: ROW }}>
                             <p data-name className="absolute left-[4%] right-[4%] top-0 flex flex-wrap items-baseline gap-x-3">
                                 <span className="font-display text-lg font-bold text-white">{project.name}</span>
                                 <span className="text-xs text-neutral-400 sm:text-sm">{project.about}</span>

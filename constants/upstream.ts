@@ -19,10 +19,21 @@ export type Merge = {
 // The projects, as their lines are drawn, top to bottom
 export const UPSTREAM_PROJECTS: { name: string; about: string; next?: string }[] = [
     { name: "SciPy", about: "Python's core library for scientific computing", next: "2.1.0" },
+    { name: "NestJS", about: "the Node.js framework for server-side apps" },
     { name: "haystack", about: "deepset's framework for building with AI" },
 ];
 
 export const UPSTREAM: Merge[] = [
+    {
+        project: "NestJS",
+        pr: 19014,
+        href: "https://github.com/nestjs/nest/pull/19014",
+        on: "23 Dec 2026",
+        fix: "An app started with its logging off couldn't turn it back on by level, so even errors stayed hidden.",
+        before: "app.useLogger(['error'])  // still silent",
+        after: "app.useLogger(['error'])  // errors show again",
+        note: "It had been so since log levels came to NestJS in 2019. Merged within the day.",
+    },
     {
         project: "SciPy",
         pr: 27357,

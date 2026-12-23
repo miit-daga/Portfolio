@@ -101,7 +101,7 @@ export default function BriefPage() {
                         </ul>
                         <p className="mt-4 text-[15px] leading-snug text-neutral-300">B.Tech in Information Technology, VIT Vellore, CGPA 9.22. AWS Certified Cloud Practitioner.</p>
                         <p className="mt-2 text-[15px] leading-snug text-neutral-300">
-                            Fixes merged into <a href="https://github.com/scipy/scipy/pull/27357" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>SciPy</a> and <a href="https://github.com/deepset-ai/haystack/pulls?q=is%3Apr+is%3Amerged+author%3Amiit-daga" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>haystack</a>.
+                            Fixes merged into <a href="https://github.com/scipy/scipy/pull/27357" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>SciPy</a>, <a href="https://github.com/nestjs/nest/pull/19014" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>NestJS</a> and <a href="https://github.com/deepset-ai/haystack/pulls?q=is%3Apr+is%3Amerged+author%3Amiit-daga" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>haystack</a>.
                         </p>
                     </section>
                 </div>
