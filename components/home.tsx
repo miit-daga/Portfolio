@@ -57,6 +57,7 @@ const WarpOverlay = dynamic(() => import("@/components/ui/warp-overlay").then((m
 const DefenseMode = dynamic(() => import("@/components/ui/defense-mode").then((m) => m.DefenseMode), { ssr: false });
 const IdleAlien = dynamic(() => import("@/components/ui/idle-alien").then((m) => m.IdleAlien), { ssr: false });
 const Presence = dynamic(() => import("@/components/ui/explorers").then((m) => m.Presence), { ssr: false });
+const SmoothScroll = dynamic(() => import("@/components/ui/smooth-scroll").then((m) => m.SmoothScroll), { ssr: false });
 const LowPower = dynamic(() => import("@/components/ui/low-power").then((m) => m.LowPower), { ssr: false });
 const MissionControl = dynamic(() => import("@/components/ui/mission-control").then((m) => m.MissionControl), { ssr: false });
 
@@ -400,6 +401,9 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
 
             {/* Black and white for a while: at night, in a solar flare, offline */}
             {!isImploding && <LowPower />}
+
+            {/* The wheel glides */}
+            {!isImploding && <SmoothScroll />}
             </>)}
             </div>
 
