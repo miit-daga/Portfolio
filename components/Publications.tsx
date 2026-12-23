@@ -16,16 +16,17 @@ export const Publications = [
         visual: "audit" as const,
         tldr: "Models that predict how long a machine has left are trained on public run-to-failure datasets, but nobody checks whether those datasets can actually teach that. This audit checks the released files themselves, without training a model. In one dataset a filter's recorded lifetime simply equals how many rows it has in 55 of 60 runs, so a model can score well just by counting. On a jet-engine simulator, the sensors that pass the audit beat an age-only guess, and the audit found five places where datasets disagree with their own documentation.",
         cite: {
-            bibtex: `@article{daga2026runtofailure,
+            bibtex: `@article{daga2027runtofailure,
   title     = {Reusability of public run-to-failure datasets for reliability prognostics: A three-leg audit of target determination, event provenance, and clock-like channels},
   author    = {Daga, Miit and Ramu, Swarna Priya},
   journal   = {Results in Engineering},
+  volume    = {33},
   pages     = {114829},
-  year      = {2026},
+  year      = {2027},
   publisher = {Elsevier},
   doi       = {10.1016/j.rineng.2026.114829}
 }`,
-            apa: "Daga, M., & Ramu, S. P. (2026). Reusability of public run-to-failure datasets for reliability prognostics: A three-leg audit of target determination, event provenance, and clock-like channels. Results in Engineering, 114829. https://doi.org/10.1016/j.rineng.2026.114829",
+            apa: "Daga, M., & Ramu, S. P. (2027). Reusability of public run-to-failure datasets for reliability prognostics: A three-leg audit of target determination, event provenance, and clock-like channels. Results in Engineering, 33, 114829. https://doi.org/10.1016/j.rineng.2026.114829",
         },
     },
     {
@@ -63,11 +64,13 @@ export const Publications = [
   title={HemoCline: Threshold gap dynamics in cumulative-link ordinal models for imbalanced blood cell maturation},
   author={Daga, Miit and Bommineni, Kundanika Reddy and Ramu, Swarna Priya},
   journal={Machine Learning with Applications},
+  volume={26},
   pages={101031},
   year={2026},
-  publisher={Elsevier}
+  publisher={Elsevier},
+  doi={10.1016/j.mlwa.2026.101031}
 }`,
-            apa: "Daga, M., Bommineni, K. R., & Ramu, S. P. (2026). HemoCline: Threshold gap dynamics in cumulative-link ordinal models for imbalanced blood cell maturation. Machine Learning with Applications, 101031. https://doi.org/10.1016/j.mlwa.2026.101031",
+            apa: "Daga, M., Bommineni, K. R., & Ramu, S. P. (2026). HemoCline: Threshold gap dynamics in cumulative-link ordinal models for imbalanced blood cell maturation. Machine Learning with Applications, 26, 101031. https://doi.org/10.1016/j.mlwa.2026.101031",
         },
     },
     {
