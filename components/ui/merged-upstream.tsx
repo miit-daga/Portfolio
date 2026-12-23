@@ -304,7 +304,7 @@ export function MergedUpstream() {
                                             type="button"
                                             aria-pressed={on}
                                             disabled={!there}
-                                            aria-label={`${u.project} pull request ${u.pr}, merged ${u.on}`}
+                                            aria-label={`${u.project} pull request ${u.pr}`}
                                             onClick={() => {
                                                 chose.current = true;
                                                 setPicked(u.pr);
@@ -378,7 +378,7 @@ export function MergedUpstream() {
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
                         <p className="text-neutral-400">{chosen.note}</p>
                         <a href={chosen.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-sm font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-[rgb(var(--accent-rgb))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent-rgb))]">
-                            Merged {chosen.on}, #{chosen.pr}
+                            See #{chosen.pr} on GitHub
                             <IconArrowUpRight className="h-4 w-4" aria-hidden />
                         </a>
                     </div>

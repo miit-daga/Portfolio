@@ -6,7 +6,7 @@ export type Merge = {
     project: string;
     pr: number;
     href: string;
-    /** The day it was merged. */
+    /** The day it was merged: for the order here, not shown. */
     on: string;
     fix: string;
     /** What came out before and after, as in the pull request's own tests. */
