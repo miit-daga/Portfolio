@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IsroJourneys, IsroSatellites } from "./isro-client";
+import { MoonFlight } from "./moon-flight";
 
 export const metadata: Metadata = {
     title: "ISRO",
@@ -11,12 +12,13 @@ export const metadata: Metadata = {
     },
 };
 
-// India in space: its satellites, live (./satellites-globe.tsx), and ISRO's
-// journeys, replayed (./journeys.tsx)
+// India in space: its satellites, live (./satellites-globe.tsx), Chandrayaan-3
+// flown by the scroll (./moon-flight.tsx), and ISRO's journeys, replayed
+// (./journeys.tsx)
 export default function IsroPage() {
     return (
         <main className="min-h-dvh bg-black text-white">
-            <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 md:px-8">
+            <div className="mx-auto max-w-6xl px-4 pt-8 md:px-8">
                 <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
                     ← miitdaga.in
                 </Link>
@@ -33,7 +35,11 @@ export default function IsroPage() {
                         <IsroSatellites />
                     </div>
                 </section>
+            </div>
 
+            <MoonFlight />
+
+            <div className="mx-auto max-w-6xl px-4 pb-20 md:px-8">
                 <section className="mt-16">
                     <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-amber-300/90">02 · The long way round</p>
                     <h2 className="font-display mt-1 text-2xl font-bold">ISRO&apos;s journeys, to scale</h2>
