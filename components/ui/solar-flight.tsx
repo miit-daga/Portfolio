@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { setAsleep } from "@/lib/calm";
 
 // The way into the solar system view (animated-background.tsx): from Kolkata at
-// night the camera pulls back past the Moon, Mars, Jupiter and Saturn, and opens
+// night the camera pulls back past the Moon and the planets, Mars to Neptune, and opens
 // onto the view. It plays by itself (a GSAP timeline; the picture is
 // solar-flight-scene.ts), the wheel moves along it either way, and Escape or the
 // button skips it. Once a visit; after that the view opens straight away, with a
@@ -11,17 +11,19 @@ import { setAsleep } from "@/lib/calm";
 // reduced motion, and never waited for: if it isn't ready in time, the view just opens.
 
 const SEEN = "solar-flight-seen";
-const SECONDS = 13;
+const SECONDS = 17;
 const WAIT_MS = 2500;
 const FITS = "(min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
 // (`at`: from where to where along the path each one is named)
 const STOPS: { at: [number, number]; name: string; line: string }[] = [
-    { at: [0, 0.1], name: "Kolkata", line: "This is where I live." },
-    { at: [0.23, 0.35], name: "The Moon", line: "1.3 seconds away, at the speed of light." },
-    { at: [0.39, 0.52], name: "Mars", line: "Sunlight takes 12 minutes 40 seconds to get here." },
-    { at: [0.57, 0.74], name: "Jupiter", line: "43 minutes." },
-    { at: [0.8, 0.98], name: "Saturn", line: "1 hour 20 minutes." },
+    { at: [0, 0.067], name: "Kolkata", line: "This is where I live." },
+    { at: [0.153, 0.233], name: "The Moon", line: "1.3 seconds away, at the speed of light." },
+    { at: [0.26, 0.347], name: "Mars", line: "Sunlight takes 12 minutes 40 seconds to get here." },
+    { at: [0.38, 0.493], name: "Jupiter", line: "43 minutes." },
+    { at: [0.533, 0.653], name: "Saturn", line: "1 hour 20 minutes." },
+    { at: [0.735, 0.86], name: "Uranus", line: "2 hours 40 minutes." },
+    { at: [0.885, 0.99], name: "Neptune", line: "4 hours 10 minutes. The last of the planets." },
 ];
 /** When the flight, which starts and ends gently (sine.inOut), is at `q` of the way. */
 const when = (q: number) => Math.acos(1 - 2 * q) / Math.PI;
@@ -156,7 +158,7 @@ function Flight({ end }: { end: () => void }) {
             leave.current = out;
             const film = gsap.timeline({ paused: true, defaults: { ease: "none" }, onUpdate: redraw, onComplete: out });
             film.to(at, { q: 1, duration: 1, ease: "sine.inOut" }, 0);
-            film.to(mark.current, { autoAlpha: 0, duration: 0.05 }, 0.12);
+            film.to(mark.current, { autoAlpha: 0, duration: 0.05 }, 0.1);
             gsap.utils.toArray<HTMLElement>("[data-stop]", stage.current).forEach((s, i) => {
                 const [a, b] = STOPS[i].at.map(when);
                 film.fromTo(s, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.035, ease: "power2.out" }, a);
@@ -164,14 +166,22 @@ function Flight({ end }: { end: () => void }) {
             });
             film.timeScale(1 / SECONDS);
 
-            // The wheel moves along it, forward or back; let go, and it plays on
+            // The wheel pushes it along, forward or back, on top of its own playing, which
+            // never stops: so scrolling on always hurries it
+            let push = 0; // how much of the flight is still to be added, from 0 to 1
             const onWheel = (e: WheelEvent) => {
                 e.preventDefault();
-                if (leaving || e.ctrlKey) return;
-                film.pause();
-                const time = gsap.utils.clamp(0, 1, film.time() + e.deltaY * 0.00035);
-                gsap.to(film, { time, duration: 0.5, ease: "power2.out", overwrite: true, onComplete: () => void (leaving || film.play()) });
+                if (leaving || e.ctrlKey || film.paused()) return;
+                if (Math.sign(e.deltaY) !== Math.sign(push)) push = 0;
+                push = gsap.utils.clamp(-0.4, 0.4, push + e.deltaY * 0.00042);
             };
+            const onTick = (_: number, ms: number) => {
+                if (!push || leaving) return;
+                const part = Math.abs(push) < 0.0004 ? push : push * (1 - Math.exp(-Math.min(ms, 50) / 160));
+                push -= part;
+                film.time(gsap.utils.clamp(0, 1, film.time() + part), false);
+            };
+            gsap.ticker.add(onTick);
             const box = stage.current;
             box.addEventListener("wheel", onWheel, { passive: false });
 
@@ -188,6 +198,7 @@ function Flight({ end }: { end: () => void }) {
             const clean = undo;
             undo = () => {
                 window.clearTimeout(rest);
+                gsap.ticker.remove(onTick);
                 box.removeEventListener("wheel", onWheel);
                 gsap.killTweensOf([box, film, at]);
                 film.kill();
@@ -215,7 +226,7 @@ function Flight({ end }: { end: () => void }) {
 
     return (
         // (a dialog, so the view under it leaves the wheel, the keys and the presses to it)
-        <div role="dialog" aria-label="A flight from Kolkata to Saturn" onClick={(e) => e.stopPropagation()} className="fixed inset-0 z-[60]">
+        <div role="dialog" aria-label="A flight from Kolkata to Neptune" onClick={(e) => e.stopPropagation()} className="fixed inset-0 z-[60]">
             <div ref={cover} className="absolute inset-0 bg-black opacity-0">
                 <div ref={stage} className="invisible absolute inset-0 overflow-hidden opacity-0">
                     <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />

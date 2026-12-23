@@ -533,7 +533,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                     View the solar system
                                                 </Item>
                                                 {flightFits() && (
-                                                    <Item value="watch the flight film kolkata earth moon mars jupiter saturn space" icon={<IconRocket />} hint="from Kolkata to Saturn" onSelect={() => runCommand(watchFlight)}>
+                                                    <Item value="watch the flight film kolkata earth moon mars jupiter saturn uranus neptune space" icon={<IconRocket />} hint="from Kolkata to Neptune" onSelect={() => runCommand(watchFlight)}>
                                                         Watch the flight
                                                     </Item>
                                                 )}
