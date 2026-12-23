@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Arrival } from "@/components/ui/arrival";
+import { arrivingScript } from "@/lib/arriving";
 import { CloseButton } from "../resume/close-button";
 import { MusicButton } from "./music-button";
 import { Arcade } from "./arcade";
@@ -60,12 +62,14 @@ const STARS = (() => {
 export default function ArcadePage() {
     return (
         <main className="relative flex min-h-dvh flex-col bg-black text-white">
+            {/* out of hyperspace (components/ui/arrival.tsx) */}
+            <script dangerouslySetInnerHTML={{ __html: arrivingScript("arcade") }} />
             <div aria-hidden className="pointer-events-none fixed inset-0">
                 {STARS.map((s, i) => (
                     <span key={i} className="absolute rounded-full bg-white" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, opacity: s.o }} />
                 ))}
             </div>
-            <header className="relative z-10 mx-auto flex w-full max-w-5xl flex-wrap lg:max-w-6xl items-center justify-between gap-4 px-4 pb-6 pt-6 md:px-6">
+            <header data-arrive="header" className="relative z-10 mx-auto flex w-full max-w-5xl flex-wrap lg:max-w-6xl items-center justify-between gap-4 px-4 pb-6 pt-6 md:px-6">
                 <div>
                     <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Crew arcade</p>
                     <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
@@ -78,7 +82,8 @@ export default function ArcadePage() {
                 </div>
             </header>
             <Arcade />
-            <p className="relative z-10 mx-auto mt-auto w-full max-w-5xl px-4 pb-6 lg:max-w-6xl font-mono text-[11px] text-neutral-600 md:px-6">
+            <Arrival page="arcade" />
+            <p data-arrive="header" className="relative z-10 mx-auto mt-auto w-full max-w-5xl px-4 pb-6 lg:max-w-6xl font-mono text-[11px] text-neutral-600 md:px-6">
                 The Earth, its city lights and the sky are NASA imagery: Blue Marble, Black Marble, and the Scientific Visualization Studio&apos;s Deep Star Maps. Mercury, Venus, Mars, Jupiter, Saturn, Uranus and Neptune are from Solar System Scope, under CC BY 4.0. Today's sky places the planets with JPL's orbital elements. The music is in the public domain (CC0), from OpenGameArt: &ldquo;Ambient Relaxing Loop&rdquo; by isaiah658 (Drift), &ldquo;Calm Ambient 1&rdquo; and &ldquo;Icy Realm&rdquo; by The Cynic Project, cynicmusic.com (Calm and Ice), and &ldquo;Out There&rdquo; by yd.
             </p>
         </main>

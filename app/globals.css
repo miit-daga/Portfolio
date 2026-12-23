@@ -457,3 +457,13 @@ html[data-solar-view] [data-hide-in-solar-view] {
 html[data-desk-arriving] [data-desk-scene] {
   opacity: 0;
 }
+
+/* A page's entrance (components/ui/arrival.tsx): what arrives is hidden until it does,
+   and shown anyway should the page's code not come */
+html[data-arriving] [data-arrive]:not([data-arrive="desk"]) {
+  opacity: 0;
+  animation: arrive-anyway 0.3s 3.5s forwards;
+}
+@keyframes arrive-anyway {
+  to { opacity: 1; }
+}

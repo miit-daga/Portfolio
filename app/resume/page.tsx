@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { CloseButton } from "./close-button";
 import { RetroComputer } from "./retro-computer";
+import { Arrival } from "@/components/ui/arrival";
+import { arrivingScript } from "@/lib/arriving";
 import { RESUME_DOWNLOAD_URL, RESUME_DRIVE_URL, RESUME_PREVIEW_URL } from "@/lib/resume";
 
 export const metadata: Metadata = {
@@ -42,6 +44,8 @@ const STARS = (() => {
 export default function ResumePage() {
     return (
         <main className="flex min-h-dvh flex-col bg-black text-white">
+            {/* the computer arrives from space (components/ui/arrival.tsx) */}
+            <script dangerouslySetInnerHTML={{ __html: arrivingScript("resume") }} />
             {/* Out past the console: stars and a faint nebula */}
             <div
                 aria-hidden
@@ -62,6 +66,7 @@ export default function ResumePage() {
             {/* The console desk the monitor stands on, with a few lights */}
             <div
                 aria-hidden
+                data-arrive="desk"
                 className="pointer-events-none fixed inset-x-0 bottom-0 h-[18vh]"
                 style={{ background: "linear-gradient(180deg, transparent, rgba(12,14,18,0.85) 35%, #0a0b0e)" }}
             >
@@ -72,7 +77,7 @@ export default function ResumePage() {
                 </div>
             </div>
 
-            <header className="relative z-10 mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 pb-4 pt-6 md:px-6">
+            <header data-arrive="header" className="relative z-10 mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 pb-4 pt-6 md:px-6">
                 <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-teal-300/80">Crew record</p>
                     <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">Miit Daga · Resume</h1>
@@ -96,9 +101,10 @@ export default function ResumePage() {
                 </nav>
             </header>
 
-            <section className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-3 pb-6 sm:px-4 md:px-6">
+            <section data-arrive="computer" className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-3 pb-6 sm:px-4 md:px-6">
                 <RetroComputer pdf="/api/resume-pdf" fallback={RESUME_PREVIEW_URL} download={RESUME_DOWNLOAD_URL} />
             </section>
+            <Arrival page="resume" />
         </main>
     );
 }

@@ -511,7 +511,7 @@ export function SatellitesGlobe() {
     return (
         <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
             <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
-                <div ref={mount} className="h-[58vh] min-h-[380px] w-full cursor-grab active:cursor-grabbing md:h-[640px]" aria-label="India's satellites on a globe, live" role="img" />
+                <div ref={mount} data-live-globe className="h-[58vh] min-h-[380px] w-full cursor-grab active:cursor-grabbing md:h-[640px]" aria-label="India's satellites on a globe, live" role="img" />
                 {!live && (
                     <p className="absolute inset-0 flex items-center justify-center font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500">{failed ? "Couldn't load the satellites just now" : "Fetching India's satellites…"}</p>
                 )}

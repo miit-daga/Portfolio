@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Arrival } from "@/components/ui/arrival";
+import { arrivingScript } from "@/lib/arriving";
 import { IsroJourneys, IsroSatellites } from "./isro-client";
 import { MoonFlight } from "./moon-flight";
 
@@ -18,7 +20,10 @@ export const metadata: Metadata = {
 export default function IsroPage() {
     return (
         <main className="min-h-dvh bg-black text-white">
+            {/* the Earth and three orbits, before the page (components/ui/arrival.tsx) */}
+            <script dangerouslySetInnerHTML={{ __html: arrivingScript("isro") }} />
             <div className="mx-auto max-w-6xl px-4 pt-8 md:px-8">
+                <div data-arrive="header">
                 <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
                     ← miitdaga.in
                 </Link>
@@ -27,8 +32,9 @@ export default function IsroPage() {
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-neutral-400 md:text-base">
                     Every Indian satellite at work right now, where it is this second, and the long, patient routes ISRO flies to reach the Moon, Mars and the Sun.
                 </p>
+                </div>
 
-                <section className="mt-10">
+                <section data-arrive="panel" className="mt-10">
                     <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-teal-300/80">01 · Overhead now</p>
                     <h2 className="font-display mt-1 text-2xl font-bold">India&apos;s satellites, live</h2>
                     <div className="mt-5">
@@ -37,6 +43,7 @@ export default function IsroPage() {
                 </section>
             </div>
 
+            <Arrival page="isro" />
             <MoonFlight />
 
             <div className="mx-auto max-w-6xl px-4 pb-20 md:px-8">

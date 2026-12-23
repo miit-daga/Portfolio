@@ -220,6 +220,7 @@ export function Arcade() {
                     key={g.id}
                     type="button"
                     onClick={() => open(g.id)}
+                    data-arrive="game"
                     className="group relative flex flex-col justify-start overflow-hidden rounded-3xl border border-white/10 bg-neutral-950/70 p-6 text-left transition-colors hover:border-[rgba(var(--hue),0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgba(var(--hue),0.7)]"
                     style={{ ["--hue" as string]: g.hue }}
                 >
