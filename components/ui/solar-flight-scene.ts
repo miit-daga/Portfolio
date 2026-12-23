@@ -13,7 +13,7 @@ const KOLKATA = { lat: 22.57, lon: 88.36 };
 
 // where each world is, how big, and which side the sun is on
 const WORLDS: { key: WorldKey; at: [number, number, number]; r: number; sun: [number, number, number]; turn: number }[] = [
-    { key: "pluto", at: [8.5, -0.4, 172], r: 2.9, sun: [-0.55, 0.35, 0.9], turn: 0.04 }, // (its heart toward us)
+    { key: "pluto", at: [8.5, -0.4, 172], r: 3.2, sun: [-0.3, 0.45, 0.85], turn: 0 },
     { key: "neptune", at: [-10, -0.8, 95], r: 5.4, sun: [1, 0.35, 0.55], turn: 0.7 },
     { key: "uranus", at: [12, 0.8, 24], r: 5.6, sun: [-1, 0.4, 0.6], turn: 0.6 },
     { key: "saturn", at: [-9, -1, -58], r: 7, sun: [1, 0.45, 0.5], turn: 0.5 },
@@ -21,6 +21,11 @@ const WORLDS: { key: WorldKey; at: [number, number, number]; r: number; sun: [nu
     { key: "mars", at: [-7.5, 0.4, -204], r: 4.2, sun: [0.9, 0.3, 0.6], turn: 0.8 },
     { key: "moon", at: [5.2, -0.6, -246], r: 2.3, sun: [-0.9, 0.3, 0.7], turn: 0.25 },
 ];
+
+// Pluto's heart (Tombaugh Regio), turned to face the camera. The half New Horizons
+// couldn't photograph, in its long winter night then, is left in the dark
+// (planet-pluto-seen.jpg, made from planet-pluto.jpg, where it's a plain fill)
+const HEART = { lat: 14, lon: 6, seenFrom: new THREE.Vector3(0.6, 2.2, 190) };
 
 // the camera's way past them, at even steps of p
 const PATH = new THREE.CatmullRomCurve3(
@@ -102,10 +107,23 @@ export function buildFlight(canvas: HTMLCanvasElement, changed: () => void) {
     scene.add(new THREE.Points(dustGeo, dustMat));
 
     const worlds = WORLDS.map((w) => {
-        const world = buildWorld(renderer, w.key, w.r, new THREE.Vector3(...w.sun).normalize());
+        const world = buildWorld(renderer, w.key, w.r, new THREE.Vector3(...w.sun).normalize(), w.key === "pluto" ? "planet-pluto-seen.jpg" : undefined);
         world.group.position.set(...w.at);
         scene.add(world.group);
         const globe = world.group.children[0];
+        if (w.key === "pluto") {
+            globe.rotation.y = 0;
+            // (its thin haze barely shows, or the dark side looks like glass)
+            ((globe as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.uAir.value.w = 0.07;
+            const [la, lo] = [THREE.MathUtils.degToRad(HEART.lat), THREE.MathUtils.degToRad(HEART.lon)];
+            const facing = (to: THREE.Vector3) => {
+                const side = new THREE.Vector3(0, 1, 0).cross(to).normalize();
+                return new THREE.Matrix4().makeBasis(side, to.clone().cross(side), to);
+            };
+            const heart = new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo));
+            const eyeward = HEART.seenFrom.clone().sub(world.group.position).normalize();
+            world.group.quaternion.setFromRotationMatrix(facing(eyeward).multiply(facing(heart).invert()));
+        }
         return { ...w, world, globe, from: globe.rotation.y };
     });
 

@@ -68,15 +68,15 @@ const frag = /* glsl */ `
         #include <colorspace_fragment>
     }`;
 
-/** One world of the tour, `radius` across, lit from `sun` (a world direction, turned by the caller). */
-export function buildWorld(renderer: THREE.WebGLRenderer, key: WorldKey, radius: number, sun: THREE.Vector3) {
+/** One world of the tour, `radius` across, lit from `sun` (a world direction, turned by the caller); `map`, another picture of it. */
+export function buildWorld(renderer: THREE.WebGLRenderer, key: WorldKey, radius: number, sun: THREE.Vector3, map = MAPS[key]) {
     let loaded = false;
     const manager = new THREE.LoadingManager(() => (loaded = true));
     const loader = new THREE.TextureLoader(manager);
     const air = AIR[key] ?? [0, 0, 0, 0];
     const mat = new THREE.ShaderMaterial({
         uniforms: {
-            uMap: { value: loadTexture(renderer, loader, MAPS[key]) },
+            uMap: { value: loadTexture(renderer, loader, map) },
             uSun: { value: sun },
             uAir: { value: new THREE.Vector4(...air) },
             uAlpha: { value: 1 },

@@ -24,7 +24,7 @@ const STOPS: { at: [number, number]; name: string; line: string }[] = [
     { at: [0.444, 0.544], name: "Saturn", line: "1 hour 20 minutes." },
     { at: [0.613, 0.717], name: "Uranus", line: "2 hours 40 minutes." },
     { at: [0.738, 0.84], name: "Neptune", line: "4 hours 10 minutes. The last of the planets." },
-    { at: [0.9, 0.995], name: "Pluto", line: "About 5 hours. Not a planet any more, but still worth the trip." },
+    { at: [0.9, 0.995], name: "Pluto", line: "About 5 hours. Not a planet any more, but it has a heart." },
 ];
 /** When the flight, which starts and ends gently (sine.inOut), is at `q` of the way. */
 const when = (q: number) => Math.acos(1 - 2 * q) / Math.PI;
