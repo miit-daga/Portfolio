@@ -8,20 +8,28 @@ import { cn } from "@/lib/utils";
 // Fixes merged into other people's projects (constants/upstream.ts), as a Git
 // graph: a line for each project, and Miit's branches leaving it and joining back in.
 // The page's scroll moves time along it (GSAP's ScrollTrigger): the lines grow, each
-// branch leaves and comes back, and its merge lands with its number. Once it has all
-// been drawn it stays. The panel below shows what a fix changed, before and after: it
+// branch leaves and comes back, its merge lands with its number, and from there on the
+// project's own line carries his colour. On a computer the page holds still for it, a
+// screen and a half of scroll, and the camera goes in close, follows, and pulls back at
+// the end; elsewhere it's drawn in passing, and once drawn it stays. The panel below shows what a fix changed, before and after: it
 // follows from merge to merge, which also shows that the two belong together, and then
 // whichever number is pressed.
 //
 // It's all there to begin with, and only wound back if GSAP has come while the graph
 // is still below the screen: so without it, or under reduced motion, nothing is missing.
 
-const ORDER = [...UPSTREAM].reverse(); // oldest first, as time runs left to right
+// Project by project, from the top line down (constants/upstream.ts has the bigger names
+// first), and on each its oldest first, as time runs left to right along it
+const ORDER = UPSTREAM_PROJECTS.flatMap((p) => UPSTREAM.filter((u) => u.project === p.name).reverse());
 const LINE = 64; // the project's line, in px from its row's top
 const DIP = 36; // how far a branch drops below it
 const [LEFT, RIGHT] = [4, 96]; // the ends of the lines, in %
+const [PAD, ROW] = [20, 144]; // px above the first project's row, and a row's height
+const CLOSE = 2.1; // how near the camera goes (one row at a time, none of the next)
+const SPARKS = 16;
+const rowOf = (i: number) => UPSTREAM_PROJECTS.findIndex((p) => p.name === ORDER[i].project);
 
-// Across the graph, in %: each merge has a slot, in the order they were merged
+// Across the graph, in %: each merge has a slot, in that order
 const START = 4;
 const SLOT = (92 - START) / ORDER.length;
 const mergeAt = (i: number) => START + SLOT * (i + 1) - SLOT * 0.12;
@@ -33,7 +41,9 @@ const BRANCH = `M0,0 C20,0 14,${DIP} 34,${DIP} L66,${DIP} C86,${DIP} 80,0 100,0`
 export function MergedUpstream() {
     const [picked, setPicked] = useState(UPSTREAM[0].pr);
     const chose = useRef(false); // the visitor has pressed one: the panel is theirs
+    const root = useRef<HTMLElement>(null);
     const ref = useRef<HTMLDivElement>(null);
+    const world = useRef<HTMLDivElement>(null);
     const [docked, setDocked] = useState(ORDER.length); // how many merges are in
     const [drawing, setDrawing] = useState(false);
     const after = useRef<HTMLSpanElement>(null);
@@ -52,6 +62,8 @@ export function MergedUpstream() {
             gsap.registerPlugin(ScrollTrigger, ScrambleTextPlugin);
             const all = <T extends Element>(q: string) => [...el.querySelectorAll<T & HTMLElement>(q)];
             const lines = all("[data-line]");
+            const names = all("[data-name]");
+            const mine = all("[data-mine]").map((m) => ({ m, from: Number(m.dataset.mine) }));
             const heads = all("[data-head]");
             const ends = all("[data-end]");
             const dots = all("[data-dot]").map((d) => ({ d, x: Number(d.dataset.dot), in: false }));
@@ -63,6 +75,7 @@ export function MergedUpstream() {
                     svg,
                     tip: el.querySelector<HTMLElement>(`[data-tip="${k}"]`)!,
                     ring: el.querySelector<HTMLElement>(`[data-ring="${k}"]`)!,
+                    sparks: [...el.querySelectorAll<HTMLElement>(`[data-spark="${k}"]`)],
                     parts: el.querySelectorAll<HTMLElement>(`[data-part="${k}"]`),
                     // where the branch is, for each step across
                     way: Array.from({ length: 81 }, (_, n) => path.getPointAtLength((length * n) / 80)),
@@ -70,10 +83,31 @@ export function MergedUpstream() {
             });
             let merged = -1;
             const time = { x: LEFT };
+            // The camera: how far it has gone in, and come out again (apart: they're moved by
+            // different stretches of the scroll), and the little push it gets as a merge lands
+            const cam = { in: 0, out: 0, hit: 0 };
+            const near = () => 1 + (CLOSE - 1) * cam.in * (1 - cam.out);
+            const look = () => {
+                const [w, h] = [el.clientWidth, el.clientHeight];
+                const z = near() + (near() - 1) * cam.hit;
+                // (over the row where the next thing happens, moving across between two)
+                let row = rowOf(0);
+                for (let k = 1; k < ORDER.length; k++) {
+                    const t = Math.min(1, Math.max(0, (time.x - mergeAt(k - 1) - 1) / (leaveAt(k) - mergeAt(k - 1) - 1)));
+                    row += (rowOf(k) - rowOf(k - 1)) * t * t * (3 - 2 * t);
+                }
+                const tx = Math.min(0, Math.max(w - w * z, w * 0.55 - (time.x / 100) * w * z));
+                const ty = Math.min(0, Math.max(h - h * z, h / 2 - (PAD + row * ROW + 68) * z));
+                world.current!.style.transform = z > 1.0005 ? `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${z.toFixed(4)})` : "none";
+                // (each project's name stays in sight as its line goes by)
+                names.forEach((q) => (q.style.transform = z > 1.0005 ? `translateX(${(-tx / z).toFixed(2)}px)` : "none"));
+            };
             const paint = () => {
                 const { x } = time;
+                look();
                 const part = (x - LEFT) / (RIGHT - LEFT);
                 lines.forEach((l) => (l.style.clipPath = `inset(-4px ${((1 - part) * 100).toFixed(2)}% -4px 0)`));
+                mine.forEach(({ m, from }) => (m.style.clipPath = `inset(-6px ${(x <= from ? 100 : (1 - (x - from) / (RIGHT - from)) * 100).toFixed(2)}% -6px 0)`));
                 heads.forEach((h) => {
                     h.style.left = `${x}%`;
                     h.style.opacity = part > 0.005 && part < 0.995 ? "1" : "0";
@@ -101,31 +135,63 @@ export function MergedUpstream() {
                     if (merged >= 0 && now === k < merged) return;
                     if (merged < 0) return void gsap.set(b.parts, { scale: now ? 1 : 0 });
                     gsap.to(b.parts, { scale: now ? 1 : 0, duration: now ? 0.55 : 0.2, ease: now ? "back.out(2.4)" : "power1.in", stagger: now ? 0.07 : 0, overwrite: true });
-                    if (now) gsap.fromTo(b.ring, { scale: 0.5, opacity: 0.9 }, { scale: 3.4, opacity: 0, duration: 0.8, ease: "power2.out", overwrite: true });
+                    if (!now) return;
+                    gsap.fromTo(b.ring, { scale: 0.5, opacity: 1 }, { scale: 5, opacity: 0, duration: 0.9, ease: "power2.out", overwrite: true });
+                    b.sparks.forEach((q, n) => {
+                        const turn = (n / SPARKS) * Math.PI * 2 + 0.2;
+                        const far = n % 2 ? 58 : 34;
+                        gsap.fromTo(q, { x: 0, y: 0, scale: 1, opacity: 1 }, { x: Math.cos(turn) * far, y: Math.sin(turn) * far, scale: 0.2, opacity: 0, duration: n % 2 ? 0.95 : 0.7, ease: "power3.out", overwrite: true });
+                    });
+                    gsap.fromTo(cam, { hit: 0.22 }, { hit: 0, duration: 0.7, ease: "power2.out", overwrite: false, onUpdate: look });
                 });
                 merged = n;
                 setDocked(n);
-                if (!chose.current && n > 0) setPicked(ORDER[n - 1].pr);
+                // (before the first has landed, the one on its way)
+                if (!chose.current) setPicked(ORDER[Math.max(0, n - 1)].pr);
             };
+            const whole = root.current!;
+            // The page holds still for it where there's a mouse and it all fits on the screen
+            const holds = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches && whole.offsetHeight < window.innerHeight - 30;
+            let end = 0; // where the page is once it has all been drawn, when it's held
+            // The keyboard on a number: to the end, where the whole graph is in sight
+            const onFocus = (e: FocusEvent) => {
+                if (end && near() > 1.01 && (e.target as Element).matches("[aria-pressed]:focus-visible")) window.scrollTo({ top: end, behavior: "instant" as ScrollBehavior });
+            };
+            el.addEventListener("focusin", onFocus);
             const ctx = gsap.context(() => {
                 gsap.set(all("[data-dot]"), { scale: 0 });
-                gsap.to(time, {
-                    x: RIGHT,
-                    ease: "none",
-                    onUpdate: paint,
-                    scrollTrigger: {
-                        trigger: el,
-                        start: "top 82%",
-                        end: "top 26%",
-                        scrub: 0.7,
-                        // drawn once, it stays: nothing here undraws under a visitor reading it
-                        onLeave: (self) => {
-                            self.kill(false, true);
-                            gsap.to(time, { x: RIGHT, duration: Math.max(0.2, ((RIGHT - time.x) / 92) * 1.6), ease: "power1.out", overwrite: true, onUpdate: paint, onComplete: () => setDrawing(false) });
+                if (holds) {
+                    gsap.to(cam, { in: 1, ease: "power1.inOut", onUpdate: look, scrollTrigger: { trigger: whole, start: "top 55%", end: "center center", scrub: 0.5 } });
+                    const film = gsap.timeline({
+                        onUpdate: paint,
+                        scrollTrigger: { trigger: whole, start: "center center", end: () => `+=${window.innerHeight * 1.5}`, pin: whole, anticipatePin: 1, scrub: 0.6, onRefresh: (self) => (end = self.end - 4) },
+                    });
+                    ORDER.forEach((_, k) => {
+                        film.to(time, { x: mergeAt(k) + 0.4, duration: 1, ease: "sine.inOut" });
+                        film.to({}, { duration: 0.3 }); // (long enough to see what it fixed)
+                    });
+                    film.to(time, { x: RIGHT, duration: 0.5, ease: "sine.inOut" });
+                    film.to(cam, { out: 1, duration: 0.8, ease: "power2.inOut" }, "<");
+                    film.to({}, { duration: 0.35 });
+                } else {
+                    gsap.to(time, {
+                        x: RIGHT,
+                        ease: "none",
+                        onUpdate: paint,
+                        scrollTrigger: {
+                            trigger: el,
+                            start: "top 78%",
+                            end: "top 18%",
+                            scrub: 0.7,
+                            // drawn once, it stays: nothing here undraws under a visitor reading it
+                            onLeave: (self) => {
+                                self.kill(false, true);
+                                gsap.to(time, { x: RIGHT, duration: Math.max(0.2, ((RIGHT - time.x) / 92) * 1.6), ease: "power1.out", overwrite: true, onUpdate: paint, onComplete: () => setDrawing(false) });
+                            },
                         },
-                    },
-                });
-            }, el);
+                    });
+                }
+            }, whole);
             decode.current = (box, from, to) => {
                 box.textContent = from;
                 gsap.to(box, { duration: 0.8, delay: 0.15, ease: "none", scrambleText: { text: to, chars: "\\u0123456789abcdef", speed: 0.5 } });
@@ -144,8 +210,9 @@ export function MergedUpstream() {
             ro.observe(document.body);
             undo = () => {
                 ro.disconnect();
+                el.removeEventListener("focusin", onFocus);
                 window.clearTimeout(timer);
-                gsap.killTweensOf(time);
+                gsap.killTweensOf([time, cam]);
                 ctx.revert();
             };
         };
@@ -177,7 +244,7 @@ export function MergedUpstream() {
     const chosen = UPSTREAM.find((u) => u.pr === picked) ?? UPSTREAM[0];
 
     return (
-        <section aria-labelledby="merged-upstream" className="px-2 pb-8 pt-4">
+        <section ref={root} aria-labelledby="merged-upstream" className="px-2 pb-8 pt-4">
             <h3 id="merged-upstream" data-sky-avoid className="font-display text-xl font-bold text-white">Merged upstream</h3>
             <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Fixes of mine that are now part of other people&apos;s projects.</p>
 
@@ -186,10 +253,11 @@ export function MergedUpstream() {
                     <IconPointer className="h-4 w-4 shrink-0 text-[rgb(var(--accent-rgb))]" aria-hidden />
                     Press a number to see what that fix changed
                 </p>
-                <div ref={ref} className="relative px-0 pt-5">
+                <div ref={ref} className="relative overflow-clip">
+                    <div ref={world} className="relative pt-5" style={{ transformOrigin: "0 0" }}>
                     {UPSTREAM_PROJECTS.map((project) => (
                         <div key={project.name} className="relative h-36">
-                            <p className="absolute left-[4%] right-[4%] top-0 flex flex-wrap items-baseline gap-x-3">
+                            <p data-name className="absolute left-[4%] right-[4%] top-0 flex flex-wrap items-baseline gap-x-3">
                                 <span className="font-display text-lg font-bold text-white">{project.name}</span>
                                 <span className="text-xs text-neutral-400 sm:text-sm">{project.about}</span>
                             </p>
@@ -199,8 +267,15 @@ export function MergedUpstream() {
                             {Array.from({ length: 16 }, (_, i) => 6 + i * 5.55).map((x) => (
                                 <span key={x} aria-hidden data-dot={x} className="absolute -ml-[3px] -mt-[3px] h-1.5 w-1.5 rounded-full bg-neutral-400" style={{ left: `${x}%`, top: LINE }} />
                             ))}
+                            {/* from his first merge on, it carries his colour */}
+                            {ORDER.filter((u) => u.project === project.name).slice(0, 1).map((u) => {
+                                const from = mergeAt(ORDER.indexOf(u));
+                                return <span key={u.pr} aria-hidden data-mine={from} className="absolute right-[4%] h-[3px] -translate-y-1/2 rounded-full bg-[rgb(var(--accent-rgb))] shadow-[0_0_10px_rgba(var(--accent-rgb),0.6)]" style={{ top: LINE, left: `${from}%` }} />;
+                            })}
                             {/* now, moving along it */}
-                            <span aria-hidden data-head className="absolute -ml-1 -mt-1 h-2 w-2 rounded-full bg-white opacity-0 shadow-[0_0_12px_3px_rgba(255,255,255,0.55)]" style={{ top: LINE }} />
+                            <span aria-hidden data-head className="absolute -ml-[5px] -mt-[5px] h-2.5 w-2.5 rounded-full bg-white opacity-0 shadow-[0_0_18px_5px_rgba(255,255,255,0.6)]" style={{ top: LINE }}>
+                                <span className="absolute right-1/2 top-1/2 h-1 w-28 -translate-y-1/2 rounded-full bg-gradient-to-l from-white/80 to-transparent" />
+                            </span>
                             <span aria-hidden data-end className="absolute right-[4%] h-2 w-2 -translate-y-1/2 rotate-45 border-r-2 border-t-2 border-white/45" style={{ top: LINE }} />
                             {project.next && <span data-end className="absolute right-[4%] hidden font-mono text-[11px] text-neutral-300 sm:block" style={{ top: LINE - 28 }}>next: {project.next}</span>}
 
@@ -220,7 +295,7 @@ export function MergedUpstream() {
                                             className="absolute overflow-visible"
                                             style={{ left: `${from}%`, width: `${to - from}%`, top: LINE, height: DIP }}
                                         >
-                                            <path d={BRANCH} fill="none" vectorEffect="non-scaling-stroke" strokeWidth={on ? 3 : 2} className="transition-[stroke] duration-200" stroke={on ? "rgb(var(--accent-rgb))" : "rgba(var(--accent-rgb),0.55)"} />
+                                            <path d={BRANCH} fill="none" vectorEffect="non-scaling-stroke" strokeWidth={on ? 4 : 3} className="transition-[stroke] duration-200" stroke={on ? "rgb(var(--accent-rgb))" : "rgba(var(--accent-rgb),0.6)"} />
                                         </svg>
                                         <button
                                             type="button"
@@ -252,12 +327,19 @@ export function MergedUpstream() {
                                             </span>
                                             </span>
                                         </button>
-                                        <span aria-hidden data-tip={i} className="pointer-events-none absolute -ml-1 -mt-1 h-2 w-2 rounded-full bg-[rgb(var(--accent-rgb))] opacity-0 shadow-[0_0_12px_3px_rgba(var(--accent-rgb),0.7)]" />
+                                        <span aria-hidden data-tip={i} className="pointer-events-none absolute -ml-[5px] -mt-[5px] h-2.5 w-2.5 rounded-full bg-[rgb(var(--accent-rgb))] opacity-0 shadow-[0_0_18px_6px_rgba(var(--accent-rgb),0.75)]" />
+                                        {/* the merge's sparks */}
+                                        <span aria-hidden className="pointer-events-none absolute" style={{ left: `${to}%`, top: LINE }}>
+                                            {Array.from({ length: SPARKS }, (_, n) => (
+                                                <span key={n} data-spark={i} className="absolute -ml-[2px] -mt-[2px] h-1 w-1 rounded-full bg-[rgb(var(--accent-rgb))] opacity-0 shadow-[0_0_6px_rgba(var(--accent-rgb),0.9)]" />
+                                            ))}
+                                        </span>
                                     </div>
                                 );
                             })}
                         </div>
                     ))}
+                    </div>
                 </div>
 
                 {/* what the picked one changed */}
