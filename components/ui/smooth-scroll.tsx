@@ -14,8 +14,9 @@ const held = () => {
     return html.style.overflow === "hidden" || body.style.overflow === "hidden" || body.hasAttribute("data-scroll-locked");
 };
 
-const LERP = 0.09; // how closely the page follows (higher is tighter; Lenis's own is 0.1)
-const LET_IN = 0.09; // seconds: how gradually a step of the wheel is let in
+const FARTHER = 1.3; // how far a step goes, against the browser's own
+const LERP = 0.115; // how closely the page follows (higher is tighter; Lenis's own is 0.1)
+const LET_IN = 0.08; // seconds: how gradually a step of the wheel is let in
 
 export function SmoothScroll() {
     useEffect(() => {
@@ -34,7 +35,7 @@ export function SmoothScroll() {
                     if (data.event.defaultPrevented || held()) return false;
                     if (data.event.type !== "wheel" || data.event.ctrlKey || !data.deltaY) return true;
                     // a sliver of the step now, the rest over the next frames
-                    const step = data.deltaY;
+                    const step = data.deltaY * FARTHER;
                     data.deltaY = step * 0.05;
                     queueMicrotask(() => {
                         // (Lenis has left it alone: something inside the page is scrolling, not the page)
