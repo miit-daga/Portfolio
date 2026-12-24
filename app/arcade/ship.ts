@@ -1,15 +1,15 @@
 import * as THREE from "three";
 import { glowTexture } from "./space";
+import { PAINTS, type Paint } from "./logbook";
 
-// The arcade's small spaceship, as Asteroid Run draws it (the same parts,
-// copied, so that game is left as it is), for Free flight. Its nose points
-// down -z; the engine is at +z.
-export function buildShip() {
+// The arcade's small spaceship, for Asteroid Run and Free flight, in the
+// colours picked in the logbook. Its nose points down -z; the engine is at +z.
+export function buildShip(paint: Paint = PAINTS[0]) {
     // The ship: a smooth hull, swept wings with some thickness, fins, a
     // dark glass canopy, and an engine burning blue
     const ship = new THREE.Group();
-    const hullMat = new THREE.MeshPhysicalMaterial({ color: 0xe6eaef, metalness: 0.35, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.18 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, emissive: 0x0d9488, emissiveIntensity: 0.25, metalness: 0.4, roughness: 0.35 });
+    const hullMat = new THREE.MeshPhysicalMaterial({ color: paint.hull, metalness: 0.35, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.18 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: paint.accent, emissive: paint.accent, emissiveIntensity: 0.2, metalness: 0.4, roughness: 0.35 });
     const hullProfile = [
         [0, -1.05],
         [0.07, -0.92],
@@ -58,7 +58,7 @@ export function buildShip() {
     nozzle.position.set(0, 0, 1.0);
     ship.add(nozzle);
     // the exhaust: a white-hot core in a blue plume, and its glow
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0x7cc8ff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+    const flameMat = new THREE.MeshBasicMaterial({ color: paint.trail, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
     const flame = new THREE.Group();
     const plume = new THREE.Mesh(new THREE.ConeGeometry(0.19, 1.1, 16, 1, true), flameMat);
     const core = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.6, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -69,13 +69,20 @@ export function buildShip() {
     flame.rotation.x = Math.PI / 2;
     flame.position.set(0, 0, 1.12);
     ship.add(flame);
-    const glowTex = glowTexture("rgba(160,215,255,1)", "rgba(60,140,255,0)");
+    const t = new THREE.Color(paint.trail);
+    const rgb = (c: THREE.Color, a: number) => `rgba(${[c.r, c.g, c.b].map((v) => Math.round(THREE.MathUtils.clamp(v, 0, 1) * 255)).join(",")},${a})`;
+    const lit = paint.id === "standard" ? "rgba(160,215,255,1)" : rgb(t.clone().convertLinearToSRGB().lerp(new THREE.Color(1, 1, 1), 0.35), 1);
+    const glowTex = glowTexture(lit, paint.id === "standard" ? "rgba(60,140,255,0)" : rgb(t.clone().convertLinearToSRGB(), 0));
     const engineGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     engineGlow.scale.setScalar(1.1);
     engineGlow.position.set(0, 0, 1.15);
     ship.add(engineGlow);
-    const engineLight = new THREE.PointLight(0x7cc8ff, 2.5, 6);
+    const engineLight = new THREE.PointLight(paint.trail, 2.5, 6);
     engineLight.position.set(0, 0, 1.4);
     ship.add(engineLight);
-    return { ship, flame, flameMat, engineGlow };
+    // Blinking hides the ship but never its light: a light gone from the scene
+    // has every rock's shader built again, and that shows as a hitch
+    const parts = ship.children.filter((o) => o !== engineLight);
+    const blink = (on: boolean) => parts.forEach((o) => (o.visible = on));
+    return { ship, blink, flame, flameMat, engineGlow };
 }

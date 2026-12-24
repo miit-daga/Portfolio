@@ -5,8 +5,9 @@ import { trackEvent } from "@/lib/track";
 import { reportError } from "@/lib/report-error";
 import { wantMusic } from "./music";
 import { leaveFullscreen } from "./fullscreen";
+import { BadgeToast, Logbook } from "./logbook-panel";
 
-// The arcade: two 3D games, each in its own chunk with three.js, loaded only
+// The arcade: its 3D games, each in its own chunk with three.js, loaded only
 // when it is opened, so nothing here costs the rest of the site anything.
 // ?game=run, ?game=stack or ?game=assist opens one straight away.
 
@@ -87,7 +88,7 @@ const GAMES: { id: Game; no: string; title: string; blurb: string; how: string; 
         id: "assist",
         no: "01",
         title: "Gravity Assist",
-        blurb: "Send a probe from Earth to other worlds, bending its path round the planets on the way, and catch a moving one to be flung on faster, as Voyager was. Fifteen missions in the solar system, ISRO's Chandrayaan-3 and Mangalyaan among them, ten in deep space round black holes, and a mission of the day in the real sky.",
+        blurb: "Send a probe from Earth to other worlds, bending its path round the planets on the way, and catch a moving one to be flung on faster, as Voyager was. Fifteen missions in the solar system, ISRO's Chandrayaan-3 and Mangalyaan among them, ten in deep space round black holes, a mission of the day in the real sky, and a place to build your own and send it to a friend.",
         how: "Drag back to aim, let go to launch · the same on a phone",
         best: "Stars",
         bestKey: "arcade-assist-stars",
@@ -97,7 +98,7 @@ const GAMES: { id: Game; no: string; title: string; blurb: string; how: string; 
         id: "run",
         no: "02",
         title: "Asteroid Run",
-        blurb: "Fly through an asteroid field, dodge the rocks and grab the glowing fragments. Look out for shield rings, invincibility stars and boosts. It gets faster the longer you last. Or take Free flight, and fly anywhere in a field all round you.",
+        blurb: "Fly through an asteroid field, dodge the rocks and grab the glowing fragments. Skim past for close calls, ride a comet's tail, and race your own ghost. Or take Free flight: fly anywhere, follow signals to lost places, and race the clock through rings.",
         how: "Arrows, WASD or the mouse · drag on a phone",
         best: "Best",
         bestKey: "arcade-run-best",
@@ -107,7 +108,7 @@ const GAMES: { id: Game; no: string; title: string; blurb: string; how: string; 
         id: "stack",
         no: "03",
         title: "Stack the Station",
-        blurb: "Build a space station above the Earth, one module at a time. Whatever hangs over the edge is sliced off, so line them up. Land one exactly for a Perfect.",
+        blurb: "Build a space station above the Earth, one module at a time. Whatever hangs over the edge is sliced off, so line them up. Land one exactly for a Perfect, dock supply ships, and mind the debris.",
         how: "Space, Enter or click · tap on a phone",
         best: "Tallest",
         bestKey: "arcade-stack-best",
@@ -200,6 +201,8 @@ export function Arcade() {
 
     if (game)
         return (
+            <>
+            <BadgeToast />
             <GameBoundary key={game} game={game} onExit={() => open(null)}>
                 {game === "run" ? (
                     <AsteroidRun onExit={() => open(null)} onFlight={() => open("flight")} />
@@ -211,9 +214,12 @@ export function Arcade() {
                     <GravityAssist onExit={() => open(null)} />
                 )}
             </GameBoundary>
+            </>
         );
 
     return (
+        <>
+        <BadgeToast />
         <section className="relative z-10 mx-auto grid w-full max-w-5xl gap-5 px-4 pb-10 md:grid-cols-2 md:px-6 lg:max-w-6xl lg:grid-cols-3">
             {GAMES.map((g) => (
                 <button
@@ -258,5 +264,7 @@ export function Arcade() {
                 </button>
             ))}
         </section>
+        <Logbook />
+        </>
     );
 }

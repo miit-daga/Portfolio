@@ -9,11 +9,174 @@ import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const ASSET = "/arcade/";
 
-/** A texture from public/arcade, as sharp as the GPU allows at a slant. */
-export function loadTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader, file: string, colour = true) {
-    const t = loader.load(ASSET + file);
+// ---- pictures, without a hitch -----------------------------------------------
+// A big picture's first use used to stop the game for a moment: the browser
+// unpacked it and sent all 30 MB (or 130) to the graphics card in one frame,
+// just as the Earth, say, came into view. Here each is unpacked off the main
+// thread, then sent a strip at a time, a few milliseconds a frame, and only
+// then counts as loaded. (While a loading screen is up, nobody's playing, so
+// it goes as fast as it can: rush.)
+type Job = { step: () => boolean };
+type Feeder = { jobs: Job[]; on: boolean; rush: boolean; again: Set<() => void> };
+const feeders = new WeakMap<THREE.WebGLRenderer, Feeder>();
+const CALM_MS = 3.5;
+const RUSH_MS = 40;
+const STRIP = 3 * 1024 * 1024; // bytes sent at a time
+
+function feederOf(renderer: THREE.WebGLRenderer) {
+    let f = feeders.get(renderer);
+    if (!f) {
+        f = { jobs: [], on: false, rush: false, again: new Set() };
+        feeders.set(renderer, f);
+        // (the card can lose everything it was sent, on a phone left in the
+        // background: then it's all fetched and sent again)
+        const mine = f;
+        renderer.domElement.addEventListener("webglcontextrestored", () => mine.again.forEach((go) => go()));
+    }
+    return f;
+}
+function feed(f: Feeder, job: Job) {
+    f.jobs.push(job);
+    if (f.on) return;
+    f.on = true;
+    const tick = () => {
+        const until = performance.now() + (f.rush ? RUSH_MS : CALM_MS);
+        while (f.jobs.length && performance.now() < until) if (f.jobs[0].step()) f.jobs.shift();
+        if (f.jobs.length) wait();
+        else f.on = false;
+    };
+    // (a hidden tab gets no frames)
+    const wait = () => (document.hidden ? window.setTimeout(tick, 60) : requestAnimationFrame(tick));
+    wait();
+}
+/** Whether a loading screen is up: pictures go to the card as fast as they can. */
+export function rush(renderer: THREE.WebGLRenderer, on: boolean) {
+    feederOf(renderer).rush = on;
+}
+
+// Whether the browser can unpack a picture the way it's needed, away from the
+// page (older Safari and Firefox can't flip one as they do, so there it's done
+// as before)
+let unpacks: boolean | undefined;
+function canUnpack() {
+    if (unpacks !== undefined) return unpacks;
+    const ua = navigator.userAgent;
+    const safari = /^((?!chrome|android|crios|fxios).)*safari/i.test(ua) || /iPad|iPhone|iPod/.test(ua);
+    const version = Number((/Version\/(\d+)/.exec(ua) ?? /OS (\d+)_/.exec(ua))?.[1] ?? 0);
+    const firefox = Number(/Firefox\/(\d+)/.exec(ua)?.[1] ?? 999);
+    unpacks = typeof createImageBitmap === "function" && !(safari && version < 17) && firefox >= 98;
+    return unpacks;
+}
+
+/** Fetches a picture into a texture: unpacked off the main thread, sent in strips; `done` once it's all there (or has failed). */
+function stream(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: string, done: (ok: boolean) => void, whole = false) {
+    const f = feederOf(renderer);
+    let gone = false;
+    const off = () => {
+        gone = true;
+        f.again.delete(go);
+    };
+    t.addEventListener("dispose", off);
+    const go = () => {
+        fetch(ASSET + file)
+            .then((r) => {
+                if (!r.ok) throw new Error(`${r.status}`);
+                return r.blob();
+            })
+            .then((b) => createImageBitmap(b, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }))
+            .then((bitmap) => {
+                if (gone) return bitmap.close();
+                t.flipY = false; // (it's flipped already)
+                f.again.add(go);
+                if (whole) {
+                    // (for a background: three.js makes its own copy of it, at once and in one go)
+                    t.image = bitmap;
+                    t.onUpdate = () => {
+                        t.onUpdate = null;
+                        bitmap.close();
+                    };
+                    t.needsUpdate = true;
+                    done(true);
+                    return;
+                }
+                const mips = t.generateMipmaps;
+                const rows = Math.max(16, Math.floor(STRIP / (bitmap.width * 4)));
+                const from = new THREE.Texture(bitmap);
+                from.flipY = false;
+                const box = new THREE.Box2();
+                const at = new THREE.Vector2();
+                let y = -1;
+                feed(f, {
+                    step() {
+                        if (gone) {
+                            bitmap.close();
+                            return true;
+                        }
+                        if (y < 0) {
+                            // its place on the card, empty
+                            t.image = bitmap;
+                            t.source.dataReady = false;
+                            t.needsUpdate = true;
+                            renderer.initTexture(t);
+                            t.source.dataReady = true;
+                            y = 0;
+                            return false;
+                        }
+                        const to = Math.min(bitmap.height, y + rows);
+                        const last = to === bitmap.height;
+                        box.min.set(0, y);
+                        box.max.set(bitmap.width, to);
+                        t.generateMipmaps = mips && last;
+                        renderer.copyTextureToTexture(from, t, box, at.set(0, y));
+                        t.generateMipmaps = mips;
+                        y = to;
+                        if (!last) return false;
+                        // all there: the unpacked copy goes
+                        bitmap.close();
+                        done(true);
+                        return true;
+                    },
+                });
+            })
+            .catch(() => !gone && done(false));
+    };
+    go();
+}
+
+/**
+ * Builds the shaders of everything in a scene before it's seen (what's hidden
+ * too), without holding up the page, so nothing waits for its own the first
+ * time it appears. `extra` is for things not in the scene yet.
+ */
+export function warm(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, extra?: THREE.Object3D) {
+    // (started, not waited for: compileAsync's own waiting fails if something is
+    // taken away meanwhile, as a mission's worlds are when another is opened)
+    renderer.compile(extra ?? scene, camera, extra ? scene : null);
+}
+
+/** A texture from public/arcade, as sharp as the GPU allows at a slant. (`whole`: for a background.) */
+export function loadTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader, file: string, colour = true, whole = false) {
+    const t = canUnpack() ? new THREE.Texture() : loader.load(ASSET + file);
     t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (canUnpack()) {
+        const url = ASSET + file;
+        const m = loader.manager;
+        let counted = false;
+        m.itemStart(url);
+        stream(
+            renderer,
+            t,
+            file,
+            (ok) => {
+                if (counted) return;
+                counted = true;
+                if (!ok) m.itemError(url);
+                m.itemEnd(url);
+            },
+            whole,
+        );
+    }
     return t;
 }
 
@@ -22,7 +185,8 @@ export function laterTexture(renderer: THREE.WebGLRenderer, file: string) {
     const texture = new THREE.Texture();
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const load = (done: () => void) =>
+    const load = (done: () => void) => {
+        if (canUnpack()) return stream(renderer, texture, file, done);
         new THREE.ImageLoader().load(
             ASSET + file,
             (img) => {
@@ -33,6 +197,7 @@ export function laterTexture(renderer: THREE.WebGLRenderer, file: string) {
             undefined,
             done,
         );
+    };
     return { texture, load };
 }
 
@@ -61,58 +226,58 @@ function sharpScreen(renderer: THREE.WebGLRenderer) {
 const held = new WeakMap<THREE.LoadingManager, (() => void)[]>();
 
 /** The loading set is in (or it's been long enough): fetch the sharper pictures. */
-export function startSharpening(manager: THREE.LoadingManager) {
+export function startSharpening(manager: THREE.LoadingManager, renderer: THREE.WebGLRenderer) {
+    rush(renderer, false);
     const waiting = held.get(manager);
     held.delete(manager);
     waiting?.forEach((go) => go());
 }
 
+/** Where a shader keeps a texture. */
+type Slot = { value: THREE.Texture };
+
 /**
- * On a sharpScreen, fetch a higher-resolution copy of a texture's picture in
- * the background and put it in the same texture once it's here, so everything
- * using the texture sharpens in place. It stays off the loading manager: the
- * game starts on the standard picture and never waits for this one, which
- * isn't fetched until the game calls startSharpening. Decoded off the main
- * thread (an ImageBitmap), so the swap doesn't stall a frame.
+ * On a sharpScreen, fetch a higher-resolution copy of a picture in the
+ * background and put it in the first one's place once it's all on the card. It
+ * stays off the loading manager: the game starts on the standard picture and
+ * never waits for this one, which isn't fetched until startSharpening.
  */
-export function sharpen(renderer: THREE.WebGLRenderer, manager: THREE.LoadingManager, t: THREE.Texture, file: string, mipmaps = true, grey = false) {
+export function sharpen(renderer: THREE.WebGLRenderer, manager: THREE.LoadingManager, slot: Slot, file: string, grey = false) {
     if (!sharpScreen(renderer)) return;
-    held.set(manager, [...(held.get(manager) ?? []), () => fetchSharper(t, file, mipmaps, grey)]);
+    held.set(manager, [...(held.get(manager) ?? []), () => fetchSharper(renderer, slot, file, grey)]);
 }
 
 /** The swap itself, at once and on any screen; `done` runs when it's in place. */
-export function fetchSharper(t: THREE.Texture, file: string, mipmaps = true, grey = false, done?: () => void) {
-    const loader = new THREE.ImageBitmapLoader();
-    loader.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none" });
-    loader.load(
-        ASSET + file,
-        (bitmap) => {
-            // The texture may have been disposed (the game closed) meanwhile
-            if (!t.image) return bitmap.close();
-            t.image = bitmap;
-            t.flipY = false; // the bitmap is flipped already
-            // A greyscale picture read only for its red channel (the clouds)
-            // is kept as one channel, a quarter of the memory
-            if (grey) t.format = THREE.RedFormat;
-            if (!mipmaps) {
-                t.generateMipmaps = false;
-                t.minFilter = THREE.LinearFilter;
-            }
-            t.needsUpdate = true;
-            done?.();
-        },
-        undefined,
-        () => {}, // the standard picture is still there
-    );
+export function fetchSharper(renderer: THREE.WebGLRenderer, slot: Slot, file: string, grey = false, done?: () => void) {
+    if (!canUnpack()) return; // the standard picture is still there
+    const was = slot.value;
+    const t = new THREE.Texture();
+    t.colorSpace = was.colorSpace;
+    t.anisotropy = was.anisotropy;
+    t.wrapS = was.wrapS;
+    t.wrapT = was.wrapT;
+    // A greyscale picture read only for its red channel (the clouds) is kept as
+    // one channel, a quarter of the memory
+    if (grey) t.format = THREE.RedFormat;
+    // (the game closed meanwhile: this one goes with the other)
+    const drop = () => t.dispose();
+    was.addEventListener("dispose", drop);
+    stream(renderer, t, file, (ok) => {
+        if (slot.value === t) return;
+        was.removeEventListener("dispose", drop);
+        if (!ok) return t.dispose();
+        slot.value = t;
+        was.dispose();
+        done?.();
+    });
 }
 
 /** The whole sky, for scene.background: stars and the Milky Way. */
 export function skyTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader) {
-    const t = loadTexture(renderer, loader, "sky.jpg");
+    const t = loadTexture(renderer, loader, "sky.jpg", true, true);
     t.mapping = THREE.EquirectangularReflectionMapping;
-    // The sky is only ever seen magnified (a fifth of it fills the screen), so
-    // its 8K copy skips the smaller mip levels, which only shrinking uses
-    sharpen(renderer, loader.manager, t, "sky-8k.jpg", false);
+    // (no sharper copy: three.js draws a background from a cube it makes of the
+    // first picture, once, so one swapped in later was fetched and never seen)
     return t;
 }
 

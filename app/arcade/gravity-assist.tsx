@@ -13,8 +13,12 @@ import { dailyMission, dayKey } from "./assist-daily";
 import { decodeChallenge, encodeChallenge, type Challenge } from "./challenge";
 import { isMuted, setMuted, sfxArrive, sfxDeny, sfxFlyby, sfxHit, sfxLaunch, sfxOver } from "./sound";
 import { FullscreenButton } from "./fullscreen";
+import { EDGE, MAX_PIECES, OWN, PALETTE, canBeFlyby, canBeTarget, canMove, decodeMission, loadDraft, pieceName, pieceRadius, pieceRoom, saveDraft, sendable, snap, toLevel, wrongWith, type Piece } from "./own-mission";
+import { award, awardStars, logPlay, paintNow } from "./logbook";
+import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
+import { makeQuality } from "./quality";
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
-import { alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, startSharpening } from "./space";
+import { alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, rush, startSharpening, warm } from "./space";
 import { KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe } from "./assist-sim";
 
 // Gravity Assist: send a probe from Earth to another world, bending its path
@@ -22,13 +26,15 @@ import { KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, rings
 // the faster), and let go to launch; the dotted line shows where the first
 // stretch will go. Later missions have planets moving round the Sun, and ask
 // for flybys on the way. Two sections, open from the start: the solar system (15 missions, two of them ISRO's) and deep space (10, round black holes), each mission with up to three stars for
-// arriving in few launches. The physics is in assist-sim.ts.
+// arriving in few launches. The physics is in assist-sim.ts. An arrival can be
+// watched again as a film, the camera riding along; and a player can lay out a
+// mission of their own (own-mission.ts), fly it, and send it to a friend.
 
 const PROGRESS_KEY = "arcade-assist";
 const STARS_KEY = "arcade-assist-stars"; // the total, for the arcade's card
 const FULL_PULL = 0.3; // a pull this much of the screen's shorter side is full power
 
-type Phase = "menu" | "aim" | "flying" | "done";
+type Phase = "menu" | "aim" | "flying" | "done" | "film" | "edit";
 type Shot = { angle: number; power: number; t: number };
 type Result = {
     kind: "arrived" | "crashed" | "lost";
@@ -55,6 +61,8 @@ function dailyBest(day: string): number | null {
     }
 }
 const fmtTime = (cs: number) => `${(cs / 100).toFixed(2)} s`;
+// the mission being laid out, as the page shows it
+type Draft = { pieces: Piece[]; picked: number; wrong: string | null };
 type Hint = "idle" | "searching" | "shown" | "none";
 type Hud = { phase: Phase; level: number; launches: number; power: number; speed: number; against: number; result: Result | null; stars: number[]; passed: boolean[]; warn: number; hint: Hint; challenge: number | null };
 
@@ -210,6 +218,12 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     // before the rest of the pictures have arrived waits for its own)
     const [mapsIn, setMapsIn] = useState(true);
     const [noGl, setNoGl] = useState(false);
+    const [paused, setPaused] = useState<Pause>(RUNNING);
+    const pauser = useRef<PauseControl | null>(null);
+    // an own mission: being laid out, and the one being flown (and whose it is)
+    const [draft, setDraft] = useState<Draft>({ pieces: [], picked: -1, wrong: null });
+    const [own, setOwn] = useState<{ level: Level; pieces: Piece[]; mine: boolean } | null>(null);
+    const maker = useRef<{ edit: () => void; add: (k: Kind) => void; set: (p: Partial<Piece>) => void; remove: () => void; reset: () => void; fly: () => void; film: () => void }>({ edit() {}, add() {}, set() {}, remove() {}, reset() {}, fly() {}, film() {} });
     const api = useRef<{ open: (i: number) => void; begin: () => void; retry: () => void; next: () => void; menu: () => void; daily: (l: Level) => void; hint: () => void; launch: () => void }>({ open() {}, begin() {}, retry() {}, next() {}, menu() {}, daily() {}, hint() {}, launch() {} });
     // Today's sky: fetched from the server, so everyone flies the same one
     const [today] = useState(() => dayKey());
@@ -251,6 +265,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setClearColor(0x000000);
+        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
+        rush(renderer, true);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         el.appendChild(renderer.domElement);
@@ -293,6 +309,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         alignStars(starField, scene.backgroundRotation);
         (starField.material as THREE.ShaderMaterial).uniforms.uScale.value = renderer.getPixelRatio();
         scene.add(starField);
+        const quality = makeQuality(renderer, (ratio) => ((starField.material as THREE.ShaderMaterial).uniforms.uScale.value = ratio));
 
         // The mission it opens on: where the player left off, or a challenge
         // link's. The loading screen waits for that one's planets; the other
@@ -300,8 +317,11 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const first = Math.max(0, stars.findIndex((s) => s === 0));
         const code = new URLSearchParams(window.location.search).get("c");
         const linked = code ? decodeChallenge(code) : null;
+        const sentCode = new URLSearchParams(window.location.search).get("m");
+        const sent = sentCode ? decodeMission(sentCode) : null;
         const opening = new Set<Kind>(LEVELS[first].bodies.map((b) => b.kind));
         if (linked && (!linked.day || linked.day === dayKey())) (linked.day ? dailyMission(linked.day) : LEVELS[linked.level])?.bodies.forEach((b) => opening.add(b.kind));
+        sent?.pieces.forEach((b) => opening.add(b.kind));
         const maps = new Map<Kind, THREE.Texture>();
         const later = new Map<Kind, (done: () => void) => void>();
         (Object.keys(MAPS) as Kind[]).forEach((k) => {
@@ -316,11 +336,11 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const loadTheRest = () => {
             if (restAsked) return;
             restAsked = true;
-            if (!later.size) return startSharpening(manager);
+            if (!later.size) return startSharpening(manager, renderer);
             const settle = (kinds: Kind[]) => {
                 kinds.forEach((k) => later.delete(k));
                 checkMaps();
-                if (!later.size) startSharpening(manager);
+                if (!later.size) startSharpening(manager, renderer);
             };
             [...later].forEach(([k, load]) => load(() => settle([k])));
             // (as above: a stalled one doesn't hold a mission back for ever)
@@ -390,7 +410,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             clearWorld();
             levelIndex = i;
             level = given ?? LEVELS[i];
-            if (i !== DAILY) lastMission = i;
+            if (i >= 0) lastMission = i;
             const sun = level.bodies.find((b) => b.kind === "sun");
             farSun.visible = !sun;
             sunLight.visible = !!sun;
@@ -511,6 +531,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 shown.push(s);
             });
             checkMaps();
+            warm(renderer, scene, camera);
             // faint orbits, where a mission draws them (today's sky)
             for (const g of level.guides ?? []) {
                 const o = circle(g.R, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.07 }));
@@ -529,7 +550,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         bang.visible = false;
         scene.add(bang);
         let bangAge = 0;
-        const trailMat = new LineMaterial({ color: 0x9fe8ff, linewidth: 2.5, transparent: true, opacity: 0.9, depthWrite: false });
+        const trailMat = new LineMaterial({ color: paintNow().id === "standard" ? 0x9fe8ff : paintNow().trail, linewidth: 2.5, transparent: true, opacity: 0.9, depthWrite: false });
         const ghostMat = new LineMaterial({ color: 0x8090a0, linewidth: 1.5, transparent: true, opacity: 0.35, depthWrite: false });
         const aimMat = new LineMaterial({ color: 0x5eead4, linewidth: 3, transparent: true, opacity: 0.95, depthWrite: false });
         let trail: Line2 | null = null;
@@ -640,23 +661,32 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         };
         let stepAcc = 0;
         let sinceTrail = 0;
+        // the replay: the winning shot flown again, the camera riding along
+        type Film = { p: Probe; acc: number; k: number; rate: number; after: number; age: number; dir: THREE.Vector3; at: THREE.Vector3; from: THREE.Vector3; look: THREE.Vector3; up: THREE.Vector3 };
+        let film: Film | null = null;
+        // an own mission: the pieces laid out, the one picked, and the sender's time
+        let pieces: Piece[] = loadDraft();
+        let picked = -1;
+        let ownTheirs: number | null = null;
+        let ownMine = true;
         const pushHud = () =>
             setHud({
                 phase,
                 level: levelIndex,
                 launches,
                 power,
-                speed: probe ? Math.hypot(probe.vx, probe.vy) * KMS : power * VMAX * KMS,
+                speed: film ? Math.hypot(film.p.vx, film.p.vy) * KMS : probe ? Math.hypot(probe.vx, probe.vy) * KMS : power * VMAX * KMS,
                 against: probe ? speedAgainst(probe, level.bodies[level.target]) * KMS : 0,
                 result,
                 stars: stars.slice(),
                 passed: (level.flyby ?? []).map((k) => !!probe?.passed[k]),
                 warn: warnAt,
                 hint,
-                challenge: challenge && challenge.idx === levelIndex ? challenge.cs : null,
+                challenge: levelIndex === OWN ? ownTheirs : challenge && challenge.idx === levelIndex ? challenge.cs : null,
             });
         // the first aim: straight at the target, at a middling speed
         const aimAtTarget = () => {
+            if (level.target < 0) return;
             const e = bodyAt(level.bodies[level.start], t);
             const g = bodyAt(level.bodies[level.target], t);
             angle = Math.atan2(g[1] - e[1], g[0] - e[0]);
@@ -669,8 +699,9 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             challenge = null;
             challengeFreeze = false;
             challengeLine = drop(challengeLine);
-            build(i, given);
+            film = null;
             phase = "menu";
+            build(i, given);
             probe = null;
             result = null;
             t = 0;
@@ -707,7 +738,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             pushHud();
         };
         const next = () => {
-            if (levelIndex === DAILY) return open(lastMission);
+            if (levelIndex < 0) return open(lastMission);
             // the next in this section; after its last, back to the missions
             const list = inSection(sectionOf(levelIndex));
             const at = list.indexOf(levelIndex);
@@ -732,7 +763,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             sfxLaunch(power);
             pushHud();
         };
-        const challengeResult = (cs: number) => (challenge && challenge.idx === levelIndex ? { theirs: challenge.cs, beat: cs < challenge.cs } : undefined);
+        const challengeResult = (cs: number) => (levelIndex === OWN ? (ownTheirs ? { theirs: ownTheirs, beat: cs < ownTheirs } : undefined) : challenge && challenge.idx === levelIndex ? { theirs: challenge.cs, beat: cs < challenge.cs } : undefined);
         // Open a friend's challenge: fly their shot here first, to time it and
         // be sure it still arrives (a mission can change after a link is made)
         const openChallenge = (c: Challenge): string | null => {
@@ -787,6 +818,12 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, time: cs, flight: cs, shot, challenge: challengeResult(cs) };
                 trackEvent("gravity_assist_daily", { day, seconds: Math.round(p.flight), launches });
                 sfxArrive();
+            } else if (p.state === "arrived" && levelIndex === OWN) {
+                // an own mission: a time, and if it's yours it can be sent now
+                const cs = Math.max(1, Math.round(p.flight * 100));
+                result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, time: cs, flight: cs, shot, challenge: challengeResult(cs) };
+                if (ownMine) award("designer");
+                sfxArrive();
             } else if (p.state === "arrived") {
                 const earned = launches <= level.par ? 3 : launches <= level.par + 2 ? 2 : 1;
                 // (a hint, or a friend's course shown, is worth two stars at most)
@@ -802,6 +839,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                     }
                 }
                 result = { kind: "arrived", body: called(level.bodies[level.target]), stars: s, top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
+                awardStars(stars, inSection("solar").length);
                 trackEvent("gravity_assist_arrived", { mission: levelIndex + 1, name: level.name, stars: s, launches });
                 sfxArrive();
             } else if (p.state === "crashed") {
@@ -815,9 +853,181 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 result = { kind: "lost", skipped, tooFast: p.tooFast ? p.tooFast * KMS : undefined };
                 sfxOver();
             }
+            logPlay("assist");
+            pause.clear();
             phase = "done";
             pushHud();
         };
+        // ---- the film ---------------------------------------------------------
+        const roll = () => {
+            if (phase !== "done" || !result?.shot) return;
+            const sh = result.shot;
+            const whole = fly(level, sh.angle, sh.power, sh.t).flight;
+            const p = launch(level, sh.angle, sh.power, sh.t);
+            film = {
+                p,
+                acc: 0,
+                k: 0,
+                rate: Math.max(0.8, Math.min(2.2, whole / 13)), // (a long flight goes by a little quicker)
+                after: 0,
+                age: 0,
+                dir: new THREE.Vector3(p.vx, 0, -p.vy).normalize(),
+                at: new THREE.Vector3(),
+                from: camera.position.clone(),
+                look: new THREE.Vector3(),
+                up: camera.up.clone(),
+            };
+            camera.getWorldDirection(film.look).multiplyScalar(60).add(camera.position);
+            trail = drop(trail);
+            ghost = drop(ghost);
+            path = [p.x, 0.05, -p.y];
+            probeGlow.visible = true;
+            phase = "film";
+            sfxLaunch(sh.power);
+            pushHud();
+        };
+        const cut = () => {
+            if (!film) return;
+            film = null;
+            phase = "done";
+            t = probe ? probe.t : t;
+            shown.forEach((s) => s.ring && (s.ring.visible = true));
+            fit();
+            pushHud();
+        };
+        const camAt = new THREE.Vector3();
+        const camLook = new THREE.Vector3();
+        const heading = new THREE.Vector3();
+        const project = (dt: number) => {
+            if (!film) return;
+            const f = film;
+            f.age += dt;
+            if (f.p.state === "flying") {
+                f.acc += dt * f.rate;
+                while (f.acc > 0 && f.p.state === "flying") {
+                    step(level, f.p);
+                    f.acc -= 1 / 120;
+                    if (++f.k % 3 === 0) path.push(f.p.x, 0.05, -f.p.y);
+                }
+            } else {
+                f.after += dt;
+                if (f.after > 3) return cut();
+            }
+            t = f.p.t;
+            toWorld(f.p.x, f.p.y, f.at).setY(0.1);
+            probeGlow.position.copy(f.at);
+            if (path.length >= 6) drawTrail(f.p.x, 0.05, -f.p.y);
+            // behind the probe and above it, easing into its turns; over the top of anything big
+            heading.set(f.p.vx, 0, -f.p.vy).normalize();
+            f.dir.lerp(heading, 1 - Math.exp(-dt * 2.6)).normalize();
+            const back = 17 - Math.min(1, f.after / 3) * 3;
+            const turn = f.after * 0.28;
+            camAt.copy(f.dir).multiplyScalar(-back).applyAxisAngle(UP3, turn).add(f.at);
+            let high = 7.5;
+            for (const b of level.bodies) {
+                bodyAt(b, t, bp2);
+                const d = Math.hypot(bp2[0] - camAt.x, -bp2[1] - camAt.z);
+                high = Math.max(high, 7.5 + b.r * 1.5 * Math.exp(-((d / (b.r * 2 + 1)) ** 2)));
+            }
+            camAt.y = high;
+            camLook.copy(f.dir).multiplyScalar(7).add(f.at);
+            // from the whole map, down to it
+            const k = Math.min(1, f.age / 1.8);
+            const e = k * k * (3 - 2 * k);
+            if (k < 1) {
+                camera.position.lerpVectors(f.from, camAt, e);
+                camera.up.lerpVectors(f.up, UP3, e).normalize();
+                camLook.lerpVectors(f.look, camLook, Math.min(1, e * 1.4));
+            } else {
+                camera.position.lerp(camAt, 1 - Math.exp(-dt * 5));
+                camera.up.copy(UP3);
+            }
+            camera.lookAt(camLook);
+            starField.position.copy(camera.position);
+        };
+        const UP3 = new THREE.Vector3(0, 1, 0);
+        const bp2: [number, number] = [0, 0];
+        // ---- laying out a mission ---------------------------------------------
+        let halo: THREE.LineLoop | null = null;
+        const haloMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false });
+        const drawHalo = () => {
+            if (halo) {
+                scene.remove(halo);
+                halo.geometry.dispose();
+                halo = null;
+            }
+            const p = pieces[picked];
+            if (phase !== "edit" || !p) return;
+            halo = circle(pieceRadius(p.kind) * (p.kind === "saturn" ? 2.5 : 1.25) + 0.6, haloMat);
+            halo.renderOrder = 11;
+            toWorld(p.x, p.y, halo.position).setY(0.1);
+            scene.add(halo);
+        };
+        const showDraft = () => {
+            build(OWN, toLevel(pieces));
+            drawHalo();
+            saveDraft(pieces);
+            setDraft({ pieces: pieces.map((p) => ({ ...p })), picked, wrong: wrongWith(pieces) });
+        };
+        const edit = () => {
+            open(OWN, toLevel(pieces));
+            ownMine = true;
+            ownTheirs = null;
+            phase = "edit";
+            picked = -1;
+            showDraft();
+            pushHud();
+        };
+        const flyOwn = () => {
+            if (wrongWith(pieces)) return;
+            picked = -1;
+            const lvl = toLevel(pieces);
+            setOwn({ level: lvl, pieces: pieces.map((p) => ({ ...p })), mine: ownMine });
+            open(OWN, lvl);
+            drawHalo();
+            begin();
+        };
+        maker.current = {
+            edit,
+            add: (kind) => {
+                if (pieces.length >= MAX_PIECES) return;
+                // somewhere clear, near the middle first
+                const r = pieceRoom(kind);
+                let spot = { x: 0, y: 0 };
+                for (let i = 0; i < 400; i++) {
+                    const a = i * 2.39996;
+                    const d = Math.sqrt(i) * 2.4;
+                    spot = { x: snap(Math.cos(a) * d, EDGE.x), y: snap(Math.sin(a) * d * 0.6, EDGE.y) };
+                    if (pieces.every((p) => Math.hypot(p.x - spot.x, p.y - spot.y) > r + pieceRoom(p.kind) + 2)) break;
+                }
+                pieces.push({ kind, ...spot, target: canBeTarget(kind) && !pieces.some((p) => p.target) ? true : undefined });
+                picked = pieces.length - 1;
+                showDraft();
+            },
+            set: (change) => {
+                const p = pieces[picked];
+                if (!p) return;
+                if (change.target) pieces.forEach((o) => (o.target = undefined));
+                Object.assign(p, change);
+                if (p.target) p.flyby = undefined;
+                showDraft();
+            },
+            remove: () => {
+                if (picked < 1) return; // (Earth stays: it's where the probe leaves from)
+                pieces.splice(picked, 1);
+                picked = -1;
+                showDraft();
+            },
+            reset: () => {
+                pieces = [{ kind: "earth", x: -40, y: -10 }];
+                picked = -1;
+                showDraft();
+            },
+            fly: flyOwn,
+            film: roll,
+        };
+        const pause = makePause({ playing: () => phase === "flying", onChange: setPaused, onStop: () => (fast = false) });
+        pauser.current = pause;
         const findHint = () => {
             if (phase !== "aim" || levelIndex === DAILY || hint === "searching") return;
             clearHint();
@@ -887,7 +1097,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             begin,
             retry,
             next,
-            menu: () => open(levelIndex === DAILY ? lastMission : levelIndex),
+            menu: () => open(levelIndex < 0 ? lastMission : levelIndex),
             daily: (l: Level) => {
                 open(DAILY, l);
                 begin();
@@ -904,7 +1114,30 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         };
         let drag: { px: number; py: number; at: THREE.Vector3 } | null = null;
         const cur = new THREE.Vector3();
+        // laying out: the piece held, and where on it
+        let held: { dx: number; dy: number } | null = null;
         const onDown = (e: PointerEvent) => {
+            if (phase === "film") return cut();
+            if (phase === "edit") {
+                if (!onPlane(e.clientX, e.clientY, cur)) return;
+                const x = cur.x;
+                const y = -cur.z;
+                // the nearest piece under the finger (small ones are given some room)
+                let near = Infinity;
+                picked = -1;
+                pieces.forEach((p, i) => {
+                    const d = Math.hypot(p.x - x, p.y - y) - Math.max(pieceRadius(p.kind) * 1.2, e.pointerType === "touch" ? 4.5 : 2.6);
+                    if (d < 0 && d < near) {
+                        near = d;
+                        picked = i;
+                    }
+                });
+                held = picked >= 0 ? { dx: pieces[picked].x - x, dy: pieces[picked].y - y } : null;
+                if (held) renderer.domElement.setPointerCapture(e.pointerId);
+                drawHalo();
+                setDraft((d) => ({ ...d, picked }));
+                return;
+            }
             if (phase === "aim") {
                 const at = new THREE.Vector3();
                 if (!onPlane(e.clientX, e.clientY, at)) return;
@@ -914,6 +1147,20 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             } else if (phase === "flying") fast = true;
         };
         const onMove = (e: PointerEvent) => {
+            if (phase === "edit") {
+                const p = pieces[picked];
+                if (!held || !p || !onPlane(e.clientX, e.clientY, cur)) return;
+                p.x = snap(cur.x + held.dx, EDGE.x);
+                p.y = snap(-cur.z + held.dy, EDGE.y);
+                // (moved in place while it's held; laid out again when it's let go)
+                const lvl = toLevel(pieces);
+                level.bodies.forEach((b, i) => {
+                    b.at = lvl.bodies[i].at;
+                    b.orbit = lvl.bodies[i].orbit;
+                });
+                if (halo) toWorld(p.x, p.y, halo.position).setY(0.1);
+                return;
+            }
             if (!drag || phase !== "aim") return;
             if (!onPlane(e.clientX, e.clientY, cur)) return;
             // pulled back from where the finger went down: launch the other way
@@ -946,6 +1193,11 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         };
         const onUp = () => {
             fast = false;
+            if (phase === "edit") {
+                if (held) showDraft();
+                held = null;
+                return;
+            }
             if (pullRef.current) pullRef.current.style.opacity = "0";
             if (!drag) return;
             const moved = Math.hypot(cur.x - drag.at.x, cur.z - drag.at.z) > 0.01;
@@ -970,6 +1222,24 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             if (k === "m") {
                 setMuted(!isMuted());
                 setMutedState(isMuted());
+                return;
+            }
+            // (Enter or Space on a button is that button's, not a launch)
+            if ((phase === "menu" || phase === "done" || phase === "edit") && (k === " " || k === "enter") && (e.target as HTMLElement | null)?.closest?.("button, a")) return;
+            if (k === "p" && phase === "flying" && !e.repeat) return pause.toggle();
+            if (pause.held()) {
+                if (k === " " || k === "enter") {
+                    e.preventDefault();
+                    if (!e.repeat) pause.resume();
+                }
+                return;
+            }
+            if (phase === "film") {
+                if (!e.repeat) cut();
+                return e.preventDefault();
+            }
+            if (phase === "edit") {
+                if ((k === "delete" || k === "backspace") && picked > 0) maker.current.remove();
                 return;
             }
             if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(k)) e.preventDefault();
@@ -1015,6 +1285,13 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 if (b.orbit) add(b.orbit.around[0], b.orbit.around[1], b.orbit.R + b.r * 2);
                 else add(b.at![0], b.at![1], level.flyby?.includes(level.bodies.indexOf(b)) ? passRadius(b) : b.kind === "sun" ? b.r * 2 : arriveRadius(level, b));
             }
+            // laying one out: the whole board, so it holds still while pieces move
+            if (phase === "edit") {
+                x0 = -EDGE.x;
+                x1 = EDGE.x;
+                y0 = -EDGE.y;
+                y1 = EDGE.y;
+            }
             // on a tall screen the view turns, so the long way runs up it
             const tall = w / h < 0.9;
             const pitch = (62 * Math.PI) / 180;
@@ -1023,8 +1300,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             camera.fov = 36;
             camera.updateProjectionMatrix();
             // room for the words at the top and the buttons below
-            const top = 1 - 220 / h;
-            const bottom = -1 + 130 / h;
+            const top = 1 - (phase === "edit" ? 260 : 220) / h;
+            const bottom = -1 + (phase === "edit" ? 540 : 130) / h;
             const centre = new THREE.Vector3();
             const frame = (extra: [number, number][]) => {
                 let a0 = x0, a1 = x1, b0 = y0, b1 = y1;
@@ -1064,6 +1341,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             // pulling back goes away from the rest of the mission, so the
             // frame takes in a pull's length that way (and 40° either side),
             // measured in pixels at the current zoom, a few times over
+            if (phase === "edit") return void starField.position.copy(camera.position);
             const [ex, ey] = level.bodies[level.start].at!;
             let ox = ex - (x0 + x1) / 2;
             let oy = ey - (y0 + y1) / 2;
@@ -1091,12 +1369,21 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         let raf = 0;
         let last = performance.now();
         let hudTimer = 0;
+        let heldFrames = 0;
         const bp: [number, number] = [0, 0];
         const loop = (now: number) => {
             raf = requestAnimationFrame(loop);
-            const dt = Math.min(0.05, (now - last) / 1000);
+            const frameMs = now - last;
+            const dt = Math.min(0.05, frameMs / 1000);
             last = now;
             if (document.hidden) return;
+            // paused: the picture stays as it was
+            if (pause.held()) {
+                if (++heldFrames % 12 === 1) renderer.render(scene, camera);
+                return;
+            }
+            if (phase === "flying" || phase === "film") quality.frame(frameMs);
+            project(dt);
             if (phase === "flying" && probe) {
                 stepAcc += dt * (fast ? 3 : 1);
                 const before = probe.passed.slice();
@@ -1127,7 +1414,13 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                     hudTimer = 0.1;
                     pushHud();
                 }
-            } else if (phase !== "done" && !((hintFreeze || challengeFreeze) && phase === "aim")) t += dt;
+            } else if (film) {
+                hudTimer -= dt;
+                if (hudTimer <= 0) {
+                    hudTimer = 0.1;
+                    pushHud();
+                }
+            } else if (phase !== "done" && phase !== "edit" && !((hintFreeze || challengeFreeze) && phase === "aim")) t += dt;
             // the worlds, where they are now, turning
             for (const s of shown) {
                 bodyAt(s.body, t, bp);
@@ -1141,8 +1434,9 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 if (s.goalMat) {
                     const ready = (level.flyby ?? []).every((k) => probe?.passed[k]);
                     s.goalMat.color.set(ready ? 0x5eead4 : 0x6b7280);
-                    s.goalMat.opacity = ready ? 0.75 : 0.5;
+                    s.goalMat.opacity = film ? 0 : ready ? 0.75 : 0.5;
                 }
+                if (s.ring && film) s.ring.visible = false;
             }
             // aiming: the arrow from Earth, and the dotted path ahead
             let n = 0;
@@ -1184,19 +1478,32 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 (bang.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - bangAge / 0.7);
                 if (bangAge > 0.7) bang.visible = false;
             }
-            probeGlow.scale.setScalar(2 + Math.sin(now / 120) * 0.25);
+            probeGlow.scale.setScalar((2 + Math.sin(now / 120) * 0.25) * (film ? 0.55 : 1));
             renderer.render(scene, camera);
         };
         // start where the player left off
         open(first);
         // a challenge link opens its mission, with the friend's course
-        if (code) setChallengeNote(linked ? openChallenge(linked) : "That challenge link is damaged.");
+        if (sentCode) {
+            if (sent) {
+                pieces = sent.pieces;
+                ownMine = false;
+                const theirs = Math.max(1, Math.round(sent.flight.flight * 100));
+                flyOwn();
+                ownTheirs = theirs;
+                // (the draft kept here stays the player's own)
+                pieces = loadDraft();
+                pushHud();
+            } else setChallengeNote("That mission link is damaged, so it can't be flown.");
+        } else if (code) setChallengeNote(linked ? openChallenge(linked) : "That challenge link is damaged.");
         raf = requestAnimationFrame(loop);
 
         return () => {
             window.clearTimeout(giveUp);
             window.clearTimeout(restGiveUp);
             cancelAnimationFrame(raf);
+            pause.dispose();
+            haloMat.dispose();
             ro.disconnect();
             window.removeEventListener("keydown", onKey);
             window.removeEventListener("keyup", onKey);
@@ -1219,8 +1526,11 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         };
     }, []);
 
-    const L = hud.level === DAILY && dailyLevel ? dailyLevel : LEVELS[Math.max(0, hud.level)];
+    const isOwn = hud.level === OWN && !!own;
+    const L = isOwn ? own.level : hud.level === DAILY && dailyLevel ? dailyLevel : LEVELS[Math.max(0, hud.level)];
     const isDaily = hud.level === DAILY;
+    const filming = hud.phase === "film";
+    const pick = draft.pieces[draft.picked];
     const place = placeOf(Math.max(0, hud.level));
     const [tab, setTab] = useState<SectionId>("solar");
     const reduce = useReducedMotion();
@@ -1231,17 +1541,24 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     const tabMissions = inSection(tab);
     const tabStars = tabMissions.reduce((a, i) => a + hud.stars[i], 0);
     const lastInSection = place.n === place.of;
-    // Share a winning shot as a challenge: the phone's share sheet, or the link copied
-    const shareChallenge = async () => {
+    // Send an own mission: the phone's share sheet, or the link copied
+    const shareOwn = async () => {
         const r = hud.result;
-        if (!r?.shot || !r.flight) return;
-        const code = encodeChallenge({ level: hud.level, day: isDaily ? today : undefined, ...r.shot });
-        const url = `${window.location.origin}/arcade?game=assist&c=${code}`;
-        const where = isDaily ? "today's sky" : `${sectionOf(hud.level) === "deep" ? "deep space" : "mission"} ${place.n}, ${L.name}`;
-        const text = `I reached ${r.body} in ${fmtTime(r.flight)} on Gravity Assist (${where}). My course is in gold: can you beat my time?`;
+        if (!own || !r?.shot) return;
+        const ready = sendable(own.pieces, r.shot);
+        // (a hair's-breadth arrival can miss once its shot is rounded for the link)
+        if (!ready) {
+            setShared("failed");
+            window.setTimeout(() => setShared("idle"), 2500);
+            return;
+        }
+        await send(`${window.location.origin}/arcade?game=assist&m=${ready.code}`, `I built a Gravity Assist mission, and reached ${r.body} in ${fmtTime(ready.cs)}. Can you do it faster?`, "A Gravity Assist mission");
+        trackEvent("own_mission_shared");
+    };
+    const send = async (url: string, text: string, title: string) => {
         try {
             if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
-                await navigator.share({ title: "Gravity Assist challenge", text, url });
+                await navigator.share({ title, text, url });
                 return;
             }
             await navigator.clipboard.writeText(`${text} ${url}`);
@@ -1251,6 +1568,16 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             if ((e as Error)?.name !== "AbortError") setShared("failed");
         }
         window.setTimeout(() => setShared("idle"), 2500);
+    };
+    // Share a winning shot as a challenge: the phone's share sheet, or the link copied
+    const shareChallenge = async () => {
+        const r = hud.result;
+        if (!r?.shot || !r.flight) return;
+        const code = encodeChallenge({ level: hud.level, day: isDaily ? today : undefined, ...r.shot });
+        const url = `${window.location.origin}/arcade?game=assist&c=${code}`;
+        const where = isDaily ? "today's sky" : `${sectionOf(hud.level) === "deep" ? "deep space" : "mission"} ${place.n}, ${L.name}`;
+        const text = `I reached ${r.body} in ${fmtTime(r.flight)} on Gravity Assist (${where}). My course is in gold: can you beat my time?`;
+        await send(url, text, "Gravity Assist challenge");
     };
     if (noGl) return <NoWebGL onExit={onExit} title="Gravity Assist" />;
     return (
@@ -1272,15 +1599,16 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             )}
 
             {/* the mission, and how it's going */}
-            {hud.phase !== "menu" && (
+            {hud.phase !== "menu" && hud.phase !== "edit" && !filming && (
                 <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 sm:p-6">
                     <div className="max-w-md">
                         <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-violet-300/90">
-                            {isDaily ? `Mission of the day · ${today}` : `${sectionOf(hud.level) === "deep" ? "Deep space · " : ""}Mission ${place.n} of ${place.of}`}
+                            {isOwn ? (own.mine ? "Your own mission" : "A friend's mission") : isDaily ? `Mission of the day · ${today}` : `${sectionOf(hud.level) === "deep" ? "Deep space · " : ""}Mission ${place.n} of ${place.of}`}
                         </p>
-                        <p className="font-display mt-1 text-xl font-bold sm:text-2xl">{L.name}</p>
+                        <p className="font-display mt-1 text-xl font-bold sm:text-2xl">{isOwn ? `To ${called(L.bodies[L.target])}` : L.name}</p>
                         <p className="mt-1 text-sm leading-snug text-neutral-300">{L.brief}</p>
-                        {hud.challenge && (
+                        {hud.challenge && isOwn && <p className="mt-1 text-xs leading-snug text-amber-300">They built this one and flew it in {fmtTime(hud.challenge)}. Beat their time.</p>}
+                        {hud.challenge && !isOwn && (
                             <p className="mt-1 text-xs leading-snug text-amber-300">
                                 Challenge: a friend reached {called(L.bodies[L.target])} in {fmtTime(hud.challenge)}. Their course is in gold. Beat their time. (Following it, this mission&apos;s best is two stars.)
                             </p>
@@ -1295,7 +1623,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         )}
                         {hud.hint === "shown" && hud.phase === "aim" && (
                             <p className="mt-1 text-xs leading-snug text-amber-300">
-                                Hint: aimed for you, the start of its course in gold. Tap anywhere (or Launch hint, or Space) to fly it; dragging aims your own way instead. (With a hint, this mission&apos;s best is two stars.)
+                                Hint: aimed for you, the start of its course in gold. Tap anywhere (or Launch hint, or Space) to fly it; dragging aims your own way instead. {isOwn ? "" : "(With a hint, this mission's best is two stars.)"}
                             </p>
                         )}
                     </div>
@@ -1303,7 +1631,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         <p>
                             Launches <span className="text-white">{hud.launches}</span>
                         </p>
-                        <p className="mt-1">Par {L.par}</p>
+                        {!isOwn && <p className="mt-1">Par {L.par}</p>}
                         {(L.flyby ?? []).map((k, i) => (
                             <p key={k} className="mt-1">
                                 Flyby {bareOf(L.bodies[k])} <span className={hud.passed[i] ? "text-emerald-300" : "text-amber-300"}>{hud.passed[i] ? "✓" : "○"}</span>
@@ -1336,9 +1664,15 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
                     ← Arcade
                 </button>
-                {hud.phase !== "menu" && (
+                {hud.phase === "flying" && <PauseButton onClick={() => pauser.current?.pause()} />}
+                {hud.phase !== "menu" && !filming && (
                     <button type="button" onClick={() => api.current.menu()} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
                         Missions
+                    </button>
+                )}
+                {hud.phase === "aim" && isOwn && own.mine && (
+                    <button type="button" onClick={() => maker.current.edit()} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
+                        Edit
                     </button>
                 )}
                 {hud.phase === "aim" && !isDaily && (
@@ -1364,6 +1698,87 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 </button>
                 <FullscreenButton className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white" />
             </div>
+            <PauseScreen pause={paused} onExit={onExit} onResume={() => pauser.current?.resume()} />
+            {/* the film: bars top and bottom, and the probe's speed */}
+            <div aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-[9vh] bg-black transition-transform duration-500 ${filming ? "translate-y-0" : "-translate-y-full"}`} />
+            <div aria-hidden className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[9vh] bg-black transition-transform duration-500 ${filming ? "translate-y-0" : "translate-y-full"}`} />
+            {filming && (
+                <p className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex h-[9vh] items-center justify-between px-6 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-400">
+                    <span className="tabular-nums text-neutral-200">{hud.speed.toFixed(1)} km/s</span>
+                    <span>Tap or any key to end</span>
+                </p>
+            )}
+
+            {/* laying out a mission */}
+            {hud.phase === "edit" && (
+                <>
+                    <div className="pointer-events-none absolute inset-x-0 top-0 p-4 sm:p-6">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-violet-300/90">Your own mission</p>
+                        <p className="font-display mt-1 text-xl font-bold sm:text-2xl">Lay it out</p>
+                        <p className="mt-1 max-w-md text-sm leading-snug text-neutral-300">Drag things where you want them, Earth too. Tap one to change it. Fly it yourself, and then you can send it to a friend.</p>
+                    </div>
+                    <div className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center px-3 sm:bottom-20">
+                        <div className="pointer-events-auto w-full max-w-2xl rounded-2xl border border-violet-400/25 bg-black/75 p-3 backdrop-blur-md">
+                            <div className="flex min-h-9 flex-wrap items-center gap-2 text-sm">
+                                {pick ? (
+                                    <>
+                                        <span className="mr-1 font-semibold text-white">{pieceName(pick.kind)}</span>
+                                        {canBeTarget(pick.kind) && (
+                                            <Toggle on={!!pick.target} onClick={() => !pick.target && maker.current.set({ target: true })}>
+                                                Target
+                                            </Toggle>
+                                        )}
+                                        {canBeFlyby(pick.kind) && !pick.target && (
+                                            <Toggle on={!!pick.flyby} onClick={() => maker.current.set({ flyby: !pick.flyby || undefined })}>
+                                                Must fly past
+                                            </Toggle>
+                                        )}
+                                        {canMove(draft.pieces, pick) && (
+                                            <Toggle on={!!pick.moving} onClick={() => maker.current.set({ moving: !pick.moving || undefined })}>
+                                                In orbit
+                                            </Toggle>
+                                        )}
+                                        {draft.picked > 0 ? (
+                                            <button type="button" onClick={() => maker.current.remove()} className="rounded-full border border-rose-300/30 px-3 py-1 text-rose-200 hover:border-rose-300/60">
+                                                Remove
+                                            </button>
+                                        ) : (
+                                            <span className="text-neutral-400">The probe leaves from here.</span>
+                                        )}
+                                    </>
+                                ) : (
+                                    <span className={draft.wrong ? "text-amber-200" : "text-neutral-400"}>{draft.wrong ?? "Ready to fly. Add more, or try it."}</span>
+                                )}
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-1.5 border-t border-white/10 pt-2.5">
+                                {PALETTE.map((p) => (
+                                    <button
+                                        key={p.kind}
+                                        type="button"
+                                        disabled={draft.pieces.length >= MAX_PIECES}
+                                        onClick={() => maker.current.add(p.kind)}
+                                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-neutral-200 hover:border-white/40 disabled:opacity-40"
+                                    >
+                                        <span aria-hidden className="block h-2.5 w-2.5 rounded-full" style={p.kind === "blackhole" ? { background: "#000", boxShadow: "0 0 0 1.5px #fb923c" } : { background: p.colour }} />
+                                        {p.name}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="mt-3 flex items-center justify-between gap-2">
+                                <button type="button" onClick={() => maker.current.reset()} className="text-xs text-neutral-400 hover:text-neutral-200">
+                                    Clear it
+                                </button>
+                                <span className="font-mono text-[11px] text-neutral-500">
+                                    {draft.pieces.length}/{MAX_PIECES}
+                                </span>
+                                <button type="button" disabled={!!draft.wrong} onClick={() => maker.current.fly()} className="rounded-full bg-violet-400 px-5 py-2 text-sm font-semibold text-neutral-950 hover:bg-violet-300 disabled:opacity-40">
+                                    Fly it
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </>
+            )}
             {(hud.phase === "aim" || hud.phase === "flying") && (
                 <p className="pointer-events-none absolute bottom-16 right-4 text-right font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500 sm:bottom-5 sm:right-6">
                     {hud.phase === "aim" ? (
@@ -1374,7 +1789,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         </>
                     ) : (
                         <>
-                            <span className="hidden sm:inline">Hold Space or press to speed up · R to try again</span>
+                            <span className="hidden sm:inline">Hold Space or press to speed up · P pause · R to try again</span>
                             <span className="sm:hidden">Hold to speed up</span>
                         </>
                     )}
@@ -1396,11 +1811,12 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                             </p>
                         )}
                         {/* today's sky, above the numbered missions */}
+                        <div className="mt-4 grid gap-2 sm:grid-cols-[3fr_2fr]">
                         <button
                             type="button"
                             onClick={playDaily}
                             disabled={dailyState === "loading"}
-                            className="mt-4 block w-full rounded-xl border border-teal-300/40 bg-teal-400/[0.08] px-4 py-3 text-left transition-colors hover:border-teal-300/70 disabled:opacity-70"
+                            className="block w-full rounded-xl border border-teal-300/40 bg-teal-400/[0.08] px-4 py-3 text-left transition-colors hover:border-teal-300/70 disabled:opacity-70"
                         >
                             <span className="block font-mono text-[10px] uppercase tracking-[0.25em] text-teal-300">Mission of the day · {today}</span>
                             <span className="mt-0.5 block text-base font-semibold text-white">{dailyState === "loading" ? "Charting today's sky…" : "Today's sky"}</span>
@@ -1409,6 +1825,11 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                 {bestToday ? <span className="text-amber-300"> Your best today {fmtTime(bestToday)}.</span> : null}
                             </span>
                         </button>
+                        <button type="button" onClick={() => maker.current.edit()} className="block w-full rounded-xl border border-violet-300/30 bg-violet-400/[0.06] px-4 py-3 text-left transition-colors hover:border-violet-300/70">
+                            <span className="block text-base font-semibold text-white">Build your own</span>
+                            <span className="mt-0.5 block text-xs leading-snug text-neutral-400">Place the planets, fly your mission, then send it to a friend to beat.</span>
+                        </button>
+                        </div>
                         {/* the two sections */}
                         <div role="tablist" aria-label="Sections" className="mt-4 grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
                             {SECTIONS.map((sec) => (
@@ -1471,12 +1892,12 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             {/* how it went */}
             {hud.phase === "done" && hud.result && (
                 <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-4 pb-20 sm:items-center sm:p-6">
-                    <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-violet-400/25 bg-black/65 p-6 text-center backdrop-blur-md">
+                    <div className="pointer-events-auto max-h-[calc(100dvh-6rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-violet-400/25 bg-black/65 p-6 text-center backdrop-blur-md">
                         {hud.result.kind === "arrived" ? (
                             <>
                                 <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-emerald-300">Arrived</p>
                                 <h2 className="font-display mt-2 text-3xl font-bold">You made it to {hud.result.body}</h2>
-                                {isDaily && hud.result.time ? (
+                                {(isDaily || isOwn) && hud.result.time ? (
                                     <p className="mt-2 font-display text-3xl font-bold text-amber-300">{fmtTime(hud.result.time)}</p>
                                 ) : (
                                     <p className="mt-2 text-2xl tracking-widest text-amber-300">
@@ -1485,7 +1906,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                     </p>
                                 )}
                                 <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-400">
-                                    {isDaily ? "flight time" : `${hud.launches} ${hud.launches === 1 ? "launch" : "launches"} · par ${L.par}`} · top speed {hud.result.top?.toFixed(1)} km/s
+                                    {isDaily || isOwn ? "flight time" : `${hud.launches} ${hud.launches === 1 ? "launch" : "launches"} · par ${L.par}`} · top speed {hud.result.top?.toFixed(1)} km/s
                                 </p>
                                 {hud.result.challenge && (
                                     <p className={`mt-2 text-sm font-semibold ${hud.result.challenge.beat ? "text-emerald-300" : "text-amber-300"}`}>
@@ -1494,16 +1915,23 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                             : `Their ${fmtTime(hud.result.challenge.theirs)} still stands (you took ${fmtTime(hud.result.flight ?? 0)}).`}
                                     </p>
                                 )}
-                                <p className="mt-3 text-sm leading-relaxed text-neutral-300">{L.fact}</p>
-                                {!isDaily && hud.result.flight && hud.result.shot && (
+                                {L.fact && <p className="mt-3 text-sm leading-relaxed text-neutral-300">{L.fact}</p>}
+                                <button type="button" onClick={() => maker.current.film()} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-1.5 text-sm text-neutral-200 hover:border-white/40">
+                                    <svg aria-hidden viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor">
+                                        <path d="M4 2.5v11l9-5.5z" />
+                                    </svg>
+                                    Watch the replay
+                                </button>
+                                {!isDaily && !isOwn && hud.result.flight && hud.result.shot && (
                                     <Board game="assist-mission" mission={hud.level} score={hud.result.flight} shot={hud.result.shot} lower format={fmtTime} title="Fastest on this mission" />
                                 )}
                                 {isDaily && hud.result.time && hud.result.shot && (
                                     <Board game="assist-daily" day={today} score={hud.result.time} shot={hud.result.shot} lower format={fmtTime} title="Today's fastest" />
                                 )}
+                                {(!isOwn || own.mine) && (
                                 <button
                                     type="button"
-                                    onClick={shareChallenge}
+                                    onClick={isOwn ? shareOwn : shareChallenge}
                                     className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 px-4 py-1.5 text-sm text-amber-200 hover:border-amber-300/70"
                                 >
                                     <SwapText id={shared} className="inline-flex items-center gap-1.5">
@@ -1513,16 +1941,28 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                             </>
                                         ) : shared === "failed" ? (
                                             "Couldn't share that"
+                                        ) : isOwn ? (
+                                            "Send this mission to a friend"
                                         ) : (
                                             `Challenge a friend to beat ${fmtTime(hud.result.flight ?? 0)}`
                                         )}
                                     </SwapText>
                                 </button>
-                                <div className="mt-4 flex justify-center gap-2">
+                                )}
+                                <div className="mt-4 flex flex-wrap justify-center gap-2 whitespace-nowrap">
                                     <button type="button" onClick={() => api.current.retry()} className="rounded-full border border-white/20 px-5 py-2.5 text-sm text-neutral-200 hover:border-white/40">
                                         Fly it again
                                     </button>
-                                    {!lastInSection && !isDaily ? (
+                                    {isOwn && own.mine && (
+                                        <button type="button" onClick={() => maker.current.edit()} className="rounded-full border border-white/20 px-5 py-2.5 text-sm text-neutral-200 hover:border-white/40">
+                                            Change it
+                                        </button>
+                                    )}
+                                    {isOwn && !own.mine ? (
+                                        <button type="button" onClick={() => maker.current.edit()} className="rounded-full bg-violet-400 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-violet-300">
+                                            Build your own
+                                        </button>
+                                    ) : !lastInSection && !isDaily && !isOwn ? (
                                         <button type="button" onClick={() => api.current.next()} className="rounded-full bg-violet-400 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-violet-300">
                                             Next mission
                                         </button>
@@ -1567,5 +2007,14 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 </div>
             )}
         </div>
+    );
+}
+
+/** A switch in the mission builder. */
+function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+    return (
+        <button type="button" aria-pressed={on} onClick={onClick} className={`rounded-full border px-3 py-1 transition-colors ${on ? "border-violet-300 bg-violet-400/20 text-violet-100" : "border-white/15 text-neutral-300 hover:border-white/40"}`}>
+            {children}
+        </button>
     );
 }

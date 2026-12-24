@@ -56,6 +56,26 @@ export const TOUR_SAFE = 3;
 export const TOUR_GAP = 8;
 export type TourStage = "gap" | "in" | "round" | "out" | "done";
 
+/**
+ * Surprises on the way, from a random sequence of their own (so they change
+ * nothing else about the field): a comet, whose tail can be ridden; a solar
+ * storm, when fragments are charged; and a belt, a wall of rocks with one gap
+ * in it (the ordinary rocks hold off while it comes). None of them, nor a
+ * close call, adds to the score: they add to the run's style, counted apart,
+ * so scores from before there were any still stand.
+ */
+export const WALL = 60;
+export const GAP_R = 2.7;
+export const COMET_TIME = 9;
+export const COMET_R = 1.5;
+export const STORM_TIME = 9;
+/** A close call is a rock passing within this much of touching the ship. */
+export const CLOSE = 0.85;
+/** How long a close call keeps its chain going (s). */
+export const CHAIN_TIME = 5;
+export const STYLE = { close: 10, comet: 40, charged: 50, belt: 150 } as const;
+export type Surprise = "comet" | "storm" | "belt";
+
 /** About two hours: longer is past any run. */
 export const MAX_SAMPLES = (2 * 3600) / (DT * INPUT_EVERY);
 
@@ -72,6 +92,10 @@ export type RunEvent =
     | { kind: "neo"; index: number }
     | { kind: "passed"; neo: number }
     | { kind: "tour"; stage: TourStage; index: number }
+    | { kind: "close"; x: number; y: number; chain: number }
+    | { kind: "surprise"; what: Surprise }
+    | { kind: "belt"; clean: boolean }
+    | { kind: "charged" }
     | { kind: "over" };
 
 export type Run = {
@@ -105,6 +129,20 @@ export type Run = {
     pickupTimer: number;
     neoNext: number;
     neoTimer: number;
+    /** the surprises' own random sequence, and when the next one comes */
+    rx: () => number;
+    surpriseTimer: number;
+    lastSurprise: Surprise | null;
+    /** the belt: its rocks, where its gap is, and whether it's still ahead */
+    wall: Thing[];
+    gap: { x: number; y: number; z: number; ahead: boolean };
+    /** the comet passing (its tail lies along the way, wandering a little), and the solar storm */
+    comet: { left: number; x: number; y: number; x0: number; y0: number; sway: number; riding: boolean; ridden: number };
+    storm: number;
+    /** close calls: how many, the chain now and how long it lasts, and the best chain */
+    close: { n: number; chain: number; left: number; best: number };
+    style: number;
+    hits: number;
     /** how the ship is steered this sample: from the tape */
     input: { tx: number; ty: number; aim: boolean; ax: number; ay: number };
 };
@@ -117,6 +155,7 @@ export const neoScale = (d: number) => 1.8 + 1.6 * Math.min(1, Math.max(0, (Math
 /** A new run. The open field's seed is any whole number; today's field is seeded by the day. */
 export function newRun(seed: number, day: string | null, neos: RunNeo[]): Run {
     const rnd = seededRandom(day ? `run:${day}` : `run:open:${seed >>> 0}`);
+    const rx = seededRandom(day ? `run-x:${day}` : `run-x:open:${seed >>> 0}`);
     const s: Run = {
         rnd,
         daily: !!day,
@@ -145,6 +184,16 @@ export function newRun(seed: number, day: string | null, neos: RunNeo[]): Run {
         pickupTimer: 0,
         neoNext: 0,
         neoTimer: 8,
+        rx,
+        surpriseTimer: 15 + rx() * 6,
+        lastSurprise: null,
+        wall: Array.from({ length: WALL }, thing),
+        gap: { x: 0, y: 0, z: 0, ahead: false },
+        comet: { left: 0, x: 0, y: 0, x0: 0, y0: 0, sway: 0, riding: false, ridden: 0 },
+        storm: 0,
+        close: { n: 0, chain: 0, left: 0, best: 0 },
+        style: 0,
+        hits: 0,
         input: { tx: 0, ty: 0, aim: false, ax: 0, ay: 0 },
     };
     s.ringTimer = 12 + rnd() * 8;
@@ -168,6 +217,60 @@ function spawnRock(s: Run, aimed: boolean) {
     r.z = FAR - rnd() * 20;
     r.live = true;
     return r;
+}
+
+// a wall of rocks across the whole way, but for one round gap
+function spawnBelt(s: Run) {
+    const rx = s.rx;
+    s.gap = { x: (rx() - 0.5) * 8.4, y: (rx() - 0.5) * 4, z: FAR, ahead: true };
+    let k = 0;
+    for (let j = 0; j < 6; j++) {
+        for (let i = 0; i < 10; i++) {
+            const w = s.wall[k++];
+            const x = (i - 4.5) * 1.95 + (rx() - 0.5) * 0.5 + (j % 2 ? 0.5 : -0.5);
+            const y = (j - 2.5) * 1.85 + (rx() - 0.5) * 0.5;
+            w.r = 0.95 + rx() * 0.35;
+            const dx = x - s.gap.x;
+            const dy = y - s.gap.y;
+            w.live = dx * dx + dy * dy > GAP_R * GAP_R;
+            w.x = x;
+            w.y = y;
+            w.z = FAR + (rx() - 0.5) * 1.6;
+        }
+    }
+}
+
+function surprise(s: Run): Surprise {
+    const rx = s.rx;
+    const all: Surprise[] = ["comet", "storm", "belt"];
+    // (never the same twice running)
+    const from = all.filter((x) => x !== s.lastSurprise);
+    const what = from[Math.min(from.length - 1, Math.floor(rx() * from.length))];
+    s.lastSurprise = what;
+    if (what === "comet") {
+        const x0 = (rx() - 0.5) * 7;
+        const y0 = (rx() - 0.5) * 3.4;
+        s.comet = { left: COMET_TIME, x: x0, y: y0, x0, y0, sway: rx() * 6, riding: false, ridden: 0 };
+    } else if (what === "storm") s.storm = STORM_TIME;
+    else spawnBelt(s);
+    return what;
+}
+
+// a wave between -1 and 1 in plain arithmetic, the same in every browser
+const wave = (t: number) => {
+    const u = t - Math.floor(t);
+    const v = u < 0.5 ? u * 2 : 2 - u * 2;
+    return v * v * (3 - 2 * v) * 2 - 1;
+};
+
+function closeCall(s: Run, r: Thing, ev: RunEvent[]) {
+    const c = s.close;
+    c.n += 1;
+    c.chain += 1;
+    c.left = CHAIN_TIME;
+    if (c.chain > c.best) c.best = c.chain;
+    s.style += STYLE.close * c.chain;
+    ev.push({ kind: "close", x: r.x, y: r.y, chain: c.chain });
 }
 
 /** A tape sample from what's steering the ship (quantized as stored). */
@@ -264,7 +367,38 @@ export function stepRun(s: Run, input: number[] | null): RunEvent[] {
         }
     }
 
-    s.rockTimer -= dt;
+    // the surprises: one at a time, and none while a world is being left
+    if (s.close.left > 0) {
+        s.close.left -= dt;
+        if (s.close.left <= 0) s.close.chain = 0;
+    }
+    s.storm = Math.max(0, s.storm - dt);
+    const cm = s.comet;
+    if (cm.left > 0) {
+        cm.left -= dt;
+        const t = COMET_TIME - cm.left;
+        cm.x = cm.x0 + wave(cm.sway + t * 0.16) * 2.2;
+        cm.y = cm.y0 + wave(cm.sway + 0.3 + t * 0.21) * 1.1;
+        const dx = sh.x - cm.x;
+        const dy = sh.y - cm.y;
+        // (it takes a second and a half to come in, and as long to go)
+        cm.riding = t > 1.5 && cm.left > 1 && dx * dx + dy * dy < COMET_R * COMET_R;
+        if (cm.riding) {
+            cm.ridden += dt;
+            s.style += STYLE.comet * dt;
+        }
+    }
+    const busy = cm.left > 0 || s.storm > 0 || s.gap.ahead;
+    if (!busy && tr.stage !== "out") {
+        s.surpriseTimer -= dt;
+        if (s.surpriseTimer <= 0) {
+            ev.push({ kind: "surprise", what: surprise(s) });
+            s.surpriseTimer = 13 + s.rx() * 9;
+        }
+    }
+
+    // (while the belt comes, no more ordinary rocks set off)
+    if (!s.gap.ahead) s.rockTimer -= dt;
     if (s.rockTimer <= 0) {
         spawnRock(s, rnd() < 0.28 + Math.min(0.3, s.time / 120));
         s.rockTimer = Math.max(0.08, 0.42 - s.time / 150);
@@ -299,15 +433,33 @@ export function stepRun(s: Run, input: number[] | null): RunEvent[] {
         }
     }
 
-    const all: Thing[] = [...s.rocks, ...s.named];
-    for (const r of all) {
+    if (s.gap.ahead) {
+        s.gap.z += dz;
+        if (s.gap.z > 1.5) {
+            // through it, or not
+            s.gap.ahead = false;
+            const clean = s.invulnerable <= 0 && !s.power && s.grace <= 0;
+            if (clean) s.style += STYLE.belt;
+            ev.push({ kind: "belt", clean });
+        }
+    }
+    const all: Thing[] = [...s.rocks, ...s.named, ...s.wall];
+    for (let k = 0; k < all.length; k++) {
+        const r = all[k];
         if (!r.live) continue;
+        const was = r.z;
         r.z += dz;
         const neo = "neo" in r ? (r as Thing & { neo: number }).neo : -1;
         if (r.z > 12) {
             r.live = false;
             if (neo >= 0) ev.push({ kind: "passed", neo });
             continue;
+        }
+        // a close call: level with the ship, and only just missing it (the
+        // belt's rocks don't count: its gap is worth points of its own)
+        if (was < 0 && r.z >= 0 && k < ROCKS + s.named.length && !s.power && s.grace <= 0 && s.invulnerable <= 0) {
+            const reach = r.r + 0.55;
+            if (!near(s, r, reach) && near(s, r, reach + CLOSE)) closeCall(s, r, ev);
         }
         if (Math.abs(r.z) >= r.r + 0.8) continue;
         // invincible or boosting: rocks shatter on the ship, for points
@@ -321,6 +473,9 @@ export function stepRun(s: Run, input: number[] | null): RunEvent[] {
         }
         if (s.invulnerable <= 0 && s.grace <= 0 && near(s, r, r.r + 0.55)) {
             s.shields -= 1;
+            s.hits += 1;
+            s.close.chain = 0;
+            s.close.left = 0;
             s.invulnerable = 1.4;
             if (!s.ring.live) s.ringTimer = Math.min(s.ringTimer, 5 + rnd() * 4);
             r.live = false;
@@ -340,6 +495,10 @@ export function stepRun(s: Run, input: number[] | null): RunEvent[] {
             s.bonus += 50;
             f.live = false;
             ev.push({ kind: "fragment" });
+            if (s.storm > 0) {
+                s.style += STYLE.charged;
+                ev.push({ kind: "charged" });
+            }
         }
     }
 
@@ -391,6 +550,8 @@ export function stepRun(s: Run, input: number[] | null): RunEvent[] {
     return ev;
 }
 
+/** The run's style: its close calls, and what it made of the surprises. Apart from the score. */
+export const runStyle = (s: Run) => Math.floor(s.style);
 export const runScore = (s: Run) => Math.floor(s.distance / 10) + s.bonus;
 
 /**

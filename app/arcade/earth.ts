@@ -134,8 +134,8 @@ export function buildEarth(renderer: THREE.WebGLRenderer, radius: number, sun: T
         ready: () => loaded,
         /** the full-size day and clouds, in place of the half-size ones; `done` runs as each goes in */
         sharpen(done: () => void) {
-            fetchSharper(earthMat.uniforms.uDay.value, EARTH_MAPS.day, true, false, done);
-            fetchSharper(earthMat.uniforms.uClouds.value, EARTH_MAPS.clouds, true, true, done);
+            fetchSharper(renderer, earthMat.uniforms.uDay, EARTH_MAPS.day, false, done);
+            fetchSharper(renderer, earthMat.uniforms.uClouds, EARTH_MAPS.clouds, true, done);
         },
         /** turning slowly, the clouds a little faster; the air centred on it */
         update(dt: number) {

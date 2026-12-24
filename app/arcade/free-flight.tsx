@@ -5,15 +5,21 @@ import { trackEvent } from "@/lib/track";
 import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
-import { isMuted, setEngine, setMuted, sfxCollect, sfxHit, sfxOver, sfxShield, stopEngine } from "./sound";
+import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, sfxOver, sfxScrape, sfxShield, sfxSignal, stopEngine } from "./sound";
 import { FullscreenButton } from "./fullscreen";
-import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey } from "./space";
+import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
 import { buildShip } from "./ship";
 import { encodeTape } from "./tape";
 import type { RunNeo } from "./run-sim";
 // The flight's rules: a seeded simulation, stepped here and replayed by the
 // server to score a posted flight (the board doesn't take the browser's word)
-import { DT, FIELD, INPUT_EVERY, RING_R, ROCKS, SHIELDS, TAPE_DELTA, flightScore, newFlight, sample, stepFlight, type Body, type Flight, type FlightEvent } from "./flight-sim";
+import { COURSES, DT, FIELD, INPUT_EVERY, MAX_SAMPLES, RING_R, ROCKS, SHIELDS, TAPE_DELTA, TAPE_WIDTH, flightScore, medalFor, newFlight, sample, stepFlight, type Body, type Flight, type FlightEvent, type PlaceKind } from "./flight-sim";
+import { PLACE_SAYS, buildPlace, type Built } from "./places";
+import { award, logPlay, paintNow } from "./logbook";
+import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
+import { makeQuality } from "./quality";
+import { makeTrail } from "./trail";
+import { keepGhost, loadGhost } from "./ghost";
 
 // Free flight: Asteroid Run's ship, loose in an asteroid field that surrounds
 // it, to fly anywhere. The mouse steers the nose (the pointer is locked to the
@@ -24,15 +30,33 @@ import { DT, FIELD, INPUT_EVERY, RING_R, ROCKS, SHIELDS, TAPE_DELTA, flightScore
 // for flying through: points, and every fifth restores a lost shield. A radar
 // shows what's near, behind in amber. The score is the distance flown and the
 // rings; three hits and it's over. Today's field is seeded by the date, with
-// today's real asteroids from NASA crossing the way.
+// today's real asteroids from NASA crossing the way. Out in the field are places
+// to find (places.ts), a signal leading to each. And there are ring races: the
+// same ship, a course of rings and the clock. On today's field, and in a race,
+// your best so far flies with you as a ghost.
 
 const BEST_KEY = "arcade-flight-best";
 const RADAR_RANGE = 70;
+const RACE_KEY = "arcade-flight-races"; // each course's best time (s), in this browser
+const MEDALS = [
+    { name: "Gold", colour: "#fbbf24" },
+    { name: "Silver", colour: "#d4d4d8" },
+    { name: "Bronze", colour: "#d08a4e" },
+];
+const secs = (t: number) => `${t.toFixed(2)} s`;
+function raceBests(): (number | null)[] {
+    try {
+        const b = JSON.parse(localStorage.getItem(RACE_KEY) || "[]");
+        return COURSES.map((_, i) => (typeof b?.[i] === "number" ? b[i] : null));
+    } catch {
+        return COURSES.map(() => null);
+    }
+}
 
 type Phase = "ready" | "playing" | "over";
 type Neo = { name: string; d: number; v: number; ld: number; hazardous: boolean };
 const neoLabel = (n: Neo) => `${n.name} · ≈${n.d} m · ${n.v} km/s${n.hazardous ? " · potentially hazardous" : ""}`;
-type Hud = { score: number; best: number; shields: number; speed: number; rings: number; phase: Phase; hitAt: number; newBest: boolean; shieldAt: number; daily: boolean; dodged: Neo[]; hitBy: Neo | null };
+type Hud = { score: number; best: number; shields: number; speed: number; rings: number; phase: Phase; hitAt: number; newBest: boolean; shieldAt: number; daily: boolean; dodged: Neo[]; hitBy: Neo | null; course: number | null; time: number; gate: number; finished: boolean; lead: number | null; beatGhost: boolean; signal: boolean };
 
 const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
@@ -42,11 +66,24 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
     const radar = useRef<HTMLCanvasElement>(null);
     const reticle = useRef<HTMLDivElement>(null);
     const ringMark = useRef<HTMLDivElement>(null);
-    const [hud, setHud] = useState<Hud>({ score: 0, best: 0, shields: SHIELDS, speed: 0, rings: 0, phase: "ready", hitAt: 0, newBest: false, shieldAt: 0, daily: false, dodged: [], hitBy: null });
+    const [hud, setHud] = useState<Hud>({ score: 0, best: 0, shields: SHIELDS, speed: 0, rings: 0, phase: "ready", hitAt: 0, newBest: false, shieldAt: 0, daily: false, dodged: [], hitBy: null, course: null, time: 0, gate: 0, finished: false, lead: null, beatGhost: false, signal: false });
     const [muted, setMutedState] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
-    const start = useRef<(daily?: boolean) => void>(() => {});
+    const start = useRef<(daily?: boolean, course?: number | null) => void>(() => {});
+    const [paused, setPaused] = useState<Pause>(RUNNING);
+    const pauser = useRef<PauseControl | null>(null);
+    // the signal's mark on the screen, and how far it is
+    const signalMark = useRef<HTMLDivElement>(null);
+    const signalFar = useRef<HTMLSpanElement>(null);
+    const [found, setFound] = useState<{ kind: PlaceKind; at: number } | null>(null);
+    const [bests, setBests] = useState<(number | null)[]>(() => COURSES.map(() => null));
+    useEffect(() => setBests(raceBests()), []);
+    useEffect(() => {
+        if (!found) return;
+        const id = window.setTimeout(() => setFound(null), 9000);
+        return () => window.clearTimeout(id);
+    }, [found]);
     // the last flight, as the server replays it: its seed, day, tape and today's asteroids
     const [record, setRecord] = useState<{ seed: number; day: string | null; tape: string; neos: RunNeo[]; token?: string } | null>(null);
     const lock = useRef<() => void>(() => {});
@@ -82,6 +119,8 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setClearColor(0x000000);
+        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
+        rush(renderer, true);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         el.appendChild(renderer.domElement);
@@ -94,7 +133,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const manager = new THREE.LoadingManager(() => {
             ready = true;
             setLoaded(true);
-            startSharpening(manager);
+            startSharpening(manager, renderer);
         });
         // (as in the other games: a stalled download doesn't hold the loading
         // screen for ever, and it's reported, with what was still loading)
@@ -112,7 +151,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const giveUp = window.setTimeout(() => {
             if (!ready) reportError("flight", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
             setLoaded(true);
-            startSharpening(manager);
+            startSharpening(manager, renderer);
         }, 12_000);
         const loader = new THREE.TextureLoader(manager);
 
@@ -125,6 +164,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         alignStars(stars, scene.backgroundRotation);
         (stars.material as THREE.ShaderMaterial).uniforms.uScale.value = renderer.getPixelRatio();
         scene.add(stars);
+        const quality = makeQuality(renderer, (ratio) => ((stars.material as THREE.ShaderMaterial).uniforms.uScale.value = ratio));
 
         const SUN = new THREE.Vector3(6, 7, 5).normalize();
         scene.add(new THREE.AmbientLight(0x8090c0, 0.1));
@@ -140,7 +180,21 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         // ---- the ship --------------------------------------------------------
         // `craft` carries where the ship is and which way it points; the ship
         // inside it only banks into turns, for the look of it
-        const { ship, flame, flameMat, engineGlow } = buildShip();
+        const paint = paintNow();
+        const { ship, blink, flame, flameMat, engineGlow } = buildShip(paint);
+        const trail = makeTrail(paint.trail, 0.03, 0.025);
+        scene.add(trail.group);
+        const tips: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
+        // your ghost: the same ship as a pale blue light
+        const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+        const ghostShip = buildShip().ship;
+        ghostShip.children.slice().forEach((o) => {
+            const m = o as THREE.Mesh;
+            if (m.isMesh) m.material = ghostMat;
+            else ghostShip.remove(o);
+        });
+        ghostShip.visible = false;
+        scene.add(ghostShip);
         const craft = new THREE.Group();
         craft.add(ship);
         scene.add(craft);
@@ -239,8 +293,44 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         // The gold ring, one at a time, somewhere ahead
         const ringMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 1.3, metalness: 0.35, roughness: 0.3 });
         const ring = new THREE.Mesh(new THREE.TorusGeometry(RING_R, 0.24, 14, 56), ringMat);
-        ring.add(new THREE.PointLight(0xfbbf24, 4, 14));
+        // (in the scene, not the ring: see blink in ship.ts)
+        const ringLight = new THREE.PointLight(0xfbbf24, 4, 14);
+        scene.add(ringLight);
         scene.add(ring);
+        // in a race, the two after it, fainter
+        const nextMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+        const nextRings = [0, 1].map(() => {
+            const m = new THREE.Mesh(new THREE.TorusGeometry(RING_R, 0.1, 8, 48), nextMat);
+            m.visible = false;
+            scene.add(m);
+            return m;
+        });
+        // the places (places.ts), built one at a time soon after the game opens
+        // (or when one's out there first), so finding one doesn't stop it
+        const built = new Map<PlaceKind, Built>();
+        const axisTo = new THREE.Vector3();
+        const placeAt = (kind: PlaceKind) => {
+            let b = built.get(kind);
+            if (!b) {
+                b = buildPlace(kind);
+                built.set(kind, b);
+                b.group.visible = false;
+                scene.add(b.group);
+                warm(renderer, scene, camera, b.group);
+            }
+            return b;
+        };
+        const ahead = (["voyager", "derelict", "cave"] as const).map((k, i) => window.setTimeout(() => placeAt(k), 500 + i * 250));
+        const drawPlace = (now: number, dt: number) => {
+            const p = sim.place;
+            built.forEach((b, k) => (b.group.visible = !!p && p.kind === k));
+            if (!p) return;
+            const b = placeAt(p.kind);
+            b.group.visible = true;
+            b.group.position.set(p.x, p.y, p.z);
+            b.group.quaternion.setFromUnitVectors(Y, axisTo.set(p.axis.x, p.axis.y, p.axis.z));
+            b.update(now, dt);
+        };
 
         // ---- the flight ------------------------------------------------------
         let phase: Phase = "ready";
@@ -269,9 +359,21 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         let newBest = false;
         let shake = 0;
         let bank = 0;
+        // the ring race this is, if it is one; and the ghost
+        let course: number | null = null;
+        let finished = false;
+        let ghost: { sim: Flight; samples: number[][]; score: number } | null = null;
+        let ghostField = "";
+        let beatGhost = false;
+        // how far ahead of the ghost: by score, or in a race by rings (and then by the ring's distance)
+        const leadNow = () => {
+            if (!ghost) return null;
+            if (course !== null) return finished ? ghost.score / 100 - sim.time : (sim.race?.at ?? 0) - (ghost.sim.race?.at ?? 0);
+            return flightScore(sim) - (ghost.sim.over || phase === "over" ? ghost.score : flightScore(ghost.sim));
+        };
         const flying = () => phase === "playing" && !sim.ghost;
         const pushHud = () =>
-            setHud({ score: flightScore(sim), best, shields: sim.shields, speed: Math.round(sim.speed * 36), rings: sim.rings, phase, hitAt: flying() && sim.invulnerable > 1.2 ? Date.now() : 0, newBest, shieldAt, daily, dodged: dodged.slice(), hitBy });
+            setHud({ score: flightScore(sim), best, shields: sim.shields, speed: Math.round(sim.speed * 36), rings: sim.rings, phase, hitAt: flying() && sim.invulnerable > 1.2 ? Date.now() : 0, newBest, shieldAt, daily, dodged: dodged.slice(), hitBy, course, time: sim.time, gate: sim.race?.at ?? 0, finished, lead: leadNow(), beatGhost, signal: !!sim.place && !sim.place.found });
         // the scene's copy of where the flight is, for drawing (three.js's vectors)
         const syncShip = () => {
             pos.set(sim.pos.x, sim.pos.y, sim.pos.z);
@@ -286,19 +388,32 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 k.mesh.material = rockMat;
             });
 
-        const begin = (asDaily = daily) => {
+        const begin = (asDaily = daily, asCourse: number | null = course) => {
+            course = asCourse;
+            if (course !== null) asDaily = false;
             daily = asDaily;
             runDay = daily ? todayKey() : null;
             runNeos = daily ? todays.slice(0, 8) : [];
             // (without a dealt seed, offline say, it flies on one of its own, which the board can't check)
-            const d = daily ? null : dealt;
-            if (!daily) {
+            const d = daily || course !== null ? null : dealt;
+            if (!daily && course === null) {
                 dealt = null;
                 fetchSeed();
             }
             seed = d ? d.seed : (Math.random() * 4294967296) >>> 0;
             runToken = d?.token;
-            sim = newFlight(seed, runDay, runNeos.map((n) => ({ d: n.d, v: n.v, h: n.hazardous })));
+            sim = newFlight(seed, runDay, runNeos.map((n) => ({ d: n.d, v: n.v, h: n.hazardous })), course ?? undefined);
+            pause.clear();
+            finished = false;
+            beatGhost = false;
+            ghost = null;
+            setFound(null);
+            if (course !== null || runDay) {
+                ghostField = course !== null ? `1|${course}` : `2|${runDay}|${JSON.stringify(sim.neos)}`;
+                const g = loadGhost(course !== null ? `race-${course}` : "flight", ghostField, TAPE_WIDTH, TAPE_DELTA, MAX_SAMPLES);
+                if (g) ghost = { sim: newFlight(seed, runDay, sim.neos, course ?? undefined), samples: g.samples, score: g.score };
+            }
+            trail.reset();
             tape = [];
             acc = 0;
             mouseDX = mouseDY = 0;
@@ -311,12 +426,50 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             syncShip();
             setEngine(0.05, 0.3);
             pushHud();
+            // (a race starts on the count)
+            if (course !== null) pause.countIn();
         };
         start.current = begin;
         const end = () => {
             phase = "over";
             unlockPointer();
+            pause.clear();
             const s = flightScore(sim);
+            logPlay("flight");
+            if (course !== null) {
+                if (finished) {
+                    // against the clock: the time, a medal, and the ghost for next time
+                    const cs = Math.max(1, Math.round(sim.time * 100));
+                    beatGhost = !!ghost && cs < ghost.score;
+                    if (beatGhost) award("ghost");
+                    keepGhost(`race-${course}`, ghostField, cs, tape, TAPE_DELTA, true);
+                    const all = raceBests();
+                    if (all[course] === null || sim.time < all[course]!) {
+                        newBest = true;
+                        all[course] = sim.time;
+                        try {
+                            localStorage.setItem(RACE_KEY, JSON.stringify(all));
+                        } catch {
+                            /* ignore */
+                        }
+                    }
+                    setBests(all);
+                    if (medalFor(course, sim.time) !== null) award("medal");
+                    if (all.every((t, i) => t !== null && medalFor(i, t) === 0)) award("gold");
+                    trackEvent("ring_race_finish", { course: COURSES[course].name.toLowerCase(), seconds: Math.round(sim.time) });
+                    sfxArrive();
+                } else sfxOver();
+                stopEngine();
+                pushHud();
+                sim.over = false;
+                sim.ghost = true;
+                return;
+            }
+            if (runDay) {
+                beatGhost = !!ghost && s > ghost.score;
+                if (beatGhost) award("ghost");
+                keepGhost("flight", ghostField, s, tape, TAPE_DELTA);
+            }
             trackEvent("free_flight_over", { score: s, seconds: Math.round(sim.time) });
             if (s > best) {
                 best = s;
@@ -350,6 +503,22 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                         sfxShield();
                     }
                     pushHud();
+                    if (sim.rings >= 10 && course === null) award("rings");
+                } else if (e.kind === "signal") {
+                    sfxSignal();
+                    pushHud();
+                } else if (e.kind === "found") {
+                    sfxFound();
+                    award(e.place);
+                    setFound({ kind: e.place, at: Date.now() });
+                    trackEvent("flight_place_found", { place: e.place });
+                    pushHud();
+                } else if (e.kind === "scrape") {
+                    shake = reduce ? 0 : 0.25;
+                    sfxScrape();
+                } else if (e.kind === "finish") {
+                    finished = true;
+                    end();
                 } else if (e.kind === "neo") styleNamed(e.index);
                 else if (e.kind === "passed") {
                     const n = runNeos[e.neo];
@@ -363,8 +532,16 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const onKey = (e: KeyboardEvent) => {
             if ((e.target as HTMLElement | null)?.closest?.("input, textarea")) return;
             const k = e.key.toLowerCase();
+            // (Enter or Space on a button is that button's, not a launch)
+            if (phase !== "playing" && (k === " " || k === "enter") && (e.target as HTMLElement | null)?.closest?.("button, a")) return;
             if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
             if (e.type === "keydown") {
+                if (k === "p" && phase === "playing" && !e.repeat) pause.toggle();
+                else if (pause.held() && (k === " " || k === "enter")) {
+                    e.preventDefault();
+                    if (!e.repeat) pause.resume();
+                    return;
+                }
                 if ((k === " " || k === "enter") && phase !== "playing") begin();
                 if (k === "m") {
                     setMuted(!isMuted());
@@ -391,6 +568,25 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (locked()) document.exitPointerLock();
         };
         lock.current = lockPointer;
+        const pause = makePause({
+            playing: () => phase === "playing",
+            onChange: setPaused,
+            onStop: () => {
+                keys.clear();
+                mouseHeld = false;
+                touch = null;
+                unlockPointer();
+                stopEngine();
+            },
+            // (nothing the mouse did meanwhile)
+            onGo: () => void (mouseDX = mouseDY = 0),
+        });
+        pauser.current = pause;
+        // (Esc lets the pointer go: that pauses too)
+        const onLock = () => {
+            if (!locked() && phase === "playing") pause.pause();
+        };
+        document.addEventListener("pointerlockchange", onLock);
         let mouseDX = 0;
         let mouseDY = 0;
         // the mouse button, held while the pointer is locked: faster
@@ -495,7 +691,14 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             const at = new THREE.Vector3();
             for (const k of sim.rocks) if (k.live) dot(at.set(k.x, k.y, k.z), k.r, "behind");
             sim.named.forEach((k) => k.live && dot(at.set(k.x, k.y, k.z), k.r, sim.neos[k.neo]?.h ? "#f87171" : "#7dd3fc"));
-            dot(ring.position, 3, "#fde68a");
+            if (!finished) dot(ring.position, 3, "#fde68a");
+            // a place, or the way to it, at the radar's edge
+            if (sim.place && flying()) {
+                tmp.set(sim.place.x, sim.place.y, sim.place.z).sub(pos).applyQuaternion(qInv);
+                const d = Math.hypot(tmp.x, tmp.z) || 1;
+                const k = Math.min(1, (RADAR_RANGE * 0.97) / d);
+                dot(at.copy(tmp.set(tmp.x * k, 0, tmp.z * k)).applyQuaternion(q).add(pos), 4, "#67e8f9");
+            }
             radarCtx.globalAlpha = 1;
             // the ship, in the middle, nose up
             radarCtx.fillStyle = "#ffffff";
@@ -518,11 +721,23 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 screen.copy(pos).addScaledVector(fwd, 60).project(camera);
                 r.style.transform = `translate(${((screen.x + 1) / 2) * w}px, ${((1 - screen.y) / 2) * h}px) translate(-50%, -50%)`;
             }
-            const m = ringMark.current;
+            mark(ringMark.current, ring.position);
+            // the signal, till it's found
+            const sig = signalMark.current;
+            const p = sim.place;
+            if (sig) sig.style.display = flying() && p && !p.found ? "" : "none";
+            if (sig && p && !p.found) {
+                mark(sig, axisTo.set(p.x, p.y, p.z));
+                if (signalFar.current) signalFar.current.textContent = `${(Math.round((pos.distanceTo(axisTo) * 36) / 100) * 100).toLocaleString("en-US")} km`;
+            }
+        };
+        const mark = (m: HTMLDivElement | null, at: THREE.Vector3) => {
+            const w = el.clientWidth;
+            const h = el.clientHeight;
             if (!m) return;
-            tmp.copy(ring.position).applyMatrix4(camera.matrixWorldInverse);
+            tmp.copy(at).applyMatrix4(camera.matrixWorldInverse);
             const inFront = tmp.z < 0;
-            screen.copy(ring.position).project(camera);
+            screen.copy(at).project(camera);
             let sx = screen.x;
             let sy = screen.y;
             if (inFront && Math.abs(sx) < 0.92 && Math.abs(sy) < 0.88) {
@@ -539,13 +754,16 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             const ex = Math.cos(a) * 0.86;
             const ey = Math.sin(a) * 0.8;
             m.dataset.edge = "1";
-            m.style.transform = `translate(${((ex + 1) / 2) * w}px, ${((1 - ey) / 2) * h}px) translate(-50%, -50%) rotate(${-a}rad)`;
+            m.style.transform = `translate(${((ex + 1) / 2) * w}px, ${((1 - ey) / 2) * h}px) translate(-50%, -50%)`;
+            // (the arrow turns; words beside it don't)
+            m.style.setProperty("--turn", `${-a}rad`);
         };
 
         // ---- the loop --------------------------------------------------------
         let raf = 0;
         let last = performance.now();
         let hudTimer = 0;
+        let heldFrames = 0;
         const camTarget = new THREE.Vector3();
         const lookAt = new THREE.Vector3();
         const ringAt = new THREE.Vector3();
@@ -581,13 +799,21 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         camera.position.copy(pos).addScaledVector(up, 1.7).addScaledVector(fwd, -6.5);
         const loop = (now: number) => {
             raf = requestAnimationFrame(loop);
-            const dt = Math.min(0.05, (now - last) / 1000);
+            const frameMs = now - last;
+            const dt = Math.min(0.05, frameMs / 1000);
             last = now;
             if (document.hidden) return;
+            // paused: the picture stays as it was (a race waits at the start with its course in view)
+            if (pause.held() && ++heldFrames > 2) {
+                if (heldFrames % 12 === 0) renderer.render(scene, camera);
+                return;
+            }
+            if (!pause.held()) heldFrames = 0;
+            if (flying()) quality.frame(frameMs);
 
             // the flight: stepped at its fixed rate, the input sampled into its
             // tape (between flights, the ghost drifts on, slowly)
-            acc += dt;
+            if (!pause.held()) acc += dt;
             let n = 0;
             while (acc >= DT && n < 24) {
                 const fresh = sim.step % INPUT_EVERY === 0;
@@ -596,6 +822,11 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                         current = readInput();
                         tape.push(current);
                     } else current = sample(-1, 0, 0);
+                }
+                // the ghost, a step along with it
+                if (ghost && flying() && !ghost.sim.over) {
+                    const at = ghost.sim.step;
+                    stepFlight(ghost.sim, at % INPUT_EVERY === 0 ? (ghost.samples[at / INPUT_EVERY] ?? null) : null);
                 }
                 const ev = stepFlight(sim, fresh ? current : null);
                 if (flying() || phase === "playing") handle(ev);
@@ -614,10 +845,28 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             bank = THREE.MathUtils.lerp(bank, THREE.MathUtils.clamp((sim.input.yaw / DT) * 0.35, -0.7, 0.7), 0.12);
             ship.rotation.z = bank;
             ship.rotation.x = THREE.MathUtils.lerp(ship.rotation.x, THREE.MathUtils.clamp((sim.input.pitch / DT) * 0.12, -0.3, 0.3), 0.12);
-            ship.visible = !(playing && sim.invulnerable > 0 && Math.floor(now / 90) % 2 === 0);
+            const seen = !(playing && sim.invulnerable > 0 && Math.floor(now / 90) % 2 === 0);
+            blink(seen);
             flame.scale.set(1, 0.7 + Math.random() * 0.4 + sim.speed / 40, 1);
             flameMat.opacity = 0.55 + Math.random() * 0.3;
             engineGlow.scale.setScalar(1 + Math.random() * 0.2 + sim.speed / 80);
+
+            // the ribbons off the wing tips, and your ghost
+            trail.group.visible = playing && seen;
+            if (playing) {
+                tips[0].set(-1.22, 0.08, 0.62).applyEuler(ship.rotation).applyQuaternion(q).add(pos);
+                tips[1].set(1.22, 0.08, 0.62).applyEuler(ship.rotation).applyQuaternion(q).add(pos);
+                trail.update(dt, tips, right);
+            }
+            ghostShip.visible = playing && !!ghost && !ghost.sim.over;
+            if (ghost && ghostShip.visible) {
+                const g = ghost.sim;
+                ghostShip.position.set(g.pos.x, g.pos.y, g.pos.z);
+                ghostShip.quaternion.set(g.q.x, g.q.y, g.q.z, g.q.w);
+                // (so close it would fill the view, it thins out)
+                ghostMat.opacity = 0.3 * Math.min(1, ghostShip.position.distanceTo(camera.position) / 7);
+            }
+            drawPlace(now, dt);
 
             // the chase camera: behind and a little above, following the turns
             camTarget.copy(pos).addScaledVector(up, 1.7).addScaledVector(fwd, -6.5);
@@ -662,13 +911,22 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             }
             ringAt.set(sim.ring.x, sim.ring.y, sim.ring.z);
             ring.position.copy(ringAt);
+            ringLight.position.copy(ringAt);
             ring.lookAt(tmp.set(sim.ring.x + sim.ring.n.x, sim.ring.y + sim.ring.n.y, sim.ring.z + sim.ring.n.z));
             ring.rotateZ(now / 1600);
+            ring.visible = !finished;
+            nextRings.forEach((m, i) => {
+                const g = sim.race && !finished ? sim.race.gates[sim.race.at + 1 + i] : undefined;
+                m.visible = !!g;
+                if (!g) return;
+                m.position.set(g.x, g.y, g.z);
+                m.lookAt(tmp.set(g.x + g.n.x, g.y + g.n.y, g.z + g.n.z));
+            });
             ringMat.emissiveIntensity = 1.1 + Math.sin(now / 180) * 0.4;
 
             hudTimer -= dt;
             if (playing && hudTimer <= 0) {
-                hudTimer = 0.25;
+                hudTimer = course !== null ? 0.1 : 0.25;
                 pushHud();
             }
             drawRadar();
@@ -676,15 +934,19 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             markHeading();
         };
         raf = requestAnimationFrame(loop);
+        warm(renderer, scene, camera);
         pushHud();
 
         return () => {
             window.clearTimeout(giveUp);
+            ahead.forEach((id) => window.clearTimeout(id));
             cancelAnimationFrame(raf);
             ro.disconnect();
             window.removeEventListener("keydown", onKey);
             window.removeEventListener("keyup", onKey);
             pointerEvents.forEach((t) => cv.removeEventListener(t, onPointer as EventListener));
+            document.removeEventListener("pointerlockchange", onLock);
+            pause.dispose();
             unlockPointer();
             stopEngine();
             scene.traverse((o) => {
@@ -704,9 +966,15 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
     if (noGl) return <NoWebGL onExit={onExit} title="Free flight" />;
     const playing = hud.phase === "playing";
     const launch = (daily: boolean) => (e: React.MouseEvent) => {
-        start.current(daily);
+        start.current(daily, null);
         if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current();
     };
+    const race = (course: number) => (e: React.MouseEvent) => {
+        start.current(false, course);
+        if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current();
+    };
+    const racing = hud.course !== null ? COURSES[hud.course] : null;
+    const medal = racing && hud.finished ? medalFor(hud.course!, hud.time) : null;
     return (
         <div className="fixed inset-0 z-50 bg-black text-white">
             <div ref={mount} className={`absolute inset-0 transition-opacity duration-700 ${loaded ? "opacity-100" : "opacity-0"}`} aria-label="Free flight: a 3D game" role="application" />
@@ -733,19 +1001,63 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 <svg viewBox="0 0 32 32" className="h-full w-full group-data-[edge='1']:hidden" fill="none">
                     <path d="M4 10V4h6M22 4h6v6M28 22v6h-6M10 28H4v-6" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round" />
                 </svg>
-                <svg viewBox="0 0 32 32" className="hidden h-full w-full group-data-[edge='1']:block" fill="none">
+                <svg viewBox="0 0 32 32" className="hidden h-full w-full group-data-[edge='1']:block" style={{ rotate: "var(--turn)" }} fill="none">
                     <path d="M8 8l14 8-14 8" stroke="#000" strokeOpacity="0.5" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
                     <path d="M8 8l14 8-14 8" stroke="#fbbf24" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
                 </svg>
             </div>
 
+            {/* a signal: the way to somewhere, and how far */}
+            <div ref={signalMark} aria-hidden className="group pointer-events-none absolute left-0 top-0 h-8 w-8" style={{ display: "none" }}>
+                <svg viewBox="0 0 32 32" className="h-full w-full group-data-[edge='1']:hidden" fill="none">
+                    <path d="M16 4l12 12-12 12L4 16z" stroke="#67e8f9" strokeWidth="2" strokeLinejoin="round" />
+                </svg>
+                <svg viewBox="0 0 32 32" className="hidden h-full w-full group-data-[edge='1']:block" style={{ rotate: "var(--turn)" }} fill="none">
+                    <path d="M8 8l14 8-14 8" stroke="#000" strokeOpacity="0.5" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+                    <path d="M8 8l14 8-14 8" stroke="#67e8f9" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+                </svg>
+                <span ref={signalFar} className="absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] tracking-[0.1em] text-cyan-200 drop-shadow-[0_0_4px_#000]" />
+            </div>
+            {/* a place found */}
+            {found && playing && (
+                <div key={found.at} role="status" className="pointer-events-none absolute inset-x-0 bottom-24 flex animate-[arcade-card_9s_ease-in-out_forwards] justify-center px-4 sm:bottom-20">
+                    <div className="max-w-sm rounded-2xl border border-cyan-300/30 bg-black/70 px-5 py-3 text-center backdrop-blur">
+                        <p className="font-display text-lg font-bold text-cyan-100">{PLACE_SAYS[found.kind].name}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-neutral-300">{PLACE_SAYS[found.kind].say}</p>
+                    </div>
+                </div>
+            )}
+
             {/* HUD */}
             <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-4 font-mono text-xs uppercase tracking-[0.2em] sm:p-6">
-                <div>
-                    <p className="text-teal-300/80">Score</p>
-                    <p className="text-2xl font-bold tracking-normal text-white">{hud.score.toLocaleString()}</p>
-                    <p className="mt-1 text-neutral-500">Best {hud.best.toLocaleString()}</p>
-                </div>
+                {racing ? (
+                    <div>
+                        <p className="text-amber-300/90">{racing.name}</p>
+                        <p className="text-2xl font-bold tabular-nums tracking-normal text-white">{hud.time.toFixed(1)}</p>
+                        <p className="mt-1 text-neutral-500">
+                            {hud.time <= racing.medals[2] ? (
+                                <>
+                                    {MEDALS[medalFor(hud.course!, hud.time)!].name} till {racing.medals[medalFor(hud.course!, hud.time)!]} s
+                                </>
+                            ) : (
+                                "No medal now"
+                            )}
+                        </p>
+                        {playing && hud.lead !== null && hud.lead !== 0 && (
+                            <p className={`mt-1 ${hud.lead > 0 ? "text-emerald-300" : "text-sky-300"}`}>{hud.lead > 0 ? `${hud.lead} ahead of your ghost` : `${-hud.lead} behind your ghost`}</p>
+                        )}
+                    </div>
+                ) : (
+                    <div>
+                        <p className="text-teal-300/80">Score</p>
+                        <p className="text-2xl font-bold tracking-normal text-white">{hud.score.toLocaleString()}</p>
+                        <p className="mt-1 text-neutral-500">Best {hud.best.toLocaleString()}</p>
+                        {playing && hud.lead !== null && (
+                            <p className={`mt-1 ${hud.lead >= 0 ? "text-emerald-300" : "text-sky-300"}`}>{hud.lead === 0 ? "Level with your ghost" : hud.lead > 0 ? `Ahead of your ghost by ${hud.lead.toLocaleString()}` : `Your ghost leads by ${(-hud.lead).toLocaleString()}`}</p>
+                        )}
+                        {playing && hud.signal && <p className="mt-1 text-cyan-300">Signal picked up</p>}
+                    </div>
+                )}
                 <div className="text-right">
                     <p className="text-teal-300/80">Shields</p>
                     <p className="mt-1 flex justify-end gap-1.5">
@@ -754,7 +1066,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                         ))}
                     </p>
                     <p className="mt-2 text-neutral-500">{hud.speed.toLocaleString()} km/s</p>
-                    <p className="mt-1 text-amber-300/90">Rings {hud.rings}</p>
+                    <p className="mt-1 text-amber-300/90">Rings {racing ? `${hud.gate}/${racing.gates}` : hud.rings}</p>
                 </div>
             </div>
 
@@ -768,7 +1080,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
 
             {/* the radar: what's near, behind in amber */}
             <div className="pointer-events-none absolute bottom-4 right-4 sm:bottom-6 sm:right-6">
-                <canvas ref={radar} aria-hidden className="block h-28 w-28 sm:h-32 sm:w-32" />
+                <canvas ref={radar} aria-hidden className="block h-24 w-24 sm:h-32 sm:w-32" />
             </div>
 
             {/* on a phone: hold for speed */}
@@ -807,16 +1119,41 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                     {muted ? "🔇" : "🔊"}
                 </button>
                 <FullscreenButton className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white" />
+                {playing && <PauseButton onClick={() => pauser.current?.pause()} />}
             </div>
+            <PauseScreen
+                pause={paused}
+                onExit={onExit}
+                onResume={(e) => {
+                    pauser.current?.resume();
+                    if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current();
+                }}
+            />
 
             {hud.phase !== "playing" && loaded && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-                    <div className="max-w-sm rounded-2xl border border-amber-300/25 bg-black/60 p-6 text-center backdrop-blur-md">
-                        <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/80">{hud.phase === "over" ? (hud.daily ? "Flight over · today's field" : "Flight over") : "Asteroid Run · free flight"}</p>
-                        <h1 className="font-display mt-2 text-3xl font-bold">{hud.phase === "over" ? `${hud.score.toLocaleString()} points` : "Free flight"}</h1>
-                        {hud.phase === "over" && hud.newBest && <p className="mt-1 text-sm text-amber-300">A new best!</p>}
-                        {hud.phase === "over" && (
-                            <div className="pointer-events-auto">
+                    <div className="pointer-events-auto max-h-[calc(100dvh-8rem)] max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-amber-300/25 bg-black/60 p-6 text-center backdrop-blur-md">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/80">
+                            {hud.phase === "over" ? (racing ? `Ring race · ${racing.name}` : hud.daily ? "Flight over · today's field" : "Flight over") : "Asteroid Run · free flight"}
+                        </p>
+                        <h1 className="font-display mt-2 text-3xl font-bold">
+                            {hud.phase !== "over" ? "Free flight" : racing ? (hud.finished ? secs(hud.time) : `Out at ring ${hud.gate + 1}`) : `${hud.score.toLocaleString()} points`}
+                        </h1>
+                        {hud.phase === "over" && racing && hud.finished && (
+                            <p className="mt-1 text-sm font-semibold" style={{ color: medal !== null ? MEDALS[medal].colour : "#a3a3a3" }}>
+                                {medal !== null ? `${MEDALS[medal].name} medal` : "No medal this time"}
+                                {medal !== 0 && <span className="block text-xs font-normal text-neutral-400">{`${MEDALS[medal === null ? 2 : medal - 1].name} is ${racing.medals[medal === null ? 2 : medal - 1]} s or under`}</span>}
+                            </p>
+                        )}
+                        {hud.phase === "over" && racing && !hud.finished && <p className="mt-1 text-sm text-neutral-400">Three hits end the race. Slow down for the tight ones.</p>}
+                        {hud.phase === "over" && hud.newBest && <p className="mt-1 text-sm text-amber-300">{racing ? "Your best on this course!" : "A new best!"}</p>}
+                        {hud.phase === "over" && hud.lead !== null && (!racing || hud.finished) && (
+                            <p className={`mt-1 text-sm ${hud.beatGhost ? "text-emerald-300" : "text-sky-200/90"}`}>
+                                {hud.beatGhost ? "You beat your ghost: this is the one to beat now." : racing ? `Your ghost was ${Math.max(0, -hud.lead).toFixed(2)} s faster.` : `Your ghost still leads, with ${Math.max(0, hud.score - hud.lead).toLocaleString()}.`}
+                            </p>
+                        )}
+                        {hud.phase === "over" && !racing && (
+                            <div>
                                 {hud.daily ? (
                                     <Board key="daily" game="flight-daily" day={record?.day ?? todayKey()} score={hud.score} run={record ?? undefined} title="Today's field" />
                                 ) : (
@@ -824,20 +1161,41 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                                 )}
                             </div>
                         )}
-                        <p className="mt-3 text-sm leading-relaxed text-neutral-300">
-                            Fly anywhere: the asteroid field is all round you. Go faster for more distance, fly through the gold rings for points (every fifth restores a shield), and watch the radar for what&apos;s behind you, in amber.
-                        </p>
+                        {hud.phase !== "over" && (
+                            <p className="mt-3 text-sm leading-relaxed text-neutral-300">
+                                Fly anywhere: the asteroid field is all round you. Go faster for more distance, and through the gold rings for points (every fifth restores a shield). A blue mark is a signal: follow it, there&apos;s something out there.
+                            </p>
+                        )}
                         <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                            <span className="hidden sm:inline">Mouse, WASD or arrows steer · hold Shift or click faster · Space slower · Esc frees the mouse · M mute</span>
+                            <span className="hidden sm:inline">Mouse, WASD or arrows steer · hold Shift or click faster · Space slower · P or Esc to pause · M mute</span>
                             <span className="sm:hidden">Drag to steer · hold ▲ ▼ for speed</span>
                         </p>
                         <div className="mt-5 flex flex-wrap justify-center gap-2">
-                            <button type="button" onClick={launch(hud.phase === "over" ? hud.daily : false)} className="pointer-events-auto rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-amber-200">
-                                {hud.phase === "over" ? "Fly again" : "Launch"}
+                            <button type="button" onClick={racing && hud.phase === "over" ? race(hud.course!) : launch(hud.phase === "over" ? hud.daily : false)} className="pointer-events-auto rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-amber-200">
+                                {hud.phase === "over" ? (racing ? "Race again" : "Fly again") : "Launch"}
                             </button>
-                            <button type="button" onClick={launch(!(hud.phase === "over" && hud.daily))} className="pointer-events-auto rounded-full border border-amber-300/40 px-5 py-2.5 text-sm text-amber-200 hover:border-amber-300/70">
-                                {hud.phase === "over" && hud.daily ? "Fly the open field" : "Today's field"}
+                            <button type="button" onClick={launch(!racing && !(hud.phase === "over" && hud.daily))} className="pointer-events-auto rounded-full border border-amber-300/40 px-5 py-2.5 text-sm text-amber-200 hover:border-amber-300/70">
+                                {racing || (hud.phase === "over" && hud.daily) ? "Fly the open field" : "Today's field"}
                             </button>
+                        </div>
+                        {/* the ring races */}
+                        <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left">
+                            <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">Ring races</p>
+                            <div className="mt-2 grid grid-cols-3 gap-2">
+                                {COURSES.map((c, i) => {
+                                    const t = bests[i];
+                                    const m = t === null ? null : medalFor(i, t);
+                                    return (
+                                        <button key={c.name} type="button" onClick={race(i)} title={c.say} className={`rounded-lg border px-2 py-2 text-left hover:border-amber-300/60 ${hud.course === i ? "border-amber-300/50" : "border-white/10"}`}>
+                                            <span className="block text-sm text-white">{c.name}</span>
+                                            <span className="mt-0.5 flex items-center gap-1 font-mono text-[10px] text-neutral-400">
+                                                {m !== null && <span className="block h-2 w-2 rounded-full" style={{ background: MEDALS[m].colour }} />}
+                                                {t === null ? `Gold ${c.medals[0]} s` : secs(t)}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         </div>
                         {onRunner && (
                             <button type="button" onClick={onRunner} className="pointer-events-auto mt-3 text-xs text-neutral-400 underline-offset-4 hover:text-neutral-200 hover:underline">

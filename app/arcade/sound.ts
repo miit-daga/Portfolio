@@ -178,3 +178,40 @@ export function stopEngine() {
     engine = null;
     window.setTimeout(() => e.src.stop(), 500);
 }
+
+// A rock skimmed past: air (well) rushing by, and a note that climbs with the chain
+export const sfxWhoosh = (chain: number) => {
+    const a = audio();
+    if (!a || muted) return;
+    const t = a.currentTime;
+    const buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.32), a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource();
+    src.buffer = buf;
+    const bp = a.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(500, t);
+    bp.frequency.exponentialRampToValueAtTime(2600, t + 0.12);
+    bp.frequency.exponentialRampToValueAtTime(380, t + 0.32);
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.32, t + 0.1);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    src.connect(bp).connect(g).connect(a.destination);
+    src.start(t);
+    if (chain > 1) tone(440 * Math.pow(2, Math.min(chain - 2, 14) / 12), 0.08, 0.16, 0.045, "triangle");
+};
+/** Something coming: a surprise, or a signal picked up. */
+export const sfxSignal = () => {
+    tone(740, 0, 0.1, 0.05);
+    tone(740, 0.16, 0.1, 0.05);
+    tone(1109, 0.32, 0.22, 0.05);
+};
+/** A place found, a badge earned, a goal met. */
+export const sfxFound = () => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.07, 0.5, 0.05, "triangle"));
+};
+/** Along the rock: a rough scrape. */
+export const sfxScrape = () => noiseBurst(0.22, 0.16, 1400, 260);

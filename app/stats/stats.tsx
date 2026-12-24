@@ -61,6 +61,9 @@ const GROUPS: Group[] = [
 const SINGLES: [string, string][] = [
     ["asteroid_run_over", "Asteroid Runs played to the end"],
     ["free_flight_over", "Free flights flown to the end"],
+    ["ring_race_finish", "Ring races finished"],
+    ["flight_place_found", "Places found in Free flight"],
+    ["own_mission_shared", "Own missions sent to a friend"],
     ["stack_station_over", "Stations built to the end"],
     ["gravity_assist_daily", "Today's sky arrivals"],
 ];
