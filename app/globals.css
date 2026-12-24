@@ -462,13 +462,14 @@ html[data-solar-view] [data-hide-in-solar-view] {
 }
 
 /* Arriving at the terminal's desk (app/terminal/arrival.tsx): hidden until the camera has it */
-html[data-desk-arriving] [data-desk-scene] {
+html[data-desk-arriving] [data-desk-scene],
+html[data-desk-arriving] [data-desk-room] {
   opacity: 0;
 }
 
 /* A page's entrance (components/ui/arrival.tsx): what arrives is hidden until it does,
    and shown anyway should the page's code not come */
-html[data-arriving] [data-arrive]:not([data-arrive="desk"]) {
+html[data-arriving] :is([data-arrive="header"], [data-arrive="computer"], [data-arrive="cabin"], [data-arrive="game"], [data-arrive="panel"]) {
   opacity: 0;
   animation: arrive-anyway 0.3s 3.5s forwards;
 }

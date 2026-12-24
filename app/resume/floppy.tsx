@@ -6,8 +6,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 // and an external drive. Drag a disk into the drive or tap it; its program
 // comes up on the screen (disks.tsx).
 //
-// Wide screens: the drive is built into the monitor's front and the disks fan
-// out beside its stand. Narrower ones: an external drive and a row of disks in
+// Wide screens: the drive is built into the monitor's front and the disks stand
+// beside the computer, or, with less room, fan out beside its stand. Narrower ones: an external drive and a row of disks in
 // a strip under the monitor, scrolling sideways.
 
 export type DiskId = "match" | "projects" | "papers" | "contact" | "games" | "blank" | "alien";
@@ -151,6 +151,23 @@ export function Drive({
 
 // ---- The box of disks -----------------------------------------------------
 
+type Layout = "rack" | "fan" | "row";
+const MIDDLE = (DISKS.length - 1) / 2;
+// How the disks are set out, how big each is, and how it leans
+const LAYOUTS: Record<Layout, { shelf: string; disk: string; size: number; lean: (i: number) => number }> = {
+    rack: { shelf: "grid w-[176px] grid-cols-2 gap-x-3 gap-y-3.5", disk: "", size: 82, lean: (i) => [-3, 2, 1.5, -2][i % 4] },
+    fan: { shelf: "flex items-end", disk: "-ml-2 first:ml-0", size: 52, lean: (i) => (i - MIDDLE) * 2.6 },
+    row: { shelf: "resume-scroll flex min-w-0 flex-1 items-end gap-2 overflow-x-auto px-1 pb-1 pt-1", disk: "", size: 46, lean: () => 0 },
+};
+
+/** What a disk is, in words: for its tooltip, and for screen readers. */
+function titleOf(d: DiskDef, name: string | null) {
+    if (d.id === "match") return "MATCH disk: a job description against this resume";
+    if (d.id === "blank") return name ? `Your disk, "${name}"` : "A blank disk: sign the guestbook";
+    if (d.id === "alien") return "An unlabelled disk with an alien sticker";
+    return `${d.label} disk`;
+}
+
 export function DiskShelf({
     inserted,
     name,
@@ -162,12 +179,13 @@ export function DiskShelf({
     name: string | null;
     onInsert: (id: DiskId) => void;
     driveRef: React.RefObject<HTMLDivElement | null>;
-    layout: "fan" | "row";
+    layout: Layout;
 }) {
     // Dragging only where there is a mouse: on touch a drag would fight the row's scrolling
     const [fine, setFine] = useState(false);
     useEffect(() => setFine(window.matchMedia("(pointer: fine)").matches), []);
     const dragged = useRef(false);
+    const look = LAYOUTS[layout];
 
     const overDrive = (x: number, y: number) => {
         const r = driveRef.current?.getBoundingClientRect();
@@ -175,25 +193,20 @@ export function DiskShelf({
     };
 
     return (
-        <div
-            className={
-                layout === "fan"
-                    ? "flex items-end"
-                    : "resume-scroll flex min-w-0 flex-1 items-end gap-2 overflow-x-auto px-1 pb-1 pt-1"
-            }
-        >
+        <div>
+            <div className={look.shelf}>
             {DISKS.map((d, i) => {
                 const out = inserted === d.id;
-                const title =
-                    d.id === "match" ? "MATCH disk: a job description against this resume" : d.id === "blank" ? (name ? `Your disk, "${name}"` : "A blank disk: sign the guestbook") : d.id === "alien" ? "An unlabelled disk with an alien sticker" : `${d.label} disk`;
+                const title = titleOf(d, name);
                 return (
                     <motion.button
                         key={d.id}
                         type="button"
+                        data-arrive="disk"
                         title={title}
                         aria-label={`${title}. ${out ? "In the drive" : "Put it in the drive"}`}
-                        className={`relative shrink-0 cursor-grab touch-manipulation focus-visible:outline-none active:cursor-grabbing ${layout === "fan" ? (i ? "-ml-2" : "") : ""}`}
-                        style={{ zIndex: 10 + i, rotate: layout === "fan" ? (i - (DISKS.length - 1) / 2) * 2.6 : 0 }}
+                        className={`relative shrink-0 cursor-grab touch-manipulation focus-visible:outline-none active:cursor-grabbing ${look.disk}`}
+                        style={{ zIndex: 10 + i, rotate: look.lean(i) }}
                         whileHover={out ? undefined : { y: -8, rotate: 0, zIndex: 30 }}
                         whileFocus={out ? undefined : { y: -8, rotate: 0, zIndex: 30 }}
                         animate={{ opacity: out ? 0.18 : 1 }}
@@ -211,10 +224,12 @@ export function DiskShelf({
                             onInsert(d.id);
                         }}
                     >
-                        <DiskArt disk={d} name={name} size={layout === "fan" ? 52 : 46} />
+                        <DiskArt disk={d} name={name} size={look.size} />
                     </motion.button>
                 );
             })}
+            </div>
+            {layout === "rack" && <p className="mt-4 w-[176px] rounded-lg bg-black/65 px-3 py-2 text-sm leading-snug text-neutral-200">Click a disk, or drag it into the drive. Hiring? Start with MATCH.</p>}
         </div>
     );
 }

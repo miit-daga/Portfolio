@@ -4,6 +4,9 @@ import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import { kolkataNow } from "@/lib/kolkata";
 import { Display, HardDrive, Keyboard, Mouse, Mug, Phone, Plant, SCREEN, StickArt, Tower, WaterGlass, isChaiTime, useChaiTime, type Note, type SendItem, type Stick } from "./props";
 import { Arrival } from "./arrival";
+import { DeskHeader } from "./desk-header";
+import { Cupola } from "./cupola";
+import { DeskPool, Halo } from "./screen-light";
 import { Drawer, Duck, Life, Webcam, asciiFrame, closeCamera, openCamera, type Camera } from "./desk-extras";
 import {
     playAirDrop,
@@ -805,6 +808,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         return src ? <iframe src={src} title="Terminal" className="fixed inset-0 h-full w-full border-0 bg-black" /> : null;
     }
 
+    const light = { tint, on: on && !asleep, busy: busy || game };
     const glow = game ? tint : busy ? `${tint}99` : "transparent";
 
     return (
@@ -815,34 +819,13 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                     <span key={i} className="absolute rounded-full bg-white" style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.s, height: st.s, opacity: st.o }} />
                 ))}
             </div>
+            <Cupola asleep={asleep && !full} />
 
             {/* everything on the desk, in one piece, for the arrival to bring closer */}
             <div data-desk-scene className="absolute inset-0">
             {/* the scene, at design size, scaled to fit */}
             <div className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `translate(${view.ox}px, ${view.oy}px) scale(${view.s})` }}>
-                {/* header */}
-                <div className="absolute left-[30px] top-[26px]">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-teal-300/80">Crew terminal</p>
-                    <p className="font-display text-[22px] font-bold tracking-tight">Miit Daga · Terminal</p>
-                </div>
-                <div className="absolute right-[30px] top-[30px] flex gap-2">
-                    <button type="button" onClick={() => setFull(true)} className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm text-neutral-200 transition-colors hover:border-white/30 hover:text-white">
-                        Full screen
-                    </button>
-                    <a href="/terminal.html?bare=1" className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm text-neutral-200 transition-colors hover:border-white/30 hover:text-white">
-                        Plain
-                    </a>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            window.close();
-                            window.setTimeout(() => (window.location.href = "/"), 150);
-                        }}
-                        className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm text-neutral-200 transition-colors hover:border-white/30 hover:text-white"
-                    >
-                        ✕ Close
-                    </button>
-                </div>
+                <DeskHeader onFull={() => setFull(true)} />
 
                 {/* the desk, floating: its surface tilted away, with what lies flat on it */}
                 <div
@@ -861,11 +844,13 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                         className="absolute inset-0 rounded-[20px]"
                         style={{ background: "linear-gradient(180deg, #121419 0%, #1a1d24 70%, #20242c 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)" }}
                     />
+                    <DeskPool {...light} />
                     <div aria-hidden className="absolute inset-x-[20px] top-0 h-[2px] bg-gradient-to-r from-transparent via-teal-300/20 to-transparent" />
                     {/* a felt desk mat under the keyboard and mouse */}
                     <div aria-hidden className="absolute rounded-[14px]" style={{ left: 420, top: 62, width: 780, height: 210, background: "linear-gradient(180deg, #1f2937, #273244)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.05)" }} />
                     <Keyboard pressed={pressed} tint={tint} />
                     <Mouse x={mouseX} y={mouseY} button={button} wheel={wheel} tint={tint} />
+                    <DeskPool {...light} over />
                 </div>
                 {/* its front edge */}
                 <div
@@ -874,6 +859,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                     style={{ left: SURFACE.x, top: SURFACE.front, width: SURFACE.w, height: 48, background: "linear-gradient(180deg, #2a2e37 0%, #15171c 30%, #0b0c10 100%)", boxShadow: "0 60px 120px -40px rgba(0,0,0,1), inset 0 1px 0 rgba(255,255,255,0.12)" }}
                 />
 
+                <Halo {...light} />
                 <Display asleep={asleep} glow={glow} />
                 <Webcam live={camLive} onClick={selfie} />
                 <Tower ref={portRef} level={level} tint={tint} on={on} asleep={asleep} plugged={plugged} unmounted={unmounted} onPower={power} onPull={pull} hdd={hdd} />

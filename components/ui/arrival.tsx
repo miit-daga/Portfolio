@@ -1,58 +1,22 @@
 "use client";
 import { useLayoutEffect, useRef } from "react";
+import { launch } from "@/app/resume/launch";
 import { EARTH, seenKey, type Arriving } from "@/lib/arriving";
 
 // How three pages make their entrance, once a session (lib/arriving.ts says when):
-//   resume   the old computer drifts in from space, turning, and drops onto its desk.
-//            It's starting up all the while, so the resume is there no later
+//   resume   the rocket it's aboard lifts off (app/resume/launch.ts)
 //   arcade   out of hyperspace: the stars' streaks shorten, and the games come out of
 //            the distance one after another, each lit in its own colour as it lands
 //   isro     the Earth in the middle of the screen, three satellites drawing their orbits
 //            round it in saffron, white and green; then all of it glides to where the
 //            page's live globe is, which takes over
-// About two seconds each; a key, a press or the wheel hurries them along, and nothing
+// Two or three seconds each; a key, a press or the wheel hurries them along, and nothing
 // is in the way of a press meanwhile. The movements are the browser's own animations,
 // played apart from the page's work. What moves is marked data-arrive.
 
 type Played = { all: Animation[]; stop?: () => void };
 const parts = (name: string) => [...document.querySelectorAll<HTMLElement>(`[data-arrive="${name}"]`)];
 const fadeIn = (els: HTMLElement[], delay: number) => els.map((el) => el.animate([{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay, easing: "ease-out", fill: "both" }));
-
-function resume(): Played {
-    const MS = 1750;
-    const LANDS = 0.74; // of the way through, it touches down
-    const [w, h] = [window.innerWidth, window.innerHeight];
-    const frames: Keyframe[] = Array.from({ length: 71 }, (_, i) => {
-        const t = i / 70;
-        if (t <= LANDS) {
-            // (its distance falls away evenly, so it seems to come faster the nearer it is, then slows)
-            const f = t / LANDS;
-            const e = 1 - (1 - f) ** 2.4;
-            const away = 9 * (1 - e);
-            const k = 1 / (1 + away);
-            const off = 1 - e;
-            return {
-                offset: t,
-                opacity: Math.min(1, f / 0.12),
-                transform: `perspective(1600px) translate3d(${(off * w * 0.3).toFixed(1)}px, ${(-off * h * 0.3 - h * 0.022 * Math.min(1, e * 1.2)).toFixed(1)}px, 0) rotateY(${(-34 * off).toFixed(2)}deg) rotateZ(${(-46 * off + 1.6 * e).toFixed(2)}deg) scale(${k.toFixed(4)})`,
-            };
-        }
-        // the drop, and two small bounces, the last of the turn settling out
-        const g = (t - LANDS) / (1 - LANDS);
-        const up = g < 0.34 ? 1 - (g / 0.34) ** 2 : g < 0.72 ? 0.2 * (1 - (((g - 0.53) / 0.19) ** 2)) : 0.05 * Math.max(0, 1 - ((g - 0.86) / 0.14) ** 2);
-        const lean = g < 0.34 ? 1.6 * (1 - g / 0.34) : -0.35 * Math.sin((g - 0.34) * 9) * (1 - g);
-        return { offset: t, opacity: 1, transform: `perspective(1600px) translate3d(0px, ${(-h * 0.022 * up).toFixed(2)}px, 0) rotateY(0deg) rotateZ(${lean.toFixed(3)}deg) scale(1)` };
-    });
-    const touch = MS * (LANDS + (1 - LANDS) * 0.34);
-    return {
-        all: [
-            ...parts("computer").map((el) => el.animate(frames, { duration: MS, easing: "linear", fill: "both" })),
-            // the desk's lights jump as it lands
-            ...parts("desk").map((el) => el.animate([{ filter: "brightness(1)" }, { filter: "brightness(3.4)", offset: 0.12 }, { filter: "brightness(1)" }], { duration: 700, delay: touch, easing: "ease-out" })),
-            ...fadeIn(parts("header"), 750),
-        ],
-    };
-}
 
 function arcade(): Played {
     const [w, h] = [window.innerWidth, window.innerHeight];
@@ -233,7 +197,7 @@ function isro(): Played {
     };
 }
 
-const SHOW: Record<Arriving, () => Played> = { resume, arcade, isro };
+const SHOW: Record<Arriving, () => Played> = { resume: launch, arcade, isro };
 
 export function Arrival({ page }: { page: Arriving }) {
     const played = useRef<Played | null>(null);

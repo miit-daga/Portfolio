@@ -14,6 +14,8 @@ import { MarkBar, useMarks } from "./marks";
 import type { Reading } from "./reading";
 import type { Match } from "./match";
 import { ANGLE, Dial } from "./dial";
+import { Bezel, Halo } from "./screen-glow";
+import { MissionSticker } from "./sticker";
 import { useSession } from "./storage";
 import { trackEvent } from "@/lib/track";
 
@@ -272,11 +274,13 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         <>
         {readView.open && <ReadView reading={reading} ready={ready} mark={marks.matchMark} find={readView.open === "find"} download={download} onClose={readView.close} />}
         <motion.div
+            data-arrive="floats"
             className="relative mx-auto flex w-full max-w-[920px] flex-col items-center"
             // Adrift in zero-g, very gently
             animate={reduce ? undefined : { y: [0, -5, 0], rotate: [0, 0.35, 0] }}
             transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
         >
+            <Halo phosphor={phosphor} on={power} />
             {/* ---- the monitor ---- */}
             <div
                 className="relative w-full rounded-[18px] p-2.5 sm:rounded-[26px] sm:p-5"
@@ -284,12 +288,13 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
             >
                 {/* the recessed frame round the tube */}
                 <div
-                    className="rounded-[14px] p-2 sm:rounded-[20px] sm:p-4"
+                    className="relative rounded-[14px] p-2 sm:rounded-[20px] sm:p-4"
                     style={{ background: "linear-gradient(180deg, #d8ceb4, #e9e1cc 30%, #e2d9c1)", boxShadow: "inset 0 3px 8px rgba(0,0,0,0.18), inset 0 -2px 4px rgba(255,255,255,0.6)" }}
                 >
                     {/* the dark surround and the bulging glass. On large screens the glass is
                         short enough for the printer and the disks below to fit the window */}
-                    <div className="rounded-[18px] bg-[#222] p-2 sm:rounded-[30px] sm:p-3.5" style={{ boxShadow: "inset 0 0 0 2px #111, 0 1px 0 rgba(255,255,255,0.5)" }}>
+                    <Bezel phosphor={phosphor} on={power} />
+                    <div className="relative rounded-[18px] bg-[#222] p-2 sm:rounded-[30px] sm:p-3.5" style={{ boxShadow: "inset 0 0 0 2px #111, 0 1px 0 rgba(255,255,255,0.5)" }}>
                         <div
                             className="relative h-[64dvh] overflow-hidden rounded-[14px] sm:h-[min(62dvh,640px)] sm:rounded-[26px] lg:h-[min(62dvh,640px,max(280px,calc(100dvh-360px)))]"
                             style={{
@@ -520,17 +525,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                             boxShadow: "inset 0 2px 4px rgba(0,0,0,0.2), inset 0 -1px 0 rgba(255,255,255,0.5)",
                         }}
                     />
-                    {/* the mission sticker */}
-                    <div className="hidden shrink-0 items-center gap-2 rounded-md bg-[#1b2440] px-2 py-1 shadow-sm sm:flex sm:px-2.5 sm:py-1.5" style={{ boxShadow: "0 1px 0 rgba(255,255,255,0.4), inset 0 0 0 1px rgba(255,255,255,0.08)" }}>
-                        <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden>
-                            <circle cx="12" cy="12" r="10" fill="#0b1226" stroke="#fbbf24" strokeWidth="1.2" />
-                            <ellipse cx="12" cy="12" rx="10" ry="3.5" fill="none" stroke="#7dd3fc" strokeWidth="0.9" transform="rotate(-20 12 12)" />
-                            <path d="M12 6.5l1.2 3.3 3.3 1.2-3.3 1.2L12 15.5l-1.2-3.3-3.3-1.2 3.3-1.2z" fill="#fde68a" />
-                        </svg>
-                        <span className="font-mono text-[8px] font-bold uppercase leading-tight tracking-[0.18em] text-amber-200 sm:text-[9px]">
-                            miit-1<span className="block text-[7px] font-medium text-sky-300/80 sm:text-[8px]">crew terminal</span>
-                        </span>
-                    </div>
+                    <MissionSticker />
                     {/* On a phone the controls share the whole width; the sticker and grille make room */}
                     <div className="flex w-full items-center justify-between gap-1 sm:ml-0 sm:w-auto sm:justify-start sm:gap-5">
                         <Dial label="tube" value={tube} angle={ANGLE[tubeIdx]} onTurn={() => setTube(TUBES[(tubeIdx + 1) % 3])} />
@@ -605,10 +600,13 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                         }}
                     />
                 </div>
-                {/* Wide screens: the floppy drive and its disks on the other side */}
-                <div className="absolute bottom-[-6px] right-[1%] z-10 hidden items-end lg:flex">
+                {/* Its disks on the other side; where there's room beside the computer they stand there instead, bigger */}
+                <div className="absolute bottom-[-6px] right-[1%] z-10 hidden items-end lg:flex min-[1340px]:hidden">
                     <DiskShelf inserted={floppy} name={floppyLabel} onInsert={insertDisk} driveRef={driveRef} layout="fan" />
                 </div>
+            </div>
+            <div className="absolute left-[calc(100%+22px)] top-[46%] hidden -translate-y-1/2 min-[1340px]:block">
+                <DiskShelf inserted={floppy} name={floppyLabel} onInsert={insertDisk} driveRef={driveRef} layout="rack" />
             </div>
 
             {/* Narrower screens: the drive and a row of disks under the monitor */}

@@ -17,6 +17,7 @@ const MS = 2600;
 // on the way, in the same measure (the desk is 1 beyond the chair)
 const FROM = 3.3;
 const WINDOW = 1.15;
+const ROOM = 3.8; // the Cupola round the desk (cupola.tsx) is further off, and shrinks less with distance
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 export function Arrival({ started, onDone }: { started: boolean; onDone: () => void }) {
@@ -34,7 +35,8 @@ export function Arrival({ started, onDone }: { started: boolean; onDone: () => v
         const html = document.documentElement;
         const scene = document.querySelector<HTMLElement>("[data-desk-scene]");
         const space = document.querySelector<HTMLElement>("[data-desk-space]");
-        if (!scene || !space) return void html.removeAttribute("data-desk-arriving");
+        const room = document.querySelector<HTMLElement>("[data-desk-room]");
+        if (!scene || !space || !room) return void html.removeAttribute("data-desk-arriving");
         const steps = Array.from({ length: 61 }, (_, i) => i / 60);
         const away = steps.map((t) => FROM * (1 - ease(t)));
         // (a slight roll and drift, settling as it comes in)
@@ -53,8 +55,12 @@ export function Arrival({ started, onDone }: { started: boolean; onDone: () => v
             timing,
         );
         const c = space.animate([{ transform: "scale(1)" }, { transform: "scale(1.07)" }, { transform: "scale(1)" }], { ...timing, easing: "ease-in-out" });
+        const r = room.animate(
+            away.map((d, i) => ({ offset: steps[i], opacity: Math.min(1, i / 9), transform: `${lean(d)} scale(${(1 / (1 + (d / ROOM) ** 2)).toFixed(5)})` })),
+            timing,
+        );
         const fade = hull.current.parentElement!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: "both", easing: "ease-out" });
-        playing.current = [a, b, c, fade];
+        playing.current = [a, b, c, r, fade];
         html.removeAttribute("data-desk-arriving"); // (the animations hold everything in place from here)
         let gone = false;
         a.finished
@@ -65,7 +71,7 @@ export function Arrival({ started, onDone }: { started: boolean; onDone: () => v
                 } catch {
                     /* ignore */
                 }
-                [a, c].forEach((x) => x.cancel()); // back to no transform at all: the desk's own measuring needs none
+                [a, c, r].forEach((x) => x.cancel()); // back to no transform at all: the desk's own measuring needs none
                 setOn(false);
                 done.current();
             })
