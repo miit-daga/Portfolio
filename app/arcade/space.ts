@@ -117,7 +117,15 @@ function stream(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: string, d
                             t.image = bitmap;
                             t.source.dataReady = false;
                             t.needsUpdate = true;
+                            // (with room for its smaller copies, but none made
+                            // yet: they'd be made of nothing, and again at the end)
+                            if (mips) {
+                                const size = { width: bitmap.width, height: bitmap.height } as THREE.CompressedTextureMipmap;
+                                t.mipmaps = Array.from({ length: Math.floor(Math.log2(Math.max(bitmap.width, bitmap.height))) + 1 }, () => size);
+                            }
                             renderer.initTexture(t);
+                            t.mipmaps = [];
+                            t.generateMipmaps = mips;
                             t.source.dataReady = true;
                             y = 0;
                             return false;
