@@ -5,7 +5,6 @@
   "repo": "nestjs/nest",
   "pr": 19014,
   "sha": "58f6444220f1237766016e43131679d99e94f282",
-  "merged": "2026-12-23T08:30:02Z",
   "title": "fix(common): log again when levels are set after logger false",
   "say": "Once an app's logging was switched off, asking for errors again did nothing.",
   "files": [
@@ -31,7 +30,6 @@
   "repo": "scipy/scipy",
   "pr": 27357,
   "sha": "371676668f0dcb2869f1bea9bad88151b4df39bc",
-  "merged": "2026-12-22T15:44:45Z",
   "title": "BUG: ndimage: raise on all-zero `footprint` when `structure` is given",
   "say": "Eight image processing functions could crash Python when given an empty footprint.",
   "files": [
@@ -57,7 +55,6 @@
   "repo": "deepset-ai/haystack",
   "pr": 14311,
   "sha": "7086cec5259256efb0da7d5f5383c709643e33a3",
-  "merged": "2026-12-18T11:07:34Z",
   "title": "fix: keep non-ASCII tool params readable in HITL modify prompts",
   "say": "Editing an AI agent's request showed Japanese or Hindi lists as escape codes.",
   "files": [
@@ -90,7 +87,6 @@
   "repo": "deepset-ai/haystack",
   "pr": 14279,
   "sha": "fb423bea0ee7276e258fb4a56af4131ecc32fd16",
-  "merged": "2026-12-17T14:36:12Z",
   "title": "fix: keep non-ASCII text readable in AgentTool results",
   "say": "When one AI agent called another, text in scripts like Japanese could come back as escape codes.",
   "files": [

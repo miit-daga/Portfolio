@@ -2377,7 +2377,7 @@
             await typeRaw(unixPre(
                 `<span class="highlight-value">commit ${d.sha}</span>\n` +
                 `Author: Miit Daga\n` +
-                `Merged: ${escapeHtml(new Date(d.merged).toDateString())}, into ${escapeHtml(d.repo)}\n\n` +
+                `Merged into ${escapeHtml(d.repo)}\n\n` +
                 `    ${escapeHtml(d.title)}\n`
             ));
             await typeRaw(`${escapeHtml(d.say)}\n`);
