@@ -1,7 +1,8 @@
 // Fixes of Miit's merged into other people's projects, newest first. Drawn as a
 // Git graph under the featured projects (components/ui/merged-upstream.tsx): a
 // new one needs only its entry here. The resumes, the GitHub profile, the
-// terminal's `projects`, Mission Control's notes and /brief mention them too.
+// terminal's `projects` and `git show` (public/upstream-diffs.json: its diff),
+// Mission Control's notes and /brief mention them too.
 export type Merge = {
     project: string;
     pr: number;

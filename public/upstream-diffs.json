@@ -1,0 +1,120 @@
+[
+ {
+  "key": "nestjs",
+  "name": "NestJS",
+  "repo": "nestjs/nest",
+  "pr": 19014,
+  "sha": "58f6444220f1237766016e43131679d99e94f282",
+  "merged": "2026-12-23T08:30:02Z",
+  "title": "fix(common): log again when levels are set after logger false",
+  "say": "Once an app's logging was switched off, asking for errors again did nothing.",
+  "files": [
+   {
+    "path": "packages/common/services/logger.service.ts",
+    "kind": "code",
+    "plus": 3,
+    "minus": 1,
+    "diff": "diff --git a/packages/common/services/logger.service.ts b/packages/common/services/logger.service.ts\n--- a/packages/common/services/logger.service.ts\n+++ b/packages/common/services/logger.service.ts\n@@ -299,7 +299,9 @@ export class Logger implements LoggerService {\n   static overrideLogger(logger: LoggerService | LogLevel[] | boolean) {\n     if (Array.isArray(logger)) {\n       Logger.logLevels = logger;\n-      return this.staticInstanceRef?.setLogLevels?.(logger);\n+      // Logging may have been disabled before (\"logger: false\").\n+      this.staticInstanceRef ??= DEFAULT_LOGGER;\n+      return this.staticInstanceRef.setLogLevels?.(logger);\n     }\n     if (isObject(logger)) {\n       if (logger instanceof Logger && logger.constructor !== Logger) {"
+   },
+   {
+    "path": "packages/common/test/services/logger.service.spec.ts",
+    "kind": "test",
+    "plus": 43,
+    "minus": 0,
+    "diff": "diff --git a/packages/common/test/services/logger.service.spec.ts b/packages/common/test/services/logger.service.spec.ts\n--- a/packages/common/test/services/logger.service.spec.ts\n+++ b/packages/common/test/services/logger.service.spec.ts\n@@ -2010,6 +2010,49 @@ describe('Logger', () => {\n       });\n     });\n \n+    describe('when logging was disabled before', () => {\n+      it('should log again at the given levels', () => {\n+        const logger = new Logger('Ctx');\n+        Logger.overrideLogger(false);\n+        logger.error('hidden');\n+        Logger.error('hidden');\n+        expect(processStderrWriteSpy).not.toHaveBeenCalled();\n+\n+        Logger.overrideLogger(['error']);\n+        logger.log('hidden');\n+        Logger.log('hidden');\n+        logger.error('from the instance');\n+        Logger.error('from the class');\n+\n+        expect(processStdoutWriteSpy).not.toHaveBeenCalled();\n+        expect(processStderrWriteSpy).toHaveBeenCalledTimes(2);\n+        expect(processStderrWriteSpy.mock.calls[0][0]).toContain(\n+          'from the instance',\n+        );\n+        expect(processStderrWriteSpy.mock.calls[1][0]).toContain(\n+          'from the class',\n+        );\n+      });\n+\n+      it('should report the given levels as enabled', () => {\n+        Logger.overrideLogger(false);\n+        Logger.overrideLogger(['warn']);\n+\n+        expect(Logger.isLevelEnabled('log')).toBe(false);\n+        expect(Logger.isLevelEnabled('warn')).toBe(true);\n+        expect(Logger.isLevelEnabled('error')).toBe(true);\n+      });\n+\n+      it('should stay disabled until levels or a logger are set', () => {\n+        Logger.overrideLogger(['error']);\n+        Logger.overrideLogger(false);\n+        Logger.error('hidden');\n+\n+        expect(processStderrWriteSpy).not.toHaveBeenCalled();\n+        expect(Logger.isLevelEnabled('error')).toBe(false);\n+      });\n+    });\n+\n     describe('Logger.isLevelEnabled', () => {\n       it('should report every level as enabled by default', () => {\n         for (const level of ["
+   }
+  ]
+ },
+ {
+  "key": "scipy",
+  "name": "SciPy",
+  "repo": "scipy/scipy",
+  "pr": 27357,
+  "sha": "371676668f0dcb2869f1bea9bad88151b4df39bc",
+  "merged": "2026-12-22T15:44:45Z",
+  "title": "BUG: ndimage: raise on all-zero `footprint` when `structure` is given",
+  "say": "Eight image processing functions could crash Python when given an empty footprint.",
+  "files": [
+   {
+    "path": "scipy/ndimage/_filters.py",
+    "kind": "code",
+    "plus": 2,
+    "minus": 0,
+    "diff": "diff --git a/scipy/ndimage/_filters.py b/scipy/ndimage/_filters.py\n--- a/scipy/ndimage/_filters.py\n+++ b/scipy/ndimage/_filters.py\n@@ -1822,6 +1822,8 @@ def _min_or_max_filter(input, size, footprint, structure, output, mode,\n             footprint = np.ones(structure.shape, bool)\n         else:\n             footprint = np.asarray(footprint, dtype=bool)\n+            if not footprint.any():\n+                raise ValueError(\"All-zero footprint is not supported.\")\n     input = np.asarray(input)\n     if np.iscomplexobj(input):\n         raise TypeError(\"Complex type not supported\")"
+   },
+   {
+    "path": "scipy/ndimage/tests/test_morphology.py",
+    "kind": "test",
+    "plus": 12,
+    "minus": 0,
+    "diff": "diff --git a/scipy/ndimage/tests/test_morphology.py b/scipy/ndimage/tests/test_morphology.py\n--- a/scipy/ndimage/tests/test_morphology.py\n+++ b/scipy/ndimage/tests/test_morphology.py\n@@ -2532,6 +2532,18 @@ def test_grey_dilation03(self, xp):\n                                               [9, 9, 9, 8, 8]]),\n         )\n \n+    @pytest.mark.parametrize('func', [\n+        make_xp_pytest_param(ndimage.grey_erosion),\n+        make_xp_pytest_param(ndimage.grey_dilation),\n+    ])\n+    def test_grey_footprint_all_zeros(self, func, xp):\n+        # gh-27252: segfault for an all-zero footprint when structure is given\n+        array = xp.ones((4, 4))\n+        footprint = xp.zeros((3, 3), dtype=xp.bool)\n+        structure = xp.zeros((3, 3))\n+        with assert_raises(ValueError, match=\"(?i)all-zero footprint\"):\n+            func(array, footprint=footprint, structure=structure)\n+\n     @make_xp_test_case(ndimage.grey_opening)\n     def test_grey_opening01(self, xp):\n         array = xp.asarray([[3, 2, 5, 1, 4],"
+   }
+  ]
+ },
+ {
+  "key": "haystack",
+  "name": "haystack",
+  "repo": "deepset-ai/haystack",
+  "pr": 14311,
+  "sha": "7086cec5259256efb0da7d5f5383c709643e33a3",
+  "merged": "2026-12-18T11:07:34Z",
+  "title": "fix: keep non-ASCII tool params readable in HITL modify prompts",
+  "say": "Editing an AI agent's request showed Japanese or Hindi lists as escape codes.",
+  "files": [
+   {
+    "path": "haystack/hooks/human_in_the_loop/user_interfaces.py",
+    "kind": "code",
+    "plus": 8,
+    "minus": 3,
+    "diff": "diff --git a/haystack/hooks/human_in_the_loop/user_interfaces.py b/haystack/hooks/human_in_the_loop/user_interfaces.py\n--- a/haystack/hooks/human_in_the_loop/user_interfaces.py\n+++ b/haystack/hooks/human_in_the_loop/user_interfaces.py\n@@ -29,6 +29,8 @@ def _strip_control_characters(value: Any) -> str:\n     \"\"\"\n     Convert a value to a string and remove terminal and bidi control characters, keeping newlines and tabs.\n \n+    Lone surrogates, such as half of an emoji, are removed as well because they can't be printed.\n+\n     :param value: The value to convert.\n     :returns: The string form of `value` without control characters such as ANSI escape codes or\n         right-to-left overrides.\n@@ -37,7 +39,10 @@ def _strip_control_characters(value: Any) -> str:\n         ch\n         for ch in str(value)\n         if ch in \"\\n\\t\"\n-        or (unicodedata.category(ch) != \"Cc\" and unicodedata.bidirectional(ch) not in _BIDI_FORMATTING_CLASSES)\n+        or (\n+            unicodedata.category(ch) not in {\"Cc\", \"Cs\"}\n+            and unicodedata.bidirectional(ch) not in _BIDI_FORMATTING_CLASSES\n+        )\n     )\n \n \n@@ -119,7 +124,7 @@ def _modify_params(self, tool_params: dict[str, Any]) -> ConfirmationUIResult:\n         new_params: dict[str, Any] = {}\n         for k, v in tool_params.items():\n             # We don't JSON dump strings to avoid users needing to input extra quotes\n-            default_val = json.dumps(v) if not isinstance(v, str) else v\n+            default_val = json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v\n             # Show the key and current value as plain text, same as _display_tool_info\n             key = escape(_strip_control_characters(k))\n             shown = escape(_strip_control_characters(default_val))\n@@ -230,7 +235,7 @@ def _modify_params(self, tool_params: dict[str, Any]) -> ConfirmationUIResult:\n \n         for k, v in tool_params.items():\n             # We don't JSON dump strings to avoid users needing to input extra quotes\n-            default_val = json.dumps(v) if not isinstance(v, str) else v\n+            default_val = json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v\n             # Show the key and current value as plain text, same as _display_tool_info\n             key = _strip_control_characters(k)\n             shown = _strip_control_characters(default_val)"
+   },
+   {
+    "path": "releasenotes/notes/hitl-modify-prompt-non-ascii-4e8d2b7f60c9a135.yaml",
+    "kind": "notes",
+    "plus": 8,
+    "minus": 0,
+    "diff": "diff --git a/releasenotes/notes/hitl-modify-prompt-non-ascii-4e8d2b7f60c9a135.yaml b/releasenotes/notes/hitl-modify-prompt-non-ascii-4e8d2b7f60c9a135.yaml\n--- /dev/null\n+++ b/releasenotes/notes/hitl-modify-prompt-non-ascii-4e8d2b7f60c9a135.yaml\n@@ -0,0 +1,8 @@\n+---\n+fixes:\n+  - |\n+    When the user chooses to modify tool parameters, ``RichConsoleUI`` and ``SimpleConsoleUI`` now show non-ASCII text\n+    in lists, dictionaries and other non-string values as readable text in the modify prompt, not as ``\\uXXXX`` escapes.\n+  - |\n+    ``RichConsoleUI`` and ``SimpleConsoleUI`` no longer raise ``UnicodeEncodeError`` when a tool parameter contains a lone\n+    surrogate, such as half of an emoji."
+   },
+   {
+    "path": "test/hooks/human_in_the_loop/test_user_interfaces.py",
+    "kind": "test",
+    "plus": 34,
+    "minus": 0,
+    "diff": "diff --git a/test/hooks/human_in_the_loop/test_user_interfaces.py b/test/hooks/human_in_the_loop/test_user_interfaces.py\n--- a/test/hooks/human_in_the_loop/test_user_interfaces.py\n+++ b/test/hooks/human_in_the_loop/test_user_interfaces.py\n@@ -124,6 +124,20 @@ def test_modify_params_shows_tool_params_literally(self):\n         assert \"\\x1b[30;40m\" not in rendered\n         assert \"\\x1b[8m\" not in rendered\n \n+    def test_modify_params_keeps_non_ascii_readable(self):\n+        output = StringIO()\n+        ui = RichConsoleUI(console=Console(file=output, width=200))\n+        params = {\"cities\": [\"東京\", \"दिल्ली\"], \"guest\": {\"name\": \"Zoë\"}}\n+\n+        # Pressing enter keeps the current value\n+        with patch(\"builtins.input\", return_value=\"\"):\n+            result = ui._modify_params(params)\n+\n+        assert result.new_tool_params == params\n+        rendered = output.getvalue()\n+        assert 'Modify \\'cities\\' ([\"東京\", \"दिल्ली\"])' in rendered\n+        assert 'Modify \\'guest\\' ({\"name\": \"Zoë\"})' in rendered\n+\n     def test_display_tool_info_strips_bidi_controls_from_tool_params(self, tool):\n         output = StringIO()\n         ui = RichConsoleUI(console=Console(file=output, force_terminal=True, width=200))\n@@ -261,6 +275,26 @@ def test_modify_params_strips_control_characters_from_tool_params(self):\n         assert result.new_tool_params == params\n         mock_input.assert_called_once_with(\"Modify 'path[8m' (current: x[2K[1Gnotes.txt): \")\n \n+    def test_modify_params_keeps_non_ascii_readable(self):\n+        ui = SimpleConsoleUI()\n+        params = {\"cities\": [\"東京\", \"दिल्ली\"]}\n+\n+        with patch(\"builtins.input\", return_value=\"\") as mock_input:\n+            result = ui._modify_params(params)\n+\n+        assert result.new_tool_params == params\n+        mock_input.assert_called_once_with('Modify \\'cities\\' (current: [\"東京\", \"दिल्ली\"]): ')\n+\n+    @pytest.mark.parametrize(\"value\", [\"broken \\ud83d emoji\", [\"broken \\ud83d emoji\"]])\n+    def test_modify_params_strips_lone_surrogates(self, value):\n+        ui = SimpleConsoleUI()\n+\n+        with patch(\"builtins.input\", return_value=\"\") as mock_input:\n+            result = ui._modify_params({\"text\": value})\n+\n+        assert result.new_tool_params == {\"text\": value}\n+        assert \"broken  emoji\" in mock_input.call_args.args[0]\n+\n     def test_display_tool_info_strips_bidi_controls_from_tool_params(self, tool, capsys):\n         ui = SimpleConsoleUI()\n "
+   }
+  ]
+ },
+ {
+  "key": "haystack",
+  "name": "haystack",
+  "repo": "deepset-ai/haystack",
+  "pr": 14279,
+  "sha": "fb423bea0ee7276e258fb4a56af4131ecc32fd16",
+  "merged": "2026-12-17T14:36:12Z",
+  "title": "fix: keep non-ASCII text readable in AgentTool results",
+  "say": "When one AI agent called another, text in scripts like Japanese could come back as escape codes.",
+  "files": [
+   {
+    "path": "haystack/tools/agent_tool.py",
+    "kind": "code",
+    "plus": 1,
+    "minus": 1,
+    "diff": "diff --git a/haystack/tools/agent_tool.py b/haystack/tools/agent_tool.py\n--- a/haystack/tools/agent_tool.py\n+++ b/haystack/tools/agent_tool.py\n@@ -37,7 +37,7 @@ def _required_tool_parameters(agent: Agent, inputs_from_state: dict[str, Any] |\n def agent_result_to_string(result: dict[str, Any]) -> str:\n     \"\"\"Default `outputs_to_string` handler\"\"\"\n     last_message = result[\"last_message\"]\n-    text = last_message.text or json.dumps(last_message.to_dict())\n+    text = last_message.text or json.dumps(last_message.to_dict(), ensure_ascii=False)\n     exit_reason = result[\"exit_reason\"]\n     if exit_reason == _EXIT_REASON_MAX_STEPS:\n         text += \"\\n\\n[The Agent reached max_agent_steps and stopped, so this result may be incomplete.]\""
+   },
+   {
+    "path": "releasenotes/notes/agent-tool-non-ascii-result-7c1e5b0a94d2f386.yaml",
+    "kind": "notes",
+    "plus": 4,
+    "minus": 0,
+    "diff": "diff --git a/releasenotes/notes/agent-tool-non-ascii-result-7c1e5b0a94d2f386.yaml b/releasenotes/notes/agent-tool-non-ascii-result-7c1e5b0a94d2f386.yaml\n--- /dev/null\n+++ b/releasenotes/notes/agent-tool-non-ascii-result-7c1e5b0a94d2f386.yaml\n@@ -0,0 +1,4 @@\n+---\n+fixes:\n+  - |\n+    ``AgentTool`` no longer escapes non-ASCII text in its result when the wrapped Agent stops without a text reply."
+   },
+   {
+    "path": "test/tools/test_agent_tool.py",
+    "kind": "test",
+    "plus": 8,
+    "minus": 0,
+    "diff": "diff --git a/test/tools/test_agent_tool.py b/test/tools/test_agent_tool.py\n--- a/test/tools/test_agent_tool.py\n+++ b/test/tools/test_agent_tool.py\n@@ -58,6 +58,14 @@ def test_exit_reason_tool(self):\n         result = {\"last_message\": message, \"exit_reason\": \"lookup\"}\n         assert agent_result_to_string(result=result) == json.dumps(message.to_dict())\n \n+    def test_exit_reason_tool_keeps_non_ascii_readable(self):\n+        origin = ToolCall(id=\"1\", tool_name=\"lookup\", arguments={\"city\": \"東京\"})\n+        message = ChatMessage.from_tool(tool_result=\"東京の天気は晴れです。\", origin=origin)\n+        text = agent_result_to_string(result={\"last_message\": message, \"exit_reason\": \"lookup\"})\n+        assert \"東京の天気は晴れです。\" in text\n+        assert \"\\\\u\" not in text\n+        assert json.loads(text) == message.to_dict()\n+\n     def test_exit_reason_max_agent_steps(self):\n         message = ChatMessage.from_tool(tool_result=\"42\", origin=ToolCall(id=\"1\", tool_name=\"lookup\", arguments={}))\n         result = {\"last_message\": message, \"exit_reason\": \"max_agent_steps\"}"
+   }
+  ]
+ }
+]

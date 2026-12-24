@@ -9,6 +9,12 @@ import { DISKS, DiskShelf, Drive, LABEL_KEY, type DiskId } from "./floppy";
 import { DiskScreen } from "./disk-screen";
 import { playFloppyEject, playFloppyInsert, playFloppyRead } from "./crt-sound";
 import type { Section } from "./pdf-screen";
+import { ReadView, useReadView } from "./read-view";
+import { MarkBar, useMarks } from "./marks";
+import type { Reading } from "./reading";
+import type { Match } from "./match";
+import { ANGLE, Dial } from "./dial";
+import { useSession } from "./storage";
 import { trackEvent } from "@/lib/track";
 
 // The resume on a beige 1980s CRT monitor, floating in zero-g: a speaker
@@ -28,7 +34,7 @@ import { trackEvent } from "@/lib/track";
 //
 // Also: a dot-matrix printer that prints the resume before it downloads, a
 // jump menu of its sections (5), zoom (+ and -, or the pill on the screen), a
-// degauss button, and a starfield screensaver after 30 seconds idle.
+// degauss button, a find box (6, or /), and a starfield screensaver after 30 seconds idle.
 
 // The disks' programs (with the publications they list) come once the resume is
 // up, ahead of the first disk; one put in sooner reads its drive meanwhile
@@ -37,31 +43,13 @@ const DiskProgram = lazy(() => loadDisks().then((m) => ({ default: m.DiskProgram
 
 const TUBES: Tube[] = ["off", "soft", "full"];
 const PHOSPHORS: Phosphor[] = ["paper", "green", "amber"];
-const ANGLE = [-55, 0, 55];
+const ZOOM_KEYS = new Map([
+    ["+", 1],
+    ["=", 1],
+    ["-", -1],
+]);
 
 const BEIGE = "linear-gradient(170deg, #efe8d6 0%, #e4dbc4 45%, #d3c8ad 100%)";
-
-function useSession<T extends string>(key: string, init: T, allowed: readonly T[]) {
-    const [v, setV] = useState<T>(init);
-    useEffect(() => {
-        try {
-            const s = sessionStorage.getItem(key) as T | null;
-            if (s && allowed.includes(s)) setV(s);
-        } catch {
-            /* ignore */
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-    const set = (next: T) => {
-        setV(next);
-        try {
-            sessionStorage.setItem(key, next);
-        } catch {
-            /* ignore */
-        }
-    };
-    return [v, set] as const;
-}
 
 export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallback: string; download: string }) {
     const reduce = useReducedMotion();
@@ -137,6 +125,23 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     const [sections, setSections] = useState<Section[]>([]);
     const [jumpOpen, setJumpOpen] = useState(false);
     const [jump, setJump] = useState<{ label: string; n: number } | null>(null);
+    // What's marked on the resume (marks.tsx), and the resume as text, on a phone (read-view.tsx)
+    const marks = useMarks();
+    const [reading, setReading] = useState<Reading | null>(null);
+    const readView = useReadView();
+    const small = () => !window.matchMedia("(min-width: 1024px)").matches;
+    const openFind = () => {
+        setHelp(false);
+        setJumpOpen(false);
+        if (small()) return readView.setOpen("find");
+        setMode("resume");
+        marks.find();
+    };
+    const showMatch = (m: Match) => {
+        marks.show(m);
+        if (small()) readView.setOpen("text");
+        else setMode("resume");
+    };
     const [printing, setPrinting] = useState(0);
     const [degauss, setDegauss] = useState(0);
     const [saver, setSaver] = useState(false);
@@ -213,49 +218,49 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         setSaver(true);
     };
 
-    const fkeys: FKey[] =
-        mode === "resume" || mode === "disk"
-            ? [
-                  { n: "1", label: "Help", key: "F1", run: () => setHelp((h) => !h) },
-                  { n: "2", label: "Print", key: "F2", run: downloadPdf },
-                  { n: "3", label: "Phosphor", short: "Phos", key: "F3", run: nextPhosphor },
-                  { n: "4", label: "Tube", key: "F4", run: nextTube },
-                  // F5 is the browser's reload, so Jump is on 5 only
-                  { n: "5", label: "Jump", key: "", run: openJump },
-                  mode === "disk"
-                      ? { n: "10", label: "Resume", short: "Back", key: "F10", run: () => setMode("resume") }
-                      : { n: "10", label: "Quit", key: "F10", run: () => setMode("prompt") },
-              ]
-            : [
-                  { n: "1", label: "Help", key: "F1", run: () => setHelp((h) => !h) },
-                  { n: "2", label: "Print", key: "F2", run: downloadPdf },
-                  { n: "3", label: "Phosphor", short: "Phos", key: "F3", run: nextPhosphor },
-                  { n: "4", label: "Tube", key: "F4", run: nextTube },
-                  { n: "5", label: "Jump", key: "", run: openJump },
-                  { n: "10", label: "Resume", short: "Back", key: "F10", run: () => setMode("resume") },
-              ];
-    // With a disk's program up, 10 goes back to the resume; the disk stays in
+    const fkeys: FKey[] = [
+        { n: "1", label: "Help", key: "F1", run: () => setHelp((h) => !h) },
+        { n: "2", label: "Print", key: "F2", run: downloadPdf },
+        { n: "3", label: "Phosphor", short: "Phos", key: "F3", run: nextPhosphor },
+        { n: "4", label: "Tube", key: "F4", run: nextTube },
+        // F5 is the browser's reload, so Jump is on 5 only
+        { n: "5", label: "Jump", key: "", run: openJump },
+        { n: "6", label: "Find", key: "", run: openFind },
+        // (with a disk's program up, back to the resume too; the disk stays in)
+        mode === "resume"
+            ? { n: "10", label: "Quit", key: "F10", run: () => setMode("prompt") }
+            : { n: "10", label: "Resume", short: "Back", key: "F10", run: () => setMode("resume") },
+    ];
 
     // The function keys on the visitor's own keyboard (F5 and F11 are left to
     // the browser). A Mac's F-keys are brightness and volume unless fn is held,
-    // so on the resume the plain number keys shown on the bar work too: 1 to 4,
+    // so on the resume the plain number keys shown on the bar work too: 1 to 6,
     // and 0 for 10. At the prompt the numbers are for typing
+    const escape = () => {
+        if (help) setHelp(false);
+        else if (mode === "resume") marks.clear();
+    };
+    const actionFor = (key: string, typing: boolean) => {
+        const fkey = fkeys.find((k) => k.key !== "" && k.key === key);
+        if (fkey) return fkey.run;
+        if (key === "Escape") return escape;
+        if (typing || mode === "prompt") return undefined;
+        if (key === "/") return openFind;
+        const zoomTo = ZOOM_KEYS.get(key);
+        if (zoomTo && mode === "resume") return () => zoomBy(zoomTo);
+        return fkeys.find((k) => k.n === (key === "0" ? "10" : key))?.run;
+    };
     useEffect(() => {
         if (!power || !booted) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.metaKey || e.ctrlKey || e.altKey) return;
-            const t = e.target as HTMLElement | null;
-            const typing = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-            if (jumpOpen || saver) return;
-            const digit = !typing && mode !== "prompt" && /^[0-5]$/.test(e.key) ? (e.key === "0" ? "10" : e.key) : null;
-            const hit = fkeys.find((k) => (k.key && k.key === e.key) || (digit !== null && k.n === digit));
-            if (!typing && mode === "resume" && (e.key === "+" || e.key === "=" || e.key === "-")) {
-                e.preventDefault();
-                zoomBy(e.key === "-" ? -1 : 1);
-            } else if (hit) {
-                e.preventDefault();
-                hit.run();
-            } else if (e.key === "Escape" && help) setHelp(false);
+            if (jumpOpen || saver || readView.open) return;
+            const t = e.target;
+            const typing = t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+            const act = actionFor(e.key, typing);
+            if (!act) return;
+            e.preventDefault();
+            act();
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
@@ -264,6 +269,8 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     const glow = phosphor === "green" ? "74,222,128" : phosphor === "amber" ? "251,191,36" : "186,230,253";
 
     return (
+        <>
+        {readView.open && <ReadView reading={reading} ready={ready} mark={marks.matchMark} find={readView.open === "find"} download={download} onClose={readView.close} />}
         <motion.div
             className="relative mx-auto flex w-full max-w-[920px] flex-col items-center"
             // Adrift in zero-g, very gently
@@ -317,18 +324,25 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                                         jump={jump}
                                         onSections={setSections}
                                         onReady={() => setReady(true)}
+                                        mark={marks.mark}
+                                        at={marks.at}
+                                        onMarks={marks.setCount}
+                                        onReading={setReading}
                                     />
-                                    {/* zoom */}
                                     {booted && (
-                                        <div className="absolute right-3 top-3 z-10 flex items-center overflow-hidden rounded-full border border-white/15 bg-black/70 font-mono text-[10px] text-neutral-300 opacity-60 backdrop-blur-sm transition-opacity hover:opacity-100">
-                                            <button type="button" onClick={() => zoomBy(-1)} disabled={zoom === ZOOMS[0]} aria-label="Zoom out" className="px-2.5 py-1 hover:bg-white/10 disabled:opacity-30">
-                                                −
-                                            </button>
-                                            <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-                                            <button type="button" onClick={() => zoomBy(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label="Zoom in" className="px-2.5 py-1 hover:bg-white/10 disabled:opacity-30">
-                                                +
-                                            </button>
-                                        </div>
+                                        <>
+                                            <MarkBar marks={marks} onMatch={() => floppy === "match" && setMode("disk")} />
+                                            {/* zoom */}
+                                            <div className="absolute right-3 top-3 z-10 flex items-center overflow-hidden rounded-full border border-white/15 bg-black/70 font-mono text-[10px] text-neutral-300 opacity-60 backdrop-blur-sm transition-opacity hover:opacity-100">
+                                                <button type="button" onClick={() => zoomBy(-1)} disabled={zoom === ZOOMS[0]} aria-label="Zoom out" className="px-2.5 py-1 hover:bg-white/10 disabled:opacity-30">
+                                                    −
+                                                </button>
+                                                <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+                                                <button type="button" onClick={() => zoomBy(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} aria-label="Zoom in" className="px-2.5 py-1 hover:bg-white/10 disabled:opacity-30">
+                                                    +
+                                                </button>
+                                            </div>
+                                        </>
                                     )}
                                 </div>
                             )}
@@ -352,7 +366,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                             {power && booted && mode === "disk" && floppy && (
                                 <div className="absolute inset-x-0 top-0 bottom-[26px]">
                                     <Suspense fallback={<DiskScreen disk={floppy} phosphor={phosphor} />}>
-                                        <DiskProgram key={`${floppy}-${insertKey}`} disk={floppy} phosphor={phosphor} onDisk={setFloppyBusy} onLabel={setFloppyLabel} />
+                                        <DiskProgram key={`${floppy}-${insertKey}`} disk={floppy} phosphor={phosphor} onDisk={setFloppyBusy} onLabel={setFloppyLabel} resume={reading} onShow={showMatch} />
                                     </Suspense>
                                 </div>
                             )}
@@ -603,37 +617,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                 <DiskShelf inserted={floppy} name={floppyLabel} onInsert={insertDisk} driveRef={driveRefSmall} layout="row" />
             </div>
 
-
         </motion.div>
-    );
-}
-
-// A dial that turns to three positions, labelled with where it is
-function Dial({ label, value, angle, onTurn }: { label: string; value: string; angle: number; onTurn: () => void }) {
-    return (
-        <button type="button" onClick={onTurn} className="group flex flex-col items-center gap-1 focus-visible:outline-none" aria-label={`${label}: ${value}. Turn it`}>
-            <span className="relative block h-9 w-9 sm:h-11 sm:w-11">
-                {/* ticks for the three positions */}
-                {ANGLE.map((a) => (
-                    <span key={a} aria-hidden className="absolute left-1/2 top-1/2 h-full w-px -translate-x-1/2 -translate-y-1/2" style={{ transform: `translate(-50%,-50%) rotate(${a}deg)` }}>
-                        <span className="absolute left-0 top-[-3px] h-1.5 w-px bg-stone-500/70" />
-                    </span>
-                ))}
-                <motion.span
-                    className="absolute inset-1 rounded-full group-focus-visible:ring-2 group-focus-visible:ring-emerald-500/70"
-                    style={{
-                        background: "radial-gradient(circle at 35% 30%, #57534e, #1c1917 70%)",
-                        boxShadow: "0 2px 3px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 0 0 2px rgba(0,0,0,0.25)",
-                    }}
-                    animate={{ rotate: angle }}
-                    transition={{ type: "spring", stiffness: 280, damping: 16 }}
-                >
-                    <span className="absolute left-1/2 top-1 h-3 w-[3px] -translate-x-1/2 rounded-full bg-amber-200" />
-                </motion.span>
-            </span>
-            <span className="font-mono text-[7px] uppercase leading-none tracking-[0.15em] text-stone-500 sm:text-[8px]">
-                {label} <span className="text-stone-700">{value}</span>
-            </span>
-        </button>
+        </>
     );
 }

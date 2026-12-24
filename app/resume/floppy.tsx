@@ -10,11 +10,12 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 // out beside its stand. Narrower ones: an external drive and a row of disks in
 // a strip under the monitor, scrolling sideways.
 
-export type DiskId = "projects" | "papers" | "contact" | "games" | "blank" | "alien";
+export type DiskId = "match" | "projects" | "papers" | "contact" | "games" | "blank" | "alien";
 
 type DiskDef = { id: DiskId; label: string; body: string; ink: string };
 
 export const DISKS: DiskDef[] = [
+    { id: "match", label: "MATCH", body: "#c2410c", ink: "#9a3412" },
     { id: "projects", label: "PROJECTS", body: "#1e3a8a", ink: "#1e3a8a" },
     { id: "papers", label: "PAPERS", body: "#7f1d1d", ink: "#7f1d1d" },
     { id: "contact", label: "CONTACT", body: "#14532d", ink: "#14532d" },
@@ -184,7 +185,7 @@ export function DiskShelf({
             {DISKS.map((d, i) => {
                 const out = inserted === d.id;
                 const title =
-                    d.id === "blank" ? (name ? `Your disk, "${name}"` : "A blank disk: sign the guestbook") : d.id === "alien" ? "An unlabelled disk with an alien sticker" : `${d.label} disk`;
+                    d.id === "match" ? "MATCH disk: a job description against this resume" : d.id === "blank" ? (name ? `Your disk, "${name}"` : "A blank disk: sign the guestbook") : d.id === "alien" ? "An unlabelled disk with an alien sticker" : `${d.label} disk`;
                 return (
                     <motion.button
                         key={d.id}
@@ -192,7 +193,7 @@ export function DiskShelf({
                         title={title}
                         aria-label={`${title}. ${out ? "In the drive" : "Put it in the drive"}`}
                         className={`relative shrink-0 cursor-grab touch-manipulation focus-visible:outline-none active:cursor-grabbing ${layout === "fan" ? (i ? "-ml-2" : "") : ""}`}
-                        style={{ zIndex: 10 + i, rotate: layout === "fan" ? (i - 2.5) * 3 : 0 }}
+                        style={{ zIndex: 10 + i, rotate: layout === "fan" ? (i - (DISKS.length - 1) / 2) * 2.6 : 0 }}
                         whileHover={out ? undefined : { y: -8, rotate: 0, zIndex: 30 }}
                         whileFocus={out ? undefined : { y: -8, rotate: 0, zIndex: 30 }}
                         animate={{ opacity: out ? 0.18 : 1 }}

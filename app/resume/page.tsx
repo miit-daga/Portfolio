@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CloseButton } from "./close-button";
+import { ReadButton } from "./read-view";
 import { RetroComputer } from "./retro-computer";
 import { Arrival } from "@/components/ui/arrival";
 import { arrivingScript } from "@/lib/arriving";
@@ -89,6 +90,8 @@ export default function ResumePage() {
                     >
                         Download PDF
                     </a>
+                    {/* on a phone the printed page is too small to read: the same words as text */}
+                    <ReadButton className="inline-flex items-center rounded-full border border-teal-300/50 bg-teal-400/10 px-4 py-2 text-sm font-semibold text-teal-100 lg:hidden" />
                     <a
                         href={RESUME_DRIVE_URL}
                         target="_blank"

@@ -1,10 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { MarkLayer, useHits } from "./marks";
+import { isHeading, linesOf, readingOf, type Item, type Line, type PageLink, type Reading } from "./reading";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 
 // The resume, drawn by pdf.js onto canvases, so nothing of Drive's viewer
 // (its pop-out button, its page bar) sits on top of it. Its links stay live
 // as invisible anchors over their spots, and its text is there for screen
-// readers. If anything fails, it falls back to Drive's own preview.
+// readers. Words can be marked on it: what's being looked for, or what the MATCH
+// disk found. If anything fails, it falls back to Drive's own preview.
 
 export type Phosphor = "paper" | "green" | "amber";
 export type Tube = "off" | "soft" | "full";
@@ -25,12 +29,24 @@ const BLOOM: Record<Phosphor, string> = {
 const FRINGE = " drop-shadow(0.7px 0 0 rgba(255,40,40,0.35)) drop-shadow(-0.7px 0 0 rgba(40,160,255,0.35))";
 
 type Link = { left: number; top: number; width: number; height: number; url: string };
-type Page = { width: number; height: number; links: Link[] };
+type Page = { width: number; height: number; links: Link[]; /** the PDF's own units to this page on screen */ t: number[] };
 /** A heading found in the resume, and where it is on screen (px from the top of the scroll area). */
 export type Section = { label: string; top: number };
 
-// A section heading: a whole line in capitals, words and "&" only
-const isHeading = (line: string) => /^[A-Z][A-Z &]{3,}[A-Z]$/.test(line) && line.replace(/[^A-Z]/g, "").length >= 5;
+/** Every line of the document, and how wide its pages are (in its own units). */
+async function readLines(doc: PDFDocumentProxy) {
+    const lines: Line[] = [];
+    let width = 595;
+    for (let n = 1; n <= doc.numPages; n++) {
+        const page = await doc.getPage(n);
+        width = page.getViewport({ scale: 1 }).width;
+        const [content, notes] = await Promise.all([page.getTextContent(), page.getAnnotations({ intent: "display" })]);
+        const words = content.items.filter((i): i is typeof i & Item => "str" in i);
+        const links: PageLink[] = notes.filter((a: { subtype: string; url?: string }) => a.subtype === "Link" && a.url);
+        lines.push(...linesOf(n - 1, words, links));
+    }
+    return { lines, width };
+}
 
 export function PdfScreen({
     src,
@@ -41,6 +57,10 @@ export function PdfScreen({
     jump,
     onReady,
     onSections,
+    mark = null,
+    at = 0,
+    onMarks,
+    onReading,
 }: {
     src: string;
     fallback: string;
@@ -52,6 +72,11 @@ export function PdfScreen({
     jump?: { label: string; n: number } | null;
     onReady: () => void;
     onSections?: (s: Section[]) => void;
+    /** Words to mark on it, and which of them (in reading order) is the one being looked at */
+    mark?: RegExp | null;
+    at?: number;
+    onMarks?: (count: number) => void;
+    onReading?: (r: Reading) => void;
 }) {
     const wrapRef = useRef<HTMLDivElement>(null);
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -59,7 +84,8 @@ export function PdfScreen({
     const [text, setText] = useState("");
     const [failed, setFailed] = useState(false);
     const [width, setWidth] = useState(0);
-    const docRef = useRef<unknown>(null);
+    const docRef = useRef<PDFDocumentProxy | null>(null);
+    const [lines, setLines] = useState<Line[]>([]);
 
     // Track the screen's width, so the page always fits it
     useEffect(() => {
@@ -82,14 +108,16 @@ export function PdfScreen({
                 if (cancelled) return;
                 docRef.current = doc;
                 // The text, for screen readers and find-in-page tools
-                const all: string[] = [];
-                for (let n = 1; n <= doc.numPages; n++) {
-                    const page = await doc.getPage(n);
-                    const tc = await page.getTextContent();
-                    all.push(tc.items.map((i) => ("str" in i ? i.str : "")).join(" "));
+                const { lines, width } = await readLines(doc);
+                if (cancelled) return;
+                setText(lines.map((l) => l.text).join("\n"));
+                setLines(lines);
+                try {
+                    onReading?.(readingOf(lines, width));
+                } catch {
+                    /* laid out some other way: it can still be seen, and searched */
                 }
-                if (!cancelled) setText(all.join("\n\n"));
-                setPages(Array.from({ length: doc.numPages }, () => ({ width: 0, height: 0, links: [] })));
+                setPages(Array.from({ length: doc.numPages }, () => ({ width: 0, height: 0, links: [], t: [1, 0, 0, 1, 0, 0] })));
             } catch {
                 if (!cancelled) setFailed(true);
             }
@@ -97,11 +125,11 @@ export function PdfScreen({
         return () => {
             cancelled = true;
         };
-    }, [src]);
+    }, [src, onReading]);
 
     // Draw every page at the screen's width, sharp on high-density screens
     useEffect(() => {
-        const doc = docRef.current as { numPages: number; getPage: (n: number) => Promise<any> } | null;
+        const doc = docRef.current;
         if (!doc || !width || !pages.length) return;
         let cancelled = false;
         let drawing: { cancel: () => void } | null = null;
@@ -137,22 +165,10 @@ export function PdfScreen({
                             const [x2, y2] = at(a.rect[2], a.rect[3]);
                             return { left: Math.min(x1, x2), top: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), url: a.url };
                         });
-                    next.push({ width: vp.width, height: vp.height, links });
-                    // The headings: text on the same line joined up, whole lines in capitals
-                    const tc = await page.getTextContent();
-                    const lines = new Map<number, { x: number; str: string }[]>();
-                    for (const item of tc.items as { str?: string; transform?: number[] }[]) {
-                        if (!item.str?.trim() || !item.transform) continue;
-                        const y = Math.round(item.transform[5]);
-                        const row = lines.get(y) ?? [];
-                        row.push({ x: item.transform[4], str: item.str });
-                        lines.set(y, row);
-                    }
+                    next.push({ width: vp.width, height: vp.height, links, t: vp.transform as number[] });
+                    // The headings: whole lines in capitals
                     const [, , , td, , tf] = vp.transform as number[];
-                    for (const [y, row] of lines) {
-                        const text = row.sort((a, b) => a.x - b.x).map((r) => r.str).join(" ").replace(/\s+/g, " ").trim();
-                        if (isHeading(text)) found.push({ label: text, top: offset + td * y + tf - 14 });
-                    }
+                    for (const l of lines) if (l.page === n - 1 && isHeading(l.text)) found.push({ label: l.text, top: offset + td * l.y + tf - 14 });
                     offset += vp.height + 16;
                 }
                 if (!cancelled) {
@@ -185,6 +201,8 @@ export function PdfScreen({
         if (hit) el.scrollTo({ top: Math.max(0, hit.top), behavior: "smooth" });
     }, [jump]);
 
+    const hits = useHits(lines, mark, onMarks);
+
     if (failed) {
         return <iframe src={fallback} title="Miit Daga resume" className="absolute inset-0 block h-full w-full bg-white" onLoad={onReady} />;
     }
@@ -204,6 +222,7 @@ export function PdfScreen({
                             className="block transition-[filter] duration-500"
                             style={{ filter }}
                         />
+                        {p.width > 0 && <MarkLayer hits={hits} page={i} t={p.t} at={at} phosphor={phosphor} />}
                         {p.links.map((l, k) => (
                             <a
                                 key={k}

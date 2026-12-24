@@ -142,6 +142,7 @@ export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; o
         ["3", "phosphor: paper, green, amber"],
         ["4", "tube: off, soft, full"],
         ["5", "jump to a section"],
+        ["6 /", "find a word on it"],
         ["+ -", "zoom in and out"],
         ["0", atPrompt ? "back to the resume" : "quit to the C:\\> prompt"],
     ];
@@ -168,7 +169,7 @@ export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; o
                     {(touch ? rows.filter(([k]) => k !== "+ -") : rows).map(([k, d]) => (
                         <p key={k} className="flex gap-3">
                             <span className={`${touch ? "w-12" : "w-9"} shrink-0`} style={{ color: phosphor === "paper" ? "#ffff55" : c.text }}>
-                                {touch ? ({ "1": "Help", "2": "Print", "3": "Phos", "4": "Tube", "5": "Jump", "0": atPrompt ? "Back" : "Quit" } as Record<string, string>)[k] ?? k : k}
+                                {touch ? ({ "1": "Help", "2": "Print", "3": "Phos", "4": "Tube", "5": "Jump", "6 /": "Find", "0": atPrompt ? "Back" : "Quit" } as Record<string, string>)[k] ?? k : k}
                             </span>
                             <span>{d}</span>
                         </p>
@@ -330,6 +331,7 @@ export function DosPrompt({
             else {
                 disk();
                 const files: Record<string, string[]> = {
+                    match: ["MATCH    EXE      28,672", "SKILLS   DAT       6,144"],
                     projects: ["PROJECTS EXE      41,216", "REPOS    DAT       8,192"],
                     papers: ["PAPERS   EXE      36,864", "CITE     BIB       4,096"],
                     contact: ["CONTACT  EXE      12,288", "MIIT     VCF       1,024"],

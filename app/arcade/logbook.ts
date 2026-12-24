@@ -1,7 +1,9 @@
 // The pilot's logbook: the badges, the rank they add up to, the days flown in
 // a row, and the ship's colours they unlock. All of it is kept in this browser
 // and nothing is sent anywhere. Scores already earned count: badges the
-// other games' own records prove are given the first time it's opened.
+// other games' own records prove are given the first time it's opened. The
+// terminal's `logbook` command (public/terminal.html) lists the same badges and
+// ranks: a new one here goes there too.
 
 export type GameId = "assist" | "run" | "flight" | "stack";
 export type Badge = { id: string; game: GameId | "all"; name: string; how: string };
