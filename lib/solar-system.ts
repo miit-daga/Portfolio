@@ -164,9 +164,14 @@ function makeTable(size: number, tilt: number): Table {
     return { ...t, nx: t.nx.slice(0, k), ny: t.ny.slice(0, k), nz: t.nz.slice(0, k), lat: t.lat.slice(0, k), lon: t.lon.slice(0, k), edge: t.edge.slice(0, k) };
 }
 
-/** The sprite, this frame: turned by `spin`, lit from the direction (lx, ly) on the screen. */
-function paint(sp: Sprite, size: number, spin: number, lx: number, ly: number) {
+/**
+ * The sprite, this frame: turned by `spin`, lit from the direction (lx, ly) on the screen.
+ * A new size means working out every pixel of the sphere again, which is slow: so while
+ * things grow, shrink or glide (`keep`) it's painted at the size it had, and drawn scaled.
+ */
+function paint(sp: Sprite, size: number, spin: number, lx: number, ly: number, keep = false) {
     if (!sp.map) return false;
+    if (keep && sp.table) size = sp.table.size;
     if (!sp.table || sp.table.size !== size) {
         sp.table = makeTable(size, sp.spec.tilt);
         sp.canvas.width = sp.canvas.height = size;
@@ -700,6 +705,9 @@ export function createSolarSystem() {
     };
     let dots: Placed[] = [];
 
+    // on the way between the page and the view, or the camera zooming or panning
+    const moving = () => (skyE > 0 && skyE < 1) || Math.abs(cam.z - cam.tz) > cam.tz * 0.004;
+    let resized = false; // (something has been painted at a new size in this frame)
     const drawBody = (c: CanvasRenderingContext2D, p: Placed, t: number) => {
         if (p.x < -p.r * 3 || p.y < -p.r * 3 || p.y > c.canvas.height + p.r * 3 || p.x > c.canvas.width + p.r * 3) return;
         if (p.dot) {
@@ -728,7 +736,13 @@ export function createSolarSystem() {
         c.save();
         c.globalAlpha = fade;
         if (p.spec.ring) drawRing(c, p, "back");
-        if (paint(p.sprite, size, spin, lx, ly)) c.drawImage(p.sprite.canvas, p.x - size / 2, p.y - size / 2);
+        // (one new size a frame at most, and none in a glide between the views)
+        const fresh = p.sprite.table?.size !== size;
+        const keep = fresh && (moving() || resized);
+        if (paint(p.sprite, size, spin, lx, ly, keep)) {
+            if (fresh && !keep) resized = true;
+            c.drawImage(p.sprite.canvas, p.x - size / 2, p.y - size / 2, size, size);
+        }
         else {
             c.fillStyle = p.spec.colour;
             c.beginPath();
@@ -833,6 +847,7 @@ export function createSolarSystem() {
         layout,
         /** Behind the Sun: the far halves of the orbits, and the planets on the far side. */
         drawBack(c: CanvasRenderingContext2D, t: number) {
+            resized = false;
             orbitHalf(c, "back");
             belts(c, t, false);
             for (const p of order(false)) drawBody(c, p, t);
@@ -1114,14 +1129,17 @@ export function createSolarSystem() {
         },
         /**
          * The Sun's disc, from its real map, turning (repainted a few times a second:
-         * it turns slowly), at `alpha`. Painted `paintR` in radius, however big it's drawn
-         * (so it isn't repainted at every size as it glides between the views). False
-         * until the map has loaded.
+         * it turns slowly), at `alpha`. Painted `paintR` in radius, however big it's drawn,
+         * and not at all while it glides between the views or the camera zooms: it's
+         * the biggest thing painted here, and repainting it on the way dropped frames.
+         * False until the map has loaded.
          */
         drawSun(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, alpha = 1, paintR = r) {
             const sp = sprites.get("Sun")!;
             const size = Math.max(8, Math.round(paintR * 2) & ~1);
-            if (t - sunPainted.at > 120 || sunPainted.size !== size) {
+            const still = sunPainted.size > 0 && moving();
+            // (a big one, zoomed in, a little less often)
+            if (!still && (t - sunPainted.at > (size > 400 ? 240 : 120) || sunPainted.size !== size)) {
                 if (!paint(sp, size, (t / 1000) * (TWO_PI / SUN.spinHours), 0, 0)) return false;
                 sunPainted = { at: t, size };
             }
@@ -1130,6 +1148,12 @@ export function createSolarSystem() {
             c.drawImage(sp.canvas, x - r, y - r, r * 2, r * 2);
             c.restore();
             return true;
+        },
+        /** Paints the Sun ahead of its first showing (its button, pointed at), so the way in starts without it. */
+        warmSun(r: number) {
+            if (sunPainted.size) return;
+            const size = Math.max(8, Math.round(r * 2) & ~1);
+            if (paint(sprites.get("Sun")!, size, (performance.now() / 1000) * (TWO_PI / SUN.spinHours), 0, 0)) sunPainted = { at: performance.now(), size };
         },
         /**
          * Time's pace, in days a second: 0 is real time (paused, back in the past), negative

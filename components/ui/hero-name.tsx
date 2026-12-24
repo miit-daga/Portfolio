@@ -1,4 +1,5 @@
 "use client";
+import { pageResting } from "@/lib/calm";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
     animate,
@@ -254,7 +255,7 @@ export function HeroName({ glitching, reduce }: { glitching: boolean; reduce: bo
         let leaning = false;
         const id = window.setInterval(() => {
             // Cheap checks first: no layout reads unless he is here and so is the name
-            const el = window.scrollY < window.innerHeight ? document.querySelector("[data-idle-alien]") : null;
+            const el = !pageResting() && window.scrollY < window.innerHeight ? document.querySelector("[data-idle-alien]") : null;
             if (!el) {
                 if (leaning) leans.forEach((l) => l.set(0));
                 leaning = false;

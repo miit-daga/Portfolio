@@ -10,7 +10,7 @@ import { fireDisc } from "@/lib/sun-disc"
 import { createSolarSystem } from "@/lib/solar-system"
 import { nextFact } from "@/lib/space-facts"
 import { subscribeIss } from "@/lib/iss"
-import { isAsleep, onBeat } from "@/lib/calm"
+import { isAsleep, onBeat, setPageResting } from "@/lib/calm"
 import { FlightAgain, SolarFlight, fetchFlight } from "@/components/ui/solar-flight"
 
 interface AnimatedBackgroundProps {
@@ -282,6 +282,11 @@ const drawPlanet = (
   if (p.moon && moonIsFront) drawMoon();
 };
 
+// How long the Sun takes between the page and the solar system view (ms)
+const SKY_GLIDE = 1400
+// The Sun's radius in the solar system view
+const sunRadius = (w: number, h: number) => Math.max(34, Math.min(w * 0.085, h * 0.16))
+
 // Realistic ISS: central truss, solar-array wings, modules - small & oriented to travel
 const drawISS = (ctx: CanvasRenderingContext2D, x: number, y: number, angle: number) => {
   ctx.save();
@@ -495,6 +500,12 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     window.addEventListener("solar-system-view", onToggle)
     return () => window.removeEventListener("solar-system-view", onToggle)
   }, [])
+  const wakeRef = useRef(0)
+  // the button pointed at: the movie's code fetched, and the Sun painted, before the press
+  const readySky = () => {
+    fetchFlight()
+    solarRef.current?.warmSun(sunRadius(window.innerWidth, window.innerHeight))
+  }
   useEffect(() => {
     if (!skyView) return
     // (the page underneath doesn't scroll meanwhile; Escape closes a fact first, then the view)
@@ -502,6 +513,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     const was = html.style.overflow
     html.style.overflow = "hidden"
     html.dataset.solarView = "1"
+    window.clearTimeout(wakeRef.current)
+    setPageResting(true)
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || bodyModalRef.current || issPausedRef.current) return
       setSkyView(false)
@@ -510,6 +523,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     return () => {
       html.style.overflow = was
       delete html.dataset.solarView
+      // (once the Sun is home: SKY_GLIDE)
+      wakeRef.current = window.setTimeout(() => setPageResting(false), SKY_GLIDE)
       window.removeEventListener("keydown", onKey)
     }
   }, [skyView])
@@ -742,7 +757,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     }
     // in the solar system view: smaller, in the middle of the screen
     const sunCentre = (w: number, h: number) => ({
-      r: Math.max(34, Math.min(w * 0.085, h * 0.16)),
+      r: sunRadius(w, h),
       x: w * 0.5 + mouseRef.current.x * 8,
       y: h * 0.5 + mouseRef.current.y * 8,
       low: 0,
@@ -754,7 +769,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     const stepSky = () => {
       const now = performance.now()
       const goal = skyViewRef.current ? 1 : 0
-      skyP += Math.sign(goal - skyP) * Math.min(Math.abs(goal - skyP), (now - skyLast) / 1400)
+      // (a held-up frame, at the press say, delays the glide a little rather than making it jump)
+      skyP += Math.sign(goal - skyP) * Math.min(Math.abs(goal - skyP), Math.min(now - skyLast, 40) / SKY_GLIDE)
       skyLast = now
       skyE = skyP * skyP * (3 - 2 * skyP)
     }
@@ -810,7 +826,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       // in the solar system view, its real map, turning (faded in over the drawn one as it arrives)
       // (painted at its size in the view, or finer when zoomed in, in steps, so not at every size)
       const base = sunCentre(c.canvas.width, c.canvas.height).r
-      if (skyE > 0) solar.drawSun(c, x, y, r, performance.now(), skyE, r > base * 1.05 ? Math.min(360, Math.ceil(r / 40) * 40) : base)
+      if (skyE > 0) solar.drawSun(c, x, y, r, performance.now(), skyE, skyE >= 1 && r > base * 1.05 ? Math.min(360, Math.ceil(r / 40) * 40) : base)
       // and a bright rim of light just inside the limb, where it glows
       c.globalCompositeOperation = "lighter"
       c.globalAlpha = 1
@@ -1374,6 +1390,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         if (all || now - lightsAt > 12) drawLights(now)
       },
       () => eager() || shootingStars.length > 0,
+      true,
     )
     twinkleIntervalHandle = window.setInterval(manageTwinkling, TWINKLE_INTERVAL)
     window.addEventListener("resize", handleResize)
@@ -1438,8 +1455,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         <button
           type="button"
           onClick={() => setSkyView(true)}
-          onPointerEnter={fetchFlight}
-          onFocus={fetchFlight}
+          onPointerEnter={readySky}
+          onFocus={readySky}
           aria-label="See the solar system"
           className={cn(
             "group fixed left-3 top-1/2 z-40 flex -translate-y-1/2 items-center rounded-full border border-amber-300/30 bg-neutral-950/70 p-2 text-amber-200 shadow-[0_0_18px_rgba(251,146,60,0.25)] backdrop-blur-md transition-all duration-500 hover:border-amber-300/60 hover:text-amber-100",

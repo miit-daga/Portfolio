@@ -8,13 +8,22 @@
 // What follows a pointer or moves fast asks for every frame with `full`.
 
 type Step = (now: number, beat: boolean) => void;
-type Entry = { step: Step; full?: () => boolean };
+type Entry = { step: Step; full?: () => boolean; sky?: boolean };
 
 const entries = new Set<Entry>();
 let raf = 0;
 let last = -Infinity;
 // Behind the entry screen the page is built but asleep: nothing moves until the visitor goes in
 let asleep = false;
+// In the solar system view the page is out of sight, and only the sky moves: its Moon,
+// gauges, globe and glows hold still from the press until the Sun is home again, so
+// none of them takes time from its glide
+let resting = false;
+export const pageResting = () => resting;
+export function setPageResting(on: boolean) {
+    resting = on;
+    document.documentElement.toggleAttribute("data-page-resting", on);
+}
 
 const run = () => {
     cancelAnimationFrame(raf);
@@ -33,12 +42,12 @@ const frame = (now: number) => {
     // (7 ms of give: screens don't refresh in exact multiples of the beat)
     const beat = now - last >= (document.hasFocus() ? 1000 / 30 : 1000 / 15) - 7;
     if (beat) last = now;
-    for (const e of [...entries]) if (beat || e.full?.()) e.step(now, beat);
+    for (const e of [...entries]) if ((!resting || e.sky) && (beat || e.full?.())) e.step(now, beat);
 };
 
-/** Calls `step` on every beat, and on every frame while `full` says so. Returns its undo. */
-export function onBeat(step: Step, full?: () => boolean) {
-    const entry = { step, full };
+/** Calls `step` on every beat, and on every frame while `full` says so (`sky`: while the page rests, too). Returns its undo. */
+export function onBeat(step: Step, full?: () => boolean, sky = false) {
+    const entry = { step, full, sky };
     entries.add(entry);
     if (entries.size === 1) run();
     return () => {
