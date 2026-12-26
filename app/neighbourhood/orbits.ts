@@ -1,4 +1,4 @@
-import { TILE, WORLDS, metresOut, nextStarKm, onMap, outFrom, sayMetres, type LatLon, type Size, type View } from "@/lib/neighbourhood";
+import { PROBE, TILE, WORLDS, metresOut, nextStarKm, onMap, outFrom, sayMetres, type LatLon, type Size, type View } from "@/lib/neighbourhood";
 import type { Screen } from "./tiles";
 
 // The Sun over a town and the planets round it (street-map.ts is under them): their ways
@@ -6,14 +6,14 @@ import type { Screen } from "./tiles";
 // bigger than they'd be, or there'd be nothing to see.
 
 const ROUND = 96;
-const ICON: Record<string, number> = { Sun: 40, Mercury: 13, Venus: 18, Earth: 19, Mars: 15, Jupiter: 30, Saturn: 44, Uranus: 22, Neptune: 22 };
+const ICON: Record<string, number> = { Sun: 40, Mercury: 13, Venus: 18, Earth: 19, Mars: 15, Jupiter: 30, Saturn: 44, Uranus: 22, Neptune: 22, [PROBE]: 9 };
 /** `at`: which of them is being told of, from the Sun (0) to the next star (9). `glow`: what GSAP lights its way with. */
-export type Sky = { sun: LatLon; size: Size; angles: Record<string, number>; at: number; glow: number };
+export type Sky = { sun: LatLon; size: Size; angles: Record<string, number>; at: number; glow: number; /** light on its way out: how much of the way to the one told of, 0 when there's none */ light: number };
 type G = CanvasRenderingContext2D;
 
 export function loadIcons(onCome: () => void) {
     const all = new Map<string, HTMLImageElement>();
-    for (const n of Object.keys(ICON)) {
+    for (const n of Object.keys(ICON).filter((name) => name !== PROBE)) {
         const im = new Image();
         im.onload = onCome;
         im.src = n === "Earth" ? "/lightspeed/earth.webp" : `/sky/${n.toLowerCase()}.webp`;
@@ -65,6 +65,34 @@ function label(g: G, font: string, text: string, { at, clear, edge }: { at: [num
     g.fillText(text, x, y);
 }
 
+/** How far out the one told of is, in metres. */
+export const toldOf = (sky: Pick<Sky, "size" | "at">) => (sky.at > WORLDS.length ? nextStarKm(sky.size) * 1000 : metresOut(WORLDS[Math.max(1, sky.at) - 1], sky.size));
+
+/** Light that left the Sun a while ago: a shell of it, still going. */
+function drawLight(g: G, sky: Sky, v: View, s: Screen) {
+    const metres = toldOf(sky) * sky.light;
+    const fade = Math.min(1, (1 - sky.light) * 12);
+    for (const [wide, strength] of [[16, 0.1], [7, 0.22], [2, 1]]) {
+        g.lineWidth = wide;
+        g.strokeStyle = `rgba(255,246,214,${strength * fade})`;
+        ring(g, sky, metres, v, s);
+    }
+}
+/** Voyager 1 goes round nothing: the way it has come, straight out. */
+function drawProbe(g: G, sky: Sky, on: boolean, { v, s }: { v: View; s: Screen }) {
+    const [a, b] = [place(sky.sun, v, s), place(outFrom(sky.sun, metresOut(WORLDS[WORLDS.length - 1], sky.size), sky.angles[PROBE] ?? 0), v, s)];
+    g.setLineDash([2, 6]);
+    g.beginPath();
+    g.moveTo(...a);
+    g.lineTo(...b);
+    g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = on ? "#fde68a" : "#e5e7eb";
+    g.beginPath();
+    g.arc(...b, on ? 5 : 3, 0, 7);
+    g.fill();
+}
+
 /** Draws them; what they take up, for the map's own names to keep clear of. */
 export function drawSky(g: G, font: string, sky: Sky, icons: Map<string, HTMLImageElement>, { v, s }: { v: View; s: Screen }): DOMRect[] {
     const taken: DOMRect[] = [];
@@ -76,8 +104,10 @@ export function drawSky(g: G, font: string, sky: Sky, icons: Map<string, HTMLIma
         const on = i + 1 === sky.at;
         g.strokeStyle = on ? `rgba(253,230,138,${0.35 + 0.6 * sky.glow})` : "rgba(203,213,225,0.34)";
         g.lineWidth = on ? 1.4 + sky.glow : 1;
-        ring(g, sky, metresOut(w, sky.size), v, s);
+        if (w.name === PROBE) drawProbe(g, sky, on, { v, s });
+        else ring(g, sky, metresOut(w, sky.size), v, s);
     });
+    if (sky.light > 0 && toldOf(sky) < 1.95e7) drawLight(g, sky, v, s);
     if (sky.at > WORLDS.length) {
         g.strokeStyle = `rgba(253,230,138,${0.3 + 0.6 * sky.glow})`;
         g.lineWidth = 2;

@@ -1,6 +1,7 @@
-import { AU_KM, PROXIMA_KM } from "@/lib/light-mail";
+import { AU_KM, LIGHT_KM_S, PROXIMA_KM } from "@/lib/light-mail";
 import { haversineKm } from "@/lib/locate";
 import { REGIONS } from "@/lib/trip";
+import { VOYAGER, voyagerAu } from "@/lib/voyager";
 
 // The solar system laid out over a town (app/neighbourhood): the Sun made as small as a
 // football, say, and everything else as far off and as small as that makes it.
@@ -16,7 +17,8 @@ export const SIZES: Size[] = [
 ];
 
 export type World = { name: string; au: number; km: number };
-/** Each one's distance from the Sun, and how wide it is. */
+export const PROBE = "Voyager 1";
+/** Each one's distance from the Sun, and how wide it is; and past the planets, the farthest thing ever sent. */
 export const WORLDS: World[] = [
     { name: "Mercury", au: 0.387, km: 4879 },
     { name: "Venus", au: 0.723, km: 12_104 },
@@ -26,7 +28,12 @@ export const WORLDS: World[] = [
     { name: "Saturn", au: 9.537, km: 116_460 },
     { name: "Uranus", au: 19.19, km: 50_724 },
     { name: "Neptune", au: 30.07, km: 49_244 },
+    { name: PROBE, au: voyagerAu(new Date()), km: 0.0037 },
 ];
+/** Which way it is from the Sun, in degrees, as the planets' ways are. */
+export const PROBE_WAY = (VOYAGER.lon * 180) / Math.PI;
+/** How far it gets here in a year, in metres. */
+export const probeYear = (size: Size) => VOYAGER.perYear * AU_KM * smaller(size);
 const smaller = (size: Size) => size.metres / SUN_KM; // metres here for each km there
 /** How far from the Sun, here, in metres. */
 export const metresOut = (w: World, size: Size) => w.au * AU_KM * smaller(size);
@@ -34,6 +41,24 @@ export const metresOut = (w: World, size: Size) => w.au * AU_KM * smaller(size);
 export const wideMm = (w: Pick<World, "km">, size: Size) => w.km * smaller(size) * 1000;
 /** How far the next star is, here, in km. */
 export const nextStarKm = (size: Size) => (PROXIMA_KM * smaller(size)) / 1000;
+
+/** Light here, in metres a second; and what goes about that fast. */
+export const lightHere = (size: Size) => LIGHT_KM_S * smaller(size);
+const PACES: [upTo: number, like: string][] = [[0.012, "about as fast as a snail"], [0.07, "slower than a tortoise"], [1.3, "slower than you walk"], [Infinity, "as fast as someone on a bicycle"]];
+export const pace = (size: Size) => PACES.find(([most]) => lightHere(size) <= most)![1];
+export function sayPace(size: Size) {
+    const v = lightHere(size);
+    if (v < 0.01) return `${(v * 1000).toFixed(1)} mm a second`;
+    return v < 1 ? `${(v * 100).toFixed(v < 0.1 ? 1 : 0)} cm a second` : `${v.toFixed(1)} m a second`;
+}
+/** Real seconds for light to get that far from the Sun. */
+export const lightTakes = (metres: number, size: Size) => metres / lightHere(size);
+export function sayTime(s: number) {
+    const [d, h, m] = [Math.floor(s / 86_400), Math.floor(s / 3600), Math.floor(s / 60)];
+    if (d >= 730) return `${(d / 365.25).toFixed(1)} years`;
+    if (d) return `${d} ${d === 1 ? "day" : "days"} ${h % 24} h`;
+    return h ? `${h} h ${m % 60} min` : `${m} min ${Math.floor(s % 60)} s`;
+}
 
 const THINGS: [upTo: number, thing: string][] = [
     [0.15, "too small to see"],

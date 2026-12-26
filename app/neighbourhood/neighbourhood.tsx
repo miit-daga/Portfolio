@@ -5,7 +5,7 @@ import type { SolarNow } from "@/app/api/solar-system/route";
 import { KOLKATA, guessPlace } from "@/lib/guess-place";
 import { gsap, useEntrance } from "@/lib/motion";
 import { SIZES, type LatLon } from "@/lib/neighbourhood";
-import { LAST, SizeChoice, Story } from "./story";
+import { Door, GoingThere, LAST, SizeChoice, Story } from "./story";
 import { useMap } from "./use-map";
 
 // The solar system laid out to scale over the visitor's own town, or any other, from a
@@ -21,11 +21,11 @@ async function ask<T>(url: string): Promise<T> {
 
 /** Where the Sun has been put, as it's said on the page. */
 type Over = { name: string; how: "home" | "guess" | "town" | "spot" };
-const OVER: Record<Over["how"], (name: string) => string> = {
-    home: (name) => `Laid over ${name}, where I live. It works for any town.`,
-    guess: (name) => `Laid over ${name}, which is about where you are. It works for any town.`,
-    town: (name) => `Laid over ${name}.`,
-    spot: () => "Laid over the spot you pressed.",
+const OVER: Record<Over["how"], { at: (name: string) => string; more: string }> = {
+    home: { at: (name) => `in the middle of ${name}`, more: "That's where I live. It works for any town." },
+    guess: { at: (name) => `in the middle of ${name}`, more: "That's about where you are. It works for any town." },
+    town: { at: (name) => `in the middle of ${name}`, more: "" },
+    spot: { at: () => "on the spot you pressed", more: "" },
 };
 
 /** Where the visitor is, about, and where the planets are today. */
@@ -120,17 +120,20 @@ export function Neighbourhood() {
                     The solar system in your neighbourhood
                 </h1>
                 <div className="mt-[36dvh] space-y-5 lg:mt-4">
-                    <p data-enter role="status" className="text-[15px] leading-snug text-neutral-300">{OVER[over.how](over.name)}</p>
+                    <p data-enter role="status" className="text-base leading-snug text-neutral-100">
+                        If the Sun were {size.name}, {OVER[over.how].at(over.name)}, this is how far away each planet would be, and how small. <span className="text-neutral-400">{OVER[over.how].more}</span>
+                    </p>
                     <div data-enter>
-                        <Story sun={sun} size={size} at={at} />
+                        <Story sun={sun} size={size} at={at} door={<Door where={map.door} />} />
                         <Steps {...{ at, walking, go, walk }} />
                     </div>
+                    <GoingThere telling={{ sun, size, at }} map={map} />
                     <div data-enter>
                         <SizeChoice size={size} sizes={SIZES} onSize={setSize} />
                     </div>
                     <div data-enter>
                         <TownField label="Lay it out over another town" town={town} onPick={pick} />
-                        <p className="mt-2 text-[13px] leading-snug text-neutral-400">Or press anywhere on the map, your own house, say, to put the Sun there. The planets stand where they are today; they&apos;re drawn far too big, or you couldn&apos;t see them.</p>
+                        <p className="mt-2 text-[13px] leading-snug text-neutral-400">Or press anywhere on the map, like your own house, to put the Sun there. The planets are drawn far too big, or you couldn&apos;t see them.</p>
                     </div>
                 </div>
             </div>

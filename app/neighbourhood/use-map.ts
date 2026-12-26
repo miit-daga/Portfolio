@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap, isCalm } from "@/lib/motion";
-import { TILE, WORLDS, flight, metresOut, nextStarKm, onMap, zoomFor, type LatLon, type Size, type View } from "@/lib/neighbourhood";
+import { PROBE, PROBE_WAY, TILE, WORLDS, flight, lightTakes, metresOut, nextStarKm, onMap, outFrom, zoomFor, type LatLon, type Size, type View } from "@/lib/neighbourhood";
 import { inReach, takeHold } from "./hand";
-import type { Sky } from "./orbits";
+import { toldOf, type Sky } from "./orbits";
 import { dots, keepDrawn, screenOf, type Kept } from "./stage";
 import type { Screen } from "./tiles";
 
@@ -48,12 +48,35 @@ function moveSun(kept: Kept, sun: LatLon, s: Screen) {
     gsap.to(kept.sky.sun, { ...sun, duration: isCalm() || far ? 0 : 0.9, ease: "power2.inOut", overwrite: true });
 }
 
+/** Where the one told of stands today; null for the Sun, the next star, and until it's known. */
+function standing({ sun, size, at }: Telling, angles: Record<string, number>): LatLon | null {
+    const w = WORLDS[at - 1];
+    const way = w && (w.name === PROBE ? PROBE_WAY : angles[w.name]);
+    return way === undefined ? null : outFrom(sun, metresOut(w, size), way);
+}
+const LIGHT_S = 7; // for light to get to any of them, on the page
+
+/** Sends light out from the Sun to the one told of; `onWay` hears how long it has really been going, in seconds. */
+function lightOut(kept: Kept, onWay: (seconds: number, there: boolean) => void) {
+    const { sky } = kept;
+    const all = lightTakes(toldOf(sky), sky.size);
+    if (isCalm()) return onWay(all, true);
+    const there = () => {
+        sky.light = 0;
+        kept.news = true;
+        onWay(all, true);
+    };
+    gsap.killTweensOf(sky, "light");
+    gsap.fromTo(sky, { light: 0 }, { light: 1, duration: LIGHT_S, ease: "none", onUpdate: () => onWay(all * sky.light, false), onComplete: there });
+}
+
 export type Telling = { sun: LatLon; size: Size; at: number };
 
 export function useMap({ sun, size, at }: Telling, angles: Record<string, number>, onPlace: (p: LatLon) => void) {
     const under = useRef<HTMLCanvasElement>(null);
     const over = useRef<HTMLCanvasElement>(null);
-    const [kept] = useState<Kept>(() => ({ sky: { sun: { ...sun }, size, angles, at, glow: 0 }, view: { ...onMap(sun), z: 12 }, trip: null, hand: false, news: true, near: () => [] }));
+    const [kept] = useState<Kept>(() => ({ sky: { sun: { ...sun }, size, angles, at, glow: 0, light: 0 }, view: { ...onMap(sun), z: 12 }, trip: null, hand: false, news: true, near: () => [], door: null }));
+    const [door, setDoor] = useState<string | null>(null);
     const drawn = useRef<ReturnType<typeof keepDrawn>>(null);
     const place = useRef(onPlace);
     place.current = onPlace;
@@ -74,15 +97,21 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
         };
     }, [kept]);
     useEffect(() => {
-        kept.sky.angles = angles;
+        kept.sky.angles = { ...angles, [PROBE]: PROBE_WAY };
         kept.news = true;
     }, [kept, angles]);
+    const stands = useMemo(() => standing({ sun, size, at }, angles), [sun, size, at, angles]);
+    useEffect(() => {
+        setDoor(null);
+        kept.door = stands && { at: stands, tell: setDoor };
+        kept.news = true;
+    }, [kept, stands]);
     useEffect(() => {
         const cv = under.current;
         if (!cv) return;
         const s = screenOf(cv);
         const to = viewOf({ sun, size, at }, s);
-        Object.assign(kept.sky, { size, at });
+        Object.assign(kept.sky, { size, at, light: 0 });
         // (the next one out, and the one before, are made ready while it rests; and the world, for flying over)
         const world = { ...onMap(sun), z: 2.5 };
         kept.near = (now) => [world, ...[at + 1, at - 1].filter((n) => n >= 0 && n <= WORLDS.length + 1).flatMap((n) => along(viewOf({ sun, size, at }, now), viewOf({ sun, size, at: n }, now), now))];
@@ -92,5 +121,5 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
         setOff(kept, to, s);
         kept.news = true;
     }, [kept, sun, size, at]);
-    return { under, over };
+    return { under, over, door, stands, sendLight: (onWay: Parameters<typeof lightOut>[1]) => lightOut(kept, onWay) };
 }

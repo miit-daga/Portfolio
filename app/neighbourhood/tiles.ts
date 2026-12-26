@@ -7,7 +7,8 @@ import { TILE, type View } from "@/lib/neighbourhood";
 export type Screen = { w: number; h: number; /** where the view's middle is on it */ cx: number; cy: number };
 /** A sharp picture of the whole screen: from where, and how many dots to a pixel. */
 export type StillAsk = { view: View; screen: Screen; k: number };
-export type Ask = { cells: string[]; still: StillAsk | null };
+/** `names`: tiles of data wanted for the names on them. */
+export type Ask = { cells: string[]; still: StillAsk | null; names: string[] };
 export type Name = { text: string; x: number; y: number; rank: number };
 export type Street = { text: string; line: number[] };
 export type Told =

@@ -1,10 +1,11 @@
 import { onBeat } from "@/lib/calm";
 import { gsap } from "@/lib/motion";
-import type { View } from "@/lib/neighbourhood";
+import type { LatLon, View } from "@/lib/neighbourhood";
+import { doorstep, tileOf } from "./doorstep";
 import { FADE_MS, drawNames, settleNames, type Names } from "./names";
 import { drawSky, loadIcons, type Sky } from "./orbits";
 import { SHARPEN_MS, makeMap } from "./street-map";
-import type { Screen } from "./tiles";
+import type { Screen, StillAsk } from "./tiles";
 
 // The map and what's over it, kept drawn on two canvases: the streets, which only have to
 // be drawn again when they move, and the planets with every name, above them.
@@ -23,6 +24,8 @@ export type Kept = {
     news: boolean;
     /** where it's likely to be asked to go next */
     near: (s: Screen) => View[];
+    /** a spot whose street is wanted, and who wants it */
+    door: { at: LatLon; tell: (where: string | null) => void } | null;
 };
 
 export const screenOf = (cv: HTMLCanvasElement): Screen => {
@@ -40,6 +43,14 @@ function fit(cv: HTMLCanvasElement, k: number) {
     return true;
 }
 
+/** Says which street it is, once the names there have come. */
+function answer(kept: Kept, ground: ReturnType<typeof makeMap>["ground"]) {
+    const tile = kept.door && ground.get(tileOf(kept.door.at));
+    if (!kept.door || !tile) return;
+    kept.door.tell(doorstep(kept.door.at, tile));
+    kept.door = null;
+}
+
 export function keepDrawn(under: HTMLCanvasElement, over: HTMLCanvasElement, kept: Kept) {
     const [a, b] = [under.getContext("2d", { alpha: false }), over.getContext("2d")];
     if (!a || !b) return null;
@@ -54,10 +65,11 @@ export function keepDrawn(under: HTMLCanvasElement, over: HTMLCanvasElement, kep
     const going = () => !!kept.trip?.isActive() || kept.hand;
     const lit = () => gsap.isTweening(sky) || gsap.isTweening(sky.sun);
 
+    const doors = () => (kept.door ? [tileOf(kept.door.at)] : []);
     /** At rest: a sharp still of here, the ground on the ways it may go next, and which names there's room for. */
     const rest = (s: Screen, now: number, taken: DOMRect[]) => {
-        if (!rested || now - askedAt > RETRY_MS) {
-            map.want([view, ...kept.near(s)], { view: { ...view }, screen: s, k: dots() });
+        if (!rested || kept.door || now - askedAt > RETRY_MS) {
+            map.want([view, ...kept.near(s)], { view: { ...view }, screen: s, k: dots() }, doors());
             askedAt = now;
         }
         const next = settleNames(b, family, map.ground, { v: view, s, taken });
@@ -68,6 +80,7 @@ export function keepDrawn(under: HTMLCanvasElement, over: HTMLCanvasElement, kep
         rested = true;
     };
     const step = (now: number) => {
+        answer(kept, map.ground);
         const k = dots();
         const resized = [fit(under, k), fit(over, k)].some(Boolean);
         const moved = was.x !== view.x || was.y !== view.y || was.z !== view.z;
@@ -91,7 +104,7 @@ export function keepDrawn(under: HTMLCanvasElement, over: HTMLCanvasElement, kep
     };
     const stop = onBeat(step, () => going() || lit() || performance.now() < livelyTill || performance.now() - movedAt < 200);
     return {
-        want: map.want,
+        want: (views: View[], sharp: StillAsk) => map.want(views, sharp, doors()),
         stop() {
             stop();
             map.stop();

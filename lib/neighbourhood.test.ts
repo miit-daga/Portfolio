@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { haversineKm } from "./locate";
-import { SIZES, WORLDS, flight, likeThing, metresOut, nextStarKm, offMap, onMap, outFrom, sayMetres, sayStar, sayWalk, wideMm, zoomFor } from "./neighbourhood";
+import { PROBE, SIZES, WORLDS, flight, likeThing, lightHere, lightTakes, metresOut, pace, probeYear, nextStarKm, offMap, onMap, outFrom, sayMetres, sayPace, sayStar, sayTime, sayWalk, wideMm, zoomFor } from "./neighbourhood";
 
 const football = SIZES[1];
 const world = (n: string) => WORLDS.find((w) => w.name === n)!;
@@ -26,6 +26,21 @@ test("the next star, against places people know", () => {
     assert.equal(sayStar(461, kolkata), "460 km away");
     assert.equal(sayStar(127_000, kolkata), "33% of the way to the Moon");
     assert.equal(sayStar(924_000, kolkata), "2.4 times as far as the Moon");
+});
+
+test("light crosses a football's solar system slower than a tortoise", () => {
+    assert.ok(Math.abs(lightHere(football) - 0.0474) < 0.0002);
+    assert.deepEqual(SIZES.map(sayPace), ["3.4 mm a second", "4.7 cm a second", "95 cm a second", "6.9 m a second"]);
+    assert.deepEqual(SIZES.map(pace), ["about as fast as a snail", "slower than a tortoise", "slower than you walk", "as fast as someone on a bicycle"]);
+    // whatever the size, eight minutes to the Earth and four hours to Neptune
+    for (const s of SIZES) assert.deepEqual(["Earth", "Neptune"].map((n) => sayTime(lightTakes(metresOut(world(n), s), s))), ["8 min 19 s", "4 h 10 min"]);
+    assert.equal(sayTime(lightTakes(nextStarKm(football) * 1000, football)), "4.2 years");
+});
+
+test("Voyager 1 is past the planets, and still going", () => {
+    assert.equal(WORLDS.at(-1)!.name, PROBE);
+    assert.ok(Math.abs(metresOut(world(PROBE), football) - 4083) < 200);
+    assert.ok(Math.abs(probeYear(football) - 84.2) < 0.2);
 });
 
 test("onto the map and off it again", () => {

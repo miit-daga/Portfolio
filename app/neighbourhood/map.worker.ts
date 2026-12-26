@@ -168,7 +168,7 @@ function drawStill(ask: StillAsk) {
 
 // ---- what's asked for --------------------------------------------------------------------
 
-let ask: Ask = { cells: [], still: null };
+let ask: Ask = { cells: [], still: null, names: [] };
 let working = false;
 
 /** The next thing there's all the data for; null when there's nothing to do for now. */
@@ -196,7 +196,7 @@ async function work() {
 
 thread.onmessage = ({ data: latest }) => {
     ask = latest;
-    wanted = [...new Set([...(ask.still ? groundOf(ask.still).map((s) => s.key) : []), ...ask.cells.map(dataFor)])];
+    wanted = [...new Set([...(ask.still ? groundOf(ask.still).map((s) => s.key) : []), ...ask.names, ...ask.cells.map(dataFor)])];
     fetchMore();
     void work();
 };

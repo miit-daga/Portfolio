@@ -94,12 +94,12 @@ export function makeMap(onCome: () => void) {
     return {
         ground: shelf.ground,
         /** Asks for the ground at some views, the most wanted first, and for a sharp still of one. */
-        want(views: View[], sharp: StillAsk) {
+        want(views: View[], sharp: StillAsk, names: string[]) {
             const all = new Set(views.flatMap((v) => squaresOn(v, sharp.screen, levelOf(v.z)).map((t) => t.key)));
             const keys = [...all].slice(0, most - 10);
             keys.forEach(shelf.touch);
             const there = stills.some((st) => isOf(st, sharp));
-            worker?.postMessage({ cells: keys.filter((key) => !cells.has(key)), still: there ? null : sharp } satisfies Ask);
+            worker?.postMessage({ cells: keys.filter((key) => !cells.has(key)), still: there ? null : sharp, names: names.filter((key) => !shelf.ground.has(key)) } satisfies Ask);
         },
         draw(g: G, seen: Seen, now: number) {
             const { v, s } = seen;
