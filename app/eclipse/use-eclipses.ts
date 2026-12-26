@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { shareOf, type Eclipse, type Spot } from "@/lib/eclipse-view";
+import { shareOf, type Eclipse, type Of, type Spot } from "@/lib/eclipse-view";
 import { KOLKATA, guessPlace } from "@/lib/guess-place";
 import { gsap, isCalm } from "@/lib/motion";
 
@@ -15,11 +15,12 @@ export const DARK: Place[] = [
 
 const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** The next few over a place, and the year of its next total one (undefined till it's known). */
+/** The next few of the Sun's and the Moon's over a place, and the year the Sun next goes dark there (undefined till it's known). */
 export function useEclipses() {
     const [place, setPlace] = useState<Place>(HOME);
-    const [all, setAll] = useState<Eclipse[] | null>(null);
-    const [pick, setPick] = useState(0);
+    const [of, setOf] = useState<Of>("sun");
+    const [both, setBoth] = useState<Record<Of, Eclipse[]> | null>(null);
+    const [picks, setPicks] = useState<Record<Of, number>>({ sun: 0, moon: 0 });
     const [total, setTotal] = useState<number | null | undefined>(undefined);
     const wantDark = useRef(false);
     useEffect(() => {
@@ -27,15 +28,16 @@ export function useEclipses() {
     }, []);
     useEffect(() => {
         let on = true;
-        setAll(null);
+        setBoth(null);
         setTotal(undefined);
-        void import("@/lib/eclipse").then(({ nextOver, nextTotal }) => {
+        void import("@/lib/eclipse").then(({ nextOver, nextMoonOver, nextTotal }) => {
             if (!on) return;
-            const found = nextOver(place, new Date());
-            setAll(found);
-            setPick(wantDark.current ? Math.max(0, found.findIndex((e) => e.kind === "total")) : 0);
+            const now = new Date();
+            const sun = nextOver(place, now);
+            setBoth({ sun, moon: nextMoonOver(place, now) });
+            setPicks({ sun: wantDark.current ? Math.max(0, sun.findIndex((e) => e.kind === "total")) : 0, moon: 0 });
             wantDark.current = false;
-            void nextTotal(place, new Date(), () => on).then((y) => on && setTotal(y));
+            void nextTotal(place, now, () => on).then((y) => on && setTotal(y));
         });
         return () => {
             on = false;
@@ -43,9 +45,11 @@ export function useEclipses() {
     }, [place]);
     const goDark = (p: Place) => {
         wantDark.current = true;
+        setOf("sun");
         setPlace(p);
     };
-    return { place, setPlace, goDark, all, pick, setPick, total };
+    const setPick = (i: number) => setPicks({ ...picks, [of]: i });
+    return { place, setPlace, goDark, of, setOf, both, all: both?.[of] ?? null, pick: picks[of], setPick, total };
 }
 
 const DARK_S = 7; // what totality lasts, played

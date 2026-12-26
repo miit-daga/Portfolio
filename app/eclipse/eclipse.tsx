@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import { TownField, type Town } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
-import { momentOf, sayCovered, sayWait, type Eclipse, type Frame } from "@/lib/eclipse-view";
+import { momentOf, sayCovered, sayWait, type Eclipse, type Frame, type Of } from "@/lib/eclipse-view";
 import { gsap, isCalm, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { makeSun } from "./sun";
 import { Through } from "./through";
 import { DARK, useEclipses, useThrough, type Place } from "./use-eclipses";
 
-// The next eclipse of the Sun over the visitor's own town, minute by minute, as it will
-// look from there.
+// The next eclipse over the visitor's own town, the Sun's or the Moon's, minute by minute,
+// as it will look from there.
 
 const GLASSES_OFF_S = [26, 7]; // so many seconds before it's total the glasses begin to come off, and are
 
@@ -18,27 +18,27 @@ const dayOf = (t: number, zone: string) => new Intl.DateTimeFormat("en-GB", { da
 
 /** How far the glasses are off at a moment: only ever while it's total, or all but. */
 function glassesOff(e: Eclipse, t: number) {
-    if (e.kind !== "total" || !e.whole) return 0;
+    if (e.of !== "sun" || e.kind !== "total" || !e.whole) return 0;
     const outside = Math.max(e.whole.from - t, t - e.whole.to) / 1000;
     const k = Math.max(0, Math.min(1, (GLASSES_OFF_S[0] - outside) / (GLASSES_OFF_S[0] - GLASSES_OFF_S[1])));
     return k * k * (3 - 2 * k);
 }
 
-function Picture({ now, off, tree }: { now: Frame | null; off: number; tree: boolean }) {
+function Picture({ of, now, off, tree }: { of: Of; now: Frame | null; off: number; tree: boolean }) {
     const canvas = useRef<HTMLCanvasElement>(null);
-    const latest = useRef({ now, off });
-    latest.current = { now, off };
+    const latest = useRef({ of, now, off });
+    latest.current = { of, now, off };
     const [view] = useState(() => ({ tree: 0 }));
     useEffect(() => void gsap.to(view, { tree: tree ? 1 : 0, duration: isCalm() ? 0 : 1.1, ease: "power2.inOut" }), [view, tree]);
     useEffect(() => {
         const sun = canvas.current && makeSun(canvas.current);
         if (!sun) return;
         return onBeat((t) => {
-            const { now: at, off: whole } = latest.current;
-            sun.paint({ x: at?.x ?? 9, y: at?.y ?? 9, m: at?.m ?? 1, whole, tree: view.tree, seconds: isCalm() ? 20 : t / 1000 });
+            const { of: which, now: at, off: whole } = latest.current;
+            sun.paint({ of: which, soft: at?.p ?? 4.7, tilt: at?.tilt ?? 0, x: at?.x ?? 9, y: at?.y ?? 9, m: at?.m ?? 1, whole, tree: view.tree, seconds: isCalm() ? 20 : t / 1000 });
         }, () => true);
     }, [view]);
-    return <canvas ref={canvas} role="img" aria-label={tree ? "The ground under a tree, dappled with pictures of the Sun" : "The Sun, and the Moon in front of it"} className="absolute inset-0 h-full w-full" />;
+    return <canvas ref={canvas} role="img" aria-label={of === "moon" ? "The Moon, and the Earth's shadow on it" : tree ? "The ground under a tree, dappled with pictures of the Sun" : "The Sun, and the Moon in front of it"} className="absolute inset-0 h-full w-full" />;
 }
 
 const PICK = "rounded-lg border px-3.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
@@ -63,31 +63,72 @@ function Ways({ tree, onTree, off }: { tree: boolean; onTree: (v: boolean) => vo
 const calendar = (e: Eclipse, place: Place) => {
     const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d+/g, "");
     const [from, to] = [e.frames[0].t, e.frames[e.frames.length - 1].t];
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//miitdaga.in//eclipse//EN", "BEGIN:VEVENT", `UID:${e.peak}-eclipse@miitdaga.in`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(from)}`, `DTEND:${stamp(to)}`, `SUMMARY:Eclipse of the Sun over ${place.name} (${sayCovered(e.covered)})`, "DESCRIPTION:Never look at it without eclipse glasses. https://miitdaga.in/eclipse", "BEGIN:VALARM", "TRIGGER:-P7D", "ACTION:DISPLAY", "DESCRIPTION:An eclipse next week: get eclipse glasses", "END:VALARM", "END:VEVENT", "END:VCALENDAR"];
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//miitdaga.in//eclipse//EN", "BEGIN:VEVENT", `UID:${e.peak}-eclipse@miitdaga.in`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(from)}`, `DTEND:${stamp(to)}`, `SUMMARY:Eclipse of the ${e.of === "sun" ? "Sun" : "Moon"} over ${place.name} (${sayCovered(e.covered)})`, `DESCRIPTION:${e.of === "sun" ? "Never look at it without eclipse glasses." : "No glasses needed."} https://miitdaga.in/eclipse`, "BEGIN:VALARM", "TRIGGER:-P7D", "ACTION:DISPLAY", `DESCRIPTION:An eclipse next week${e.of === "sun" ? ": get eclipse glasses" : ""}`, "END:VALARM", "END:VEVENT", "END:VCALENDAR"];
     return `data:text/calendar;charset=utf-8,${encodeURIComponent(lines.join("\r\n"))}`;
 };
+
+/** What happens in it, in a sentence. */
+function tellOf(e: Eclipse) {
+    const seconds = Math.round(((e.whole?.to ?? 0) - (e.whole?.from ?? 0)) / 1000);
+    const long = seconds >= 3600 ? `${Math.floor(seconds / 3600)} h ${Math.round((seconds % 3600) / 60)} min` : e.of === "moon" ? `${Math.round(seconds / 60)} minutes` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+    if (e.of === "moon") return e.kind === "total" ? `The whole Moon goes into the Earth's shadow and turns red, for ${long}.` : `${sayCovered(e.covered)} of the Moon goes into the Earth's shadow.`;
+    if (e.kind === "total") return `The whole Sun goes, for ${long}. It gets dark, and the stars come out.`;
+    return e.kind === "ring" ? "The Moon fits inside the Sun, and leaves a ring of fire." : `${sayCovered(e.covered)} of the Sun goes behind the Moon.`;
+}
 
 function Headline({ e, place }: { e: Eclipse; place: Place }) {
     const box = useRef<HTMLDivElement>(null);
     useMotion(box, () => void riseWords("[data-big]", { each: 0.05 }), e.peak);
-    const kind = { part: `${sayCovered(e.covered)} of the Sun goes behind the Moon.`, ring: "The Moon fits inside the Sun, and leaves a ring of fire.", total: `The whole Sun goes, for ${Math.floor(((e.whole?.to ?? 0) - (e.whole?.from ?? 0)) / 60_000)} min ${Math.round((((e.whole?.to ?? 0) - (e.whole?.from ?? 0)) / 1000) % 60)} s. It gets dark, and the stars come out.` }[e.kind];
+    const wait = sayWait(e.peak - Date.now());
     return (
         <div ref={box}>
             <p data-big className="font-display text-[clamp(1.8rem,3vw,2.6rem)] font-bold leading-[1.05] tracking-tight">{dayOf(e.peak, place.zone)}</p>
-            <p className="mt-1.5 text-base text-amber-100">{sayWait(e.peak - Date.now())[0].toUpperCase() + sayWait(e.peak - Date.now()).slice(1)}</p>
-            <p className="mt-2 text-base leading-snug text-neutral-200">{kind}</p>
+            <p className="mt-1.5 text-base text-amber-100">{wait[0].toUpperCase() + wait.slice(1)}</p>
+            <p className="mt-2 text-base leading-snug text-neutral-200">{tellOf(e)}</p>
         </div>
     );
 }
 
-/** The ones after it, and where it goes dark sooner. */
-function Others({ found }: { found: ReturnType<typeof useEclipses> }) {
-    const { place, goDark, all, pick, setPick, total } = found;
+const WHICH: [Of, string][] = [["sun", "The Sun"], ["moon", "The Moon"]];
+/** The Sun's or the Moon's, with when the next of each is. */
+function Which({ found }: { found: ReturnType<typeof useEclipses> }) {
+    const { of, setOf, both, place } = found;
+    return (
+        <div className="grid max-w-sm grid-cols-2 gap-2">
+            {WHICH.map(([id, name]) => {
+                const next = both?.[id][0];
+                return (
+                    <button key={id} type="button" aria-pressed={of === id} onClick={() => setOf(id)} className={`${PICK} ${of === id ? ON : NOT}`}>
+                        <span className="block text-base font-semibold">{name}</span>
+                        <span className="block text-[13px] text-neutral-300">{next ? `next in ${new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: place.zone }).format(next.peak)}` : "\u00a0"}</span>
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+/** When the Sun next goes dark there, and where it does sooner. */
+function Darker({ found }: { found: ReturnType<typeof useEclipses> }) {
+    const { place, goDark, total } = found;
     const long = total === undefined ? `Looking for the next total one over ${place.name}.` : total === null ? `There's no total one over ${place.name} for at least 900 years.` : `The next total one over ${place.name} is in ${total}.`;
+    return (
+        <div>
+            <p role="status" className="text-[15px] leading-snug text-neutral-200">{long}{(total === null || (total ?? 0) > new Date().getFullYear() + SOON) && " To see one sooner, you'd have to travel."}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+                {DARK.filter((d) => d.name !== place.name).map((d) => <button key={d.name} type="button" onClick={() => goDark(d)} className={`${PICK} ${NOT}`}>See it go dark in {d.name}</button>)}
+            </div>
+        </div>
+    );
+}
+
+/** The ones after it. */
+function Others({ found }: { found: ReturnType<typeof useEclipses> }) {
+    const { place, of, all, pick, setPick } = found;
     return (
         <div className="space-y-5">
             <div>
-                <p className="text-sm text-neutral-300">The next few over {place.name}</p>
+                <p className="text-sm text-neutral-300">The {of === "sun" ? "Sun" : "Moon"}&apos;s next few over {place.name}</p>
                 <ul className="mt-2 flex flex-wrap gap-2">
                     {all?.map((e, i) => (
                         <li key={e.peak}>
@@ -96,12 +137,7 @@ function Others({ found }: { found: ReturnType<typeof useEclipses> }) {
                     ))}
                 </ul>
             </div>
-            <div>
-                <p role="status" className="text-[15px] leading-snug text-neutral-200">{long}{(total === null || (total ?? 0) > new Date().getFullYear() + SOON) && " To see one sooner, you'd have to travel."}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                    {DARK.filter((d) => d.name !== place.name).map((d) => <button key={d.name} type="button" onClick={() => goDark(d)} className={`${PICK} ${NOT}`}>See it go dark in {d.name}</button>)}
-                </div>
-            </div>
+            {of === "sun" && <Darker found={found} />}
         </div>
     );
 }
@@ -110,7 +146,7 @@ export function EclipseOver() {
     const page = useRef<HTMLDivElement>(null);
     useEntrance(page);
     const found = useEclipses();
-    const { place, setPlace, all, pick } = found;
+    const { place, setPlace, of, all, pick } = found;
     const [town, setTown] = useState<Town | null>(null);
     const [tree, setTree] = useState(false);
     const e = all?.[pick] ?? null;
@@ -123,17 +159,18 @@ export function EclipseOver() {
     };
     return (
         <div ref={page} className="relative min-h-dvh bg-black text-white">
-            <div className="absolute inset-x-0 top-0 h-[62dvh] lg:fixed lg:h-dvh"><Picture now={now} off={off} tree={tree} /></div>
+            <div className="absolute inset-x-0 top-0 h-[62dvh] lg:fixed lg:h-dvh"><Picture of={of} now={now} off={off} tree={tree && of === "sun"} /></div>
             <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[62dvh] bg-[linear-gradient(to_bottom,rgba(0,0,0,0.75),transparent_38%,transparent_80%,#000)] lg:fixed lg:h-dvh lg:bg-[linear-gradient(90deg,rgba(0,0,0,0.92),rgba(0,0,0,0.7)_32%,transparent_52%)]" />
             <div className="relative max-w-[29rem] px-5 pb-16 pt-6 md:px-8 lg:pt-9">
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                 <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-white">← Miit Daga</a>
                 <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.1rem,3.9vw,3.2rem)] font-bold leading-[1] tracking-tight">The next eclipse over you</h1>
-                <p data-enter className="mt-3 text-base leading-snug text-neutral-300">The Moon in front of the Sun, minute by minute, as it will look from {place.name}{place.theirs ? ", which is about where you are" : ""}.</p>
+                <p data-enter className="mt-3 text-base leading-snug text-neutral-300">The Sun&apos;s and the Moon&apos;s, minute by minute, as they will look from {place.name}{place.theirs ? ", which is about where you are" : ""}.</p>
                 <div className="mt-[38dvh] space-y-6 lg:mt-7">
+                    <Which found={found} />
                     {e ? <Headline e={e} place={place} /> : <p className="text-lg text-neutral-300">Working it out.</p>}
                     {e && <Through e={e} zone={place.zone} through={through} />}
-                    <Ways tree={tree} onTree={setTree} off={off > 0.9} />
+                    {of === "sun" ? <Ways tree={tree} onTree={setTree} off={off > 0.9} /> : <p className="text-[15px] leading-snug text-neutral-300">No glasses needed: the Moon is safe to look at. It goes red because the only sunlight that still reaches it has come round the edge of the Earth, through the air: every sunrise and sunset there is, all at once.</p>}
                     {e && <a href={calendar(e, place)} download="eclipse.ics" className={`${PICK} ${NOT} inline-block`}>Put it in your calendar</a>}
                     <Others found={found} />
                     <TownField label="Look from another town" town={town} onPick={go} />
