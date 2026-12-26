@@ -48,6 +48,7 @@ const MAIN: [string, string][] = [
     ["gravity_link", "Two stars, one gravity opened"],
     ["future_link", "The far future opened"],
     ["sky_link", "Your phone is a telescope opened"],
+    ["break_link", "Break my server opened"],
     ["quick_seed_run", "Quick Seed runs"],
     ["mission_control_ask", "Mission Control questions"],
 ];

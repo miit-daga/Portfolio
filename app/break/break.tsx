@@ -1,0 +1,192 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { SERVERS, startBackend, type Backend, type Part, type Safety } from "@/lib/backend";
+import { gsap, riseWords, useEntrance, useMotion } from "@/lib/motion";
+import { tell } from "./say";
+import { Stage, type Seen } from "./stage";
+
+// A website's machinery, to be broken: press a part and it's off, and the rest deals with
+// it as well as it can. (How it works: lib/backend.ts.)
+
+const PARTS: Part[] = [...SERVERS, "cache", "db"];
+const LOOK_S = 0.2; // how often the numbers are read
+const USUAL = 70;
+const BUSY = 175;
+const KEPT = 4;
+
+type Line = { id: number; text: string; good: boolean };
+type State = Seen & { answered: number; slow: number; old: number };
+
+function read(b: Backend): State {
+    const load = Object.fromEntries(PARTS.map((p) => [p, b.load(p)])) as Record<Part, number>;
+    return { up: { ...b.up }, trusted: { ...b.trusted }, load, breakerOpen: b.breakerOpen(), ...b.recent() };
+}
+
+function useBackend() {
+    const [b] = useState(() => startBackend());
+    const visitors = useRef(USUAL);
+    const [state, setState] = useState<State>(() => read(b));
+    const [lines, setLines] = useState<Line[]>([]);
+    useEffect(() => {
+        let id = 0;
+        const look = () => {
+            setState(read(b));
+            const heard = b.hear().map((n) => ({ id: id++, ...tell(n) }));
+            if (heard.length) setLines((l) => [...heard.reverse(), ...l].slice(0, KEPT));
+            next.restart(true);
+        };
+        const next = gsap.delayedCall(LOOK_S, look);
+        return () => void next.kill();
+    }, [b]);
+    return { b, visitors, state, lines, look: () => setState(read(b)) };
+}
+
+/** How it's doing: how many are answered, and how long they wait. */
+function Health({ state }: { state: State }) {
+    const { answered, slow, old } = state;
+    const tone = answered > 0.985 ? "text-teal-200" : answered > 0.8 ? "text-amber-200" : "text-red-300";
+    return (
+        <dl className="flex gap-8">
+            <div>
+                <dt className="text-sm text-neutral-400">Answered</dt>
+                <dd className={`font-display text-4xl font-bold tabular-nums transition-colors ${tone}`}>{Math.floor(answered * 100)}%</dd>
+            </div>
+            <div>
+                <dt className="text-sm text-neutral-400">Slowest wait</dt>
+                <dd className="font-display text-4xl font-bold tabular-nums">
+                    {slow.toFixed(1)}
+                    <span className="ml-1 text-lg font-medium text-neutral-400">s</span>
+                </dd>
+            </div>
+            {old > 0.005 && (
+                <div>
+                    <dt className="text-sm text-neutral-400">Older copies</dt>
+                    <dd className="font-display text-4xl font-bold tabular-nums text-amber-200">{Math.round(old * 100)}%</dd>
+                </div>
+            )}
+        </dl>
+    );
+}
+
+function LineOf({ line, first }: { line: Line; first: boolean }) {
+    const box = useRef<HTMLLIElement>(null);
+    useMotion(box, (el) => {
+        gsap.from(el, { height: 0, duration: 0.35, ease: "power2.out" });
+        riseWords("span", { each: 0.02 });
+    });
+    return (
+        <li ref={box} className={`overflow-hidden border-l-2 pl-3 text-[15px] leading-snug ${line.good ? "border-teal-300/70" : "border-red-400/70"} ${first ? "text-white" : "text-neutral-500"}`}>
+            <span className="block pb-2.5">{line.text}</span>
+        </li>
+    );
+}
+
+function Switch({ on, title, line, onFlip }: { on: boolean; title: string; line: string; onFlip: () => void }) {
+    return (
+        <button type="button" role="switch" aria-checked={on} onClick={onFlip} className="flex w-full items-start gap-3 rounded-lg p-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-200">
+            <span aria-hidden className={`mt-0.5 h-6 w-10 shrink-0 rounded-full p-0.5 transition-colors ${on ? "bg-teal-400" : "bg-white/20"}`}>
+                <span className={`block h-5 w-5 rounded-full bg-white transition-transform ${on ? "translate-x-4" : ""}`} />
+            </span>
+            <span>
+                <span className="block text-[15px] font-medium text-white">{title}</span>
+                <span className="block text-[13px] leading-snug text-neutral-400">{line}</span>
+            </span>
+        </button>
+    );
+}
+
+/** Things to try, for someone who doesn't know where to start: what's off, how busy it is, and whether it has its safety nets. */
+const TRY: ({ name: string } & Setting)[] = [
+    { name: "Lose a server", off: ["s2"], visitors: USUAL, safety: { retry: true, breaker: true } },
+    { name: "Lose the database", off: ["db"], visitors: USUAL, safety: { retry: true, breaker: true } },
+    { name: "Lose it with no safety net", off: ["db"], visitors: 100, safety: { retry: false, breaker: false } },
+    { name: "Everyone at once, no cache", off: ["cache"], visitors: BUSY, safety: { retry: true, breaker: false } },
+];
+const RIGHT = { off: [], visitors: USUAL, safety: { retry: true, breaker: true } };
+
+const SMALL = "h-10 rounded-lg border border-white/25 px-3.5 text-sm text-white transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+type Setting = { off: Part[]; visitors: number; safety: Safety };
+type ControlsProps = { busy: number; safety: Safety; whole: boolean; onSet: (s: Setting) => void; onCome: (n: number) => void; onGuard: (s: Partial<Safety>) => void };
+
+function Controls({ busy, safety, whole, onSet, onCome, onGuard }: ControlsProps) {
+    return (
+        <div data-enter className="mt-3 space-y-5">
+            <div>
+                <p className="text-sm text-neutral-400">Try this</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                    {TRY.map((t) => (
+                        <button key={t.name} type="button" onClick={() => onSet(t)} className={SMALL}>
+                            {t.name}
+                        </button>
+                    ))}
+                    <button type="button" onClick={() => onSet(RIGHT)} className={`${SMALL} ${whole ? "" : "border-teal-300 bg-teal-300 font-semibold !text-neutral-950 hover:bg-teal-200"}`}>
+                        Put it right
+                    </button>
+                </div>
+            </div>
+            <label className="block">
+                <span className="flex justify-between text-sm text-neutral-400">
+                    Visitors <span className="tabular-nums text-white">{busy} a second</span>
+                </span>
+                <input type="range" min={10} max={200} step={5} value={busy} onChange={(e) => onCome(Number(e.target.value))} className="future-range mt-1 block w-full" />
+            </label>
+            <div className="space-y-2.5">
+                <Switch on={safety.retry} title="Try another server" line="When one doesn't answer, ask the next." onFlip={() => onGuard({ retry: !safety.retry })} />
+                <Switch on={safety.breaker} title="Stop asking a dead database" line="Give up quickly, and show an older copy." onFlip={() => onGuard({ breaker: !safety.breaker })} />
+            </div>
+            <p className="text-[13px] leading-snug text-neutral-500">
+                It&apos;s a model, working in your browser. The real one is <a href="/status" className="text-neutral-300 underline decoration-white/30 underline-offset-4 hover:text-white">fine</a>.
+            </p>
+        </div>
+    );
+}
+
+export function BreakIt() {
+    const page = useRef<HTMLDivElement>(null);
+    const { b, visitors, state, lines, look } = useBackend();
+    const [busy, setBusy] = useState(USUAL);
+    const [safety, setSafety] = useState<Safety>({ retry: true, breaker: true });
+    useEntrance(page);
+    const come = (n: number) => {
+        visitors.current = n;
+        setBusy(n);
+    };
+    const flip = (p: Part) => {
+        b.flip(p);
+        look();
+    };
+    const guard = (s: Partial<Safety>) => setSafety({ ...Object.assign(b.safety, s) });
+    const set = ({ off, visitors: n, safety: s }: Setting) => {
+        PARTS.filter((p) => b.up[p] === off.includes(p)).forEach(b.flip);
+        come(n);
+        guard(s);
+        look();
+    };
+    return (
+        <div ref={page} className="relative min-h-dvh overflow-hidden bg-[#07090c] text-white">
+            <div aria-hidden className="pointer-events-none absolute inset-0 transition-opacity duration-700" style={{ opacity: Math.min(1, (1 - state.answered) * 1.6), background: "radial-gradient(ellipse at 70% 40%, rgba(185,28,28,0.28), transparent 65%)" }} />
+            <div className="relative mx-auto grid max-w-[1500px] gap-x-10 px-5 pb-12 pt-6 md:px-8 lg:min-h-dvh lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:pt-9">
+                <header>
+                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                    <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
+                        ← Miit Daga
+                    </a>
+                    <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.3rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">
+                        Break my server
+                    </h1>
+                    <p data-enter className="mt-3 max-w-md text-base leading-snug text-neutral-300">This is how a busy website works, made small. Every dot is somebody asking for a page. Press any part to switch it off, and watch what the rest does about it.</p>
+                </header>
+                <div data-enter className="mt-6 h-[116vw] max-h-[560px] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:sticky lg:top-6 lg:mt-0 lg:h-[max(560px,calc(100dvh-4rem))] lg:max-h-none">
+                    <Stage b={b} visitors={visitors} seen={state} onFlip={flip} />
+                </div>
+                <div data-enter className="mt-6">
+                    <Health state={state} />
+                    <ul role="log" aria-label="What's happening" className="mt-4 min-h-[8.5rem]">
+                        {lines.length ? lines.map((l, i) => <LineOf key={l.id} line={l} first={!i} />) : <li className="border-l-2 border-teal-300/70 pl-3 text-[15px] leading-snug text-neutral-300">Everything&apos;s on, and everyone&apos;s being answered.</li>}
+                    </ul>
+                </div>
+                <Controls busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p])} onSet={set} onCome={come} onGuard={guard} />
+            </div>
+        </div>
+    );
+}

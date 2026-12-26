@@ -1,4 +1,4 @@
-import { IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconTelescope, IconVinyl, type Icon } from "@tabler/icons-react";
+import { IconServerOff, IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconTelescope, IconVinyl, type Icon } from "@tabler/icons-react";
 
 // The site's experiments, listed once: for their cards above the footer
 // (components/ui/more-to-explore.tsx) and the command menu.
@@ -14,4 +14,5 @@ export const EXPERIMENTS: Experiment[] = [
     { href: "/record", event: "record_link", title: "Your visit, on a record", line: "What you do here becomes a tune, grooves and a sleeve", Icon: IconVinyl, rgb: "253,230,138", words: "record of your visit vinyl tune music sleeve press", hint: "what you did here, as music" },
     { href: "/sky", event: "sky_link", title: "Your phone is a telescope", line: "Hold it up and see what's in the sky behind it, right now", Icon: IconTelescope, rgb: "94,234,212", words: "telescope phone sky stars planets moon space station constellations tonight", hint: "what's up there right now" },
     { href: "/future", event: "future_link", title: "The far future", line: "Drag time on to the last star, and see what's left of this site", Icon: IconHourglassHigh, rgb: "251,146,60", words: "far future time slider sun earth end of the world last star fossil", hint: "what will be left of this site" },
+    { href: "/break", event: "break_link", title: "Break my server", line: "Switch off a server or the database and see who notices", Icon: IconServerOff, rgb: "248,113,113", words: "break my server backend load balancer cache database circuit breaker outage simulate", hint: "a working model of a website, to take apart" },
 ];
