@@ -111,7 +111,8 @@ export function Neighbourhood() {
                     <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
                 </p>
             </div>
-            <div className="pointer-events-none relative max-w-[27rem] px-5 pb-16 pt-6 md:px-8 lg:pt-9 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto">
+            {/* (beside the map the words scroll by themselves, and nothing done to them reaches it) */}
+            <div data-words className="pointer-events-none relative max-w-[27rem] px-5 pb-16 pt-6 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin] md:px-8 lg:pointer-events-auto lg:h-dvh lg:overflow-y-auto lg:overscroll-contain lg:pb-10 lg:pt-9 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto">
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                 <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
                     ← Miit Daga
