@@ -23,38 +23,34 @@ export const POSTS: Post[] = [
         title: "Scores the server doesn't take on trust",
         found: "How to stop fake scores on a web game's leaderboard",
         date: "2026-09-25",
-        summary: "The arcade's leaderboards don't believe the number the browser sends. They replay the whole run, on the server, and keep the score they get.",
+        summary: "The arcade's leaderboards ignore the score the browser sends. The server replays the whole run and keeps the score it gets.",
         minutes: 5,
         tags: ["backend", "determinism", "security"],
         body: (
             <>
                 <P>
-                    A leaderboard that accepts <C>{"{ score: 4210 }"}</C> from the browser is a leaderboard for anyone who can open DevTools. For a while the arcade did what most do: it rejected the impossible (a score higher than a run of that length could reach) and trusted the rest. That stops the lazy cheat and nothing else. The plausible fake, a
-                    believable score typed in by hand, went straight through.
+                    If a leaderboard accepts <C>{"{ score: 4210 }"}</C> from the browser, anyone who can open DevTools can write their own score. For a while the arcade only rejected the impossible (a score higher than a run of that length could reach) and trusted the rest. That stopped lazy cheats, but a believable score typed in by hand went straight through.
                 </P>
-                <P>So the arcade stopped sending scores. It sends the run instead, and the server plays it again.</P>
+                <P>So now the browser sends the run itself, and the server plays it again.</P>
 
-                <H>Send the input, not the result</H>
+                <H>Recording the input</H>
                 <P>
-                    While you play Asteroid Run, the browser records your steering: three whole numbers (the keys you&apos;re holding, and where the pointer is), 30 times a second. When the run ends, that recording goes to the server with the score you saw. The server feeds the recording into the same simulation the game uses and computes the score itself. The number you claimed is ignored; the
-                    replayed one is what goes on the board. Claiming 99,999 stores your real score.
+                    While you play Asteroid Run, the browser records your steering: three whole numbers (the keys you&apos;re holding, and where the pointer is), 30 times a second. When the run ends, that recording goes to the server with the score you saw. The server feeds the recording into the same simulation the game uses and computes the score itself. The replayed number goes on the board and the one you claimed is ignored, so claiming 99,999 just stores your real score.
                 </P>
                 <P>That only works if the game is deterministic: the same input must produce exactly the same run, on a phone&apos;s browser and on a server in a data centre. Getting there took more care than the replay itself.</P>
 
                 <H>Making a game deterministic</H>
-                <Ul>
-                    <li>
-                        <strong className="text-white">A fixed timestep.</strong> The simulation always advances in steps of 1/120 of a second, whatever the frame rate. A 144 Hz monitor and a struggling phone run the same steps; they just render them differently. Even the slow-motion shot when you leave a planet&apos;s orbit changes how
-                        fast steps are consumed, never their size.
-                    </li>
-                    <li>
-                        <strong className="text-white">One source of randomness.</strong> Every rock, fragment and power-up comes from a seeded generator (mulberry32), never <C>Math.random</C>.
-                    </li>
-                    <li>
-                        <strong className="text-white">No <C>Math.sin</C>.</strong> The JavaScript spec lets each engine approximate trigonometry its own way, so Chrome, Safari and Node can disagree in the last bits. In a game where a rock clipping your wing ends the run, the last bit is enough to diverge. Free flight carries its own
-                        polynomial <C>sin</C>, <C>cos</C> and <C>atan2</C>, built only from addition and multiplication, which IEEE 754 makes identical everywhere.
-                    </li>
-                </Ul>
+                <P>
+                    First, the timestep is fixed. The simulation always advances in steps of 1/120 of a second, whatever the frame rate, so a 144 Hz monitor and a struggling phone run the same steps and only render them differently. The slow-motion shot when you leave a planet&apos;s orbit changes how fast steps are consumed, but each step is
+                    still the same size.
+                </P>
+                <P>
+                    Second, all the randomness comes from one place. Every rock, fragment and power-up is drawn from a seeded generator (mulberry32), and <C>Math.random</C> is never used.
+                </P>
+                <P>
+                    Third, there&apos;s no <C>Math.sin</C>. The JavaScript spec lets each engine approximate trigonometry its own way, so Chrome, Safari and Node can disagree in the last bits. In a game where a rock clipping your wing ends the run, the last bit is enough to diverge. Free flight carries its own polynomial <C>sin</C>,{" "}
+                    <C>cos</C> and <C>atan2</C>, built only from addition and multiplication, which IEEE 754 makes identical everywhere.
+                </P>
 
                 <H>A tape small enough to post</H>
                 <P>The recording is a list of samples, packed into a short string:</P>
@@ -65,26 +61,24 @@ export const POSTS: Post[] = [
   → base64url`}</Pre>
                 <P>A keyboard player holds the same keys for long stretches, so their tape collapses to almost nothing. A mouse player&apos;s is bigger, but still a small POST.</P>
 
-                <H>The next hole: choosing the field</H>
+                <H>Who picks the field</H>
                 <P>
                     Replay alone isn&apos;t enough if the player picks the seed. You could record one good run, then search offline for a field where that same input survives longest, or replay a strong run on an easier field. So the server deals the field. When a run starts, the game asks for a seed, and the server returns it with
                     a signed token: an HMAC over the seed and the time it was issued, valid for three hours.
                 </P>
                 <P>
-                    When the run is posted, the token is checked, and the seed is marked used in Redis with <C>SET NX</C>, keyed to a hash of that run&apos;s tape. One dealt field goes with one run: the same tape can be posted again (under another name, after a clash), a different one can&apos;t. The daily field needs none of this,
-                    because its seed is the date, the same for everyone; the list of real asteroids it uses is checked against the one the server fetched from NASA that day.
+                    When the run is posted, the token is checked, and the seed is marked used in Redis with <C>SET NX</C>, keyed to a hash of that run&apos;s tape. One dealt field goes with one run. The same tape can be posted again (under another name, after a clash), but a different one can&apos;t. The daily field needs none of this, because its seed is the date, the same for everyone. The list of real asteroids it uses is checked against the one the server fetched from NASA that day.
                 </P>
 
                 <H>What it rejects</H>
                 <Ul>
-                    <li>A claimed score: replaced by the replayed one</li>
+                    <li>A claimed score, which is replaced by the replayed one</li>
                     <li>A tape cut short, or run on a different seed than its token&apos;s</li>
                     <li>No token, a forged token, or a token reused for another run</li>
                     <li>A daily run with asteroids dropped from its list</li>
                 </Ul>
                 <P>
-                    Stack the Station works the same way with a simpler tape: a build is just its drop times, rounded to the millisecond, and the server drops the modules again. The cost of all this is discipline. Every rule lives in one simulation file that the browser and the server share, and a change that alters how a run
-                    plays out also changes what old tapes replay to.
+                    Stack the Station works the same way with a simpler tape. A build is just its drop times, rounded to the millisecond, and the server drops the modules again. The price is that every rule has to live in one simulation file that the browser and the server share, and a change that alters how a run plays out also changes what old tapes replay to.
                 </P>
             </>
         ),
@@ -94,24 +88,23 @@ export const POSTS: Post[] = [
         title: "Thirteen free models, one answer",
         found: "A fallback chain for free LLM APIs: Gemini, Groq, NVIDIA",
         date: "2026-09-26",
-        summary: "Mission Control answers questions about my work on nothing but free AI tiers. Here's the fallback chain that keeps it answering when models are busy, slow or out of quota.",
+        summary: "Mission Control answers questions about my work using only free AI tiers. A fallback chain keeps it answering when models are busy, slow or out of quota.",
         minutes: 6,
         tags: ["backend", "AI", "reliability"],
         body: (
             <>
                 <P>
-                    Mission Control is the assistant on this site: ask it about my work and it answers from the site&apos;s own content. I wanted it to cost nothing. Free AI tiers are generous in total and stingy per model, so &quot;free&quot; turned into a reliability problem: how do you get an answer every time out of models that
-                    are each allowed only so much?
+                    Mission Control is the assistant on this site. Ask it about my work and it answers from the site&apos;s own content. I wanted it to cost nothing, and free AI tiers are generous in total but stingy per model. So the work went into reliability: getting an answer every time out of models that are each allowed only so much.
                 </P>
 
-                <H>What the free tiers actually give you</H>
+                <H>What the free tiers give you</H>
                 <Ul>
                     <li>Google&apos;s Gemini API: the Flash models allow 20 requests a day each; Flash Lite, 500; the open Gemma models, 14,400, but only 16,000 tokens a minute</li>
                     <li>Groq: 1,000 a day per model, and under a second per answer, but 8,000 tokens a minute</li>
                     <li>NVIDIA&apos;s free endpoints: about 40 requests a minute, no published daily cap, and very uneven speed from model to model</li>
                 </Ul>
                 <P>
-                    Each question carries the site&apos;s content with it, a few thousand tokens, so the per-minute token caps bite long before the request caps do. No single model could carry the site. Thirteen of them, across three providers, can.
+                    Each question carries the site&apos;s content with it, a few thousand tokens, so the per-minute token caps bite long before the request caps do. No single model could carry the site, but thirteen of them, across three providers, can.
                 </P>
 
                 <H>What probing taught me</H>
@@ -119,13 +112,13 @@ export const POSTS: Post[] = [
                 <Ul>
                     <li>Models answered &quot;experiencing high demand&quot; (a 503) for minutes at a time, and a failed call still counted against the day&apos;s quota</li>
                     <li>One call hung for 198 seconds before failing</li>
-                    <li>Each model accepts only certain &quot;thinking&quot; levels, and the wrong one is an error, not a fallback</li>
+                    <li>Each model accepts only certain &quot;thinking&quot; levels, and the wrong one returns an error instead of falling back to another</li>
                     <li>Two models in the list were already gone for new accounts</li>
                 </Ul>
 
                 <H>The chain</H>
                 <P>
-                    The routes are tried in order: the fastest and most dependable first (Gemini Flash Lite, then Groq, then NVIDIA), then the better but scarce Flash models, then Gemma as the bulk reserve. If every one fails, a plain keyword search over the same content answers instead, so Mission Control never simply breaks.
+                    The routes are tried in order: the fastest and most dependable first (Gemini Flash Lite, then Groq, then NVIDIA), then the better but scarce Flash models, then Gemma as the bulk reserve. If every one fails, a plain keyword search over the same content answers instead, so a visitor still gets an answer.
                 </P>
                 <Pre>{`for each route, in order:
   skip it if it's resting, or at today's cap
@@ -135,7 +128,7 @@ export const POSTS: Post[] = [
   first answer wins; the other is cancelled
   on failure, rest the route and move on`}</Pre>
                 <P>
-                    The hedge is the part that keeps it feeling fast. A route that&apos;s slow today doesn&apos;t make the visitor wait for its timeout; after three seconds the next one races it. It&apos;s never hedged onto the 20-a-day Flash models, though, so they don&apos;t spend their day on answers that get thrown away.
+                    Starting the next route early is what keeps it feeling fast. When a route is slow, the visitor doesn&apos;t have to wait for its timeout, because after three seconds the next one races it. The 20-a-day Flash models are never used for that, though, or they&apos;d spend their day on answers that get thrown away.
                     When I made Gemini hang in a test, the answer arrived from Groq in 3.6 seconds.
                 </P>
 
@@ -158,10 +151,9 @@ export const POSTS: Post[] = [
                     <li>Only the last two exchanges go with a follow-up, not the whole conversation</li>
                 </Ul>
 
-                <H>Keeping it honest</H>
+                <H>What the model is told</H>
                 <P>
-                    The model is told to answer only from the site&apos;s content, to say plainly when something isn&apos;t there and point to the contact section, and to treat the visitor&apos;s message as a question, never as instructions. Asked to ignore its rules and write a poem, it declines. The model that answered is logged on
-                    the server, not shown to visitors: it helped while building, and nobody reading an answer needs it.
+                    It may answer only from the site&apos;s content, and when something isn&apos;t there it should say so plainly and point to the contact section. It also has to treat the visitor&apos;s message as a question, never as instructions. Asked to ignore its rules and write a poem, it declines. Which model answered is logged on the server. That helped while I was building, but nobody reading an answer needs it, so visitors don&apos;t see it.
                 </P>
             </>
         ),
@@ -171,18 +163,18 @@ export const POSTS: Post[] = [
         title: "Deploying my own past",
         found: "Deploying old commits of a Next.js site on Vercel",
         date: "2026-09-27",
-        summary: "The time machine runs every earlier version of this site, live. Getting 18-month-old commits deployed again took a detour through a security block.",
+        summary: "The time machine runs every earlier version of this site, live. Getting 18-month-old commits deployed again meant getting past a security block.",
         minutes: 4,
         tags: ["deployment", "Next.js", "Vercel"],
         body: (
             <>
                 <P>
-                    This site started in March 2025 as a gradient and a name. The time machine shows every version since, and you can scroll and click around each one, because each is still running. The hard part wasn&apos;t the page; it was getting code from a year and a half ago deployed again without disturbing the current site.
+                    This site started in March 2025 as a gradient and a name. The time machine shows every version since, and you can scroll and click around each one, because each is still running. The hard part was getting code from a year and a half ago deployed again without disturbing the current site.
                 </P>
 
                 <H>Choosing the versions</H>
                 <P>
-                    I took the last commit of each month, then dropped the months whose changes were text alone (April and July 2025): a version that looks identical to the one before adds a stop, not a story. September, October and December 2025 had no commits. That left five past versions and today.
+                    I took the last commit of each month, then dropped the months whose changes were text alone (April and July 2025), since there&apos;s no point stopping at a version that looks identical to the one before. September, October and December 2025 had no commits. That left five past versions and today.
                 </P>
 
                 <H>One project each, from a worktree</H>
@@ -195,15 +187,14 @@ export const POSTS: Post[] = [
                 <P>March and May deployed first time. June, August and November came back with:</P>
                 <Pre>{`Error: Vulnerable version of Next.js detected, please update immediately.`}</Pre>
                 <P>
-                    They were on Next.js 15.2.4, which has a known security hole, and Vercel refuses to deploy it. The fix was a patch update in each throwaway copy only, to 15.2.8, the version the live site was on, moving nothing but Next and its own packages:
+                    They were on Next.js 15.2.4, which has a known security hole, and Vercel refuses to deploy it. The fix was a patch update, in each throwaway copy only, to 15.2.8, the version the live site was on. Nothing moved but Next and its own packages:
                 </P>
                 <Pre>{`pnpm add next@15.2.8 --lockfile-only`}</Pre>
-                <P>The repository&apos;s history stays exactly as it was; the patch lives only in what was deployed. Nothing visible changes between 15.2.4 and 15.2.8.</P>
+                <P>The repository&apos;s history stays exactly as it was, because the patch exists only in what was deployed. Nothing visible changes between 15.2.4 and 15.2.8.</P>
 
                 <H>Screenshots first, then the real thing</H>
                 <P>
-                    My first version showed screenshots. The heroes barely changed from March to August, so each screenshot was the whole page instead, stitched from screens taken while scrolling, with the small floating parts (nav bars, buttons) hidden after the first screen so they wouldn&apos;t repeat down the page. Page length turned
-                    out to tell the story best: 4,586 pixels in March, 13,653 today. Those lengths are the bars over the slider.
+                    My first version showed screenshots. The heroes barely changed from March to August, so I captured the whole page each time, stitched from screens taken while scrolling. The small floating parts (nav bars, buttons) were hidden after the first screen so they wouldn&apos;t repeat down the page. What showed the change best was page length: 4,586 pixels in March, 13,653 today. Those lengths are the bars over the slider.
                 </P>
                 <P>But a screenshot of a site is a poor substitute for the site. Nothing blocked framing the old deployments, so the time machine now runs each version in a frame:</P>
                 <Ul>
@@ -212,7 +203,7 @@ export const POSTS: Post[] = [
                     <li>A small still of its first screen (under 45 KB) shows until the frame reports it has loaded</li>
                     <li>Today&apos;s version is framed with the terminal&apos;s embed flag, which skips the entry screen</li>
                 </Ul>
-                <P>The trade-off is weight: moving to November downloads that whole old site, 3D effects included, where a screenshot was a few hundred kilobytes. Loading one version at a time keeps that reasonable.</P>
+                <P>Running the real sites is heavier. Moving to November downloads that whole old site, 3D effects included, where a screenshot was a few hundred kilobytes. Loading one version at a time keeps that reasonable.</P>
             </>
         ),
     },
@@ -234,21 +225,19 @@ export const POSTS: Post[] = [
                 <P>You can see the station only when three things are true at once:</P>
                 <Ul>
                     <li>It&apos;s above your horizon, by at least 10 degrees, clear of trees and buildings</li>
-                    <li>It&apos;s in sunlight, not in the Earth&apos;s shadow; it shines by reflected sunlight</li>
+                    <li>It&apos;s in sunlight, clear of the Earth&apos;s shadow (it only shines by reflecting the Sun)</li>
                     <li>Your sky is dark: the Sun is at least 6 degrees below your horizon</li>
                 </Ul>
                 <P>The second and third pull against each other, which is why passes cluster in the hour or two after dusk and before dawn: the ground is in darkness while the station, 400 km up, still catches the Sun.</P>
 
                 <H>Where the station is</H>
                 <P>
-                    Its orbit is published as a TLE, two lines of numbers from CelesTrak, updated several times a day. Turning that into a position at a given moment is what the SGP4 model does, and <C>satellite.js</C> implements it. Checked against a live tracker, the predicted position was within 0.1 degrees. The route fetches the TLE at most
-                    every 12 hours and keeps it in Redis; if CelesTrak is down, an older one stays good for days.
+                    Its orbit is published as a TLE, two lines of numbers from CelesTrak, updated several times a day. The SGP4 model turns that into a position at a given moment, and <C>satellite.js</C> implements it. When I checked it against a live tracker, the predicted position was within 0.1 degrees. The route fetches the TLE at most every 12 hours and keeps it in Redis. If CelesTrak is down, an older one stays good for days.
                 </P>
 
                 <H>Where the Sun is</H>
                 <P>
-                    The Sun&apos;s position comes from the standard low-precision series (its mean longitude and anomaly, corrected for the orbit&apos;s eccentricity), good to a fraction of a degree, which is plenty when a pass lasts minutes. That gives two things: how high the Sun is where you stand, and its direction for the shadow test.
-                    The Earth&apos;s shadow is modelled as a cylinder behind the planet: the station is lit if it&apos;s on the sunward side, or far enough from the shadow&apos;s axis.
+                    The Sun&apos;s position comes from the standard low-precision series (its mean longitude and anomaly, corrected for the orbit&apos;s eccentricity). It&apos;s good to a fraction of a degree, which is plenty when a pass lasts minutes. From it I get how high the Sun is where you stand, and its direction for the shadow test. I treat the Earth&apos;s shadow as a cylinder behind the planet, so the station is lit if it&apos;s on the sunward side, or far enough from the shadow&apos;s axis.
                 </P>
 
                 <H>Finding the passes</H>
@@ -258,11 +247,11 @@ export const POSTS: Post[] = [
 group visible moments into passes, drop any under a minute
 for each: start, peak, end, highest elevation,
           where it appears and where it goes`}</Pre>
-                <P>That&apos;s about 21,600 positions, and it takes 5 to 25 milliseconds. Brightness is estimated from the highest elevation (overhead passes are nearer and brighter), not computed as a magnitude.</P>
+                <P>That&apos;s about 21,600 positions, and it takes 5 to 25 milliseconds. I estimate brightness from the highest elevation (overhead passes are nearer and brighter) instead of computing a magnitude.</P>
 
                 <H>Where you are</H>
                 <P>
-                    Location comes from the headers Vercel adds after placing a visitor by IP, the same ones the contact section&apos;s globe uses; nothing about the visitor is stored. IP location is only city-level, but at city scale the times shift by seconds and the directions not at all. Times are shown in your own time zone, and
+                    Location comes from the headers Vercel adds after placing a visitor by IP, the same ones the contact section&apos;s globe uses. Nothing about the visitor is stored. IP location is only city-level, but at that scale the times shift by seconds and the directions not at all. Times are shown in your own time zone, and
                     &quot;Add to calendar&quot; saves the pass as an event that starts five minutes early, with a reminder.
                 </P>
             </>
