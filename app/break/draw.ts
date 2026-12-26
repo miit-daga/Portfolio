@@ -92,6 +92,24 @@ function room(s: Scene, p: Part, taken: number, shown: number) {
     g.globalAlpha = 1;
 }
 
+/** One's own visit, so it can be found among the rest: on its way, or over the part it's kept at. */
+function drawMine(s: Scene, b: Backend) {
+    const { g } = s;
+    for (const r of b.requests().filter((q) => q.trail)) {
+        const [x, y] = r.phase === "going" ? along(s, r.from, r.to, Math.min(1, r.went)) : spotOf(s, r.to);
+        const at: Pt = [x, r.phase === "going" ? y : y - (s.tall ? 40 : 48)];
+        dot(s, at, r.end ? COLOUR[r.end] : "255,255,255", 6);
+        g.font = "600 13px system-ui, sans-serif";
+        g.textAlign = "center";
+        g.lineWidth = 4;
+        g.strokeStyle = "#07090c";
+        g.strokeText("You", at[0], at[1] - 14);
+        g.fillStyle = "#fff";
+        g.fillText("You", at[0], at[1] - 14);
+        g.lineWidth = 1.4;
+    }
+}
+
 export function drawAll(s: Scene, b: Backend, film: Film) {
     const { g, w, h } = s;
     g.clearRect(0, 0, w, h);
@@ -108,4 +126,5 @@ export function drawAll(s: Scene, b: Backend, film: Film) {
         film.rooms[p] += ((taken > 0 ? 1 : 0) - film.rooms[p]) * COME_AND_GO;
         if (film.rooms[p] > 0.02) room(s, p, taken, film.rooms[p]);
     }
+    drawMine(s, b);
 }

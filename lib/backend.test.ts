@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { broken, mendAll, mischief } from "./chaos";
 import { QUEUE, startBackend, type Backend, type Part, type Safety } from "./backend";
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -89,4 +90,52 @@ test("with no server at all, nobody's answered; once they're back, everyone is",
     run(b, 9);
     assert.equal(b.recent().answered, 1);
     assert.equal(b.hear().at(-1)?.kind, "calm");
+});
+
+test("a database that's only slow is as bad as a dead one, unless the site stops asking", () => {
+    const slowed = (safety: Partial<Safety>) => {
+        const b = start(safety);
+        b.setSlow(true);
+        run(b, 14, 100);
+        return b;
+    };
+    const [bare, ready] = [slowed({ retry: false, breaker: false }), slowed({})];
+    assert.ok(bare.recent().answered < 0.8, `${bare.recent().answered}`);
+    assert.ok(ready.recent().answered > 0.85, `${ready.recent().answered}`);
+    assert.equal(ready.hear().filter((n) => n.kind === "tripped").length, 1);
+    ready.setSlow(false);
+    run(ready, 12);
+    assert.equal(ready.recent().answered, 1);
+    assert.ok(ready.hear().some((n) => n.kind === "mended"));
+});
+
+test("one visit can be followed from door to door", () => {
+    const b = start();
+    const mine = b.visit();
+    run(b, 6);
+    assert.equal(mine.end, "ok");
+    assert.equal(mine.trail?.[0], "lb");
+    assert.match(String(mine.trail?.[1]), /^s[123]$/);
+    assert.equal(mine.trail?.[2], "cache");
+    assert.equal(mine.trail?.at(-1), "out");
+    assert.ok(mine.took !== undefined && mine.took > 0.02 && mine.took < 0.5, `${mine.took}`);
+    (["s1", "s2", "s3"] as const).forEach(b.flip);
+    run(b, 4);
+    const lost = b.visit();
+    run(b, 2);
+    assert.deepEqual([lost.end, lost.trail], ["failed", ["lb", "out"]]);
+});
+
+test("chaos breaks one thing at a time, never more than two, and mends them", () => {
+    const b = start();
+    const random = seeded(3);
+    let most = 0;
+    for (let i = 0; i < 200; i++) {
+        mischief(b, random);
+        run(b, 0.2);
+        most = Math.max(most, broken(b));
+    }
+    assert.equal(most, 2);
+    while (broken(b)) mendAll(b);
+    assert.deepEqual([broken(b), b.slow()], [0, false]);
 });

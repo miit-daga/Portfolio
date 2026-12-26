@@ -95,6 +95,44 @@ export function fallenAt(seconds: number): number {
     return i - 1 + (i === 1 ? t * t : t);
 }
 
+// ---- a knock on the ground -----------------------------------------------------------------
+
+/** How fast a knock goes through, in km/s, by how far from the middle: pushing (P), and shaking sideways (S), which a liquid can't do. */
+const WAVES: [upTo: number, push: (x: number) => number, shake: (x: number) => number][] = [
+    [1221.5, (x) => 11.2622 - 6.364 * x * x, (x) => 3.6678 - 4.4475 * x * x],
+    [3480, (x) => 11.0487 - 4.0362 * x + 4.8023 * x ** 2 - 13.5732 * x ** 3, () => 0],
+    [3630, (x) => 15.3891 - 5.3181 * x + 5.5242 * x ** 2 - 2.5514 * x ** 3, (x) => 6.9254 + 1.4672 * x - 2.0834 * x ** 2 + 0.9783 * x ** 3],
+    [5600, (x) => 24.952 - 40.4673 * x + 51.4832 * x ** 2 - 26.6419 * x ** 3, (x) => 11.1671 - 13.7818 * x + 17.4575 * x ** 2 - 9.2777 * x ** 3],
+    [5701, (x) => 29.2766 - 23.6027 * x + 5.5242 * x ** 2 - 2.5514 * x ** 3, (x) => 22.3459 - 17.2473 * x - 2.0834 * x ** 2 + 0.9783 * x ** 3],
+    [5771, (x) => 19.0957 - 9.8672 * x, (x) => 9.9839 - 4.9324 * x],
+    [5971, (x) => 39.7027 - 32.6166 * x, (x) => 22.3512 - 18.5856 * x],
+    [6151, (x) => 20.3926 - 12.2569 * x, (x) => 8.9496 - 4.4597 * x],
+    [6346.6, (x) => 4.1875 + 3.9382 * x, (x) => 2.1519 + 2.3481 * x],
+    [6356, () => 6.8, () => 3.9],
+    [RADIUS, () => 5.8, () => 3.2],
+];
+export type Wave = "push" | "shake";
+/** Seconds for a knock at the ground to get to every kilometre on the way through; Infinity past where it dies. */
+const ARRIVES = ([1, 2] as const).map((kind) => {
+    const all = [0];
+    for (let km = 1; km <= THROUGH; km++) {
+        const r = Math.abs(RADIUS - km + 0.5);
+        const v = (WAVES.find(([upTo]) => r <= upTo) ?? WAVES[WAVES.length - 1])[kind](r / RADIUS);
+        all.push(v > 0 ? all[km - 1] + 1 / v : Infinity);
+    }
+    return all;
+});
+export const knockAt = (wave: Wave, km: number) => between(ARRIVES[wave === "push" ? 0 : 1], km);
+export const KNOCK_S = ARRIVES[0][THROUGH];
+export const SHAKE_DIES_KM = ARRIVES[1].indexOf(Infinity) - 1;
+/** How far down it has got, so many seconds after the knock. */
+export function knockedTo(wave: Wave, seconds: number) {
+    const all = ARRIVES[wave === "push" ? 0 : 1];
+    const i = all.findIndex((s) => s > seconds);
+    if (i < 0) return THROUGH;
+    return Number.isFinite(all[i]) ? i - 1 + (seconds - all[i - 1]) / (all[i] - all[i - 1]) : i - 1;
+}
+
 // ---- the other side ----------------------------------------------------------------------
 
 type LatLon = { lat: number; lon: number };
@@ -106,6 +144,19 @@ export function isLand({ lat, lon }: LatLon) {
     const col = Math.floor((((lon + 180) % 360) + 360) % 360 / LAND_STEP) % LAND_COLS;
     const k = row * LAND_COLS + col;
     return !!(atob(LAND_MASK).charCodeAt(k >> 3) & (1 << (k & 7)));
+}
+/** Of all the dry land there is, how much has dry land on the other side too. */
+export function landOnBothEnds() {
+    let [land, both] = [0, 0];
+    for (let lat = -89; lat < 90; lat += LAND_STEP) {
+        const wide = Math.cos((lat * Math.PI) / 180);
+        for (let lon = -179; lon < 180; lon += LAND_STEP) {
+            if (!isLand({ lat, lon })) continue;
+            land += wide;
+            if (isLand(otherSide({ lat, lon }))) both += wide;
+        }
+    }
+    return both / land;
 }
 /** Where somewhere is, to end a sentence with: "in the South Pacific", "640 km west of Lima". */
 export function whereabouts(p: LatLon) {

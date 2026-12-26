@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FALL_S, RADIUS, THROUGH, conditions, fallenAt, isLand, kmAt, otherSide, placeOf, secondsAt, speedAt, stopsFor, whereabouts } from "./dig";
+import { FALL_S, RADIUS, THROUGH, conditions, fallenAt, isLand, KNOCK_S, SHAKE_DIES_KM, kmAt, knockAt, knockedTo, landOnBothEnds, otherSide, placeOf, secondsAt, speedAt, stopsFor, whereabouts } from "./dig";
 
 const near = (v: number, to: number, by: number, what = "") => assert.ok(Math.abs(v - to) <= by, `${what} ${v}, not ${to}`);
 
@@ -54,4 +54,20 @@ test("the stops go one way, and there's a place for every depth between", () => 
         assert.equal(placeOf(stops, THROUGH), stops.length - 1);
         stops.forEach((s) => assert.ok(!/[—–]/.test(s.says + s.name)));
     }
+});
+
+test("a knock gets through as fast as earthquakes' waves are known to", () => {
+    // (seismologists' own tables: straight through in 20 min 12 s; to the core, 4 min 16 s and 7 min 48 s)
+    near(KNOCK_S, 1212, 4, "through");
+    near(knockAt("push", 2891), 255.5, 2, "to the core, pushing");
+    near(knockAt("shake", 2890), 467.8, 3, "to the core, shaking");
+    // sideways, it dies where the iron is liquid
+    near(SHAKE_DIES_KM, 2891, 1);
+    assert.equal(knockedTo("shake", 5000), SHAKE_DIES_KM);
+    near(knockedTo("push", knockAt("push", 5000)), 5000, 0.01);
+    assert.equal(knockedTo("push", 5000), THROUGH);
+});
+
+test("most land has sea on the other side", () => {
+    near(landOnBothEnds(), 0.15, 0.05);
 });

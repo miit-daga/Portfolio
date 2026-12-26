@@ -16,9 +16,11 @@ const OFF: Record<Part, string> = {
 const REST = {
     noticed: (p: Part) => `The load balancer has noticed that ${NAMES[p]} is gone. Its visitors go to the others now.`,
     welcomed: (p: Part) => `${NAMES[p]} is back, and gets visitors again.`,
+    slowed: () => "The database still answers, but it takes over a second each time. That's worse than it sounds: everyone who asks it keeps a worker busy.",
+    quick: () => "The database is quick again.",
     tripped: () => "Too many calls to the database have failed, so the site has stopped asking. It shows an older copy of those pages instead.",
     mended: () => "The database answers again, so the site is asking it again.",
-    stuck: () => "Every worker is now waiting for the database. Nobody gets through, not even for pages the cache has. This is how one dead part takes a whole site down.",
+    stuck: () => "Every worker is now waiting for the database. Nobody gets through, not even for pages the cache has. This is how one bad part takes a whole site down.",
     swamped: () => "More is coming in than can be answered. The queues are filling up.",
     nobody: () => "There's no server left. Every visitor gets an error.",
     calm: () => "Everyone's being answered again.",
@@ -28,5 +30,5 @@ export function tell(n: News): { text: string; good: boolean } {
     if (n.kind === "off") return { text: OFF[n.part], good: false };
     if (n.kind === "on") return { text: `${NAMES[n.part]} is on again.`, good: true };
     const part = "part" in n ? n.part : "db";
-    return { text: REST[n.kind](part), good: ["noticed", "welcomed", "tripped", "mended", "calm"].includes(n.kind) };
+    return { text: REST[n.kind](part), good: ["noticed", "welcomed", "tripped", "mended", "quick", "calm"].includes(n.kind) };
 }

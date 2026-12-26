@@ -11,7 +11,7 @@ const PARTS: Part[] = [...SERVERS, "cache", "db"];
 const WIDE_FROM = 620;
 const LIVELY = 0.05; // at most this much goes by in a frame, however long it took
 
-export type Seen = { up: Record<Part, boolean>; load: Record<Part, number>; trusted: Record<string, boolean>; breakerOpen: boolean };
+export type Seen = { up: Record<Part, boolean>; load: Record<Part, number>; trusted: Record<string, boolean>; breakerOpen: boolean; slow: boolean };
 
 /** Runs the site and draws it, for as long as it's shown. */
 function useRunning(b: Backend, visitors: React.RefObject<number>, film: Film) {
@@ -52,13 +52,19 @@ function usePower(box: React.RefObject<HTMLElement | null>, part: Part, up: bool
     }, [box, part, up, film]);
 }
 
+/** What it's doing, in a word or two. */
+function stateOf(part: Part, seen: Seen, paused: boolean) {
+    if (!seen.up[part]) return part in seen.trusted && !seen.trusted[part] ? "off, left out" : "off";
+    if (paused) return "not being asked";
+    return part === "db" && seen.slow ? "very slow" : JOBS[part];
+}
+
 function PartButton({ part, at, seen, film, onFlip }: { part: Part; at: [number, number]; seen: Seen; film: Film; onFlip: (p: Part) => void }) {
     const box = useRef<HTMLButtonElement>(null);
     const [up, load] = [seen.up[part], seen.load[part]];
     usePower(box, part, up, film);
-    const left = part in seen.trusted && !seen.trusted[part];
     const paused = part === "db" && seen.breakerOpen;
-    const state = !up ? (left ? "off, left out" : "off") : paused ? "not being asked" : JOBS[part];
+    const state = stateOf(part, seen, paused);
     const bar = load > 0.92 ? "bg-red-400" : load > 0.6 ? "bg-amber-300" : "bg-teal-300";
     return (
         <div data-part className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${at[0]}%`, top: `${at[1]}%` }}>

@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { SERVERS, startBackend, type Backend, type Part, type Safety } from "@/lib/backend";
 import { gsap, riseWords, useEntrance, useMotion } from "@/lib/motion";
+import { HandsOn } from "./hands-on";
+import { Minute } from "./minute";
 import { tell } from "./say";
 import { Stage, type Seen } from "./stage";
 
@@ -15,11 +17,12 @@ const BUSY = 175;
 const KEPT = 4;
 
 type Line = { id: number; text: string; good: boolean };
-type State = Seen & { answered: number; slow: number; old: number };
+type State = Seen & { answered: number; wait: number; old: number };
 
 function read(b: Backend): State {
     const load = Object.fromEntries(PARTS.map((p) => [p, b.load(p)])) as Record<Part, number>;
-    return { up: { ...b.up }, trusted: { ...b.trusted }, load, breakerOpen: b.breakerOpen(), ...b.recent() };
+    const { answered, old, slow: wait } = b.recent();
+    return { up: { ...b.up }, trusted: { ...b.trusted }, load, breakerOpen: b.breakerOpen(), slow: b.slow(), answered, old, wait };
 }
 
 function useBackend() {
@@ -43,7 +46,7 @@ function useBackend() {
 
 /** How it's doing: how many are answered, and how long they wait. */
 function Health({ state }: { state: State }) {
-    const { answered, slow, old } = state;
+    const { answered, wait, old } = state;
     const tone = answered > 0.985 ? "text-teal-200" : answered > 0.8 ? "text-amber-200" : "text-red-300";
     return (
         <dl className="flex gap-8">
@@ -54,7 +57,7 @@ function Health({ state }: { state: State }) {
             <div>
                 <dt className="text-sm text-neutral-400">Slowest wait</dt>
                 <dd className="font-display text-4xl font-bold tabular-nums">
-                    {slow.toFixed(1)}
+                    {wait.toFixed(1)}
                     <span className="ml-1 text-lg font-medium text-neutral-400">s</span>
                 </dd>
             </div>
@@ -98,6 +101,7 @@ function Switch({ on, title, line, onFlip }: { on: boolean; title: string; line:
 /** Things to try, for someone who doesn't know where to start: what's off, how busy it is, and whether the site is ready for it. */
 const TRY: ({ name: string; line: string } & Setting)[] = [
     { name: "A server dies", line: "The other two take over.", off: ["s2"], visitors: USUAL, safety: { retry: true, breaker: true } },
+    { name: "The database is only slow", line: "Nothing is off, and it all grinds to a halt.", off: [], slow: true, visitors: 100, safety: { retry: false, breaker: false } },
     { name: "The database dies, and the site is ready", line: "It stops asking, and shows older copies.", off: ["db"], visitors: 100, safety: { retry: true, breaker: true } },
     { name: "The database dies, and it isn't ready", line: "Everything waits for it, and the whole site freezes.", off: ["db"], visitors: 100, safety: { retry: false, breaker: false } },
     { name: "A rush of visitors, with no cache", line: "The database can't keep up on its own.", off: ["cache"], visitors: BUSY, safety: { retry: true, breaker: false } },
@@ -105,7 +109,7 @@ const TRY: ({ name: string; line: string } & Setting)[] = [
 const RIGHT = { off: [], visitors: USUAL, safety: { retry: true, breaker: true } };
 
 const SMALL = "h-10 rounded-lg border border-white/25 px-3.5 text-sm text-white transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
-type Setting = { off: Part[]; visitors: number; safety: Safety };
+type Setting = { off: Part[]; slow?: boolean; visitors: number; safety: Safety };
 type ControlsProps = { busy: number; safety: Safety; whole: boolean; /** the name of the one that's on */ tried: string; onTry: (t: ({ name: string } & Setting) | null) => void; onCome: (n: number) => void; onGuard: (s: Partial<Safety>) => void };
 
 function Controls({ busy, safety, whole, tried, onTry, onCome, onGuard }: ControlsProps) {
@@ -161,7 +165,8 @@ export function BreakIt() {
         look();
     };
     const guard = (s: Partial<Safety>) => setSafety({ ...Object.assign(b.safety, s) });
-    const set = ({ off, visitors: n, safety: s }: Setting) => {
+    const set = ({ off, slow = false, visitors: n, safety: s }: Setting) => {
+        b.setSlow(slow);
         PARTS.filter((p) => b.up[p] === off.includes(p)).forEach(b.flip);
         come(n);
         guard(s);
@@ -185,8 +190,12 @@ export function BreakIt() {
                     </h1>
                     <p data-enter className="mt-3 max-w-md text-base leading-snug text-neutral-300">This is how a busy website works, made small. Every dot is somebody asking for a page. Press any part to switch it off, and watch what the rest does about it.</p>
                 </header>
-                <div data-enter className="mt-6 h-[116vw] max-h-[560px] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:sticky lg:top-6 lg:mt-0 lg:h-[max(560px,calc(100dvh-4rem))] lg:max-h-none">
-                    <Stage b={b} visitors={visitors} seen={state} onFlip={flip} />
+                <div data-enter className="mt-6 flex flex-col gap-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:h-[max(640px,calc(100dvh-4rem))]">
+                    <div className="h-[116vw] max-h-[560px] min-h-0 lg:h-auto lg:max-h-none lg:flex-1">
+                        <Stage b={b} visitors={visitors} seen={state} onFlip={flip} />
+                    </div>
+                    <HandsOn b={b} visitors={visitors} usual={busy} onTurn={look} />
+                    <Minute b={b} />
                 </div>
                 <div data-enter className="mt-6">
                     <Health state={state} />
@@ -194,7 +203,7 @@ export function BreakIt() {
                         {lines.length ? lines.map((l, i) => <LineOf key={l.id} line={l} first={!i} />) : <li className="border-l-2 border-teal-300/70 pl-3 text-[15px] leading-snug text-neutral-300">Everything&apos;s on, and everyone&apos;s being answered.</li>}
                     </ul>
                 </div>
-                <Controls busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p])} tried={tried} onTry={attempt} onCome={come} onGuard={guard} />
+                <Controls busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p]) && !state.slow} tried={tried} onTry={attempt} onCome={come} onGuard={guard} />
             </div>
         </div>
     );
