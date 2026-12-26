@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AU_KM, PROXIMA_KM, along, between, briefly, hasArrived, isDestination, kmAt, lasting, travelMs, type Places } from "./light-mail";
+import { AU_KM, PROXIMA_KM, along, between, briefly, hasArrived, isDestination, kmAt, lasting, newId, readKept, travelMs, MAIL_ID, type Places } from "./light-mail";
 
 const places: Places = { moon: 384_400, venus: 0.6 * AU_KM, mars: 1.2 * AU_KM, mercury: 1.4 * AU_KM, jupiter: 4.5 * AU_KM, saturn: 9.6 * AU_KM, uranus: 18.6 * AU_KM, neptune: 30 * AU_KM, pluto: 35 * AU_KM, voyager: 172 * AU_KM, proxima: PROXIMA_KM };
 
@@ -46,6 +46,19 @@ test("times read as people say them", () => {
 });
 
 test("only real destinations", () => {
-    assert.ok(isDestination("mars"));
-    for (const v of ["earth", "constructor", "", null, 3]) assert.ok(!isDestination(v));
+    assert.deepEqual(["mars", "earth", "constructor", "", null, 3].filter(isDestination), ["mars"]);
+});
+
+test("one is read back as it was stored, and a damaged one not at all", () => {
+    const kept = { id: "0a1b2c3d", name: "Asha", from: null, to: "mars", at: 1000, arrives: 2000, text: "hello" };
+    assert.deepEqual(readKept(JSON.stringify(kept)), kept);
+    const damaged = [{ id: 3 }, { name: null }, { text: null }, { to: "earth" }, { at: "1000" }, { arrives: null }].map((bad) => JSON.stringify({ ...kept, ...bad }));
+    assert.deepEqual([...damaged, "null", "{", ""].map(readKept), Array(9).fill(null));
+});
+
+test("each gets a name of its own that a link can carry", () => {
+    const ids = Array.from({ length: 50 }, newId);
+    assert.ok(ids.every((id) => MAIL_ID.test(id)));
+    assert.equal(new Set(ids).size, 50);
+    assert.deepEqual(["0a1b2c3", "0a1b2c3d4", "0A1B2C3D", "0a1b2c3g"].filter((id) => MAIL_ID.test(id)), []);
 });

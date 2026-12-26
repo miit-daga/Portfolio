@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { hasArrived, type Destination, type Inbox, type Mail } from "@/lib/light-mail";
+import { hasArrived, newId, type Destination, type Inbox, type Mail } from "@/lib/light-mail";
 
 // The messages: asked for every so often, and again the moment one arrives, for its
 // words. The visitor's own are remembered in this browser, words and all, so they can
@@ -9,6 +9,7 @@ import { hasArrived, type Destination, type Inbox, type Mail } from "@/lib/light
 const EVERY_MS = 30_000;
 const MINE = "light-mail";
 const MOST = 20;
+const PATIENCE_MS = 15_000;
 
 function readMine(): Mail[] {
     try {
@@ -28,7 +29,7 @@ export function useInbox(linked: string | null) {
 
     const look = useCallback(async () => {
         try {
-            const r = await fetch(`/api/light-mail${linked ? `?m=${encodeURIComponent(linked)}` : ""}`, { cache: "no-store" });
+            const r = await fetch(`/api/light-mail${linked ? `?m=${encodeURIComponent(linked)}` : ""}`, { cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) });
             if (!r.ok) throw new Error(String(r.status));
             const d = (await r.json()) as Inbox;
             ahead.current = d.now - Date.now();
@@ -41,8 +42,8 @@ export function useInbox(linked: string | null) {
 
     useEffect(() => {
         setMine(readMine());
-        look();
-        const id = window.setInterval(() => !document.hidden && look(), EVERY_MS);
+        void look();
+        const id = window.setInterval(() => void (document.hidden || look()), EVERY_MS);
         return () => window.clearInterval(id);
     }, [look]);
 
@@ -54,15 +55,20 @@ export function useInbox(linked: string | null) {
         return () => window.clearTimeout(id);
     }, [box, clock, look]);
 
+    // (one that seemed to fail keeps its name, so trying again can't send it twice)
+    const trying = useRef({ words: "", id: "" });
     const send = useCallback(async (mail: { text: string; name: string; to: Destination }): Promise<Mail | string> => {
+        const words = JSON.stringify(mail);
+        if (trying.current.words !== words) trying.current = { words, id: newId() };
         try {
-            const r = await fetch("/api/light-mail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(mail) });
+            const r = await fetch("/api/light-mail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...mail, id: trying.current.id }), signal: AbortSignal.timeout(PATIENCE_MS) });
             const d = (await r.json()) as { mail?: Mail; error?: string };
             if (!d.mail) return d.error ?? "The transmission failed. Try again?";
             const sent = d.mail;
-            const all = [sent, ...readMine()].slice(0, MOST);
+            trying.current = { words: "", id: "" };
+            const all = [sent, ...readMine().filter((m) => m.id !== sent.id)].slice(0, MOST);
             setMine(all);
-            setBox((b) => b && { ...b, travelling: [sent, ...b.travelling], sent: b.sent + 1 });
+            setBox((b) => b && { ...b, travelling: [sent, ...b.travelling.filter((m) => m.id !== sent.id)], sent: b.sent + 1 });
             try {
                 localStorage.setItem(MINE, JSON.stringify(all));
             } catch {

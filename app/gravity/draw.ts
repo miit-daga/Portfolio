@@ -33,8 +33,10 @@ export function loadPictures(): Pictures {
 
 export type System = { kind: Kind; xy: Float32Array; was: Float32Array };
 type Ctx = CanvasRenderingContext2D;
+/** What everything's drawn with: where, from which pictures, how far this window is across the screen, and what pulls. */
+type View = { g: Ctx; pics: Pictures; ox: number; oy: number; t: number; all: Pull[] };
 
-function dust(g: Ctx, s: System, ox: number, oy: number) {
+function dust({ g, ox, oy }: View, s: System) {
     g.strokeStyle = `rgba(${DUST_RGB[s.kind]},0.75)`;
     g.lineWidth = 1.5;
     g.beginPath();
@@ -48,7 +50,7 @@ function dust(g: Ctx, s: System, ox: number, oy: number) {
     g.stroke();
 }
 
-function worlds(g: Ctx, s: System, all: Pull[], pics: Pictures, ox: number, oy: number) {
+function worlds({ g, pics, ox, oy, all }: View, s: System) {
     WORLDS[s.kind].forEach(([name, size], i) => {
         const im = pics.get(name);
         if (!im?.naturalWidth) return;
@@ -62,7 +64,8 @@ function worlds(g: Ctx, s: System, all: Pull[], pics: Pictures, ox: number, oy: 
     });
 }
 
-function glow(g: Ctx, x: number, y: number, r: number, rgb: string, k: number) {
+function glow({ g, ox, oy }: View, at: Pull, { r, rgb, k }: { r: number; rgb: string; k: number }) {
+    const [x, y] = [at.x - ox, at.y - oy];
     const f = g.createRadialGradient(x, y, 0, x, y, r);
     f.addColorStop(0, `rgba(${rgb},${0.8 * k})`);
     f.addColorStop(0.28, `rgba(${rgb},${0.34 * k})`);
@@ -73,19 +76,25 @@ function glow(g: Ctx, x: number, y: number, r: number, rgb: string, k: number) {
 }
 
 /** A star, drawn out a little toward another that's near. */
-function star(g: Ctx, p: Pull, kind: Kind, all: Pull[], pics: Pictures, ox: number, oy: number, t: number) {
-    const [x, y] = [p.x - ox, p.y - oy];
+function star(view: View, p: Pull, kind: Kind) {
+    const { g, pics, ox, oy, t, all } = view;
     const near = all.filter((q) => q !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     const pull = near ? Math.max(0, 1 - Math.hypot(near.x - p.x, near.y - p.y) / 460) : 0;
-    glow(g, x, y, STAR_PX * (1.9 + 0.06 * Math.sin(t * 1.3)), GLOW_RGB[kind], 0.75);
+    glow(view, p, { r: STAR_PX * (1.9 + 0.06 * Math.sin(t * 1.3)), rgb: GLOW_RGB[kind], k: 0.75 });
     const im = pics.get(kind);
     if (!im?.naturalWidth) return;
     g.save();
-    g.translate(x, y);
+    g.translate(p.x - ox, p.y - oy);
     if (near) g.rotate(Math.atan2(near.y - p.y, near.x - p.x));
     g.scale(1 + pull * 0.34, 1 - pull * 0.13);
     g.drawImage(im, -STAR_PX / 2, -STAR_PX / 2, STAR_PX, STAR_PX);
     g.restore();
+}
+
+function hole(view: View, p: Pull) {
+    glow(view, p, { r: HOLE_PX * 0.7, rgb: "255,150,80", k: 0.4 });
+    const im = view.pics.get("hole");
+    if (im?.naturalWidth) view.g.drawImage(im, p.x - view.ox - HOLE_PX / 2, p.y - view.oy - HOLE_PX / 3, HOLE_PX, (HOLE_PX * 2) / 3);
 }
 
 export type Frame = { w: number; h: number; ox: number; oy: number; moved: [number, number]; t: number; all: Pull[]; systems: System[]; kindOf: (id: string) => Kind };
@@ -103,19 +112,16 @@ export function drawFrame(g: Ctx, trail: Ctx, pics: Pictures, f: Frame) {
     trail.fillRect(0, 0, sheet.width, sheet.height);
     trail.globalCompositeOperation = "lighter";
     trail.setTransform(k, 0, 0, k, 0, 0);
-    f.systems.forEach((s) => dust(trail, s, f.ox, f.oy));
+    const view: View = { g, pics, ox: f.ox, oy: f.oy, t: f.t, all: f.all };
+    f.systems.forEach((s) => dust({ ...view, g: trail }, s));
 
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, g.canvas.width, g.canvas.height);
     g.drawImage(sheet, 0, 0);
     g.setTransform(k, 0, 0, k, 0, 0);
     for (const p of f.all) {
-        if (!p.hole) star(g, p, f.kindOf(p.ids[0]), f.all, pics, f.ox, f.oy, f.t);
-        else {
-            glow(g, p.x - f.ox, p.y - f.oy, HOLE_PX * 0.7, "255,150,80", 0.4);
-            const im = pics.get("hole");
-            if (im?.naturalWidth) g.drawImage(im, p.x - f.ox - HOLE_PX / 2, p.y - f.oy - HOLE_PX / 3, HOLE_PX, (HOLE_PX * 2) / 3);
-        }
+        if (p.hole) hole(view, p);
+        else star(view, p, f.kindOf(p.ids[0]));
     }
-    f.systems.forEach((s) => worlds(g, s, f.all, pics, f.ox, f.oy));
+    f.systems.forEach((s) => worlds(view, s));
 }

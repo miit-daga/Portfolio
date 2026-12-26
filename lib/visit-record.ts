@@ -37,11 +37,12 @@ export function toSteps(samples: Step[]): Step[] {
     });
 }
 
-const NAME = /^[A-Z][A-Z-]{1,15}-\d{1,3}$/;
+// (the steps, when it began, how long it was, and whose it is)
+const CODE = /^([\w-]{64})\.([0-9a-z]{1,7})\.([0-9a-z]{1,3})\.([A-Z][A-Z-]{1,15}-\d{1,3})$/;
 export const encode = (v: Visit) => [v.steps.map((s) => B64[s.place * 4 + s.energy]).join(""), v.at.toString(36), v.long.toString(36), v.name].join(".");
 export function decode(code: string): Visit | null {
-    const [steps, at, long, name] = code.split(".");
-    if (!steps || steps.length !== STEPS || !/^[\w-]+$/.test(steps) || !/^[0-9a-z]{1,7}$/.test(at ?? "") || !/^[0-9a-z]{1,3}$/.test(long ?? "") || !NAME.test(name ?? "")) return null;
+    const [, steps, at, long, name] = CODE.exec(code) ?? [];
+    if (!steps) return null;
     const read = [...steps].map((c) => ({ place: B64.indexOf(c) >> 2, energy: B64.indexOf(c) & 3 }));
     return read.every((s) => s.place < PLACES.length) ? { steps: read, at: parseInt(at, 36), long: parseInt(long, 36), name } : null;
 }

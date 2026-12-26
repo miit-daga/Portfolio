@@ -34,6 +34,27 @@ function header(req: Request, name: string) {
     }
 }
 
+/** Redis's flat list of fields and values, by tab. */
+const byTab = (flat: string[]): Record<string, string> => Object.fromEntries(flat.flatMap((k, i) => (i % 2 ? [] : [[k, flat[i + 1]]])));
+
+/** A tab as it was stored; null if it's damaged. */
+function readEntry(json: string): Entry | null {
+    try {
+        const e: Partial<Entry> | null = JSON.parse(json);
+        return e && typeof e.s === "string" && Number.isFinite(e.t) ? (e as Entry) : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Those heard from lately, without anything that tells one tab from another. */
+const aboard = (all: Record<string, string>, now: number): Explorer[] =>
+    Object.values(all)
+        .flatMap((v) => readEntry(v) ?? [])
+        .filter((e) => now - e.t <= LIVE_MS)
+        .slice(0, 40)
+        .map((e) => ({ section: e.s, city: e.c, country: e.k }));
+
 export async function POST(req: Request) {
     // (a tab checks in three times a minute; an office shares one address)
     if (brake(req, "presence", 150, 60)) return NextResponse.json({ explorers: [] }, { status: 429 });
@@ -57,40 +78,26 @@ export async function POST(req: Request) {
             mem.set(id, JSON.stringify(me));
             all = Object.fromEntries(mem);
         } else {
-            const [, flat] = await kvPipeline<unknown>([
+            const [, flat] = await kvPipeline<string[]>([
                 ["HSET", KEY, id, JSON.stringify(me)],
                 ["HGETALL", KEY],
                 ["EXPIRE", KEY, 3600],
             ]);
-            all = {};
-            if (Array.isArray(flat)) for (let i = 0; i + 1 < flat.length; i += 2) all[String(flat[i])] = String(flat[i + 1]);
-            else if (flat && typeof flat === "object") all = flat as Record<string, string>;
+            all = byTab(flat);
         }
     } catch {
         return NextResponse.json({ explorers: [] });
     }
 
-    const explorers: Explorer[] = [];
-    const stale: string[] = [];
-    for (const [k, v] of Object.entries(all)) {
-        let e: Entry;
-        try {
-            e = JSON.parse(v) as Entry;
-        } catch {
-            stale.push(k);
-            continue;
-        }
-        if (now - e.t > LIVE_MS * 3) stale.push(k);
-        if (k === id || now - e.t > LIVE_MS) continue;
-        explorers.push({ section: e.s, city: e.c, country: e.k });
-    }
+    const stale = Object.keys(all).filter((k) => now - (readEntry(all[k])?.t ?? 0) > LIVE_MS * 3);
     if (Object.keys(all).length - stale.length > MAX_TABS) stale.push(id);
     // tidy away tabs long gone (closed without saying so)
     if (stale.length) {
         if (MEMORY) stale.forEach((k) => mem.delete(k));
         else kvPipeline([["HDEL", KEY, ...stale]]).catch(() => {});
     }
-    return NextResponse.json({ explorers: explorers.slice(0, 40) }, { headers: { "Cache-Control": "no-store" } });
+    delete all[id];
+    return NextResponse.json({ explorers: aboard(all, now) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** Who's aboard, read-only (the terminal's `aboard`): nobody is checked in by asking. */
@@ -101,21 +108,11 @@ export async function GET(req: Request) {
     try {
         if (MEMORY) all = Object.fromEntries(mem);
         else {
-            const [flat] = await kvPipeline<unknown>([["HGETALL", KEY]]);
-            if (Array.isArray(flat)) for (let i = 0; i + 1 < flat.length; i += 2) all[String(flat[i])] = String(flat[i + 1]);
-            else if (flat && typeof flat === "object") all = flat as Record<string, string>;
+            const [flat] = await kvPipeline<string[]>([["HGETALL", KEY]]);
+            all = byTab(flat);
         }
     } catch {
         return NextResponse.json({ explorers: [] });
     }
-    const explorers: Explorer[] = [];
-    for (const v of Object.values(all)) {
-        try {
-            const e = JSON.parse(v) as Entry;
-            if (now - e.t <= LIVE_MS) explorers.push({ section: e.s, city: e.c, country: e.k });
-        } catch {
-            /* skip */
-        }
-    }
-    return NextResponse.json({ explorers: explorers.slice(0, 40) }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ explorers: aboard(all, now) }, { headers: { "Cache-Control": "no-store" } });
 }

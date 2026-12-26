@@ -1,6 +1,7 @@
 // What visitors write and others will read, made fit to show: one line of plain
 // text, without markup, and without the crudest words. Deliberately small: it
-// catches drive-by crudeness, not someone determined. Server-side.
+// catches drive-by crudeness, not someone determined; the limits on how much and how
+// often do more (lib/guard.ts). For the guestbook, the leaderboards and the slowest inbox.
 
 const BLOCKLIST = ["fuck", "shit", "bitch", "cunt", "asshole", "dick", "bastard", "slut", "whore", "nigger", "faggot", "retard", "rape"];
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LIFE_MS, buried, diesAt, endOf, failing, isOut, kindOf } from "./visitors-star";
+import { LIFE_MS, buried, diesAt, endOf, failing, isOut, kindOf, readStar } from "./visitors-star";
 
 const star = { n: 2, born: 1000, fed: 30, last: 5000 };
 
@@ -23,6 +23,11 @@ test("the more feed it, the hotter and bigger it is", () => {
 test("what it leaves behind goes by its size", () => {
     assert.deepEqual([1, 199, 200, 600].map(endOf), ["white dwarf", "white dwarf", "neutron star", "black hole"]);
     assert.deepEqual(buried(star), { n: 2, born: 1000, died: 5000 + LIFE_MS, fed: 30, end: "white dwarf" });
+});
+
+test("it's read back from its fields, in any order, and not if one is missing or no number", () => {
+    assert.deepEqual(readStar(["last", "5000", "n", "2", "born", "1000", "fed", "30"]), star);
+    assert.deepEqual([null, [], ["n", "2", "born", "1000", "fed", "30"], ["n", "2", "born", "x", "fed", "30", "last", "5000"]].map(readStar), [null, null, null, null]);
 });
 
 test("small ones are red, great ones blue", () => {

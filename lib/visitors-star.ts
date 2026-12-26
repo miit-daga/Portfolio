@@ -9,6 +9,12 @@ const FAILING_MS = 86_400_000; // its last day: it swells, reddens and flickers
 export type Star = { n: number; born: number; fed: number; last: number };
 export type End = "white dwarf" | "neutron star" | "black hole";
 export type Dead = { n: number; born: number; died: number; fed: number; end: End };
+/** The star as Redis has it, its fields and values in turn; null if there's none, or it's damaged. */
+export function readStar(flat: string[] | null): Star | null {
+    const of = (name: string) => Number(flat?.[flat.indexOf(name) + 1]);
+    if (!flat?.length || !["n", "born", "fed", "last"].every((f) => flat.includes(f) && Number.isFinite(of(f)))) return null;
+    return { n: of("n"), born: of("born"), fed: of("fed"), last: of("last") };
+}
 export type StarNow = { now: number; star: Star | null; dead: Dead[]; /** what this visit did */ did: "lit" | "fed" | "already" | null };
 
 export const diesAt = (s: Star) => s.last + LIFE_MS;

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { AU_KM, PROXIMA_KM, hasArrived, type Mail, type Places } from "@/lib/light-mail";
+import { AU_KM, MAIL_ID, PROXIMA_KM, hasArrived, type Mail, type Places } from "@/lib/light-mail";
 import { Arrivals } from "./arrivals";
 import { Composer } from "./composer";
 import { Scene } from "./scene";
@@ -16,7 +16,7 @@ function useLinked() {
     const [linked, setLinked] = useState<string | null>(null);
     useEffect(() => {
         const m = new URLSearchParams(window.location.search).get("m");
-        if (m && /^[a-f0-9]{8}$/.test(m)) setLinked(m);
+        if (m && MAIL_ID.test(m)) setLinked(m);
     }, []);
     return linked;
 }
@@ -37,7 +37,6 @@ export function LightMail() {
 
     const out = all.some((m) => !hasArrived(m, clock()));
     const followed: Mail | undefined = all.find((m) => m.id === follow);
-    const lost = !!follow && !followed && !!box;
     const again = () => {
         setFollow("");
         if (linked) window.history.replaceState(null, "", "/lightspeed");
@@ -63,8 +62,7 @@ export function LightMail() {
                         <Tracker key={followed.id} mail={followed} own={own.has(followed.id)} places={places} clock={clock} onAgain={again} onThere={() => tick((n) => n + 1)} />
                     ) : (
                         <>
-                            {lost && <p className="mb-3 text-[15px] text-amber-300">That message can&apos;t be found: it may have been taken down.</p>}
-                            {down && !box && <p className="mb-3 text-[15px] text-amber-300">The dish isn&apos;t answering just now.</p>}
+                            <Trouble lost={!!follow && !!box} down={down && !box} />
                             <Composer places={places} send={send} onSent={(m) => setFollow(m.id)} />
                         </>
                     )}
@@ -73,4 +71,10 @@ export function LightMail() {
             <Arrivals all={all} now={clock()} />
         </>
     );
+}
+
+/** What's wrong, if anything: a link's message that isn't there, or no answer at all. */
+function Trouble({ lost, down }: { lost: boolean; down: boolean }) {
+    if (!lost && !down) return null;
+    return <p className="mb-3 text-[15px] text-amber-300">{lost ? "That message can't be found: it may have been taken down." : "The dish isn't answering just now."}</p>;
 }

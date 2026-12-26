@@ -19,6 +19,8 @@ const gistId = () => process.env.LEADERBOARD_GIST_ID || process.env.GUESTBOOK_GI
 export const storeReady = () => hasKv() || !!gistId();
 
 type Cmd = (string | number)[];
+// (a store that doesn't answer mustn't hold a visitor's request open)
+const PATIENCE_MS = 5000;
 
 /** One Redis command. */
 export async function kv<T = unknown>(cmd: Cmd): Promise<T> {
@@ -27,6 +29,7 @@ export async function kv<T = unknown>(cmd: Cmd): Promise<T> {
         headers: { Authorization: `Bearer ${kvToken()}` },
         body: JSON.stringify(cmd),
         cache: "no-store",
+        signal: AbortSignal.timeout(PATIENCE_MS),
     });
     const d = (await r.json()) as { result?: T; error?: string };
     if (!r.ok || d.error) throw new Error(`Redis: ${d.error ?? r.status}`);
@@ -41,6 +44,7 @@ export async function kvPipeline<T = unknown>(cmds: Cmd[]): Promise<T[]> {
         headers: { Authorization: `Bearer ${kvToken()}` },
         body: JSON.stringify(cmds),
         cache: "no-store",
+        signal: AbortSignal.timeout(PATIENCE_MS),
     });
     const d = (await r.json()) as { result?: T; error?: string }[];
     if (!r.ok || !Array.isArray(d)) throw new Error(`Redis pipeline: ${r.status}`);

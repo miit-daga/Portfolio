@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server";
-import * as A from "astronomy-engine";
 import { brake, limited, readJson, refuseUnlessAdmin } from "@/lib/guard";
-import { AU_KM, MAX_NAME, MAX_TEXT, PROXIMA_KM, hasArrived, isDestination, travelMs, type Destination, type Inbox, type Mail, type Places } from "@/lib/light-mail";
-import { hasKv, kv, kvPipeline } from "@/lib/store";
+import { MAIL_ID, MAX_NAME, MAX_TEXT, hasArrived, isDestination, newId, readKept, travelMs, type Destination, type Inbox, type Kept, type Mail } from "@/lib/light-mail";
+import { placesAt } from "@/lib/light-reach";
+import { hasKv, kv } from "@/lib/store";
 import { hasLink, isCrude, plainText } from "@/lib/words";
 
 // The slowest inbox (app/lightspeed): messages sent to the Moon, a planet, Voyager 1
-// or the nearest star, each going at the speed of light over the real distance at
-// the moment it was sent. Its words are given to nobody until it has arrived.
+// or the nearest star, each going at the speed of light over the real distance to where
+// it's going (lib/light-reach.ts). Its words are given to nobody until it has arrived.
 //
 //   GET            where everything is now, what's on its way, and what has arrived
 //                  (?m=id: that one too, wherever it is)
-//   POST           { text, name, to } sends one
+//   POST           { text, name, to, id } sends one; the same id and words again, only once
 //   DELETE         { id, key } takes one out: the admin key, as for the guestbook
 //
 // Kept in one Redis hash, light-mail:v1, a field for each. The newest few hundred
@@ -25,50 +25,13 @@ const SHOWN = 40; // arrivals listed
 const KEEP_ARRIVED = 300;
 const MAX_TRAVELLING = 1500;
 
-type Kept = Omit<Mail, "text"> & { text: string };
-
-// ---- how far everything is ---------------------------------------------------------
-
-// Voyager 1 goes straight on, 3.565 AU a year, one way; its place on 26 December 2026
-// is NASA's (JPL Horizons), and good to a small part of an AU for years either side
-const VOYAGER = { on: Date.UTC(2026, 11, 26), au: 172.76, perYear: 3.565, lon: 256.79, lat: 35.16 };
-function voyagerKm(now: Date) {
-    const r = VOYAGER.au + ((now.getTime() - VOYAGER.on) / (365.25 * 86_400_000)) * VOYAGER.perYear;
-    const [lo, la] = [VOYAGER.lon, VOYAGER.lat].map((d) => (d * Math.PI) / 180);
-    const { vec: e } = A.Ecliptic(A.HelioVector(A.Body.Earth, now));
-    return Math.hypot(r * Math.cos(la) * Math.cos(lo) - e.x, r * Math.cos(la) * Math.sin(lo) - e.y, r * Math.sin(la) - e.z) * AU_KM;
-}
-function placesAt(now: Date): Places {
-    const km = (b: A.Body) => A.GeoVector(b, now, true).Length() * AU_KM;
-    return {
-        moon: km(A.Body.Moon),
-        mercury: km(A.Body.Mercury),
-        venus: km(A.Body.Venus),
-        mars: km(A.Body.Mars),
-        jupiter: km(A.Body.Jupiter),
-        saturn: km(A.Body.Saturn),
-        uranus: km(A.Body.Uranus),
-        neptune: km(A.Body.Neptune),
-        pluto: km(A.Body.Pluto),
-        voyager: voyagerKm(now),
-        proxima: PROXIMA_KM,
-    };
-}
-
 // ---- the box -----------------------------------------------------------------------
 
 async function box(): Promise<Kept[]> {
     const flat = await kv<string[]>(["HGETALL", KEY]);
-    const out: Kept[] = [];
-    for (let i = 1; flat && i < flat.length; i += 2) {
-        try {
-            out.push(JSON.parse(flat[i]) as Kept);
-        } catch {
-            /* skip a damaged one */
-        }
-    }
-    return out;
+    return (flat ?? []).filter((_, i) => i % 2).flatMap((m) => readKept(m) ?? []);
 }
+
 /** What anyone may see of one: not a word before it's there. */
 const sealed = (m: Kept, now: number): Mail => ({ ...m, text: hasArrived(m, now) ? m.text : null });
 
@@ -92,6 +55,7 @@ export async function GET(req: Request) {
         if (hasKv()) all = await box();
     } catch (error) {
         console.error("Light mail read failed:", error);
+        return say("The dish isn't answering just now.", 502);
     }
     const mail = all.map((m) => sealed(m, now));
     const asked = new URL(req.url).searchParams.get("m");
@@ -115,7 +79,7 @@ async function makeRoom(all: Kept[], now: number) {
     if (old.length) await kv(["HDEL", KEY, ...old.map((m) => m.id)]);
 }
 
-function readMail(body: unknown): { text: string; name: string; to: Destination } | string {
+function readMail(body: unknown): { id: string; text: string; name: string; to: Destination } | string {
     const b = (body ?? {}) as Record<string, unknown>;
     const text = plainText(b.text, MAX_TEXT);
     const name = plainText(b.name, MAX_NAME) || "someone";
@@ -123,7 +87,7 @@ function readMail(body: unknown): { text: string; name: string; to: Destination 
     if (!isDestination(b.to)) return "Where to?";
     if (isCrude(`${name} ${text}`)) return "That one didn't make it past the filter.";
     if (hasLink(`${name} ${text}`)) return "No links, please: words only.";
-    return { text, name, to: b.to };
+    return { id: typeof b.id === "string" && MAIL_ID.test(b.id) ? b.id : newId(), text, name, to: b.to };
 }
 
 export async function POST(req: Request) {
@@ -134,9 +98,11 @@ export async function POST(req: Request) {
     try {
         const all = await box();
         const at = Date.now();
+        const there = all.find((m) => m.id === mail.id);
+        if (there) return there.text === mail.text ? NextResponse.json({ mail: there }) : say("That one has gone already. Try again?", 409);
         if (all.length - all.filter((m) => hasArrived(m, at)).length >= MAX_TRAVELLING) return say("Too much is on its way already. Try again tomorrow.", 503);
-        const kept: Kept = { id: crypto.randomUUID().slice(0, 8), ...mail, from: cityOf(req), at, arrives: Math.round(at + travelMs(placesAt(new Date(at))[mail.to])) };
-        await kvPipeline([["HSET", KEY, kept.id, JSON.stringify(kept)]]);
+        const kept: Kept = { ...mail, from: cityOf(req), at, arrives: Math.round(at + travelMs(placesAt(new Date(at))[mail.to])) };
+        await kv(["HSETNX", KEY, kept.id, JSON.stringify(kept)]);
         await makeRoom(all, at);
         return NextResponse.json({ mail: kept }, { status: 201 });
     } catch (error) {
@@ -147,10 +113,10 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
     if (!hasKv()) return say("Nothing is kept here.", 503);
-    const { id, key } = ((await readJson(req, 2_000)) ?? {}) as { id?: unknown; key?: unknown };
+    const { id, key } = ((await readJson(req, 2_000)) ?? {}) as Record<string, unknown>;
     const refused = await refuseUnlessAdmin(req, key);
     if (refused) return refused;
-    if (typeof id !== "string" || !/^[a-f0-9]{8}$/.test(id)) return say("Which one?", 400);
+    if (typeof id !== "string" || !MAIL_ID.test(id)) return say("Which one?", 400);
     const removed = await kv<number>(["HDEL", KEY, id]);
     return NextResponse.json({ ok: true, removed });
 }

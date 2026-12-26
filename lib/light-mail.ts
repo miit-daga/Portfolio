@@ -34,6 +34,23 @@ export const PROXIMA_KM = 4.2465 * YEAR_S * LIGHT_KM_S;
 
 /** A message as anyone may see it: its words only once it has arrived. */
 export type Mail = { id: string; name: string; from: string | null; to: Destination; at: number; arrives: number; text: string | null };
+/** A message's name, made where it's written, so that one sent twice (its answer lost on the way) is still one. */
+export const MAIL_ID = /^[a-f0-9]{8}$/;
+export const newId = () => crypto.randomUUID().slice(0, 8);
+
+export type Kept = Mail & { text: string };
+const isKept = (m: Partial<Kept> | null): m is Kept =>
+    !!m && isDestination(m.to) && [m.id, m.name, m.text].every((v) => typeof v === "string") && [m.at, m.arrives].every(Number.isFinite);
+/** One as it was stored; null if it's damaged. */
+export function readKept(json: string): Kept | null {
+    try {
+        const m: Partial<Kept> | null = JSON.parse(json);
+        return isKept(m) ? m : null;
+    } catch {
+        return null;
+    }
+}
+
 export type Inbox = { now: number; places: Places; travelling: Mail[]; arrived: Mail[]; sent: number };
 
 export const travelMs = (km: number) => (km / LIGHT_KM_S) * 1000;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isCrude, plainText } from "@/lib/words";
 import { clientIp, limited, readJson, refuseUnlessAdmin, salt } from "@/lib/guard";
 import { readFile, storeReady, writeFile } from "@/lib/store";
 
@@ -31,13 +32,6 @@ type Entry = {
 
 type PublicEntry = Omit<Entry, "ipHash">;
 
-// Deliberately small. Catches drive-by crudeness, not a determined attacker;
-// the length cap and rate limit do the heavier lifting.
-const BLOCKLIST = [
-  "fuck", "shit", "bitch", "cunt", "asshole", "dick", "bastard",
-  "slut", "whore", "nigger", "faggot", "retard", "rape",
-];
-
 async function hashIp(ip: string): Promise<string> {
   const data = new TextEncoder().encode(`${salt()}:${ip}`);
   const digest = await crypto.subtle.digest("SHA-256", data);
@@ -45,22 +39,6 @@ async function hashIp(ip: string): Promise<string> {
     .slice(0, 8)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-/** Strip markup and control characters, collapse whitespace, trim. */
-function sanitise(input: unknown): string {
-  if (typeof input !== "string") return "";
-  return input
-    .replace(/<[^>]*>/g, "")
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001F\u007F]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function hasBlockedWord(text: string): boolean {
-  const lowered = text.toLowerCase();
-  return BLOCKLIST.some((word) => new RegExp(`\\b${word}`, "i").test(lowered));
 }
 
 async function readEntries(): Promise<Entry[]> {
@@ -168,13 +146,13 @@ export async function POST(request: Request) {
   if (body === undefined) return NextResponse.json({ error: "Malformed request." }, { status: 400 });
 
   const payload = (body ?? {}) as { name?: unknown; message?: unknown };
-  const name = sanitise(payload.name).slice(0, MAX_NAME) || "anonymous";
-  const message = sanitise(payload.message).slice(0, MAX_MESSAGE);
+  const name = plainText(payload.name, MAX_NAME) || "anonymous";
+  const message = plainText(payload.message, MAX_MESSAGE);
 
   if (!message) {
     return NextResponse.json({ error: "Say something first." }, { status: 400 });
   }
-  if (hasBlockedWord(`${name} ${message}`)) {
+  if (isCrude(`${name} ${message}`)) {
     return NextResponse.json(
       { error: "That one did not make it past the filter." },
       { status: 400 },

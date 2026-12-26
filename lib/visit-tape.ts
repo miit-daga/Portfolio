@@ -23,10 +23,11 @@ function whereNow() {
     return placeNumber(now);
 }
 
+const whole = (k: Partial<Kept> | null): k is Kept => typeof k?.s === "string" && [k.at, k.last].every(Number.isFinite);
 function read(): Kept | null {
     try {
-        const k = JSON.parse(localStorage.getItem(KEY) || "null") as Kept | null;
-        return k && Number.isFinite(k.at) && Number.isFinite(k.last) && typeof k.s === "string" && Date.now() - k.last < AWAY_MS ? k : null;
+        const k = JSON.parse(localStorage.getItem(KEY) || "null") as Partial<Kept> | null;
+        return whole(k) && Date.now() - k.last < AWAY_MS ? k : null;
     } catch {
         return null;
     }

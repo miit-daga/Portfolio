@@ -48,7 +48,7 @@ function envelope({ ctx }: Bench, t: number, loud: number, attack: number, long:
 }
 
 /** One tone shaking another: struck, bright, and mellowing as it rings. */
-function struck(b: Bench, n: Note, t: number, ratio: number, bright: number, wet: number) {
+function struck(b: Bench, n: Note, t: number, { ratio, bright, wet }: { ratio: number; bright: number; wet: number }) {
     const f = hz(n.midi);
     const [tone, shake] = [b.ctx.createOscillator(), b.ctx.createOscillator()];
     tone.frequency.value = f;
@@ -108,8 +108,8 @@ function low(b: Bench, n: Note, t: number) {
 }
 
 const VOICES = {
-    keys: (b: Bench, n: Note, t: number) => struck(b, n, t, 1, 2.4, 0.3),
-    bell: (b: Bench, n: Note, t: number) => struck(b, n, t, 3.5, 1.5, 0.8),
+    keys: (b: Bench, n: Note, t: number) => struck(b, n, t, { ratio: 1, bright: 2.4, wet: 0.3 }),
+    bell: (b: Bench, n: Note, t: number) => struck(b, n, t, { ratio: 3.5, bright: 1.5, wet: 0.8 }),
     pad: drawnOut,
     bass: low,
 };

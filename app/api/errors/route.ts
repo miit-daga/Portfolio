@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readJson, refuseUnlessAdmin } from "@/lib/guard";
+import { brake, readJson, refuseUnlessAdmin } from "@/lib/guard";
 import { hasKv, kv, kvPipeline } from "@/lib/store";
 
 // Crash reports from the site (lib/report-error.ts, and terminal.html's own), so problems show on
@@ -42,18 +42,6 @@ const clean = (s: unknown, n: number) =>
         .trim()
         .slice(0, n);
 
-// A light brake per visitor, in this instance's memory
-const recent = new Map<string, number[]>();
-function tooMany(req: Request) {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
-    const now = Date.now();
-    const times = (recent.get(ip) ?? []).filter((t) => now - t < 3_600_000);
-    times.push(now);
-    recent.set(ip, times);
-    if (recent.size > 5000) recent.clear();
-    return times.length > 30;
-}
-
 export async function POST(request: Request) {
     if (!MEMORY && !hasKv()) return NextResponse.json({ ok: false }, { status: 503 });
     const body = (await readJson(request, 4_000)) as Record<string, unknown> | null | undefined;
@@ -61,7 +49,7 @@ export async function POST(request: Request) {
     const game = String(body.game);
     const kind = String(body.kind);
     if (!GAMES.has(game) || !KINDS.has(kind)) return NextResponse.json({ ok: false }, { status: 400 });
-    if (tooMany(request)) return NextResponse.json({ ok: false }, { status: 429 });
+    if (brake(request, "errors", 30, 3600)) return NextResponse.json({ ok: false }, { status: 429 });
     const message = clean(body.message, 160) || "(no message)";
     const browser = browserOf(request.headers.get("user-agent") ?? "");
     const at = new Date().toISOString();

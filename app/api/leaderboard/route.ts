@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isCrude, plainText } from "@/lib/words";
 import { clientIp, limited, readJson, refuseUnlessAdmin, salt } from "@/lib/guard";
 import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/store";
 import { GAMES, GAME_KEYS, isGameKey, type GameKey } from "@/constants/games";
@@ -103,11 +104,6 @@ type Board = Record<string, Entry[]>;
 type Stored = { boards: Board; recent: { ipHash: string; at: string }[] };
 type PublicEntry = { name: string; score: number; at: string };
 
-const BLOCKLIST = [
-  "fuck", "shit", "bitch", "cunt", "asshole", "dick", "bastard",
-  "slut", "whore", "nigger", "faggot", "retard", "rape",
-];
-
 // For trying the boards locally without the gist: LEADERBOARD_MEMORY=1 keeps
 // them in this process's memory instead (never in production)
 const MEMORY = process.env.NODE_ENV !== "production" && process.env.LEADERBOARD_MEMORY === "1";
@@ -125,20 +121,6 @@ async function hashIp(ip: string): Promise<string> {
     .slice(0, 8)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-function sanitise(input: unknown): string {
-  if (typeof input !== "string") return "";
-  return input
-    .replace(/<[^>]*>/g, "")
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001F\u007F]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function hasBlockedWord(text: string): boolean {
-  return BLOCKLIST.some((w) => new RegExp(`\\b${w}`, "i").test(text.toLowerCase()));
 }
 
 const EMPTY: Stored = { boards: {}, recent: [] };
@@ -372,8 +354,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const name = sanitise(rawName).slice(0, MAX_NAME) || "anonymous";
-  if (hasBlockedWord(name)) {
+  const name = plainText(rawName, MAX_NAME) || "anonymous";
+  if (isCrude(name)) {
     return NextResponse.json({ error: "Pick a different name." }, { status: 400 });
   }
 

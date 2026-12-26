@@ -86,13 +86,13 @@ function Words({ shown }: { shown: Shown }) {
     );
 }
 
-export function VisitRecord() {
-    const [shown, setShown] = useState<Shown | null>(null);
-    const [said, setSaid] = useState("");
-    const [sleeve, disc, needle] = [useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null), useRef<HTMLDivElement>(null)];
-    const { on, toggle } = usePlayer(shown?.visit ?? null, needle);
+type Canvas = React.RefObject<HTMLCanvasElement | null>;
+const GROOVES = "radial-gradient(closest-side, transparent 34.5%, #000 35.5%, #000 98.5%, transparent 99.5%)";
+const LIGHT =
+    "conic-gradient(from 24deg, transparent 0deg, rgba(255,255,255,0.03) 14deg, rgba(255,255,255,0.3) 31deg, rgba(255,255,255,0.05) 46deg, transparent 66deg, transparent 176deg, rgba(200,215,255,0.04) 190deg, rgba(210,222,255,0.24) 211deg, rgba(255,255,255,0.04) 228deg, transparent 250deg)";
 
-    useEffect(() => setShown(find()), []);
+/** The sleeve, and the vinyl coming out of it. */
+function Cover({ shown, on, sleeve, disc, needle }: { shown: Shown | null; on: boolean; sleeve: Canvas; disc: Canvas; needle: React.RefObject<HTMLDivElement | null> }) {
     useEffect(() => {
         if (!shown) return;
         const press = () => {
@@ -102,20 +102,31 @@ export function VisitRecord() {
         };
         press();
         // (again with the site's own lettering, if that's still on its way)
-        document.fonts.ready.then(press);
+        void document.fonts.ready.then(press);
     }, [shown, sleeve, disc]);
+    return (
+        <div className="relative mx-auto aspect-[1.52] w-full max-w-[760px]">
+            <div className={`absolute right-0 top-[3%] aspect-square h-[94%] transition-transform duration-1000 ease-[cubic-bezier(0.3,0.8,0.3,1)] ${on ? "translate-x-0" : "-translate-x-[17%]"}`}>
+                <canvas ref={disc} aria-hidden className="h-full w-full animate-[spin_1.8s_linear_infinite] rounded-full shadow-[0_30px_60px_-20px_#000] motion-reduce:animate-none" style={{ animationPlayState: on ? "running" : "paused" }} />
+                {/* light on the grooves: it stays where it is as they turn under it */}
+                <div aria-hidden className="absolute inset-0 rounded-full mix-blend-screen" style={{ background: LIGHT, maskImage: GROOVES, WebkitMaskImage: GROOVES }} />
+                <div ref={needle} aria-hidden className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-100 shadow-[0_0_14px_5px_rgba(253,230,138,0.65)] transition-opacity duration-500 ${on ? "opacity-100" : "opacity-0"}`} style={{ left: "98.2%" }} />
+            </div>
+            <canvas ref={sleeve} role="img" aria-label={shown ? `The sleeve of ${shown.visit.name}'s record` : undefined} className="absolute left-0 top-0 aspect-square h-full rounded-[3px] bg-neutral-900 shadow-[18px_12px_50px_-6px_rgba(0,0,0,0.9)]" />
+        </div>
+    );
+}
 
-    const tell = (s: string) => {
-        setSaid(s);
-        window.setTimeout(() => setSaid(""), 2500);
-    };
-    const link = () => `${window.location.origin}/record?v=${encode(shown!.visit)}`;
+/** Sharing it, and keeping it as a picture. */
+function Send({ visit, sleeve, disc }: { visit: Visit; sleeve: Canvas; disc: Canvas }) {
+    const [copied, setCopied] = useState(false);
     const share = async () => {
-        const data = { title: "A visit, on a record", url: link() };
+        const url = `${window.location.origin}/record?v=${encode(visit)}`;
         try {
-            if (window.matchMedia("(pointer: coarse)").matches && navigator.share) return await navigator.share(data);
-            await navigator.clipboard.writeText(data.url);
-            tell("Link copied");
+            if (window.matchMedia("(pointer: coarse)").matches && navigator.share) return await navigator.share({ title: "A visit, on a record", url });
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2500);
         } catch {
             /* they thought better of it */
         }
@@ -123,15 +134,32 @@ export function VisitRecord() {
     const keep = async () => {
         const blob = sleeve.current && disc.current && (await asPicture(sleeve.current, disc.current));
         if (!blob) return;
-        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${shown!.visit.name.toLowerCase()}-miitdaga.png` });
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${visit.name.toLowerCase()}-miitdaga.png` });
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
+    const button = "h-11 rounded-lg border border-white/20 bg-white/[0.04] px-5 text-[15px] text-white transition-colors hover:border-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200";
+    return (
+        <>
+            <button type="button" onClick={share} className={button}>
+                <span role="status">{copied ? "Link copied" : "Share it"}</span>
+            </button>
+            <button type="button" onClick={keep} className={button}>
+                Save the picture
+            </button>
+        </>
+    );
+}
+
+export function VisitRecord() {
+    const [shown, setShown] = useState<Shown | null>(null);
+    const [sleeve, disc, needle] = [useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null), useRef<HTMLDivElement>(null)];
+    const { on, toggle } = usePlayer(shown?.visit ?? null, needle);
+    useEffect(() => setShown(find()), []);
     const own = () => {
         window.history.replaceState(null, "", "/record");
         setShown(find());
     };
-    const button = "h-11 rounded-lg border border-white/20 bg-white/[0.04] px-5 text-[15px] text-white transition-colors hover:border-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200";
     return (
         <div className="mx-auto flex min-h-dvh max-w-7xl flex-col px-5 pb-12 pt-7 md:px-8 lg:pt-9">
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -139,24 +167,7 @@ export function VisitRecord() {
                 ← Miit Daga
             </a>
             <div className="grid flex-1 items-center gap-10 pt-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-14">
-                {/* the sleeve, and the vinyl coming out of it */}
-                <div className="relative mx-auto aspect-[1.52] w-full max-w-[760px]" data-on={on || undefined}>
-                    <div className={`absolute right-0 top-[3%] aspect-square h-[94%] transition-transform duration-1000 ease-[cubic-bezier(0.3,0.8,0.3,1)] ${on ? "translate-x-0" : "-translate-x-[17%]"}`}>
-                        <canvas ref={disc} aria-hidden className="h-full w-full animate-[spin_1.8s_linear_infinite] rounded-full shadow-[0_30px_60px_-20px_#000] motion-reduce:animate-none" style={{ animationPlayState: on ? "running" : "paused" }} />
-                        {/* light on the grooves: it stays where it is as they turn under it */}
-                        <div
-                            aria-hidden
-                            className="absolute inset-0 rounded-full mix-blend-screen"
-                            style={{
-                                background: "conic-gradient(from 24deg, transparent 0deg, rgba(255,255,255,0.03) 14deg, rgba(255,255,255,0.3) 31deg, rgba(255,255,255,0.05) 46deg, transparent 66deg, transparent 176deg, rgba(200,215,255,0.04) 190deg, rgba(210,222,255,0.24) 211deg, rgba(255,255,255,0.04) 228deg, transparent 250deg)",
-                                maskImage: "radial-gradient(closest-side, transparent 34.5%, #000 35.5%, #000 98.5%, transparent 99.5%)",
-                                WebkitMaskImage: "radial-gradient(closest-side, transparent 34.5%, #000 35.5%, #000 98.5%, transparent 99.5%)",
-                            }}
-                        />
-                        <div ref={needle} aria-hidden className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-100 shadow-[0_0_14px_5px_rgba(253,230,138,0.65)] transition-opacity duration-500 ${on ? "opacity-100" : "opacity-0"}`} style={{ left: "98.2%" }} />
-                    </div>
-                    <canvas ref={sleeve} role="img" aria-label={shown ? `The sleeve of ${shown.visit.name}'s record` : undefined} className="absolute left-0 top-0 aspect-square h-full rounded-[3px] bg-neutral-900 shadow-[18px_12px_50px_-6px_rgba(0,0,0,0.9)]" />
-                </div>
+                <Cover shown={shown} on={on} sleeve={sleeve} disc={disc} needle={needle} />
                 <div>
                     <h1 className="font-display text-[clamp(2.1rem,4vw,3.4rem)] font-bold leading-[1] tracking-tight">{TITLE[shown?.whose ?? "yours"]}</h1>
                     <div className="mt-4 min-h-[8em] max-w-lg text-base leading-relaxed text-neutral-300 lg:text-[17px]">{shown && <Words shown={shown} />}</div>
@@ -164,24 +175,12 @@ export function VisitRecord() {
                         <button type="button" onClick={toggle} disabled={!shown} className="h-11 min-w-[7.5rem] rounded-lg bg-amber-200 px-6 text-[15px] font-semibold text-neutral-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                             {on ? "Stop" : "Play it"}
                         </button>
-                        {shown?.whose !== "example" && (
-                            <>
-                                <button type="button" onClick={share} className={button}>
-                                    Share it
-                                </button>
-                                <button type="button" onClick={keep} className={button}>
-                                    Save the picture
-                                </button>
-                            </>
-                        )}
+                        {shown && shown.whose !== "example" && <Send visit={shown.visit} sleeve={sleeve} disc={disc} />}
                         {shown?.whose === "theirs" && (
                             <button type="button" onClick={own} className="h-11 px-3 text-[15px] text-amber-100 hover:text-white">
                                 Press your own
                             </button>
                         )}
-                        <span role="status" className="text-sm text-amber-100">
-                            {said}
-                        </span>
                     </div>
                     <p className="mt-6 max-w-lg text-sm leading-relaxed text-neutral-500">It&apos;s pressed here, in your browser. Nothing about your visit is sent anywhere: a shared link holds the whole record.</p>
                 </div>

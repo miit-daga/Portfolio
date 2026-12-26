@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readJson, refuseUnlessAdmin } from "@/lib/guard";
+import { brake, readJson, refuseUnlessAdmin } from "@/lib/guard";
 import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/store";
 
 // A tally of the site's analytics events, kept by the site itself, for
@@ -45,6 +45,7 @@ const EVENTS: Record<string, { split?: string[] }> = {
     record_link: { split: ["from"] },
     star_link: { split: ["from"] },
     gravity_link: { split: ["from"] },
+    future_link: { split: ["from"] },
     // things to try
     quick_seed_run: {},
     mission_control_ask: {},
@@ -99,22 +100,19 @@ async function write(t: Tally) {
     await writeFile(FILE, JSON.stringify(t));
 }
 
-// A light brake per visitor, in this instance's memory: enough against a loop
-const recent = new Map<string, number[]>();
-function tooMany(req: Request) {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
-    const now = Date.now();
-    const times = (recent.get(ip) ?? []).filter((t) => now - t < 3_600_000);
-    times.push(now);
-    recent.set(ip, times);
-    if (recent.size > 5000) recent.clear();
-    return times.length > 120;
-}
-
 // Counts waiting to be saved, by day, and when this instance last saved
 const pending: Record<string, Record<string, number>> = {};
 let lastSave = 0;
 const SAVE_EVERY_MS = MEMORY || hasKv() ? 0 : 5 * 60_000;
+
+/** Takes what has been saved off what's waiting. */
+function settle(sent: typeof pending) {
+    for (const [day, counts] of Object.entries(sent)) for (const [k, n] of Object.entries(counts)) {
+        pending[day][k] -= n;
+        if (pending[day][k] <= 0) delete pending[day][k];
+    }
+    for (const d of Object.keys(pending)) if (!Object.keys(pending[d]).length) delete pending[d];
+}
 
 async function save() {
     if (!Object.keys(pending).length) return;
@@ -129,12 +127,7 @@ async function save() {
         // (cleared only once Redis has them, so a failed save is tried again)
         const sent = structuredClone(pending);
         await kvPipeline(cmds);
-        for (const [day, counts] of Object.entries(sent)) for (const [k, n] of Object.entries(counts)) {
-            pending[day][k] -= n;
-            if (pending[day][k] <= 0) delete pending[day][k];
-        }
-        for (const d of Object.keys(pending)) if (!Object.keys(pending[d]).length) delete pending[d];
-        return;
+        return settle(sent);
     }
     const t = await read();
     for (const [day, counts] of Object.entries(pending)) {
@@ -149,7 +142,7 @@ async function save() {
 
 export async function POST(request: Request) {
     if (!MEMORY && !storeReady()) return NextResponse.json({ ok: false }, { status: 503 });
-    if (tooMany(request)) return NextResponse.json({ ok: false }, { status: 429 });
+    if (brake(request, "tally", 120, 3600)) return NextResponse.json({ ok: false }, { status: 429 });
     const body = await readJson(request, 64_000);
     if (body === undefined) return NextResponse.json({ ok: false }, { status: 400 });
     const b = (body ?? {}) as { event?: unknown; props?: Record<string, unknown>; events?: unknown };

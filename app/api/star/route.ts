@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { brake, limited } from "@/lib/guard";
 import { hasKv, kv, kvPipeline } from "@/lib/store";
-import { buried, isOut, type Dead, type Star, type StarNow } from "@/lib/visitors-star";
+import { buried, isOut, readStar, type Dead, type Star, type StarNow } from "@/lib/visitors-star";
 
 // The visitors' star (lib/visitors-star.ts). GET says how it is; POST is a visit: it
 // feeds the star, once a day for each visitor, or lights a new one if it has gone out.
@@ -14,11 +14,6 @@ const NOW = "star:v1";
 const DEAD = "star:dead";
 const BURIED = 60; // the ones before it that are remembered
 
-function readStar(flat: string[] | null): Star | null {
-    if (!flat?.length) return null;
-    const o = Object.fromEntries(Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2], Number(flat[i * 2 + 1])]));
-    return [o.n, o.born, o.fed, o.last].every(Number.isFinite) ? (o as unknown as Star) : null;
-}
 async function look(): Promise<{ star: Star | null; dead: Dead[] }> {
     const [flat, list] = await kvPipeline<string[] | null>([["HGETALL", NOW], ["LRANGE", DEAD, 0, BURIED - 1]]);
     return { star: readStar(flat), dead: (list ?? []).map((d) => JSON.parse(d) as Dead) };

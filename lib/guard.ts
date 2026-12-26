@@ -10,7 +10,8 @@ export const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.sp
 
 /** What visitors' addresses are hashed with. This code is public, so without
  *  GUESTBOOK_SALT it leans on a secret the server has anyway, not on a fixed word. */
-export const salt = () => process.env.GUESTBOOK_SALT || process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || process.env.GITHUB_API_TOKEN || "miit-guestbook-v1";
+const SALTS = ["GUESTBOOK_SALT", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_TOKEN", "GITHUB_API_TOKEN"];
+export const salt = () => SALTS.map((k) => process.env[k]).find(Boolean) ?? "miit-guestbook-v1";
 const who = (req: Request) => createHash("sha256").update(`${salt()}:guard:${clientIp(req)}`).digest("hex").slice(0, 16);
 
 // ---- how often -----------------------------------------------------------------

@@ -116,7 +116,7 @@ export function VisitorsStar() {
     const { canvas, cannot } = usePainting(data);
     useEffect(() => {
         let ahead = 0;
-        visitStar().then((d) => {
+        void visitStar().then((d) => {
             if (!d) return setDown(true);
             ahead = d.now - Date.now();
             setNow(d.now);

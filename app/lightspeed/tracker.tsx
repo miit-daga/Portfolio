@@ -83,7 +83,7 @@ export function Tracker({ mail, own, places, clock, onAgain, onThere }: { mail: 
                 {there ? `It took ${lasting(mail.arrives - mail.at)}, at ${whole.format(LIGHT_KM_S)} km a second. Nothing goes faster.` : onItsWay(mail, places, now)}
                 {!there && (
                     <span className="block text-neutral-400">
-                        It&apos;s there {when(mail.arrives, now)}, in {lasting(mail.arrives - now)}.
+                        It&apos;s there {when(mail.arrives, now)}, in {lasting(mail.arrives - now)}. It&apos;s aimed at where {place} will be by then.
                     </span>
                 )}
             </p>
