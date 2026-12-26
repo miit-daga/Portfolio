@@ -1,0 +1,74 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { AU_KM, PROXIMA_KM, hasArrived, type Mail, type Places } from "@/lib/light-mail";
+import { Arrivals } from "./arrivals";
+import { Composer } from "./composer";
+import { Scene } from "./scene";
+import { Tracker } from "./tracker";
+import { useInbox } from "./use-inbox";
+
+// The slowest inbox: the scene, and over it either the form or the message being followed.
+
+// (about where things are, until the server says)
+const ABOUT: Places = { moon: 384_400, mercury: 1.2 * AU_KM, venus: 0.8 * AU_KM, mars: AU_KM, jupiter: 4.7 * AU_KM, saturn: 9.4 * AU_KM, uranus: 19 * AU_KM, neptune: 30 * AU_KM, pluto: 36 * AU_KM, voyager: 173 * AU_KM, proxima: PROXIMA_KM };
+
+function useLinked() {
+    const [linked, setLinked] = useState<string | null>(null);
+    useEffect(() => {
+        const m = new URLSearchParams(window.location.search).get("m");
+        if (m && /^[a-f0-9]{8}$/.test(m)) setLinked(m);
+    }, []);
+    return linked;
+}
+
+export function LightMail() {
+    const linked = useLinked();
+    const { box, all, mine, down, clock, send } = useInbox(linked);
+    const [follow, setFollow] = useState<string | null>(null);
+    const [, tick] = useState(0);
+    const own = useMemo(() => new Set(mine.map((m) => m.id)), [mine]);
+    const places = box?.places ?? ABOUT;
+
+    // opened by a link, or with one still on its way: follow it
+    useEffect(() => {
+        const going = mine.find((m) => !hasArrived(m, clock()));
+        setFollow((f) => f ?? linked ?? going?.id ?? null);
+    }, [linked, mine, clock]);
+
+    const followed: Mail | undefined = all.find((m) => m.id === follow);
+    const lost = !!follow && !followed && !!box;
+    const again = () => {
+        setFollow("");
+        if (linked) window.history.replaceState(null, "", "/lightspeed");
+    };
+
+    return (
+        <>
+            <div className="relative overflow-hidden lg:h-[max(100dvh,780px)]">
+                <div className="absolute inset-0 bg-[url(/arcade/sky.jpg)] bg-[length:max(230vw,2600px)_auto] bg-[position:38%_52%] opacity-70" aria-hidden />
+                <header className="relative z-10 max-w-[34rem] px-5 pt-7 md:px-8 lg:absolute lg:left-0 lg:top-0 lg:pt-9">
+                    <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
+                        ← Miit Daga
+                    </a>
+                    <h1 className="mt-4 font-display text-[clamp(2.3rem,5vw,4rem)] font-bold leading-[0.98] tracking-tight">The slowest inbox</h1>
+                    <p className="mt-3 max-w-md text-base leading-snug text-neutral-200 lg:text-lg">Send a message to the Moon, a planet or the nearest star. It goes at the speed of light, for real, and nobody can read it until it gets there.</p>
+                </header>
+                <div className="relative h-[max(56dvh,450px)] lg:absolute lg:inset-0 lg:h-auto">
+                    <Scene places={places} mail={all} mine={own} follow={follow} clock={clock} />
+                </div>
+                <div className="relative z-10 mx-5 mb-8 rounded-2xl border border-white/10 bg-neutral-950/90 p-5 lg:absolute lg:bottom-9 lg:right-9 lg:m-0 lg:w-[384px]">
+                    {followed ? (
+                        <Tracker key={followed.id} mail={followed} own={own.has(followed.id)} places={places} clock={clock} onAgain={again} onThere={() => tick((n) => n + 1)} />
+                    ) : (
+                        <>
+                            {lost && <p className="mb-3 text-[15px] text-amber-300">That message can&apos;t be found: it may have been taken down.</p>}
+                            {down && !box && <p className="mb-3 text-[15px] text-amber-300">The dish isn&apos;t answering just now.</p>}
+                            <Composer places={places} send={send} onSent={(m) => setFollow(m.id)} />
+                        </>
+                    )}
+                </div>
+            </div>
+            <Arrivals all={all} now={clock()} />
+        </>
+    );
+}

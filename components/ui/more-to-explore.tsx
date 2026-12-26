@@ -1,5 +1,5 @@
 "use client";
-import { IconActivityHeartbeat, IconDeviceGamepad2, IconHourglass, IconNotebook, IconSatellite } from "@tabler/icons-react";
+import { IconActivityHeartbeat, IconDeviceGamepad2, IconHourglass, IconMailFast, IconNotebook, IconSatellite } from "@tabler/icons-react";
 import { trackEvent } from "@/lib/track";
 
 // The site's other pages, as a row of small cards above the footer.
@@ -7,6 +7,7 @@ import { trackEvent } from "@/lib/track";
 const PAGES = [
     { href: "/arcade", event: "arcade_link", title: "Crew arcade", line: "Space games under real NASA skies", Icon: IconDeviceGamepad2, rgb: "45,212,191", newTab: true },
     { href: "/isro", event: "isro_link", title: "India in space", line: "ISRO's satellites, live, and its journeys to scale", Icon: IconSatellite, rgb: "251,146,60" },
+    { href: "/lightspeed", event: "lightspeed_link", title: "The slowest inbox", line: "Messages to the stars, at the speed of light", Icon: IconMailFast, rgb: "251,191,36" },
     { href: "/time-machine", event: "time_machine_link", title: "Time machine", line: "How this site grew since March 2025", Icon: IconHourglass, rgb: "167,139,250" },
     { href: "/status", event: "status_link", title: "Mission status", line: "The machinery behind this site, live", Icon: IconActivityHeartbeat, rgb: "52,211,153" },
     { href: "/log", event: "log_link", title: "Engineering log", line: "How this site is built", Icon: IconNotebook, rgb: "96,165,250" },
@@ -18,10 +19,10 @@ export function MoreToExplore() {
             <p id="more-to-explore" data-sky-avoid className="mx-auto mb-5 w-fit font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/90">
                 More to explore
             </p>
-            {/* Five in a row from lg; two then three on tablets; on phones the first takes the full width */}
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-6 lg:grid-cols-5">
-                {PAGES.map(({ href, event, title, line, Icon, rgb, newTab }, i) => (
-                    <li key={href} className={`${i === 0 ? "col-span-2" : ""} ${i < 2 ? "md:col-span-3" : "md:col-span-2"} lg:col-span-1`}>
+            {/* Three to a row, two on phones */}
+            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                {PAGES.map(({ href, event, title, line, Icon, rgb, newTab }) => (
+                    <li key={href}>
                         <a
                             href={href}
                             onClick={() => trackEvent(event, { from: "footer" })}
