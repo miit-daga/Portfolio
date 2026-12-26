@@ -1,0 +1,119 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { TownField, type Town } from "@/components/ui/town-field";
+import type { SolarNow } from "@/app/api/solar-system/route";
+import { gsap, useEntrance } from "@/lib/motion";
+import { SIZES, type LatLon } from "@/lib/neighbourhood";
+import { LAST, SizeChoice, Story } from "./story";
+import { useMap } from "./use-map";
+
+// The solar system laid out to scale over the visitor's own town, or any other, from a
+// football of a Sun out to the next star.
+
+const HOME = { lat: 22.5726, lon: 88.3639 }; // Kolkata, for someone nobody can place
+const STAY_S = 5;
+
+async function ask<T>(url: string): Promise<T> {
+    const r = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return r.json();
+}
+
+/** Where the visitor is, about, and where the planets are today. */
+function useHere() {
+    const [sun, setSun] = useState<LatLon>(HOME);
+    const [name, setName] = useState("Kolkata");
+    const [angles, setAngles] = useState<Record<string, number>>({});
+    useEffect(() => {
+        ask<(LatLon & { city: string | null }) | null>("/api/journey").then((p) => {
+            if (!p) return;
+            setSun({ lat: p.lat, lon: p.lon });
+            setName(p.city ?? "your town");
+        }, () => {}); // (then it's Kolkata's)
+        ask<SolarNow>("/api/solar-system").then((n) => setAngles(Object.fromEntries(n.planets.map((p) => [p.name, p.lon]))), () => {});
+    }, []);
+    return { sun, setSun, name, setName, angles };
+}
+
+/** Which one is told of; walked out to, one after another, if it's let. */
+function useWalk() {
+    const [at, setAt] = useState(0);
+    const [walking, setWalking] = useState(false);
+    useEffect(() => {
+        if (!walking) return;
+        if (at >= LAST) return setWalking(false);
+        const next = gsap.delayedCall(at ? STAY_S : 0.1, () => setAt(at + 1));
+        return () => void next.kill();
+    }, [walking, at]);
+    const go = (to: number) => {
+        setWalking(false);
+        setAt(Math.max(0, Math.min(LAST, to)));
+    };
+    const walk = () => {
+        if (at >= LAST) setAt(0);
+        setWalking(!walking);
+    };
+    return { at, walking, go, walk };
+}
+
+const SMALL = "h-11 rounded-lg border border-white/25 bg-black/50 px-4 text-[15px] transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-35";
+
+export function Neighbourhood() {
+    const page = useRef<HTMLDivElement>(null);
+    const { sun, setSun, name, setName, angles } = useHere();
+    const [size, setSize] = useState(SIZES[1]);
+    const [town, setTown] = useState<Town | null>(null);
+    const { at, walking, go, walk } = useWalk();
+    const put = useCallback((p: LatLon) => setSun(p), [setSun]);
+    const canvas = useMap({ sun, size, at }, angles, put);
+    useEntrance(page);
+    const pick = (t: Town | null) => {
+        setTown(t);
+        if (!t) return;
+        setSun({ lat: t.lat, lon: t.lon });
+        setName(t.name.split(",")[0]);
+    };
+    return (
+        <div ref={page} className="relative min-h-dvh bg-[#0a0d12] text-white">
+            <div data-enter className="absolute inset-x-0 top-0 h-[54dvh] lg:fixed lg:h-dvh">
+                <canvas ref={canvas} role="img" aria-label={`A map of ${name}, with the planets' ways round the Sun over it`} className="absolute inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing" />
+                <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a0d12]/80 via-transparent via-35% to-[#0a0d12] to-100% lg:bg-gradient-to-r lg:from-[#0a0d12] lg:via-[#0a0d12]/70 lg:via-30% lg:to-transparent lg:to-50%" />
+                <p className="absolute right-3 top-4 max-w-[10.5rem] rounded bg-black/60 px-1.5 py-0.5 text-right text-[11px] leading-snug text-neutral-400 lg:bottom-2 lg:top-auto lg:max-w-none [&_a:hover]:text-white">
+                    <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+                </p>
+            </div>
+            <div className="pointer-events-none relative max-w-[27rem] px-5 pb-16 pt-6 md:px-8 lg:pt-9 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto">
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
+                    ← Miit Daga
+                </a>
+                <h1 data-enter="title" className="mt-4 font-display text-[clamp(2rem,3.7vw,3rem)] font-bold leading-[1] tracking-tight [text-shadow:0_1px_14px_#0a0d12]">
+                    The solar system in your neighbourhood
+                </h1>
+                <div className="mt-[36dvh] space-y-6 lg:mt-7">
+                    <div data-enter>
+                        <Story sun={sun} size={size} at={at} />
+                        <div className="mt-4 flex gap-2">
+                            <button type="button" onClick={walk} className="h-11 min-w-[8.5rem] rounded-lg bg-amber-200 px-5 text-[15px] font-semibold text-neutral-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                {walking ? "Stop here" : at >= LAST ? "Start again" : "Walk outward"}
+                            </button>
+                            <button type="button" onClick={() => go(at - 1)} disabled={at === 0} className={SMALL}>
+                                Back
+                            </button>
+                            <button type="button" onClick={() => go(at + 1)} disabled={at === LAST} className={SMALL}>
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                    <div data-enter>
+                        <SizeChoice size={size} sizes={SIZES} onSize={setSize} />
+                    </div>
+                    <div data-enter>
+                        <TownField label="Lay it out over another town" town={town} onPick={pick} />
+                        <p className="mt-2 text-[13px] leading-snug text-neutral-400">Or press anywhere on the map, your own house, say, to put the Sun there. The planets stand where they are today; they&apos;re drawn far too big, or you couldn&apos;t see them.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}

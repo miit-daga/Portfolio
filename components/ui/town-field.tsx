@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useId, useState } from "react";
 
-// Finding the town somebody was born in, by name (Open-Meteo's list of places, after
-// GeoNames). Only what's typed here is sent; the date never is.
+// Finding a town by its name (Open-Meteo's list of places, after GeoNames). Only what's
+// typed here is sent.
 
 export type Town = { name: string; lat: number; lon: number; zone: string };
 type Hit = { name: string; admin1?: string; country?: string; latitude: number; longitude: number; timezone?: string };
@@ -33,7 +33,7 @@ function Found({ towns, onPick }: { towns: Town[]; onPick: (t: Town) => void }) 
     );
 }
 
-export function TownField({ town, onPick }: { town: Town | null; onPick: (t: Town | null) => void }) {
+export function TownField({ label, town, onPick }: { label: string; town: Town | null; onPick: (t: Town | null) => void }) {
     const id = useId();
     const [typed, setTyped] = useState("");
     const [hits, setHits] = useState<Town[]>([]);
@@ -63,7 +63,7 @@ export function TownField({ town, onPick }: { town: Town | null; onPick: (t: Tow
     return (
         <div className="relative">
             <label htmlFor={id} className="text-sm text-neutral-300">
-                The town you were born in
+                {label}
             </label>
             <input
                 id={id}

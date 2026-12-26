@@ -61,6 +61,11 @@ export default function PrivacyPage() {
                         So that <a href="/sky">the telescope</a> can show the sky over you, the site uses the approximate place Vercel puts you in. It isn&apos;t kept. If you allow it, your phone tells the page how it&apos;s being held; that never leaves your phone. <a href="/journey">The page about how it reached you</a> uses the same place, and doesn&apos;t keep it either.
                     </p>
                 </Sub>
+                <Sub title="When you lay the solar system over your town">
+                    <p>
+                        <a href="/neighbourhood">That map</a> opens on the approximate place Vercel puts you in, or wherever you move it to. Its streets come from OpenFreeMap, which so learns which area is being looked at, as any map does. A town you type goes to Open-Meteo, to find it. None of it is kept here.
+                    </p>
+                </Sub>
                 <Sub title="When you look up the sky you were born under">
                     <p>
                         <a href="/birthday">That sky</a> is worked out in your browser. Your date and time of birth never leave it. The name of the town you type goes to Open-Meteo, to find where it is.

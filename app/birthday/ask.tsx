@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { TownField, type Town } from "./places";
+import { TownField, type Town } from "@/components/ui/town-field";
 import { WhenDials, type When } from "./when";
 
 // When and where somebody was born.
@@ -22,7 +22,7 @@ export function Ask({ busy, onAsk, onYear }: { busy: boolean; onAsk: (a: Asked) 
     return (
         <form onSubmit={go} className="max-w-sm space-y-5">
             <WhenDials onChange={setWhen} onYear={onYear} />
-            <TownField town={town} onPick={setTown} />
+            <TownField label="The town you were born in" town={town} onPick={setTown} />
             <button type="submit" disabled={busy} className="h-12 w-full rounded-lg bg-amber-200 text-base font-semibold text-neutral-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60">
                 {busy ? "Winding the sky back" : "Show me that sky"}
             </button>
