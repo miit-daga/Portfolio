@@ -101,6 +101,7 @@ type LatLon = { lat: number; lon: number };
 export const otherSide = ({ lat, lon }: LatLon): LatLon => ({ lat: -lat, lon: lon > 0 ? lon - 180 : lon + 180 });
 
 export function isLand({ lat, lon }: LatLon) {
+    if (lat < -84) return true; // (the map stops short of the pole, which is Antarctica's)
     const row = Math.max(0, Math.min(LAND_ROWS - 1, Math.floor((lat + 90) / LAND_STEP)));
     const col = Math.floor((((lon + 180) % 360) + 360) % 360 / LAND_STEP) % LAND_COLS;
     const k = row * LAND_COLS + col;
