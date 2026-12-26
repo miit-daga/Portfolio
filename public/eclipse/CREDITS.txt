@@ -1,2 +1,2 @@
 corona.webp: the eclipse of 21 August 2017 over Madras, Oregon. NASA/Aubrey Gemignani (NHQ201708210100), public domain.
-ground.webp: "Concrete Pavement", Poly Haven, CC0.
+earth.webp, clouds.webp, lights.webp: made smaller from the site's own Earth maps (public/arcade).

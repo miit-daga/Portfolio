@@ -5,7 +5,7 @@ import { gsap, isCalm } from "@/lib/motion";
 
 // Which eclipses there are over a place, and where in one it is.
 
-export type Place = Spot & { name: string; zone: string; /** whether it's about where the visitor is */ theirs: boolean };
+export type Place = Spot & { name: string; zone: string; /** whether it's about where the visitor is */ theirs: boolean; /** whose clock the times are by, when it isn't its own */ clock?: string };
 const HOME: Place = { lat: KOLKATA.lat, lon: KOLKATA.lon, name: KOLKATA.name, zone: "Asia/Kolkata", theirs: false };
 /** Towns that go dark soon, for whoever's own doesn't. */
 export const DARK: Place[] = [
@@ -15,6 +15,7 @@ export const DARK: Place[] = [
 
 const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+const SAME_MS = 6 * 3_600_000; // no two are as near as this
 /** The next few of the Sun's and the Moon's over a place, and the year the Sun next goes dark there (undefined till it's known). */
 export function useEclipses() {
     const [place, setPlace] = useState<Place>(HOME);
@@ -23,20 +24,22 @@ export function useEclipses() {
     const [picks, setPicks] = useState<Record<Of, number>>({ sun: 0, moon: 0 });
     const [total, setTotal] = useState<number | null | undefined>(undefined);
     const wantDark = useRef(false);
+    const same = useRef<number | null>(null);
     useEffect(() => {
         void guessPlace().then((p) => p.theirs && setPlace({ lat: p.lat, lon: p.lon, name: p.name, zone: here(), theirs: true }));
     }, []);
     useEffect(() => {
         let on = true;
-        setBoth(null);
+        if (!same.current) setBoth(null); // (from the globe, what's there stays till the next is worked out)
         setTotal(undefined);
         void import("@/lib/eclipse").then(({ nextOver, nextMoonOver, nextTotal }) => {
             if (!on) return;
             const now = new Date();
             const sun = nextOver(place, now);
             setBoth({ sun, moon: nextMoonOver(place, now) });
-            setPicks({ sun: wantDark.current ? Math.max(0, sun.findIndex((e) => e.kind === "total")) : 0, moon: 0 });
-            wantDark.current = false;
+            const wanted = (e: Eclipse) => (same.current ? Math.abs(e.peak - same.current) < SAME_MS : wantDark.current && e.kind === "total");
+            setPicks({ sun: Math.max(0, sun.findIndex(wanted)), moon: 0 });
+            [wantDark.current, same.current] = [false, null];
             void nextTotal(place, now, () => on).then((y) => on && setTotal(y));
         });
         return () => {
@@ -48,15 +51,21 @@ export function useEclipses() {
         setOf("sun");
         setPlace(p);
     };
+    /** The one that's shown now, from somewhere else. */
+    const lookFrom = (p: Place) => {
+        same.current = both?.sun[picks.sun]?.peak ?? null;
+        setPlace(p);
+    };
     const setPick = (i: number) => setPicks({ ...picks, [of]: i });
-    return { place, setPlace, goDark, of, setOf, both, all: both?.[of] ?? null, pick: picks[of], setPick, total };
+    return { place, setPlace, goDark, lookFrom, of, setOf, both, all: both?.[of] ?? null, pick: picks[of], setPick, total };
 }
 
 const DARK_S = 7; // what totality lasts, played
 const SIDE_S = 5.5; // and what comes before it, and after
 
 /** Where in it it is, 0 to 1: played, or dragged. It opens by playing up to its deepest. */
-export function useThrough(e: Eclipse | null) {
+export function useThrough(e: Eclipse | null, /** the same one from somewhere else stays where it was */ keep = false) {
+    const was = useRef<number | null>(null);
     const [share, setShare] = useState(0);
     const [playing, setPlaying] = useState(false);
     const at = useRef({ share: 0 });
@@ -67,14 +76,22 @@ export function useThrough(e: Eclipse | null) {
         film.current = null;
         setPlaying(false);
     }, []);
-    useEffect(() => {
+    /** From the start, up to its deepest. */
+    const open = useCallback(() => {
         if (!e) return;
         stop();
         at.current.share = 0;
+        show();
         const to = { share: shareOf(e, e.peak), onUpdate: show };
-        film.current = gsap.to(at.current, { ...to, duration: isCalm() ? 0 : 5, ease: "power2.inOut", delay: isCalm() ? 0 : 0.6 });
-        return () => void film.current?.kill();
+        film.current = gsap.to(at.current, { ...to, duration: isCalm() ? 0 : 5, ease: "power2.inOut", delay: isCalm() ? 0 : 1.2 });
     }, [e, stop]);
+    useEffect(() => {
+        const from = e?.frames[0].t ?? null;
+        const same = keep && from !== null && was.current !== null && Math.abs(from - was.current) < SAME_MS;
+        was.current = keep ? from : null;
+        if (!same) open();
+    }, [open, e, keep]);
+    useEffect(() => () => void film.current?.kill(), []);
     const drag = (v: number) => {
         stop();
         at.current.share = v;
@@ -96,5 +113,5 @@ export function useThrough(e: Eclipse | null) {
         film.current = line;
         setPlaying(true);
     };
-    return { share, playing, play, drag };
+    return { share, playing, play, drag, open };
 }
