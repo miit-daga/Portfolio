@@ -34,32 +34,45 @@ export function seatNear(size: Size, x: number, y: number, isFree: (s: number) =
     return found;
 }
 
-function drawStage(g: CanvasRenderingContext2D, { w, h }: Size, t: number) {
-    const wide = Math.min(w * 0.56, 420);
-    g.globalCompositeOperation = "lighter";
-    for (const [i, ink] of ["45,212,191", "251,191,36", "244,114,182", "96,165,250"].entries()) {
-        const lean = Math.sin(t / 1900 + i * 1.7) * 0.5;
-        const x = w / 2 + (i - 1.5) * wide * 0.24;
-        const beam = g.createLinearGradient(x, 20, x + lean * h * 0.5, h * SEATED);
-        beam.addColorStop(0, `rgba(${ink},.26)`);
-        beam.addColorStop(1, `rgba(${ink},0)`);
-        g.fillStyle = beam;
-        g.beginPath();
-        g.moveTo(x - 4, 22);
-        g.lineTo(x + 4, 22);
-        g.lineTo(x + lean * h * 0.5 + 70, h * SEATED);
-        g.lineTo(x + lean * h * 0.5 - 70, h * SEATED);
-        g.fill();
-    }
-    g.globalCompositeOperation = "source-over";
-    g.fillStyle = "#e7e5e4";
+/** The stage: its front edge lit, and the light of it falling on the first rows. */
+function drawStage(g: CanvasRenderingContext2D, { w, h }: Size) {
+    const half = Math.min(w * 0.36, 300);
+    const [mid, back, lip] = [w / 2, 0, 32];
+    g.save();
+    // (a pool of light, wider than it's deep)
+    g.translate(mid, lip);
+    g.scale(1, 0.55);
+    const reach = Math.min(w * 0.55, h * 0.75);
+    const pool = g.createRadialGradient(0, 0, 0, 0, 0, reach);
+    for (const [at, much] of [[0, 0.32], [0.2, 0.17], [0.45, 0.05], [0.7, 0.01], [1, 0]]) pool.addColorStop(at, `rgba(255,226,184,${much})`);
+    g.fillStyle = pool;
+    g.fillRect(-reach, -reach, reach * 2, reach * 2);
+    g.restore();
+    const edge = () => {
+        g.moveTo(mid - half, lip - 12);
+        g.quadraticCurveTo(mid, lip + 12, mid + half, lip - 12);
+    };
     g.beginPath();
-    g.roundRect(w / 2 - wide / 2, 8, wide, 26, 8);
+    edge();
+    g.lineTo(mid + half * 0.9, back);
+    g.lineTo(mid - half * 0.9, back);
+    g.closePath();
+    const floor = g.createLinearGradient(0, back, 0, lip);
+    floor.addColorStop(0, "#15171b");
+    floor.addColorStop(1, "#3a332b");
+    g.fillStyle = floor;
     g.fill();
-    g.fillStyle = "#0b0d10";
-    g.font = "600 14px system-ui, sans-serif";
+    const shine = g.createLinearGradient(mid - half, 0, mid + half, 0);
+    for (const [at, much] of [[0, 0.15], [0.5, 1], [1, 0.15]]) shine.addColorStop(at, `rgba(255,236,206,${much})`);
+    g.beginPath();
+    edge();
+    g.strokeStyle = shine;
+    g.lineWidth = 2;
+    g.stroke();
+    g.fillStyle = "#e7dfd3";
+    g.font = "500 13px system-ui, sans-serif";
     g.textAlign = "center";
-    g.fillText("Stage", w / 2, 26);
+    g.fillText("Stage", mid, 19);
 }
 
 const dots = (g: CanvasRenderingContext2D, ink: string, all: { x: number; y: number; r: number }[]) => {
@@ -116,7 +129,7 @@ export function makeHall(canvas: HTMLCanvasElement) {
         if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) Object.assign(canvas, { width: Math.round(w * k), height: Math.round(h * k) });
         g.setTransform(k, 0, 0, k, 0, 0);
         g.clearRect(0, 0, w, h);
-        drawStage(g, { w, h }, isCalm() ? 0 : t);
+        drawStage(g, { w, h });
         const { gap, at } = plan({ w, h });
         const by = Object.fromEntries(LOOKS.map((l) => [l, [] as { x: number; y: number; r: number }[]])) as Record<Look, { x: number; y: number; r: number }[]>;
         for (let s = 0; s < SEATS; s++) {
