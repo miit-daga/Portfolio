@@ -61,6 +61,11 @@ export default function PrivacyPage() {
                         So that <a href="/sky">the telescope</a> can show the sky over you, the site uses the approximate place Vercel puts you in. It isn&apos;t kept. If you allow it, your phone tells the page how it&apos;s being held; that never leaves your phone.
                     </p>
                 </Sub>
+                <Sub title="When you look up the sky you were born under">
+                    <p>
+                        <a href="/birthday">That sky</a> is worked out in your browser. Your date and time of birth never leave it. The name of the town you type goes to Open-Meteo, to find where it is.
+                    </p>
+                </Sub>
                 <Sub title="When you send a message at light speed">
                     <p>
                         A message sent from <a href="/lightspeed">the slowest inbox</a> is kept with the name you give (or &ldquo;someone&rdquo;), its destination, the time, and the city Vercel places you in. Its words stay sealed until it arrives, and are then <strong>shown publicly</strong>, with the name and city. The newest 300 arrivals are kept. Your browser remembers the ones you sent, so you can follow them. To limit how many are sent, a salted hash of your IP address is counted for a day, apart from the message.

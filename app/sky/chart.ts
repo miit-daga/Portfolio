@@ -83,6 +83,24 @@ export function sunward(t: Thing, sun: V3, basis: Basis) {
     return wayTo([sun[0] - t.v[0] * k, sun[1] - t.v[1] * k, sun[2] - t.v[2] * k], basis);
 }
 
+/** Its name beside it: for the brighter stars, and for one that's pointed out, with a ring. */
+function name(c: Chart, t: Thing, p: { x: number; y: number }) {
+    const star = t.kind === "star";
+    if (star && !t.marked && t.px <= 8.4) return;
+    if (t.marked) {
+        c.g.strokeStyle = "#fde68a";
+        c.g.lineWidth = 1.6;
+        c.g.beginPath();
+        c.g.arc(p.x, p.y, 11, 0, 7);
+        c.g.stroke();
+    }
+    // (clear of the ring in the middle, when it's in it)
+    const ringed = Math.hypot(p.x - c.view.w / 2, p.y - c.view.h / 2) < 34;
+    const beside = t.marked ? 17 : star ? 9 : t.px / 2 + 7;
+    c.g.textAlign = "left";
+    write(c, t.id, ringed ? c.view.w / 2 + 50 : p.x + beside, p.y + 4, star && !t.marked ? { size: 12, colour: "#b8c0cc" } : { size: 14, colour: t.marked ? "#fde68a" : "#fff", weight: 600 });
+}
+
 function drawThing(c: Chart, t: Thing, sun: V3, pictures: Map<string, HTMLImageElement>) {
     const p = seen(c, t.v);
     if (!p) return;
@@ -99,11 +117,7 @@ function drawThing(c: Chart, t: Thing, sun: V3, pictures: Map<string, HTMLImageE
         g.fillRect(p.x - 1.5, p.y - 4, 3, 8);
         g.shadowBlur = 0;
     }
-    g.textAlign = "left";
-    const star = t.kind === "star";
-    // (clear of the ring, when it's in it)
-    const ringed = Math.hypot(p.x - c.view.w / 2, p.y - c.view.h / 2) < 34;
-    if (!star || t.px > 8.4) write(c, t.id, ringed ? c.view.w / 2 + 50 : p.x + (star ? 9 : t.px / 2 + 7), p.y + 4, star ? { size: 12, colour: "#b8c0cc" } : { size: 14, colour: "#fff", weight: 600 });
+    name(c, t, p);
     g.globalAlpha = 1;
 }
 export function drawThings(c: Chart, things: Thing[], pictures: Map<string, HTMLImageElement>) {
@@ -149,7 +163,7 @@ export function drawArrow(c: Chart, t: Thing) {
 export function inRing(things: Thing[], ahead: V3): Thing | null {
     let [best, least]: [Thing | null, number] = [null, 5];
     for (const t of things) {
-        const off = apart(t.v, ahead) + (t.kind === "star" ? 1.6 : 0);
+        const off = apart(t.v, ahead) + (t.kind === "star" && !t.marked ? 1.6 : 0);
         if (off < least) [best, least] = [t, off];
     }
     return best;
