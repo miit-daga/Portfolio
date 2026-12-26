@@ -24,6 +24,7 @@ import {
     IconHeadset,
     IconHistory,
     IconMailFast,
+    IconBrowser,
     IconDatabase,
     IconActivityHeartbeat,
     IconNotebook,
@@ -457,6 +458,9 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 </Item>
                                                 <Item value="slowest inbox message light speed moon mars voyager star send" icon={<IconMailFast />} hint="messages at the speed of light" onSelect={() => runCommand(() => (window.location.href = "/lightspeed"))}>
                                                     The slowest inbox
+                                                </Item>
+                                                <Item value="two windows one gravity black hole stars drag" icon={<IconBrowser />} hint="drag two windows together" onSelect={() => runCommand(() => (window.location.href = "/gravity"))}>
+                                                    Two windows, one gravity
                                                 </Item>
                                                 <Item value="time machine history old versions how the site grew" icon={<IconHistory />} hint="every version since March 2025" onSelect={() => runCommand(() => (window.location.href = "/time-machine"))}>
                                                     Time machine
