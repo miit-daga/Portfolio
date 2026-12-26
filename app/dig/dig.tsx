@@ -9,6 +9,7 @@ import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
 import { Gauges, sayKm, type GaugesHand } from "./gauges";
 import { makeHum, type Hum } from "./hum";
 import { Knock } from "./knock";
+import { holdLamp } from "./lamp";
 import { makeShaft } from "./shaft";
 import { useDescent } from "./use-descent";
 
@@ -55,8 +56,9 @@ function useStage(way: Way, at: { u: number }, hum: RefObject<Hum | null>, onSto
         let due = -2;
         let was = { u: at.u, now: performance.now() };
         const t0 = performance.now();
+        const lamp = holdLamp();
         const step = (now: number) => {
-            shaft?.paint({ u: at.u, seconds: isCalm() ? 20 : 20 + (now - t0) / 1000, day: way.day });
+            shaft?.paint({ u: at.u, seconds: isCalm() ? 20 : 20 + (now - t0) / 1000, day: way.day, lamp: lamp.at(now) });
             const km = kmAt(way.stops, at.u);
             gauges.current?.show(km, way.sea);
             hum.current?.at(km, way.sea, Math.abs(at.u - was.u) / Math.max(0.001, (now - was.now) / 1000));
@@ -67,7 +69,11 @@ function useStage(way: Way, at: { u: number }, hum: RefObject<Hum | null>, onSto
             if (next !== due) latest.current(next);
             due = next;
         };
-        return onBeat(step, () => gsap.isTweening(at) || !!document.querySelector("[data-falling]"));
+        const stop = onBeat(step, () => gsap.isTweening(at) || lamp.moving() || !!document.querySelector("[data-falling]"));
+        return () => {
+            stop();
+            lamp.drop();
+        };
     }, [way, at, hum]);
     return { canvas, gauges };
 }
@@ -167,7 +173,7 @@ export function Dig() {
                         <ol ref={list} aria-live="polite" className="relative min-h-[15rem] lg:absolute lg:inset-0 lg:min-h-0">
                             <Card first>
                                 <h1 data-enter="title" className="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[0.96] tracking-tight">Dig straight down</h1>
-                                <p data-enter className={SAYS}>From {from.name}{whose} through the middle of the Earth and out the other side. Scroll to dig.</p>
+                                <p data-enter className={SAYS}>From {from.name}{whose} through the middle of the Earth and out the other side. Scroll to dig. Your pointer is a lamp.</p>
                                 <div data-enter className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
                                     <button type="button" onClick={jump} className={MAIN}>Jump in instead</button>
                                     <span className="text-sm text-neutral-200">A 38-minute fall, in 38 seconds</span>

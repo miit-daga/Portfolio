@@ -10,7 +10,7 @@ in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform vec2 size, at; uniform float u, last, time, day; uniform sampler2D strip, soil, strata, stone, mantle, high, high2;
+uniform vec2 size, at, torch; uniform float u, last, time, day; uniform sampler2D strip, soil, strata, stone, mantle, high, high2;
 out vec4 o;
 const float LONG = 9.; // how much shaft there is between two stops, its own half width being 1
 const float FAR = 30.;
@@ -81,6 +81,33 @@ void main() {
         float slope = (r.w - lower) * 3.2, across = (r.w - side) * 3.2;
         float lamp = clamp(.72 + slope + across * .5, 0., 2.2) * 5.2 / (1. + deep * deep * .5);
         c += r.rgb * lamp * mix(1., .55, heat.a);
+        // the lamp in the visitor's hand: what faces it shines, what doesn't throws a shadow
+        vec2 to = torch - q; float off = length(to); to /= off + .12;
+        float facing = clamp(.55 + 2.6 * (across * dot(to, vec2(-way.y, way.x)) - slope * dot(to, way)), 0., 3.);
+        float beam = (exp(-off * off * 5.5) + .35 * exp(-off * off * 1.4)) * (ground ? .5 : 1.) / (1. + deep * .16);
+        c += r.rgb * vec3(1., .93, .8) * beam * facing * 7. * mix(1., .35, heat.a);
+        // gold, in veins, about as deep as people have dug for it
+        if (other.w > .01 && kinds.z > .4) {
+            vec3 g = vec3(way * 1.9, (u * LONG + z) * .62);
+            float vein = smoothstep(.86, .97, 1. - abs(2. * clouds(g * 1.5 + 2.) - .95)) * smoothstep(.42, .62, noise(g * 1.1 + 40.));
+            float grit = .45 + .75 * noise(vec3(wall * 90., 1.));
+            c = mix(c, vec3(1., .5, .07) * (lamp * .22 + beam * (facing * 2.6 + 7. * pow(grit, 6.))) * grit, vein * other.w * kinds.z);
+        }
+        // and diamonds: nothing to see, until the light's on one
+        if (other.w > .01 && kinds.w > .4) {
+            vec2 g = wall * vec2(6., 6.), cell = floor(g); cell.x = mod(cell.x, 18.);
+            float who = hash(vec3(cell, 7.));
+            if (who > .8) {
+                vec2 p = fract(g) - .5 - .5 * (vec2(hash(vec3(cell, 11.)), hash(vec3(cell, 13.))) - .5);
+                float big = .05 + .09 * fract(who * 57.);
+                float cut = abs(p.x) + abs(p.y) * .8;
+                float gem = smoothstep(big, big * .6, cut);
+                float face = floor(atan(p.y, p.x) * 1.9 + who * 9.) + step(big * .45, cut) * 3. + who * 90.;
+                float flash = pow(.5 + .5 * sin(dot(torch, vec2(19., 23.)) + face * 2.1 + time * .7), 5.);
+                c = mix(c, c * .75 + vec3(.75, .9, 1.) * beam * (.25 + 10. * flash), gem * other.w * smoothstep(.02, .25, beam));
+                c += vec3(.8, .92, 1.) * beam * flash * other.w * .035 / (cut * cut * 9. + .012) * step(cut, .45) * smoothstep(.45, .1, cut);
+            }
+        }
         // its own light, from all of it, more where it's cracked and the heat gets out
         vec3 m = vec3(way * 1.5, (u * LONG + z) * .5);
         float split = pow(1. - abs(2. * clouds(m * 1.7 + 5.) - .95), 12.) + .5 * pow(1. - abs(2. * clouds(m * 4.1) - .95), 16.);
@@ -166,7 +193,10 @@ function writeStrip(stops: Stop[], sea: boolean) {
         // (nothing glows in the sea)
         put(0, kinds[6] ? [0, 0, 0, 0] : [r * 0.8, g * 0.8, b * 0.8, hot]);
         put(1, kinds.slice(0, 4));
-        put(2, [...kinds.slice(4), 0]);
+        const down = below(km);
+        // (gold near the deepest mine; diamonds where they grow)
+        const found = km > THROUGH / 2 ? 0 : Math.max(ease(2.3, 3.2, down) * (1 - ease(6, 9, down)), ease(70, 120, down) * (1 - ease(230, 330, down)));
+        put(2, [...kinds.slice(4), found]);
     }
     return px;
 }
@@ -217,7 +247,7 @@ function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: num
     im.src = `/dig/${file}.webp`;
 }
 
-export type Seen = { u: number; seconds: number; /** 1 by day on the far side, 0 by night */ day: number };
+export type Seen = { u: number; seconds: number; /** where the lamp is held, in the page's own pixels */ lamp: { x: number; y: number }; /** 1 by day on the far side, 0 by night */ day: number };
 
 /** Null where the browser can't draw it. */
 export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
@@ -230,7 +260,7 @@ export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
     });
     const strip = gl.createTexture();
     gl.uniform1i(gl.getUniformLocation(p, "strip"), 0);
-    const where = Object.fromEntries(["size", "at", "u", "last", "time", "day"].map((n) => [n, gl.getUniformLocation(p, n)]));
+    const where = Object.fromEntries(["size", "at", "torch", "u", "last", "time", "day"].map((n) => [n, gl.getUniformLocation(p, n)]));
     let last = 1;
     return {
         /** The way that's gone: what's passed on it. */
@@ -241,7 +271,7 @@ export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, writeStrip(stops, sea));
             for (const [what, how] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, what, how);
         },
-        paint({ u, seconds, day }: Seen) {
+        paint({ u, seconds, day, lamp }: Seen) {
             const [cw, ch] = [canvas.clientWidth, canvas.clientHeight];
             const k = Math.min(window.devicePixelRatio || 1, 1.5, 1700 / cw);
             const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
@@ -250,7 +280,9 @@ export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
             // (the words have the left of a wide screen, and the foot of a narrow one)
             const wide = cw >= 1024;
             gl.uniform2f(where.size, w, h);
-            gl.uniform2f(where.at, w * (wide ? 0.6 : 0.5), h * (wide ? 0.5 : 0.62));
+            const [x, y] = [wide ? 0.6 : 0.5, wide ? 0.5 : 0.62];
+            gl.uniform2f(where.at, w * x, h * y);
+            gl.uniform2f(where.torch, ((lamp.x - cw * x) / ch) * 2, ((ch * (1 - y) - lamp.y) / ch) * 2);
             for (const [n, v] of [["u", u], ["last", last], ["time", seconds % 3600], ["day", day]] as const) gl.uniform1f(where[n], v);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         },
