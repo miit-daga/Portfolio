@@ -41,6 +41,7 @@ const EVENTS: Record<string, { split?: string[] }> = {
     project_link: { split: ["project"] },
     paper_link: { split: ["paper"] },
     brief_link: { split: ["from"] },
+    lightspeed_link: { split: ["from"] },
     // things to try
     quick_seed_run: {},
     mission_control_ask: {},

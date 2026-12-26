@@ -163,6 +163,13 @@ export function Contact() {
                         <IconSend className="h-5 w-5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                         Send a message
                     </a>
+                    {/* (the slowest inbox, app/lightspeed) */}
+                    <p data-sky-avoid className="mt-4 text-[15px] text-neutral-100 [text-shadow:0_1px_5px_rgba(0,0,0,0.9)]">
+                        Not in a hurry?{" "}
+                        <a href="/lightspeed" onClick={() => trackEvent("lightspeed_link", { from: "contact" })} className="text-amber-200 underline decoration-amber-200/40 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+                            Send one to Mars, at the speed of light
+                        </a>
+                    </p>
 
                     <div className="flex flex-col gap-6 mt-8 w-full items-center lg:items-start">
                         {/* Email */}
