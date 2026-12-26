@@ -17,6 +17,11 @@ test("let go all but at a moment, it's at that moment; otherwise it stays where 
     assert.equal(momentAt(placeOf(13) - 0.0002), 12);
 });
 
+test("a place rounded to six decimals, as GSAP leaves it, is still at its moment, so the next is the next", () => {
+    const rounded = MOMENTS.map((_, i) => momentAt(Math.round(placeOf(i) * 1e6) / 1e6));
+    assert.deepEqual(rounded, MOMENTS.map((_, i) => i));
+});
+
 test("the stars drift out of their places, and at last go dark", () => {
     assert.deepEqual([0, 1e6, 1e15].map(skyAt), [{ moved: 0, light: 1 }, { moved: 1, light: 1 }, { moved: 1, light: 0 }]);
 });

@@ -37,8 +37,8 @@ export function yearsAt(u: number) {
 export const placeOf = (i: number) => i / LAST;
 /** A place set by hand, put exactly on a moment if it's all but there. */
 export const snapped = (u: number) => (Math.abs(u * LAST - Math.round(u * LAST)) < 0.03 ? Math.round(u * LAST) / LAST : u);
-/** The latest thing to have happened by then. */
-export const momentAt = (u: number) => Math.min(LAST, Math.floor(u * LAST + 1e-9));
+/** The latest thing to have happened by then. (What moves the slider rounds its place: a hair short of a moment is at it.) */
+export const momentAt = (u: number) => Math.min(LAST, Math.floor(u * LAST + 1e-3));
 
 const three = (n: number) => Number(n.toPrecision(3)).toLocaleString("en-US");
 export function sayYears(y: number) {

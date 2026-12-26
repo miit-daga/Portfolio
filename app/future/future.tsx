@@ -20,7 +20,13 @@ function useTime() {
         years.current = yearsAt(at.u);
         setU(at.u);
     }, [at]);
-    const glide = useCallback((to: number, seconds: number) => gsap.to(at, { u: to, duration: isCalm() ? 0 : seconds, ease: "sine.inOut", overwrite: true, onUpdate: show, onComplete: show }), [at, show]);
+    const glide = useCallback((to: number, seconds: number) => {
+        const land = () => {
+            at.u = to; // (exactly: a tween's own last value is rounded)
+            show();
+        };
+        return gsap.to(at, { u: to, duration: isCalm() ? 0 : seconds, ease: "sine.inOut", overwrite: true, onUpdate: show, onComplete: land });
+    }, [at, show]);
     useEffect(() => {
         if (!playing) return;
         let wait: gsap.core.Tween | undefined;
