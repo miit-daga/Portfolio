@@ -2,7 +2,6 @@ import { VisitTape } from "@/components/visit-tape"
 import { StarVisit } from "@/components/star-visit"
 import type React from "react"
 import type { Metadata } from "next"
-import Script from "next/script"
 import { JetBrains_Mono, Outfit, Space_Grotesk } from "next/font/google"
 import { SiteAnalytics } from "@/components/analytics"
 import { ErrorReporter } from "@/components/error-reporter"
@@ -11,7 +10,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { CommandMenuLoader } from "@/components/ui/command-menu-loader"
 import { StardustTrail } from "@/components/ui/stardust-trail"
-import { ORCID_URL } from "@/lib/orcid"
+import { ABOUT_HIM } from "@/lib/structured-data"
 
 const outfit = Outfit({ subsets: ["latin"] })
 
@@ -28,13 +27,10 @@ const baseUrl = "https://miitdaga.in"
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: "Miit Daga",
+    default: "Miit Daga · Software Development Engineer, backend and full stack",
     template: "%s | Miit Daga",
   },
-  description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 13 Scopus-indexed papers and a published patent.",
-  alternates: {
-    canonical: "/",
-  },
+  description: "Miit Daga is a software development engineer and team lead in Kolkata, India: backend and full stack with Python, FastAPI, Node.js, PostgreSQL and AWS.",
   icons: {
     icon: "/favicon.ico",
     shortcut: "/favicon.ico",
@@ -49,44 +45,16 @@ export const metadata: Metadata = {
     url: baseUrl,
     siteName: "Miit Daga",
     title: "Miit Daga · Software Development Engineer",
-    description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 13 Scopus-indexed papers and a published patent.",
+    description: "Miit Daga is a software development engineer and team lead in Kolkata, India: backend and full stack with Python, FastAPI, Node.js, PostgreSQL and AWS.",
     // (the share picture is opengraph-image.jpg, beside this file)
   },
   twitter: {
     card: "summary_large_image",
     site: "@miit_daga",
     creator: "@miit_daga",
-    title: "Miit Daga",
-    description: "Portfolio of Miit Daga, software development engineer: backend and full-stack work, 13 Scopus-indexed papers and a published patent.",
+    title: "Miit Daga · Software Development Engineer",
+    description: "Miit Daga is a software development engineer and team lead in Kolkata, India: backend and full stack with Python, FastAPI, Node.js, PostgreSQL and AWS.",
   },
-}
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  name: "Miit Daga",
-  url: baseUrl,
-  jobTitle: "Software Development Engineer",
-  alumniOf: {
-    "@type": "CollegeOrUniversity",
-    name: "Vellore Institute of Technology",
-  },
-  sameAs: [
-    "https://github.com/miit-daga/",
-    "https://www.linkedin.com/in/miit-daga/",
-    "https://x.com/miit_daga",
-    "https://instagram.com/miit_daga",
-    ORCID_URL,
-  ],
-  image: `${baseUrl}/profile.png`,
-  mainEntityOfPage: baseUrl,
-  knowsAbout: [
-    "Artificial Intelligence",
-    "Web Development",
-    "Machine Learning",
-    "Deep Learning",
-    "Full Stack Development",
-  ],
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -120,11 +88,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <CommandMenuLoader />
           <SiteAnalytics />
         </ThemeProvider>
-        <Script
-          id="person-schema"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        {/* (in the page as sent, for whatever reads it without running it) */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT_HIM) }} />
       </body>
     </html>
   )

@@ -358,6 +358,8 @@ html {
    (the script in app/layout.tsx), and its hint suits the device: tap on touch,
    Return on a Mac, Enter elsewhere */
 html[data-entered] [data-enter-screen] { display: none !important; }
+/* The page in plain words, for where nothing runs (app/home-text.tsx) */
+@media (scripting: enabled) { [data-plain] { display: none; } }
 /* Phones have no entry screen: the hero's words, until the hero is there */
 html[data-phone] [data-hero-first] { display: flex; }
 /* (each goes as its own part of the hero comes in: components/Hero.tsx marks it done) */

@@ -9,7 +9,7 @@ import { RESUME_DOWNLOAD_URL, RESUME_DRIVE_URL, RESUME_PREVIEW_URL } from "@/lib
 
 export const metadata: Metadata = {
     title: "Resume",
-    description: "Resume of Miit Daga, Software Development Engineer.",
+    description: "Resume of Miit Daga, Software Development Engineer and team lead in Kolkata: Python, FastAPI, Node.js, PostgreSQL, AWS and Google Cloud, 13 papers and a patent.",
     alternates: { canonical: "/resume" },
     // (the share picture is opengraph-image.jpg, beside this file)
     openGraph: {

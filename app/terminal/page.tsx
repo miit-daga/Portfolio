@@ -4,7 +4,7 @@ import { Desk } from "./desk";
 
 export const metadata: Metadata = {
     title: "Terminal",
-    description: "Miit Daga's terminal, on a desk in orbit.",
+    description: "A working shell in the browser, on a desk aboard the Space Station: Miit Daga's projects, code and commit history as commands, six games, and chai.",
     alternates: { canonical: "/terminal" },
     // (the share picture is opengraph-image.jpg, beside this file)
     openGraph: {

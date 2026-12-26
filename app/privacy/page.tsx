@@ -5,7 +5,8 @@ import { LegalPage, Section, Sub } from "@/components/ui/legal-page";
 export const metadata: Metadata = {
     title: "Privacy policy",
     description: "What miitdaga.in collects, why, and what you can do about it: no accounts, no payments, no cookies.",
-    openGraph: { title: "Privacy policy · Miit Daga", description: "What miitdaga.in collects, why, and what you can do about it." },
+    alternates: { canonical: "/privacy" },
+    openGraph: { url: "/privacy", title: "Privacy policy · Miit Daga", description: "What miitdaga.in collects, why, and what you can do about it." },
 };
 
 // What the site collects, feature by feature. Keep it in step with the code:

@@ -5,7 +5,8 @@ import { LegalPage, Section } from "@/components/ui/legal-page";
 export const metadata: Metadata = {
     title: "Terms of use",
     description: "The terms for using miitdaga.in: a free personal portfolio with games, a guestbook and an AI assistant.",
-    openGraph: { title: "Terms of use · Miit Daga", description: "The terms for using miitdaga.in." },
+    alternates: { canonical: "/terms" },
+    openGraph: { url: "/terms", title: "Terms of use · Miit Daga", description: "The terms for using miitdaga.in." },
 };
 
 export default function TermsPage() {

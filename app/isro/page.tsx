@@ -6,9 +6,11 @@ import { IsroJourneys, IsroSatellites } from "./isro-client";
 import { MoonFlight } from "./moon-flight";
 
 export const metadata: Metadata = {
-    title: "ISRO",
+    title: "India in space: ISRO's satellites, live",
     description: "India in space: every active Indian satellite, live on a globe, and ISRO's missions to the Moon, Mars and the Sun, replayed to scale.",
+    alternates: { canonical: "/isro" },
     openGraph: {
+        url: "/isro",
         title: "India in space · Miit Daga",
         description: "Every active Indian satellite, live, and ISRO's journeys to the Moon, Mars and the Sun, replayed to scale.",
     },

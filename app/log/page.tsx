@@ -5,7 +5,9 @@ import { POSTS } from "./posts";
 export const metadata: Metadata = {
     title: "Engineering log",
     description: "Short write-ups of problems solved building this site: replayed scores, a free-model fallback chain, deploying old versions, predicting ISS passes.",
+    alternates: { canonical: "/log" },
     openGraph: {
+        url: "/log",
         title: "Engineering log · Miit Daga",
         description: "Short write-ups of problems solved building this site.",
     },
