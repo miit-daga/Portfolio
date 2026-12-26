@@ -6,10 +6,13 @@ import { RADIUS, THROUGH, isLand, kmAt, landOnBothEnds, otherSide, stopsFor, whe
 import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
 import { sun } from "@/lib/iss-pass";
 import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
+import { sayMissed } from "@/lib/dig-finds";
+import { Finds, type FindsHand } from "./finds";
 import { Gauges, sayKm, type GaugesHand } from "./gauges";
 import { makeHum, type Hum } from "./hum";
 import { Knock } from "./knock";
 import { holdLamp } from "./lamp";
+import { Lantern } from "./lantern";
 import { makeShaft } from "./shaft";
 import { useDescent } from "./use-descent";
 
@@ -46,6 +49,8 @@ function wayFrom(from: Guess): Way {
 function useStage(way: Way, at: { u: number }, hum: RefObject<Hum | null>, onStop: (i: number) => void) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const gauges = useRef<GaugesHand>(null);
+    const finds = useRef<FindsHand>(null);
+    const lantern = useRef<HTMLDivElement>(null);
     const latest = useRef(onStop);
     latest.current = onStop;
     useEffect(() => {
@@ -56,9 +61,11 @@ function useStage(way: Way, at: { u: number }, hum: RefObject<Hum | null>, onSto
         let due = -2;
         let was = { u: at.u, now: performance.now() };
         const t0 = performance.now();
-        const lamp = holdLamp();
+        const lamp = holdLamp(lantern.current);
         const step = (now: number) => {
-            shaft?.paint({ u: at.u, seconds: isCalm() ? 20 : 20 + (now - t0) / 1000, day: way.day, lamp: lamp.at(now) });
+            const light = lamp.at(now);
+            shaft?.paint({ u: at.u, seconds: isCalm() ? 20 : 20 + (now - t0) / 1000, day: way.day, lamp: light });
+            finds.current?.show(way.stops, at.u, light);
             const km = kmAt(way.stops, at.u);
             gauges.current?.show(km, way.sea);
             hum.current?.at(km, way.sea, Math.abs(at.u - was.u) / Math.max(0.001, (now - was.now) / 1000));
@@ -75,7 +82,7 @@ function useStage(way: Way, at: { u: number }, hum: RefObject<Hum | null>, onSto
             lamp.drop();
         };
     }, [way, at, hum]);
-    return { canvas, gauges };
+    return { canvas, gauges, finds, lantern };
 }
 
 /** The sound of it, for whoever wants it. */
@@ -93,6 +100,16 @@ function useHum() {
         setOn(!on);
     };
     return { hum, on, toggle };
+}
+
+/** What's been dug out so far; `onFind` hears of each. */
+function useBag(onFind: () => void) {
+    const [found, setFound] = useState<string[]>([]);
+    const find = (id: string) => {
+        onFind();
+        setFound((all) => (all.includes(id) ? all : [...all, id]));
+    };
+    return { found, find };
 }
 
 /** What someone weighs, so it can be said in kilos on the way down. It stays on the page. */
@@ -132,13 +149,27 @@ const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[
 const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-100";
 const MAIN = "pointer-events-auto rounded-lg bg-amber-100 px-5 py-3 font-semibold text-black transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
+/** What's said at one of the stops on the way. */
+function Passed({ stop, children }: { stop: Stop; children: ReactNode }) {
+    return (
+        <Card>
+            <p className="mb-1.5 text-base text-amber-100">{stop.km > RADIUS ? `${sayKm(THROUGH - stop.km)} to the way out` : `${sayKm(stop.km)} down`}</p>
+            <h2 data-name className={NAME}>{stop.name}</h2>
+            <p className={SAYS}>{stop.says}</p>
+            {children}
+        </Card>
+    );
+}
+
 /** What's said where it comes out. */
-function Out({ way, home, onBack }: { way: Way; home: string; onBack: () => void }) {
+function Out({ way, home, found, onBack }: { way: Way; home: string; found: string[]; onBack: () => void }) {
+    const missed = sayMissed(found);
     return (
         <>
             <h2 data-name className={NAME}>You&apos;re out, {way.out}</h2>
             <p className={SAYS}>By the Sun it&apos;s about {sayHour(way.hour)} here. It&apos;s always so: your noon is midnight on this side, and your summer is winter.</p>
             <p className={SAYS}>{way.sea ? "Coming up in the sea is what usually happens" : "You were lucky to come up on land"}. Only {way.dry}% of the world&apos;s land has land on the other side.</p>
+            <p className={SAYS}>{missed ? `Still in the walls: ${missed}.` : "And you found everything there was in the walls."}</p>
             <button type="button" onClick={onBack} className={`mt-5 ${MAIN}`}>Back to {home}</button>
         </>
     );
@@ -167,7 +198,7 @@ export function Dig() {
     const { list, show } = useWords();
     const { hum, on: loud, toggle } = useHum();
     const [on, setOn] = useState(0);
-    const { canvas, gauges } = useStage(way, at, hum, (i) => {
+    const { canvas, gauges, finds, lantern } = useStage(way, at, hum, (i) => {
         show(i);
         setOn(i);
     });
@@ -175,6 +206,10 @@ export function Dig() {
         setTown(t);
         if (t) setFrom({ lat: t.lat, lon: t.lon, name: t.name.split(",")[0], theirs: false });
     };
+    const { found, find } = useBag(() => {
+        stop();
+        hum.current?.found();
+    });
     const again = () => window.scrollTo({ top: 0, behavior: isCalm() ? "auto" : "smooth" });
     const whose = from.theirs ? ", which is about where you are," : town ? "" : ", where I live,";
     return (
@@ -182,6 +217,7 @@ export function Dig() {
             <div className="fixed inset-0 overflow-hidden">
                 <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
                 <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.88),rgba(0,0,0,0.6)_34%,transparent_58%,transparent_70%,rgba(0,0,0,0.8))] lg:bg-[linear-gradient(90deg,rgba(0,0,0,0.82),rgba(0,0,0,0.5)_32%,transparent_52%,transparent_72%,rgba(0,0,0,0.6))]" />
+                <Finds ref={finds} found={found} onFind={find} />
                 <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-[96rem] flex-col justify-between px-5 py-6 [text-shadow:0_1px_12px_rgba(0,0,0,0.9)] md:px-8 lg:flex-row lg:items-stretch lg:py-9">
                     <div className="contents lg:relative lg:block lg:w-[28rem]">
                         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -189,7 +225,7 @@ export function Dig() {
                         <ol ref={list} aria-live="polite" className="relative min-h-[15rem] lg:absolute lg:inset-0 lg:min-h-0">
                             <Card first>
                                 <h1 data-enter="title" className="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[0.96] tracking-tight">Dig straight down</h1>
-                                <p data-enter className={SAYS}>From {from.name}{whose} through the middle of the Earth and out the other side. Scroll to dig. Your pointer is a lamp.</p>
+                                <p data-enter className={SAYS}>From {from.name}{whose} through the middle of the Earth and out the other side. Scroll to dig. Six things are buried in the walls: light them up, and press them to dig them out.</p>
                                 <div data-enter className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
                                     <button type="button" onClick={jump} className={MAIN}>Jump in instead</button>
                                     <span className="text-sm text-neutral-200">A 38-minute fall, in 38 seconds</span>
@@ -199,20 +235,14 @@ export function Dig() {
                                     <Weight onWeigh={(kg) => gauges.current?.weigh(kg)} />
                                 </div>
                             </Card>
-                            {way.stops.slice(1, -1).map((s) => (
-                                <Card key={s.name}>
-                                    <p className="mb-1.5 text-base text-amber-100">{s.km > RADIUS ? `${sayKm(THROUGH - s.km)} to the way out` : `${sayKm(s.km)} down`}</p>
-                                    <h2 data-name className={NAME}>{s.name}</h2>
-                                    <p className={SAYS}>{s.says}</p>
-                                    {s.km === CORE_KM && <Knock gauges={gauges} onKnock={() => hum.current?.thud()} />}
-                                </Card>
-                            ))}
-                            <Card><Out way={way} home={from.name} onBack={again} /></Card>
+                            {way.stops.slice(1, -1).map((s) => <Passed key={s.name} stop={s}>{s.km === CORE_KM && <Knock gauges={gauges} onKnock={() => hum.current?.thud()} />}</Passed>)}
+                            <Card><Out way={way} home={from.name} found={found} onBack={again} /></Card>
                         </ol>
                     </div>
                     <div className="absolute left-5 top-16 md:left-8 lg:static lg:self-center"><Gauges ref={gauges} /></div>
                 </div>
                 <Controls loud={loud} onLoud={toggle} falling={falling} midway={on !== 0 && on !== way.stops.length - 1} onStop={stop} onFall={jump} />
+                <Lantern ref={lantern} />
             </div>
         </div>
     );

@@ -1,0 +1,8 @@
+soil, strata, stone, mantle, heights-a, heights-b: Poly Haven (https://polyhaven.com), CC0.
+finds/ammonite.webp: Pleuroceras solare, H. Zell, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/), cut out of its background.
+finds/gold.webp: gold nugget, SilkTork, public domain.
+finds/garnet.webp: almandine, Didier Descouens, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), cut out of its background.
+finds/diamond.webp: rough diamond, U.S. Geological Survey, public domain.
+finds/peridot.webp: forsterite, Robert M. Lavinsky, iRocks.com, CC BY-SA 3.0, cut out of its background.
+finds/iron.webp: a slice of an iron meteorite, Aram Dulyan, public domain.
+The cut-outs of CC BY-SA photos are shared under the same licences.
