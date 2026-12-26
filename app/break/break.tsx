@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SERVERS, startBackend, type Backend, type Part, type Safety } from "@/lib/backend";
 import { gsap, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { HandsOn, PLAIN } from "./hands-on";
@@ -7,6 +8,9 @@ import { Minute } from "./minute";
 import { tell } from "./say";
 import { ShiftPanel, useShift } from "./shift";
 import { Stage, type Seen } from "./stage";
+import { Switch } from "./switch";
+
+const Tickets = dynamic(() => import("./tickets/tickets").then((m) => m.Tickets));
 
 // A website's machinery, to be broken: press a part and it's off, and the rest deals with
 // it as well as it can. (How it works: lib/backend.ts.)
@@ -85,20 +89,6 @@ function LineOf({ line, first }: { line: Line; first: boolean }) {
     );
 }
 
-function Switch({ on, title, line, onFlip }: { on: boolean; title: string; line: string; onFlip: () => void }) {
-    return (
-        <button type="button" role="switch" aria-checked={on} onClick={onFlip} className="flex w-full items-start gap-3 rounded-lg p-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-200">
-            <span aria-hidden className={`mt-0.5 h-6 w-10 shrink-0 rounded-full p-0.5 transition-colors ${on ? "bg-teal-400" : "bg-white/20"}`}>
-                <span className={`block h-5 w-5 rounded-full bg-white transition-transform ${on ? "translate-x-4" : ""}`} />
-            </span>
-            <span>
-                <span className="block text-[15px] font-medium text-white">{title}</span>
-                <span className="block text-[13px] leading-snug text-neutral-400">{line}</span>
-            </span>
-        </button>
-    );
-}
-
 /** Things to try, for someone who doesn't know where to start: what's off, how busy it is, and whether the site is ready for it. */
 const TRY: ({ name: string; line: string } & Setting)[] = [
     { name: "A server dies", line: "The other two take over.", off: ["s2"], visitors: USUAL, safety: { retry: true, breaker: true } },
@@ -149,7 +139,12 @@ function Controls({ off, busy, safety, whole, tried, onTry, onCome, onGuard }: C
     );
 }
 
-function Head() {
+type Tab = "machine" | "tickets";
+const TABS: Record<Tab, { name: string; line: string }> = {
+    machine: { name: "The machine", line: "This is how a busy website works, made small. Every dot is somebody asking for a page. Press any part to switch it off, and watch what the rest does about it." },
+    tickets: { name: "Tickets go on sale", line: "It's ten o'clock, there are 540 seats, and everyone wants one. Get yours, the way BookMyShow or District would have you do it." },
+};
+function Head({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
     return (
         <header>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -159,18 +154,35 @@ function Head() {
             <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.3rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">
                 Break my server
             </h1>
-            <p data-enter className="mt-3 max-w-md text-base leading-snug text-neutral-300">This is how a busy website works, made small. Every dot is somebody asking for a page. Press any part to switch it off, and watch what the rest does about it.</p>
+            <div data-enter className="mt-4 flex gap-1 rounded-xl bg-white/10 p-1">
+                {(Object.keys(TABS) as Tab[]).map((t) => (
+                    <button key={t} type="button" aria-pressed={tab === t} onClick={() => onTab(t)} className={`h-10 flex-1 rounded-lg px-2 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${tab === t ? "bg-white text-neutral-950" : "text-neutral-200 hover:text-white"}`}>{TABS[t].name}</button>
+                ))}
+            </div>
+            <p data-enter className="mt-3 max-w-md text-base leading-snug text-neutral-300">{TABS[tab].line}</p>
         </header>
     );
 }
 
+/** The page: the machine, or the morning tickets go on sale. */
 export function BreakIt() {
     const page = useRef<HTMLDivElement>(null);
+    useEntrance(page);
+    const [tab, setTab] = useState<Tab | null>(null);
+    useEffect(() => void (window.location.hash === "#tickets" && setTab("tickets")), []);
+    const go = (t: Tab) => {
+        setTab(t);
+        window.history.replaceState(null, "", t === "tickets" ? "#tickets" : window.location.pathname);
+    };
+    const head = <Head tab={tab ?? "machine"} onTab={go} />;
+    return <div ref={page} data-in={tab ? "" : undefined} className="relative min-h-dvh overflow-x-clip bg-[#07090c] text-white">{tab === "tickets" ? <Tickets head={head} /> : <Machine head={head} />}</div>;
+}
+
+function Machine({ head }: { head: ReactNode }) {
     const { b, visitors, state, lines, look } = useBackend();
     const [busy, setBusy] = useState(USUAL);
     const [safety, setSafety] = useState<Safety>({ retry: true, breaker: true });
     const [tried, setTried] = useState("");
-    useEntrance(page);
     const come = (n: number) => {
         visitors.current = n;
         setBusy(n);
@@ -197,10 +209,10 @@ export function BreakIt() {
         look();
     };
     return (
-        <div ref={page} className="relative min-h-dvh overflow-hidden bg-[#07090c] text-white">
+        <div className="relative">
             <div aria-hidden className="pointer-events-none absolute inset-0 transition-opacity duration-700" style={{ opacity: Math.min(1, (1 - state.answered) * 1.6), background: "radial-gradient(ellipse at 70% 40%, rgba(185,28,28,0.28), transparent 65%)" }} />
             <div className="relative mx-auto grid max-w-[1500px] gap-x-10 px-5 pb-12 pt-6 md:px-8 lg:min-h-dvh lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:pt-9">
-                <Head />
+                {head}
                 <div data-enter className="mt-6 flex flex-col gap-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:h-[max(640px,calc(100dvh-4rem))]">
                     <div className="h-[116vw] max-h-[560px] min-h-0 lg:h-auto lg:max-h-none lg:flex-1">
                         <Stage b={b} visitors={visitors} seen={state} onFlip={flip} />
