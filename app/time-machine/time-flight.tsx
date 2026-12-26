@@ -12,6 +12,7 @@ export type FlightStop = { id: string; month: string; title: string; what: strin
 const FITS = "(min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 const SCREENS = 5; // how much scroll it takes
 const APART = 2600; // px between one version and the next, into the screen
+const BEFORE = -0.55; // where the eye waits, short of the first
 const EYE = 1300; // px from the eye to the screen (the CSS perspective)
 
 export function TimeFlight({ stops }: { stops: FlightStop[] }) {
@@ -61,7 +62,7 @@ export function TimeFlight({ stops }: { stops: FlightStop[] }) {
             let w = 0;
             let h = 0;
             let queued = 0;
-            const flight = { at: -0.55 }; // which version the eye is at (0 the first), in between as it moves
+            const flight = { at: BEFORE }; // which version the eye is at (0 the first), in between as it moves
 
             const paint = () => {
                 queued = 0;
@@ -108,13 +109,22 @@ export function TimeFlight({ stops }: { stops: FlightStop[] }) {
 
             gsap.registerPlugin(ScrollTrigger);
             const all = gsap.context(() => {
+                // (the first comes up out of the dark by itself, and the flight begins with the first bit
+                // of scrolling, not when the screen gets to the top: till then it looked as if nothing worked)
+                const intro = gsap.fromTo(flight, { at: -1.7 }, { at: BEFORE, duration: 1.7, ease: "power3.out", onUpdate: redraw });
+                ScrollTrigger.create({ trigger: el, start: "top top", end: "bottom bottom", pin: st, pinSpacing: false, anticipatePin: 1 });
                 const film = gsap.timeline({
-                    onUpdate: redraw,
-                    scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", pin: st, pinSpacing: false, anticipatePin: 1, scrub: 0.6 },
+                    onUpdate: () => {
+                        intro.kill();
+                        redraw();
+                    },
+                    scrollTrigger: { trigger: el, start: 0, end: "bottom bottom", scrub: 0.6 },
                 });
+                film.to(st.querySelector("[data-cue]"), { autoAlpha: 0, duration: 0.2 }, 0);
                 // to each version in turn, gathering speed and slowing to a stop at it
                 stops.forEach((_, i) => {
-                    film.to(flight, { at: i, duration: i ? 1 : 0.55, ease: i ? "power2.inOut" : "power2.out" });
+                    if (i) film.to(flight, { at: i, duration: 1, ease: "power2.inOut" });
+                    else film.fromTo(flight, { at: BEFORE }, { at: 0, duration: 0.55, ease: "power2.out", immediateRender: false }, 0);
                     const there = film.duration();
                     film.fromTo(words[i], { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.22, ease: "power2.out" }, there - 0.24);
                     film.to({}, { duration: i === stops.length - 1 ? 0.5 : 0.28 });
@@ -167,6 +177,7 @@ export function TimeFlight({ stops }: { stops: FlightStop[] }) {
                         <p className="mt-4 text-base leading-relaxed text-neutral-200 xl:text-lg">{s.what}</p>
                     </div>
                 ))}
+                <p data-cue className="absolute left-[5vw] top-[34%] text-lg text-neutral-200">Keep scrolling to fly through them.</p>
                 <div aria-hidden className="absolute bottom-9 left-[5vw] flex items-center gap-2">
                     {stops.map((s) => (
                         // (lit by fading a second bar in: changing the colour itself held up the flight)
