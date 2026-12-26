@@ -113,3 +113,34 @@ export function outFrom({ lat, lon }: LatLon, metres: number, angle: number): La
 }
 /** The zoom at which so many metres, there, are so many pixels. */
 export const zoomFor = (metres: number, px: number, lat: number) => Math.log2((px * ROUND_M * Math.cos(lat * RAD)) / (metres * TILE));
+
+// ---- getting from one view to another ----------------------------------------------------
+
+/** What's in the middle of the map, and how close it's seen. */
+export type View = Point & { z: number };
+const BEND = Math.SQRT2; // how readily it rises to see far
+
+/** The smooth way between two views on a screen so wide (van Wijk and Nuij's): straight in or
+ *  out over one spot, and up, across and down again between two. `far`: how long a way it is. */
+export function flight(a: View, b: View, screen: number): { far: number; at: (t: number) => View } {
+    const across = (z: number) => screen / (TILE * 2 ** z);
+    const [w0, w1] = [across(a.z), across(b.z)];
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const d = Math.hypot(dx, dy);
+    const view = (t: number, share: number, w: number): View => (t >= 1 ? { ...b } : { x: a.x + dx * share, y: a.y + dy * share, z: Math.log2(screen / (TILE * w)) });
+    if (d < w0 * 1e-6) {
+        const far = Math.log(w1 / w0) / BEND;
+        return { far: Math.abs(far), at: (t) => view(t, t, w0 * Math.exp(BEND * t * far)) };
+    }
+    const b0 = (w1 * w1 - w0 * w0 + BEND ** 4 * d * d) / (2 * w0 * BEND ** 2 * d);
+    const b1 = (w1 * w1 - w0 * w0 - BEND ** 4 * d * d) / (2 * w1 * BEND ** 2 * d);
+    const [r0, r1] = [-Math.asinh(b0), -Math.asinh(b1)];
+    const far = (r1 - r0) / BEND;
+    return {
+        far,
+        at: (t) => {
+            const s = BEND * t * far + r0;
+            return view(t, (w0 * (Math.cosh(r0) * Math.tanh(s) - Math.sinh(r0))) / (BEND ** 2 * d), (w0 * Math.cosh(r0)) / Math.cosh(s));
+        },
+    };
+}

@@ -1,5 +1,5 @@
-import { TILE, WORLDS, metresOut, nextStarKm, onMap, outFrom, sayMetres, type LatLon, type Size } from "@/lib/neighbourhood";
-import type { Screen, View } from "./street-map";
+import { TILE, WORLDS, metresOut, nextStarKm, onMap, outFrom, sayMetres, type LatLon, type Size, type View } from "@/lib/neighbourhood";
+import type { Screen } from "./tiles";
 
 // The Sun over a town and the planets round it (street-map.ts is under them): their ways
 // true to scale over the ground, each where it stands today; they themselves drawn far

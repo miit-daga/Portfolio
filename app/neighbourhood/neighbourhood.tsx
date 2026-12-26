@@ -19,20 +19,29 @@ async function ask<T>(url: string): Promise<T> {
     return r.json();
 }
 
+/** Where the Sun has been put, as it's said on the page. */
+type Over = { name: string; how: "home" | "guess" | "town" | "spot" };
+const OVER: Record<Over["how"], (name: string) => string> = {
+    home: (name) => `Laid over ${name}, where I live. It works for any town.`,
+    guess: (name) => `Laid over ${name}, which is about where you are. It works for any town.`,
+    town: (name) => `Laid over ${name}.`,
+    spot: () => "Laid over the spot you pressed.",
+};
+
 /** Where the visitor is, about, and where the planets are today. */
 function useHere() {
     const [sun, setSun] = useState<LatLon>(HOME);
-    const [name, setName] = useState("Kolkata");
+    const [over, setOver] = useState<Over>({ name: "Kolkata", how: "home" });
     const [angles, setAngles] = useState<Record<string, number>>({});
     useEffect(() => {
         ask<(LatLon & { city: string | null }) | null>("/api/journey").then((p) => {
             if (!p) return;
             setSun({ lat: p.lat, lon: p.lon });
-            setName(p.city ?? "your town");
+            setOver({ name: p.city ?? "your town", how: "guess" });
         }, () => {}); // (then it's Kolkata's)
         ask<SolarNow>("/api/solar-system").then((n) => setAngles(Object.fromEntries(n.planets.map((p) => [p.name, p.lon]))), () => {});
     }, []);
-    return { sun, setSun, name, setName, angles };
+    return { sun, setSun, over, setOver, angles };
 }
 
 /** Which one is told of; walked out to, one after another, if it's let. */
@@ -58,25 +67,45 @@ function useWalk() {
 
 const SMALL = "h-11 rounded-lg border border-white/25 bg-black/50 px-4 text-[15px] transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-35";
 
+function Steps({ at, walking, go, walk }: ReturnType<typeof useWalk>) {
+    return (
+        <div className="mt-4 flex gap-2">
+            <button type="button" onClick={walk} className="h-11 min-w-[8.5rem] rounded-lg bg-amber-200 px-5 text-[15px] font-semibold text-neutral-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                {walking ? "Stop here" : at >= LAST ? "Start again" : "Walk outward"}
+            </button>
+            <button type="button" onClick={() => go(at - 1)} disabled={at === 0} className={SMALL}>
+                Back
+            </button>
+            <button type="button" onClick={() => go(at + 1)} disabled={at === LAST} className={SMALL}>
+                Next
+            </button>
+        </div>
+    );
+}
+
 export function Neighbourhood() {
     const page = useRef<HTMLDivElement>(null);
-    const { sun, setSun, name, setName, angles } = useHere();
+    const { sun, setSun, over, setOver, angles } = useHere();
     const [size, setSize] = useState(SIZES[1]);
     const [town, setTown] = useState<Town | null>(null);
     const { at, walking, go, walk } = useWalk();
-    const put = useCallback((p: LatLon) => setSun(p), [setSun]);
-    const canvas = useMap({ sun, size, at }, angles, put);
+    const put = useCallback((p: LatLon) => {
+        setSun(p);
+        setOver({ name: "the spot you pressed", how: "spot" });
+    }, [setSun, setOver]);
+    const map = useMap({ sun, size, at }, angles, put);
     useEntrance(page);
     const pick = (t: Town | null) => {
         setTown(t);
         if (!t) return;
         setSun({ lat: t.lat, lon: t.lon });
-        setName(t.name.split(",")[0]);
+        setOver({ name: t.name.split(",")[0], how: "town" });
     };
     return (
         <div ref={page} className="relative min-h-dvh bg-[#0a0d12] text-white">
             <div data-enter className="absolute inset-x-0 top-0 h-[54dvh] lg:fixed lg:h-dvh">
-                <canvas ref={canvas} role="img" aria-label={`A map of ${name}, with the planets' ways round the Sun over it`} className="absolute inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing" />
+                <canvas ref={map.under} aria-hidden className="absolute inset-0 h-full w-full" />
+                <canvas ref={map.over} role="img" aria-label={`A map of ${over.name}, with the planets' ways round the Sun over it`} className="absolute inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing" />
                 <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a0d12]/80 via-transparent via-35% to-[#0a0d12] to-100% lg:bg-gradient-to-r lg:from-[#0a0d12] lg:via-[#0a0d12]/70 lg:via-30% lg:to-transparent lg:to-50%" />
                 <p className="absolute right-3 top-4 max-w-[10.5rem] rounded bg-black/60 px-1.5 py-0.5 text-right text-[11px] leading-snug text-neutral-400 lg:bottom-2 lg:top-auto lg:max-w-none [&_a:hover]:text-white">
                     <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
@@ -90,20 +119,11 @@ export function Neighbourhood() {
                 <h1 data-enter="title" className="mt-4 font-display text-[clamp(2rem,3.7vw,3rem)] font-bold leading-[1] tracking-tight [text-shadow:0_1px_14px_#0a0d12]">
                     The solar system in your neighbourhood
                 </h1>
-                <div className="mt-[36dvh] space-y-6 lg:mt-7">
+                <div className="mt-[36dvh] space-y-5 lg:mt-4">
+                    <p data-enter role="status" className="text-[15px] leading-snug text-neutral-300">{OVER[over.how](over.name)}</p>
                     <div data-enter>
                         <Story sun={sun} size={size} at={at} />
-                        <div className="mt-4 flex gap-2">
-                            <button type="button" onClick={walk} className="h-11 min-w-[8.5rem] rounded-lg bg-amber-200 px-5 text-[15px] font-semibold text-neutral-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-                                {walking ? "Stop here" : at >= LAST ? "Start again" : "Walk outward"}
-                            </button>
-                            <button type="button" onClick={() => go(at - 1)} disabled={at === 0} className={SMALL}>
-                                Back
-                            </button>
-                            <button type="button" onClick={() => go(at + 1)} disabled={at === LAST} className={SMALL}>
-                                Next
-                            </button>
-                        </div>
+                        <Steps {...{ at, walking, go, walk }} />
                     </div>
                     <div data-enter>
                         <SizeChoice size={size} sizes={SIZES} onSize={setSize} />
