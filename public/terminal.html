@@ -219,7 +219,7 @@
 
     <canvas id="matrix-canvas"></canvas>
 
-    <div id="terminal" onclick="document.getElementById('input-line').focus()">
+    <div id="terminal">
         <div id="output-container"></div>
         <div id="prompt-row" class="flex items-center">
             <span class="prompt"></span>
@@ -723,9 +723,46 @@
             }
         });
 
+        // --- PRINTING SAFELY ------------------------------------------------
+        // What's printed can carry something a visitor typed, a link's ?cmd= or
+        // another site's reply, so nothing is taken as HTML on trust. typeLine
+        // prints plain text, never HTML. typeRaw prints HTML, but only the tags
+        // and attributes below: anything else in it is dropped. A command to
+        // click, onclick="runCommandFromClick('help')", becomes data-run, and
+        // one listener runs it: no script is ever made from printed text (nor
+        // allowed: next.config.mjs, the terminal's Content-Security-Policy).
+        const SAFE_TAGS = new Set(['A', 'B', 'BR', 'DIV', 'PRE', 'SPAN']);
+        const SAFE_ATTRS = new Set(['class', 'download', 'href', 'id', 'rel', 'style', 'target']);
+        const SAFE_LINK = /^(https?:\/\/|mailto:|\/(?!\/)|#)/i;
+        const RUNS = /^runCommandFromClick\('([^'\\]{1,200})'\)$/;
+
+        function cleanHtml(html) {
+            // (a template's contents are inert: nothing in it loads or runs)
+            const box = document.createElement('template');
+            box.innerHTML = html;
+            for (const el of [...box.content.querySelectorAll('*')]) {
+                if (!SAFE_TAGS.has(el.tagName)) { el.replaceWith(el.textContent); continue; }
+                const run = RUNS.exec(el.getAttribute('onclick') || '');
+                for (const { name, value } of [...el.attributes]) {
+                    if (!SAFE_ATTRS.has(name)
+                        || (name === 'href' && !SAFE_LINK.test(value.trim()))
+                        || (name === 'style' && /url\(|position|z-index/i.test(value))) el.removeAttribute(name);
+                }
+                if (run) el.dataset.run = run[1];
+                if (el.target === '_blank') el.rel = 'noopener noreferrer';
+            }
+            return box.content;
+        }
+        document.getElementById('terminal').addEventListener('click', () => document.getElementById('input-line').focus());
+        outputContainer.addEventListener('click', (e) => {
+            const el = e.target.closest('[data-run]');
+            if (el) runCommand(el.dataset.run);
+        });
+
         function typeLine(line, delay = 20) {
             throwIfCancelled();
-            if (captureBuffer) { captureBuffer.push(line); return Promise.resolve(); }
+            line = String(line);
+            if (captureBuffer) { captureBuffer.push(escapeHtml(line)); return Promise.resolve(); }
             return new Promise(resolve => {
                 let i = 0;
                 const p = document.createElement('div');
@@ -734,13 +771,13 @@
                 
                 function type() {
                     if (bootSkipped) {
-                        p.innerHTML = line;
+                        p.textContent = line;
                         terminal.scrollTop = terminal.scrollHeight;
                         resolve();
                         return;
                     }
                     if (i < line.length) {
-                        p.innerHTML += line.charAt(i);
+                        p.textContent += line.charAt(i);
                         i++;
                         terminal.scrollTop = terminal.scrollHeight;
                         setTimeout(type, delay);
@@ -759,7 +796,7 @@
                 const p = document.createElement('div');
                 p.className = 'output';
                 outputContainer.appendChild(p);
-                p.innerHTML = html; 
+                p.append(cleanHtml(html));
                 terminal.scrollTop = terminal.scrollHeight;
                 resolve();
             });
@@ -809,12 +846,12 @@
                 const start = Date.now();
                 function update() {
                     if (!bootSkipped && Date.now() - start < duration) {
-                        p.innerHTML = `  ${frames[i % frames.length]} ${text}`;
+                        p.textContent = `  ${frames[i % frames.length]} ${text}`;
                         i++;
                         terminal.scrollTop = terminal.scrollHeight;
                         setTimeout(update, interval);
                     } else {
-                        p.innerHTML = `  <span style="color:var(--term-primary)">✓</span> ${text}`;
+                        p.replaceChildren(cleanHtml(`  <span style="color:var(--term-primary)">✓</span> ${escapeHtml(text)}`));
                         terminal.scrollTop = terminal.scrollHeight;
                         resolve();
                     }
@@ -826,7 +863,7 @@
         function addInputLine(command) {
             const div = document.createElement('div');
             div.className = 'output';
-            div.innerHTML = `<span class="prompt"></span> ${command}`;
+            div.append(cleanHtml(`<span class="prompt"></span> ${escapeHtml(command)}`));
             outputContainer.appendChild(div);
         }
 
@@ -1520,18 +1557,16 @@
 
         // Rendered lines are HTML. grep has to match what the visitor sees, so
         // strip to text content before testing.
-        const HTML_PROBE = document.createElement('div');
         function lineText(html) {
-            HTML_PROBE.innerHTML = html;
-            return HTML_PROBE.textContent || '';
+            return cleanHtml(html).textContent || '';
         }
 
         // Highlight matches without corrupting the surrounding markup: walk text
         // nodes only, so a hit inside <span class="nav-link"> keeps its span.
         function highlightMatches(html, re) {
-            const host = document.createElement('div');
-            host.innerHTML = html;
-            const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+            const host = document.createElement('template');
+            host.innerHTML = html; // (inert, and cleaned when it's printed)
+            const walker = document.createTreeWalker(host.content, NodeFilter.SHOW_TEXT);
             const nodes = [];
             while (walker.nextNode()) nodes.push(walker.currentNode);
             for (const node of nodes) {
@@ -3416,7 +3451,7 @@
             return new Promise((resolve) => {
                 const row = document.createElement('div');
                 row.className = 'output';
-                row.innerHTML = `<span class="highlight-value">${label}</span>`;
+                row.append(cleanHtml(`<span class="highlight-value">${label}</span>`));
                 outputContainer.appendChild(row);
                 if (masked) inputLine.type = 'password';
                 inputLine.value = '';
@@ -3665,7 +3700,15 @@
             'reboot', 'exit', 'home', 'back',   // would loop or close the tab
             'sign', 'jettison',                  // would write or delete
             'clear', 'mute',                     // pointless from a link
+            'alias', 'unalias', 'login', 'logout', // would stay behind in their browser
+            'curl', 'wget',                      // would send requests from their browser
         ]);
+        // (and `open` only for this site's own sections: a link must not show
+        // someone else's page inside this one)
+        const urlMayRun = (text) => {
+            const [base, arg = ''] = expandAlias(text).trim().toLowerCase().split(/\s+/);
+            return !URL_CMD_BLOCKED.has(base) && (base !== 'open' || !arg || Object.hasOwn(OPEN_SECTIONS, arg));
+        };
 
         function runUrlCommand() {
             let raw = '';
@@ -3681,11 +3724,7 @@
 
             const segments = splitChain(raw);
             if (!segments.length) return;
-            const refused = segments.some((seg) => {
-                const base = expandAlias(seg.text).trim().split(/\s+/)[0].toLowerCase();
-                return URL_CMD_BLOCKED.has(base);
-            });
-            if (refused) return;
+            if (!segments.every((seg) => urlMayRun(seg.text))) return;
 
             window.setTimeout(() => { if (!isTyping) runCommand(raw); }, 450);
         }
@@ -4910,7 +4949,7 @@
 
             if (!data.improved) {
                 SoundFX.enter();
-                await typeLine(`${escapeHtml(name)} is already on the board at ${data.best}. Nothing changed.`, 10);
+                await typeLine(`${name} is already on the board at ${data.best}. Nothing changed.`, 10);
                 return;
             }
             SoundFX.successChime();
@@ -5301,7 +5340,7 @@
             const bareStage = cmd.split(/\s+/)[0];
             if (PIPE_STAGES.includes(bareStage)) {
                 SoundFX.error();
-                await typeRaw(`<span class="error-text">${bareStage}: nothing piped in.</span>`);
+                await typeRaw(`<span class="error-text">${escapeHtml(bareStage)}: nothing piped in.</span>`);
                 const args = bareStage === 'grep' ? ' [-i] [-v] <pattern>'
                     : bareStage === 'wc' ? ' -l'
                     : ' [-n N]';
@@ -5501,11 +5540,11 @@
                             `You can't recite a directory to a cat. Try 'ls ${filename}' if you must snoop. 🐱`,
                             `Error: '${filename}' is a box, not a snack. The cat is disappointed. 🐱`,
                         ];
-                        await typeRaw(`<span class="error-text">cat: ${filename}: Is a directory</span>`);
+                        await typeRaw(`<span class="error-text">cat: ${escapeHtml(filename)}: Is a directory</span>`);
                         await new Promise(r => setTimeout(r, 200));
                         await typeLine(catDirJokes[Math.floor(Math.random() * catDirJokes.length)], 5);
                     } else {
-                        await typeRaw(`<span class="error-text">cat: ${filename}: No such file or directory</span>`);
+                        await typeRaw(`<span class="error-text">cat: ${escapeHtml(filename)}: No such file or directory</span>`);
                         await new Promise(r => setTimeout(r, 300));
                         await typeLine("Psst... did you mean 'cat' without args? That one actually meows. 🐱", 5);
                     }
@@ -5541,10 +5580,10 @@
                     await typeLine("Backing out slowly... you saw nothing. 👀", 10);
                 } else if (target.toLowerCase() === 'secret_plans.txt') {
                     SoundFX.error();
-                    await typeRaw(`<span class="error-text">cd: ${target}: Not a directory</span>`);
+                    await typeRaw(`<span class="error-text">cd: ${escapeHtml(target)}: Not a directory</span>`);
                 } else {
                     SoundFX.error();
-                    await typeRaw(`<span class="error-text">cd: ${target}: No such file or directory</span>`);
+                    await typeRaw(`<span class="error-text">cd: ${escapeHtml(target)}: No such file or directory</span>`);
                     await typeRaw(`<span class="error-text">You're stuck here. Might as well type 'help'. 😏</span>`);
                 }
                 endTurn();
@@ -5617,12 +5656,12 @@
 
                     SoundFX.error();
                     if (!exists) {
-                        await typeRaw(`<span class="error-text">rm: cannot remove '${target}': No such file or directory</span>`);
+                        await typeRaw(`<span class="error-text">rm: cannot remove '${escapeHtml(target)}': No such file or directory</span>`);
                     } else if (!hasRecursive && isDir) {
-                        await typeRaw(`<span class="error-text">rm: cannot remove '${target}': Is a directory</span>`);
+                        await typeRaw(`<span class="error-text">rm: cannot remove '${escapeHtml(target)}': Is a directory</span>`);
                         await typeRaw(`<span class="error-text">Hint: You'll need -r for that. Not that it'll help. 😏</span>`);
                     } else {
-                        await typeRaw(`<span class="error-text">rm: cannot remove '${target}': Permission denied</span>`);
+                        await typeRaw(`<span class="error-text">rm: cannot remove '${escapeHtml(target)}': Permission denied</span>`);
                         await typeRaw(`<span class="error-text">${randomTaunt(isDir)}</span>`);
                     }
                 }
@@ -5641,7 +5680,7 @@
                     await typeLine(`Creating directory '${dirname}'...`, 20);
                     await new Promise(r => setTimeout(r, 500));
                     SoundFX.error();
-                    await typeRaw(`<span class="error-text">mkdir: cannot create directory '${dirname}': Read-only file system</span>`);
+                    await typeRaw(`<span class="error-text">mkdir: cannot create directory '${escapeHtml(dirname)}': Read-only file system</span>`);
                     await typeRaw(`<span class="error-text">This terminal is a museum, not a workshop. Look, don't touch. 🏛️</span>`);
                 }
                 endTurn();
@@ -5654,7 +5693,7 @@
                 await typeRaw(`<span class="error-text">user is not in the sudoers file. This incident will be reported to Santa 🎅.</span>`);
                 if (cmd !== 'sudo') {
                     const sudoCmd = command.substring(5).trim();
-                    await typeRaw(`<span class="error-text">Nice try running '${sudoCmd}' with elevated privileges.</span>`);
+                    await typeRaw(`<span class="error-text">Nice try running '${escapeHtml(sudoCmd)}' with elevated privileges.</span>`);
                 }
                 endTurn();
                 return;
@@ -5677,7 +5716,7 @@
                     await typeLine("secret_plans.txt", 5);
                 } else {
                     SoundFX.error();
-                    await typeRaw(`<span class="error-text">ls: cannot access '${lsTarget}': No such file or directory</span>`);
+                    await typeRaw(`<span class="error-text">ls: cannot access '${escapeHtml(lsTarget)}': No such file or directory</span>`);
                 }
                 endTurn();
                 return;
@@ -5710,7 +5749,7 @@
                     await typeLine(`Theme set to '${arg}'. ✨`, 10);
                 } else {
                     SoundFX.error();
-                    await typeRaw(`<span class="error-text">theme: '${arg}' isn't a valid colour. Try a preset (${names.join(', ')}) or any CSS colour like 'tomato' or '#ff6600'.</span>`);
+                    await typeRaw(`<span class="error-text">theme: '${escapeHtml(arg)}' isn't a valid colour. Try a preset (${names.join(', ')}) or any CSS colour like 'tomato' or '#ff6600'.</span>`);
                 }
                 endTurn();
                 return;
@@ -5805,7 +5844,7 @@
                     await offerLeaderboard(arg, bestBefore);
                 } else {
                     SoundFX.error();
-                    await typeRaw(`<span class="error-text">play: '${arg}' is not an available game. Try: ${Object.keys(games).join(', ')}.</span>`);
+                    await typeRaw(`<span class="error-text">play: '${escapeHtml(arg)}' is not an available game. Try: ${Object.keys(games).join(', ')}.</span>`);
                 }
                 endTurn();
                 return;
@@ -6149,7 +6188,7 @@
                 default:
                     if(command.trim() !== '') {
                         SoundFX.error();
-                        await typeRaw(`<span class="error-text">Command not found: ${command}. Type 'help' for a list of available commands.</span>`);
+                        await typeRaw(`<span class="error-text">Command not found: ${escapeHtml(command)}. Type 'help' for a list of available commands.</span>`);
                         const suggestion = closestCommand(cmd);
                         if (suggestion) {
                             await typeRaw(`Did you mean '<span class="nav-link" onclick="runCommandFromClick('${suggestion}')">${suggestion}</span>'?`);

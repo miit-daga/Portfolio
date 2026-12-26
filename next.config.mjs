@@ -1,7 +1,50 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
+// ---- What a browser may do with the site's pages ------------------------------
+// Scripts, styles and fonts come from the site itself; nothing may frame it but
+// itself (the terminal's desk, the arcade's previews), no plugins, and no <base>
+// or form that sends people elsewhere. Pictures and data come from many places
+// (NASA, NOAA, GitHub...), so any https.
+const DEV = process.env.NODE_ENV !== "production";
+const policy = (scripts) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' ${scripts}${DEV ? " 'unsafe-inline' 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    "img-src 'self' https: data: blob:",
+    "media-src 'self' https: data: blob:",
+    `connect-src 'self' https: data: blob:${DEV ? " ws:" : ""}`,
+    "worker-src 'self' blob:",
+    "frame-src 'self' https:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+  ].join("; ");
+
+// The terminal prints what people type, and what a link's ?cmd= says, so there
+// only its own scripts run, each known by its fingerprint: anything slipped into
+// the page is refused. (Worked out from the file, so editing it needs nothing more.)
+const terminal = readFileSync(new URL("./public/terminal.html", import.meta.url), "utf8");
+const terminalScripts = [...terminal.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+  .map(([, code]) => `'sha256-${createHash("sha256").update(code).digest("base64")}'`)
+  .join(" ");
+
+const SAFETY = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  // (the camera is for the terminal's selfie and the contact card's scanner)
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=()" },
+];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   experimental: {
     // The CSS goes in the page itself, so the first paint waits on no stylesheet request
     inlineCss: true,
@@ -13,6 +56,10 @@ const nextConfig = {
   async headers() {
     const day = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=2592000" }];
     return [
+      { source: "/:path*", headers: SAFETY },
+      // (Next's pages carry small inline scripts of their own, made afresh by each build)
+      { source: "/:path((?!terminal\\.html$).*)", headers: [{ key: "Content-Security-Policy", value: policy("'unsafe-inline' 'wasm-unsafe-eval'") }] },
+      { source: "/terminal.html", headers: [{ key: "Content-Security-Policy", value: policy(DEV ? "" : terminalScripts) }] },
       { source: "/:dir(arcade|moon|patches|time-machine|data|fonts)/:file((?!opengraph-image|twitter-image).*\\.(?:jpg|png|webp|svg|mp3|bin|json|woff2))", headers: day },
       { source: "/:file(favicon\\.ico|apple-touch-icon\\.png|hero-portrait\\.png|hero-portrait-dmap\\.png|crew-portrait\\.png|contact-photo\\.jpg|profile\\.png|alien-front\\.svg|alien-profile\\.svg|astronaut\\.svg|craft-cursor\\.svg|craft-cursor-go\\.svg|meow\\.mp3)", headers: day },
       { source: "/quick-seed/:file(engine\\.js|sqlite\\.wasm)", has: [{ type: "query", key: "v" }], headers: [{ key: "Cache-Control", value: "public, max-age=31536000" }] },
