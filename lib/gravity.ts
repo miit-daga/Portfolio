@@ -1,4 +1,4 @@
-// Two windows, one gravity (app/gravity): each open window is a star, standing where the
+// Two stars, one gravity (app/gravity): each open window is a star, standing where the
 // window is on the screen, with planets and dust of its own going round it. Every star
 // pulls on everything, whichever window it's in. Distances are the screen's own pixels.
 

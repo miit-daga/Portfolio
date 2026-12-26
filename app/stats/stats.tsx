@@ -45,7 +45,7 @@ const MAIN: [string, string][] = [
     ["lightspeed_link", "The slowest inbox opened"],
     ["record_link", "Your visit, on a record opened"],
     ["star_link", "Kept alive by visitors opened"],
-    ["gravity_link", "Two windows, one gravity opened"],
+    ["gravity_link", "Two stars, one gravity opened"],
     ["future_link", "The far future opened"],
     ["sky_link", "Your phone is a telescope opened"],
     ["quick_seed_run", "Quick Seed runs"],

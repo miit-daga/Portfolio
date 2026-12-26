@@ -136,7 +136,7 @@ function useCollapse(page: React.RefObject<HTMLDivElement | null>, stage: Stage)
 function BetweenWindows({ windows }: { windows: number }) {
     return (
         <div className="mt-6 max-w-xs border-t border-white/15 pt-4 [text-shadow:0_1px_6px_#000]">
-            <p className="text-[15px] leading-snug text-neutral-300">It works between windows too: open a second one, and drag it over this one.</p>
+            <p className="text-[15px] leading-snug text-neutral-300">It works between two browser windows as well: open a second one, and drag it over this one.</p>
             {windows === 1 && <HowTo />}
             {windows < MOST && (
                 <button type="button" onClick={() => openAnother(windows)} className="mt-3 h-11 rounded-lg border border-white/30 bg-black/50 px-5 text-[15px] text-white transition-colors [text-shadow:none] hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-200">
@@ -208,7 +208,7 @@ export function Gravity() {
                     <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
                         ← Miit Daga
                     </a>
-                    <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.1rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">Two windows, one gravity</h1>
+                    <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.1rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">Two stars, one gravity</h1>
                     <p role="status" data-enter className="mt-3 min-h-[4.2em] text-base leading-snug text-neutral-200 lg:text-lg">
                         <Say text={text} />
                     </p>
