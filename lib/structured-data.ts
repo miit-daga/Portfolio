@@ -41,3 +41,36 @@ export const HOME_PAGE = {
     isPartOf: { "@id": WEBSITE },
     mainEntity: { "@id": PERSON },
 };
+
+type Article = { slug: string; title: string; found: string; date: string; summary: string; tags: string[] };
+
+/** An article of the engineering log, and where it is on the site. */
+export const articlePage = (a: Article) => ({
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "BlogPosting",
+            "@id": `${SITE}/log/${a.slug}#article`,
+            headline: a.found,
+            alternativeHeadline: a.title,
+            description: a.summary,
+            url: `${SITE}/log/${a.slug}`,
+            mainEntityOfPage: `${SITE}/log/${a.slug}`,
+            image: `${SITE}/log/${a.slug}/opengraph-image`,
+            datePublished: a.date,
+            keywords: a.tags,
+            inLanguage: "en",
+            isPartOf: { "@id": WEBSITE },
+            author: { "@type": "Person", "@id": PERSON, name: "Miit Daga", url: SITE },
+            publisher: { "@id": PERSON },
+        },
+        {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Miit Daga", item: SITE },
+                { "@type": "ListItem", position: 2, name: "Engineering log", item: `${SITE}/log` },
+                { "@type": "ListItem", position: 3, name: a.title },
+            ],
+        },
+    ],
+});

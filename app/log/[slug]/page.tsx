@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { articlePage } from "@/lib/structured-data";
 import { POSTS } from "../posts";
 
 // One post of the engineering log (../posts.tsx), built ahead of time
@@ -13,7 +14,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const { slug } = await params;
     const post = POSTS.find((p) => p.slug === slug);
     if (!post) return {};
-    return { title: post.title, description: post.summary, openGraph: { title: `${post.title} · Miit Daga`, description: post.summary, type: "article" } };
+    const [url, title, description] = [`/log/${slug}`, `${post.found} · Miit Daga`, post.summary];
+    return {
+        title: post.found,
+        description,
+        alternates: { canonical: url },
+        openGraph: { type: "article", url, siteName: "Miit Daga", title, description, publishedTime: post.date, authors: ["https://miitdaga.in"], tags: post.tags },
+        twitter: { card: "summary_large_image", creator: "@miit_daga", title, description },
+    };
 }
 
 const date = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -26,6 +34,7 @@ export default async function LogPost({ params }: { params: Promise<{ slug: stri
     const next = POSTS[(i + 1) % POSTS.length];
     return (
         <main className="min-h-dvh bg-black text-white">
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articlePage(post)) }} />
             <article className="mx-auto max-w-2xl px-4 pb-20 pt-8 md:px-8">
                 <Link href="/log" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
                     ← Engineering log

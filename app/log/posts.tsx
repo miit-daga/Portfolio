@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 // building this site, drafted from its code and commits. Each post is plain
 // JSX with a few small helpers below, so there's no Markdown pipeline to keep.
 
-export type Post = { slug: string; title: string; date: string; summary: string; minutes: number; tags: string[]; body: ReactNode };
+/** `found`: its title where it's come upon, in search results and link previews, saying what it solves. */
+export type Post = { slug: string; title: string; found: string; date: string; summary: string; minutes: number; tags: string[]; body: ReactNode };
 
 const P = ({ children }: { children: ReactNode }) => <p className="mt-4 leading-relaxed text-neutral-300">{children}</p>;
 const H = ({ children }: { children: ReactNode }) => <h2 className="font-display mt-10 text-xl font-bold text-white">{children}</h2>;
@@ -20,6 +21,7 @@ export const POSTS: Post[] = [
     {
         slug: "scores-the-server-replays",
         title: "Scores the server doesn't take on trust",
+        found: "How to stop fake scores on a web game's leaderboard",
         date: "2026-09-25",
         summary: "The arcade's leaderboards don't believe the number the browser sends. They replay the whole run, on the server, and keep the score they get.",
         minutes: 5,
@@ -90,6 +92,7 @@ export const POSTS: Post[] = [
     {
         slug: "thirteen-free-models",
         title: "Thirteen free models, one answer",
+        found: "A fallback chain for free LLM APIs: Gemini, Groq, NVIDIA",
         date: "2026-09-26",
         summary: "Mission Control answers questions about my work on nothing but free AI tiers. Here's the fallback chain that keeps it answering when models are busy, slow or out of quota.",
         minutes: 6,
@@ -166,6 +169,7 @@ export const POSTS: Post[] = [
     {
         slug: "deploying-my-own-past",
         title: "Deploying my own past",
+        found: "Deploying old commits of a Next.js site on Vercel",
         date: "2026-09-27",
         summary: "The time machine runs every earlier version of this site, live. Getting 18-month-old commits deployed again took a detour through a security block.",
         minutes: 4,
@@ -191,7 +195,7 @@ export const POSTS: Post[] = [
                 <P>March and May deployed first time. June, August and November came back with:</P>
                 <Pre>{`Error: Vulnerable version of Next.js detected, please update immediately.`}</Pre>
                 <P>
-                    They were on Next.js 15.2.4, which has a known security hole, and Vercel refuses to deploy it. The fix was a patch update in each throwaway copy only, to 15.2.8, the version the live site runs, moving nothing but Next and its own packages:
+                    They were on Next.js 15.2.4, which has a known security hole, and Vercel refuses to deploy it. The fix was a patch update in each throwaway copy only, to 15.2.8, the version the live site was on, moving nothing but Next and its own packages:
                 </P>
                 <Pre>{`pnpm add next@15.2.8 --lockfile-only`}</Pre>
                 <P>The repository&apos;s history stays exactly as it was; the patch lives only in what was deployed. Nothing visible changes between 15.2.4 and 15.2.8.</P>
@@ -215,6 +219,7 @@ export const POSTS: Post[] = [
     {
         slug: "when-to-look-up",
         title: "When to look up",
+        found: "Predicting ISS passes in JavaScript with satellite.js",
         date: "2026-09-27",
         summary: "The contact section tells you when the ISS will next pass over your city. Predicting that takes an orbit model, the Sun's position, and three conditions that all have to hold at once.",
         minutes: 4,
