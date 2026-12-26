@@ -39,3 +39,12 @@ test("the nucleus has everyone in it, none on top of another", () => {
 });
 
 test("how wide a dot is, about", () => assert.deepEqual([dotWidth(3, true), dotWidth(2, false), dotWidth(1, false)], [55e-6, 1e-4, 2.5e-4]));
+
+test("the pace never jumps, and it never turns back", () => {
+    const stops = stopsFor(1e-4);
+    const step = 1 / 400;
+    const depth = Array.from({ length: 4001 }, (_, i) => Math.log(viewAt(stops, i * step)));
+    const pace = depth.slice(1).map((d, i) => (d - depth[i]) / step);
+    assert.ok(pace.every((p) => p <= 1e-9), "back out");
+    pace.slice(1).forEach((p, i) => assert.ok(Math.abs(p - pace[i]) < 0.12, `at ${(i * step).toFixed(2)}: ${pace[i]} to ${p}`));
+});

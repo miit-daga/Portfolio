@@ -32,11 +32,20 @@ export function stopsFor(dot: number): Stop[] {
     ];
 }
 
-/** How much is in view so far along the way: each step the same share smaller than the last. */
+/** How fast it goes in at a stop, so that it neither jerks there nor comes back out: gently between a slow stretch and a quick one (Fritsch and Carlson's way). */
+function speedAt(depth: number[], i: number) {
+    const [before, after] = [depth[i] - depth[i - 1], depth[i + 1] - depth[i]];
+    if (Number.isNaN(before)) return after;
+    if (Number.isNaN(after)) return before;
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+}
+/** How much is in view so far along the way: by how many times it grows, not by how much, and with no change of pace that can be felt. */
 export function viewAt(stops: Stop[], u: number) {
+    const depth = stops.map((s) => Math.log(s.view));
     const i = Math.max(0, Math.min(stops.length - 2, Math.floor(u)));
     const k = Math.max(0, Math.min(1, u - i));
-    return Math.exp(Math.log(stops[i].view) * (1 - k) + Math.log(stops[i + 1].view) * k);
+    const [a, b, from, to] = [depth[i], depth[i + 1], speedAt(depth, i), speedAt(depth, i + 1)];
+    return Math.exp(a * (1 + 2 * k) * (1 - k) ** 2 + from * k * (1 - k) ** 2 + b * k * k * (3 - 2 * k) + to * k * k * (k - 1));
 }
 
 const UNITS: [from: number, name: string][] = [[1, "m"], [1e-3, "mm"], [1e-6, "µm"], [1e-9, "nm"], [1e-12, "pm"], [1e-15, "fm"]];

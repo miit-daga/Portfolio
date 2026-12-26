@@ -26,6 +26,7 @@ function sheet(w: number, h = w) {
 
 // ---- the lamps ---------------------------------------------------------------------------
 
+const MOST_DOTS = 4_200_000;
 const CELL = 240;
 /** One dot's three lamps, as they're lit. */
 function lampsOf(g: G, colour: Colour) {
@@ -139,14 +140,16 @@ function drawPhotos(g: G, f: Frame, photos: Record<string, Photo>, { view }: See
 // ---- where no photograph goes --------------------------------------------------------------
 
 const MANY = 5200;
-type Mote = { x: number; y: number; deep: number };
+type Mote = { x: number; y: number };
+// (told their brightness by where they are in the list, so it needn't be worked out for each)
+const SHADES = Array.from({ length: 6 }, (_, i) => `rgba(${Math.round(150 + 10 * i)},${Math.round(190 + 7 * i)},255,${(0.45 + 0.11 * i).toFixed(2)})`);
 /** Somewhere an electron might be: near the middle most often, in shells. */
 function mote(): Mote {
     const shell = [0.09, 0.2, 0.36, 0.6, 1][Math.floor(Math.random() ** 0.62 * 5)];
     const r = ATOM * 0.62 * Math.max(0.004, shell + (Math.random() + Math.random() - 1) * shell * 0.7);
     const [a, c] = [Math.random() * Math.PI * 2, Math.random() * 2 - 1];
     const s = Math.sqrt(1 - c * c);
-    return { x: Math.cos(a) * s * r, y: Math.sin(a) * s * r, deep: (c + 1) / 2 };
+    return { x: Math.cos(a) * s * r, y: Math.sin(a) * s * r };
 }
 function drawHaze(g: G, f: Frame, motes: Mote[], { view }: Seen) {
     const shown = nearing(view, ATOM * 7, ATOM * 2.4) * (1 - nearing(view, NUCLEUS * 4, NUCLEUS * 1.6));
@@ -162,12 +165,14 @@ function drawHaze(g: G, f: Frame, motes: Mote[], { view }: Seen) {
         g.fillStyle = glow;
         g.fillRect(f.x - cloud, f.y - cloud, cloud * 2, cloud * 2);
     }
-    for (const m of motes) {
-        const [x, y] = [f.x + m.x * f.k, f.y + m.y * f.k];
-        if (x < 0 || y < 0 || x > f.w || y > f.h) continue;
-        g.fillStyle = `rgba(${150 + 60 * m.deep},${190 + 40 * m.deep},255,${shown * (0.45 + 0.55 * m.deep)})`;
-        g.fillRect(x, y, size, size);
+    g.globalAlpha = shown;
+    const each = Math.ceil(MANY / SHADES.length);
+    for (let i = 0; i < MANY; i++) {
+        if (i % each === 0) g.fillStyle = SHADES[i / each];
+        const [x, y] = [f.x + motes[i].x * f.k, f.y + motes[i].y * f.k];
+        if (x > 0 && y > 0 && x < f.w && y < f.h) g.fillRect(x, y, size, size);
     }
+    g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
 }
 
@@ -198,12 +203,15 @@ function drawNucleus(g: G, f: Frame, { pack, balls }: { pack: Pack; balls: [HTML
         g.fillRect(f.x - 60, f.y - 60, 120, 120);
     }
     const one = PROTON * 1.05 * f.k;
-    pack.forEach((n, i) => {
+    // (close to, those at the front hide the rest, and two hundred as big as the screen are more than a graphics chip can do in time)
+    const from = pack.length - Math.max(9, Math.min(pack.length, Math.round(pack.length * (48 / Math.max(one, 1)) ** 1.5)));
+    for (let i = from; i < pack.length; i++) {
+        const n = pack[i];
         const [sx, sy] = [Math.sin(seconds * 9 + i * 2.4), Math.cos(seconds * 8 + i * 1.7)];
         const [x, y] = [f.x + n.x * r + sx * one * 0.05, f.y + n.y * r + sy * one * 0.05];
-        if (x < -one || y < -one || x > f.w + one || y > f.h + one) return;
+        if (x < -one / 2 || y < -one / 2 || x > f.w + one / 2 || y > f.h + one / 2) continue;
         g.drawImage(balls[n.proton ? 0 : 1], x - one / 2, y - one / 2, one, one);
-    });
+    }
     g.globalAlpha = 1;
 }
 
@@ -252,6 +260,26 @@ function drawProton(g: G, f: Frame, { view, seconds }: Seen) {
     g.globalAlpha = 1;
 }
 
+/** Has the graphics chip take in every picture before it's wanted, a dot of each in a corner: taken in at first sight, they'd each hold everything up. */
+function warm(g: G, all: (HTMLCanvasElement | null)[]) {
+    g.globalAlpha = 0.01;
+    all.forEach((pic) => pic && g.drawImage(pic, 0, 0, 2, 2));
+    g.globalAlpha = 1;
+}
+
+/** Goes through the scenes to come once, in a corner two dots wide, before anyone's looking: the first time anything is drawn a new way, the browser stops to work out how. */
+function rehearse(g: G, seen: Seen, scenes: ((f: Frame, s: Seen) => void)[]) {
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, 2, 2);
+    g.clip();
+    for (const view of [1.6e-4, 2.3e-5, 4.6e-6, 2.8e-7, 6e-9, 4.6e-10, 1.2e-12, 2.4e-14, 6e-15, 2.6e-15]) {
+        const f: Frame = { w: 900, h: 900, k: 900 / view, x: 1, y: 1 };
+        scenes.forEach((draw) => draw(f, { ...seen, view, hair: 1 }));
+    }
+    g.restore();
+}
+
 export function makeScene(cv: HTMLCanvasElement) {
     const g = cv.getContext("2d", { alpha: false });
     if (!g) return null;
@@ -264,14 +292,20 @@ export function makeScene(cv: HTMLCanvasElement) {
         /** Whether something new has come in since it was last drawn. */
         fresh: () => come,
         draw(seen: Seen) {
+            const cold = come;
             come = false;
-            const k = Math.min(window.devicePixelRatio || 1, 2);
             const [w, h] = [cv.clientWidth, cv.clientHeight];
+            // (as sharp as the screen, but on a very big one no more dots than can be filled in time)
+            const k = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(MOST_DOTS / (w * h))));
             if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) Object.assign(cv, { width: Math.round(w * k), height: Math.round(h * k) });
             g.setTransform(k, 0, 0, k, 0, 0);
             g.imageSmoothingQuality = "high";
             const wide = w >= 1024;
             const f: Frame = { w, h, k: Math.min(w, h) / seen.view, x: w * (wide ? 0.64 : 0.5), y: h * (wide ? 0.5 : 0.36) };
+            if (cold) {
+                warm(g, [...Object.values(photos).map((p) => p.soft), ...nucleus.balls]);
+                rehearse(g, seen, [(r, s) => lamps(g, r, s), (r, s) => drawHair(g, r, photos.hair, s), (r, s) => drawPhotos(g, r, photos, s), (r, s) => drawHaze(g, r, motes, s), (r, s) => drawNucleus(g, r, nucleus, s), (r, s) => drawProton(g, r, s)]);
+            }
             if (seen.view > PHOTOS.blood) lamps(g, f, seen);
             else {
                 g.fillStyle = "#040406";

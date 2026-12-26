@@ -17,7 +17,7 @@ const smooth = (from: number, to: number, v: number) => {
 };
 
 /** Draws it, for as long as it's there, and keeps the measure under it right. */
-function useScene(stops: Stop[], dot: number, at: { u: number }, colour: RefObject<Colour>, onStop: (i: number) => void) {
+function useScene(stops: Stop[], dot: number, { at, moving }: Pick<ReturnType<typeof useDive>, "at" | "moving">, colour: RefObject<Colour>, onStop: (i: number) => void) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const bar = useRef<HTMLDivElement>(null);
     const latest = useRef(onStop);
@@ -40,8 +40,8 @@ function useScene(stops: Stop[], dot: number, at: { u: number }, colour: RefObje
             if (next !== due) latest.current(next);
             due = next;
         };
-        return onBeat(step, () => gsap.isTweening(at) || scene.fresh() || !!document.querySelector("[data-falling]"));
-    }, [stops, dot, at, colour]);
+        return onBeat(step, () => moving.current || scene.fresh() || !!document.querySelector("[data-falling]"));
+    }, [stops, dot, at, moving, colour]);
     return { canvas, bar };
 }
 
@@ -108,10 +108,11 @@ export function InsideADot() {
     const [colour, setColour] = useState<Colour>([1, 1, 1]);
     const lit = useRef<Colour>(colour);
     lit.current = colour;
-    const { at, falling, go, stop } = useDive(stops.length - 1);
+    const dive = useDive(stops.length - 1);
+    const { falling, go, stop } = dive;
     const { list, show } = useWords();
     const [on, setOn] = useState(0);
-    const { canvas, bar } = useScene(stops, dot, at, lit, (i) => {
+    const { canvas, bar } = useScene(stops, dot, dive, lit, (i) => {
         show(i);
         setOn(i);
     });
