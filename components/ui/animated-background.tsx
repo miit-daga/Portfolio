@@ -1,7 +1,8 @@
 "use client"
 
 import type React from "react"
-import { useEffect, useRef, useState } from "react"
+import dynamic from "next/dynamic"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { describeLocation } from "@/lib/locate"
@@ -12,6 +13,9 @@ import { nextFact } from "@/lib/space-facts"
 import { subscribeIss } from "@/lib/iss"
 import { isAsleep, onBeat, setPageResting } from "@/lib/calm"
 import { FlightAgain, SolarFlight, fetchFlight } from "@/components/ui/solar-flight"
+
+// (asked for when it's opened: it brings its animation library with it)
+const YearRing = dynamic(() => import("@/components/ui/year-ring").then((m) => m.YearRing), { ssr: false })
 
 interface AnimatedBackgroundProps {
   children: React.ReactNode
@@ -356,7 +360,6 @@ const ISS_FACTS = [
 const SUN_EMBER = 0.35
 
 /** A day as the date picker writes it (YYYY-MM-DD, in the visitor's own time zone): today, unless given one. */
-const todayIso = (d = new Date()) => `${String(d.getFullYear()).padStart(4, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
 export const AnimatedBackground = ({ children, className, isImploding = false }: AnimatedBackgroundProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -607,14 +610,11 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
   }, [skyView])
   // time in the view: real time, or back in the past (a reverse time-lapse); read a few times a second for the clock
   const [skyTime, setSkyTime] = useState<{ date: Date; now: boolean; rate: number; toNow: boolean } | null>(null)
-  // the date picker follows the date shown, except while it's being used (so typing isn't undone)
-  const datePickRef = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    const el = datePickRef.current
-    if (!el || !skyTime || document.activeElement === el) return
-    const iso = todayIso(skyTime.date)
-    if (el.value !== iso) el.value = iso
-  }, [skyTime])
+  // the date's own picker: the Earth, taken round the Sun by hand
+  const [ringOpen, setRingOpen] = useState(false)
+  const closeRing = useCallback(() => setRingOpen(false), [])
+  const holdSky = useCallback((ms: number) => solarRef.current?.holdAt(ms), [])
+  const goSky = useCallback((ms: number) => solarRef.current?.goTo(ms), [])
   useEffect(() => {
     const solar = solarRef.current
     if (!skyView) {
@@ -1550,6 +1550,11 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                 )}
               </p>
             </div>
+            {ringOpen && skyTime && (
+              <div data-sky-view-avoid className="absolute inset-x-0 bottom-32 z-10 flex justify-center px-4 md:bottom-28 md:justify-end md:px-8">
+                <YearRing date={skyTime.date} onHold={holdSky} onGo={goSky} onClose={closeRing} />
+              </div>
+            )}
             {/* back in time: a reverse time-lapse, never ahead of now */}
             <div data-sky-view-avoid className="absolute inset-x-0 bottom-14 flex flex-wrap items-center justify-center gap-1.5 px-4 md:bottom-16 xl:bottom-12">
               <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-500">Rewind</span>
@@ -1573,27 +1578,14 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
                   <span className="hidden sm:inline">{o.label}</span>
                 </button>
               ))}
-              {/* or straight to a date: any day from year 1 to today */}
-              <label className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/60 py-0.5 pl-3 pr-1.5 font-mono text-[11px] text-neutral-300 hover:border-white/30 ">
-                <span className="sr-only sm:not-sr-only">Go to</span>
-                <input
-                  type="date"
-                  min="0001-01-01"
-                  max={todayIso()}
-                  ref={datePickRef}
-                  defaultValue={todayIso()}
-                  onChange={(e) => {
-                    const [y, m, d] = e.target.value.split("-").map(Number)
-                    // (noon, UTC, on the day picked; set so, since Date.UTC takes years 0 to 99 as 1900s)
-                    if (!y || !m || !d) return
-                    const at = new Date(Date.UTC(2000, m - 1, d, 12))
-                    at.setUTCFullYear(y)
-                    solarRef.current?.goTo(at.getTime())
-                  }}
-                  aria-label="Go to a date in the past"
-                  className="bg-transparent font-mono text-[11px] text-neutral-200 [color-scheme:dark] focus:outline-none "
-                />
-              </label>
+              <button
+                type="button"
+                aria-expanded={ringOpen}
+                onClick={() => setRingOpen(!ringOpen)}
+                className={cn("pointer-events-auto rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ", ringOpen ? "border-amber-300/60 bg-amber-300/15 text-amber-100" : "border-white/15 bg-neutral-950/60 text-neutral-300 hover:border-white/30")}
+              >
+                Go to a date
+              </button>
               {skyTime && skyTime.rate < 0 && (
                 <button type="button" onClick={() => solarRef.current?.timeLapse(0)} className="pointer-events-auto rounded-full border border-white/15 bg-neutral-950/60 px-3 py-1 font-mono text-[11px] text-neutral-300 hover:border-white/30 ">
                   ⏸ pause

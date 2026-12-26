@@ -1180,6 +1180,14 @@ export function createSolarSystem() {
             sim.toMs = toMs;
             setOff(to);
         },
+        /** At a date in the past, at once, and waiting there: for a hand that's moving it (components/ui/year-ring.tsx). */
+        holdAt(ms: number) {
+            sim.toNow = false;
+            sim.toMs = null;
+            sim.rate = sim.speed = sim.was = 0;
+            const days = (ms - Date.now()) / 86_400_000;
+            sim.days = days > -0.5 ? 0 : Math.max(-MAX_BACK_DAYS, days);
+        },
         /** The date shown, whether it's now (real time), and the pace (days a second). */
         simNow() {
             return { date: new Date(Date.now() + sim.days * 86_400_000), now: sim.days === 0, rate: sim.toNow ? 0 : sim.rate, toNow: sim.toNow && sim.toMs === null };
