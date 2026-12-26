@@ -24,6 +24,7 @@ import {
     IconHeadset,
     IconHistory,
     IconMailFast,
+    IconSunHigh,
     IconBrowser,
     IconDatabase,
     IconActivityHeartbeat,
@@ -461,6 +462,9 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 </Item>
                                                 <Item value="two windows one gravity black hole stars drag" icon={<IconBrowser />} hint="drag two windows together" onSelect={() => runCommand(() => (window.location.href = "/gravity"))}>
                                                     Two windows, one gravity
+                                                </Item>
+                                                <Item value="star kept alive by visitors feed supernova dies" icon={<IconSunHigh />} hint="one star, fed by every visit" onSelect={() => runCommand(() => (window.location.href = "/star"))}>
+                                                    Kept alive by visitors
                                                 </Item>
                                                 <Item value="time machine history old versions how the site grew" icon={<IconHistory />} hint="every version since March 2025" onSelect={() => runCommand(() => (window.location.href = "/time-machine"))}>
                                                     Time machine

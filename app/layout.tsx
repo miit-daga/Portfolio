@@ -1,3 +1,4 @@
+import { StarVisit } from "@/components/star-visit"
 import type React from "react"
 import type { Metadata } from "next"
 import Script from "next/script"
@@ -106,6 +107,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className={`${outfit.className} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
         <ErrorReporter />
         <ClickCounter />
+        <StarVisit />
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           {/* Cinematic grade: animated film grain + edge vignette */}
           <div className="bg-noise" />

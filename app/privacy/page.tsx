@@ -45,6 +45,11 @@ export default function PrivacyPage() {
                         You choose a name (or stay &ldquo;anonymous&rdquo;) and write a short message. Both are stored, with the time, and <strong>shown publicly</strong> on the site. To limit spam, a one-way, salted hash of your IP address is stored alongside the entry. It can&apos;t be turned back into your IP, and it is never shown. The guestbook keeps the newest 200 entries; older ones are removed.
                     </p>
                 </Sub>
+                <Sub title="When you visit, the star is fed">
+                    <p>
+                        The site keeps <a href="/star">one star</a> that every visit feeds, once a day for each visitor. Only how many have fed it is kept. So that nobody counts twice in a day, a salted hash of your IP address is kept for that day, and your browser notes the date.
+                    </p>
+                </Sub>
                 <Sub title="When you send a message at light speed">
                     <p>
                         A message sent from <a href="/lightspeed">the slowest inbox</a> is kept with the name you give (or &ldquo;someone&rdquo;), its destination, the time, and the city Vercel places you in. Its words stay sealed until it arrives, and are then <strong>shown publicly</strong>, with the name and city. The newest 300 arrivals are kept. Your browser remembers the ones you sent, so you can follow them. To limit how many are sent, a salted hash of your IP address is counted for a day, apart from the message.
