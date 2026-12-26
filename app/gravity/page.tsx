@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "../experiments.css";
 import { Gravity } from "./gravity";
 
-const description = "Open this page in two windows and drag them together: each is a star, and they pull on each other's planets across the screen, until they make a black hole.";
+const description = "Two stars and what goes round them. Drag one onto the other, or open the page in two windows and drag those together, until they make a black hole.";
 
 export const metadata: Metadata = {
     title: "Two windows, one gravity",
