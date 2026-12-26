@@ -71,3 +71,10 @@ export async function wheelGlide({ box, held = () => false }: { box?: HTMLElemen
         lenis.destroy();
     };
 }
+
+/** The same, as the `ref` of a box that scrolls: for as long as it's there. */
+export const glideBox = (box: HTMLElement | null) => {
+    if (!box || !window.matchMedia(GLIDES).matches) return;
+    const undo = wheelGlide({ box });
+    return () => void undo.then((stop) => stop());
+};

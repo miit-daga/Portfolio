@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import { Command } from "cmdk";
-import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import { LayoutGroup, useReducedMotion } from "framer-motion";
+import { EXPERIMENTS } from "@/constants/experiments";
 import { setBehindMenu } from "@/lib/calm";
 import { trackEvent } from "@/lib/track";
-import { GLIDES, wheelGlide } from "@/lib/wheel-glide";
+import { currentSectionId, indexPage, paletteFilter, type Hit } from "@/lib/page-search";
+import { glideBox } from "@/lib/wheel-glide";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
     IconHome,
@@ -14,7 +16,6 @@ import {
     IconBrandGithub,
     IconBrandLinkedin,
     IconSearch,
-    IconArrowUpRight,
     IconTarget,
     IconCopy,
     IconDownload,
@@ -23,10 +24,6 @@ import {
     IconAlien,
     IconHeadset,
     IconHistory,
-    IconMailFast,
-    IconVinyl,
-    IconSunHigh,
-    IconBrowser,
     IconDatabase,
     IconActivityHeartbeat,
     IconNotebook,
@@ -49,10 +46,10 @@ import {
     IconBroadcast,
     IconWorld,
 } from "@tabler/icons-react";
+import { Item, Kbd, SelectedRow } from "@/components/ui/command-row";
 import { warpForJump } from "@/components/ui/warp-overlay";
 import { RESUME_PAGE, RESUME_DOWNLOAD_URL } from "@/lib/resume";
 import { SECTIONS } from "@/constants/sections";
-import { SKILL_USAGE, FALLBACK_USAGE } from "@/constants/skill-usage";
 import { saveContact } from "@/components/ui/contact-actions";
 import { glideTo } from "@/lib/glide";
 import { flightFits, watchFlight } from "@/components/ui/solar-flight";
@@ -74,57 +71,6 @@ import { ORCID_URL } from "@/lib/orcid";
 
 const EMAIL = "miitcodes27@gmail.com";
 
-type Hit = { id: string; label: string; section: string; hint?: string; keywords: string[]; el: Element; after?: (el: Element) => void };
-
-// Built from the page when the palette opens, so it always matches what is
-// on screen (projects arrive from GitHub after load)
-function indexPage(): Hit[] {
-    const hits: Hit[] = [];
-    // Each piece of text on its own, joined by spaces: textContent runs
-    // neighbouring labels together ("JournalScientific"), and a search that
-    // matches at the start of words then never finds them
-    const text = (el: Element | null | undefined) => {
-        if (!el) return "";
-        const parts: string[] = [];
-        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-        for (let n = walk.nextNode(); n; n = walk.nextNode()) parts.push(n.nodeValue || "");
-        return parts.join(" ").replace(/\s+/g, " ").trim();
-    };
-    const add = (h: Omit<Hit, "id">) => hits.push({ ...h, id: `${h.section}:${h.label}:${hits.length}` });
-
-    document.querySelectorAll("#workex [role=button]").forEach((card) => {
-        const company = text(card.querySelector("h3"));
-        if (!company) return;
-        add({ label: company, section: "Work Experience", hint: text(card.querySelector("h3 + p")), keywords: [text(card)], el: card });
-    });
-    document.querySelectorAll("#education h3, #education p.font-display").forEach((el) => {
-        const name = text(el);
-        if (name) add({ label: name, section: "Education", keywords: [text(el.parentElement)], el: el.parentElement ?? el });
-    });
-    document.querySelectorAll("#skills-achievements li").forEach((li) => {
-        const skill = text(li);
-        if (!skill) return;
-        const trail = (SKILL_USAGE[skill] ?? FALLBACK_USAGE).map((u) => u.label).join(" · ");
-        // Selecting shows its trail in the panel readout
-        add({ label: skill, section: "Skills", hint: trail, keywords: [trail], el: li, after: (el) => (el as HTMLElement).click() });
-    });
-    document.querySelectorAll("#skills-achievements h4").forEach((h) => {
-        const card = h.closest("a") ?? h;
-        add({ label: text(h), section: "Achievements", keywords: [text(card)], el: card });
-    });
-    document.querySelectorAll("#projects h4").forEach((h) => {
-        const card = h.closest("a") ?? h;
-        add({ label: text(h), section: "Projects", keywords: [text(card).slice(0, 400)], el: card });
-    });
-    document.querySelectorAll("#publications h4").forEach((h) => {
-        const card = h.closest(".group") ?? h;
-        // The whole abstract too, which is not on screen while the plain-English version shows
-        const extra = card.querySelector("[data-search]")?.getAttribute("data-search") ?? "";
-        add({ label: text(h), section: "Publications", keywords: [`${text(card)} ${extra}`.slice(0, 4000)], el: card });
-    });
-    return hits;
-}
-
 // Where each cosmic fragment hides (app/page.tsx), for the hunt's hint
 const FRAGMENT_SECTION: Record<string, string> = {
     workex: "workex",
@@ -145,42 +91,33 @@ function fragmentsFound(): string[] {
     }
 }
 
-// Which section the middle of the screen is in
-function currentSectionId(): string {
-    if (window.scrollY < window.innerHeight * 0.5) return "";
-    const mid = window.innerHeight / 2;
-    for (const s of SECTIONS) {
-        const r = document.getElementById(s.id)?.getBoundingClientRect();
-        if (r && r.top <= mid && r.bottom >= mid) return s.id;
-    }
-    return "";
+// In-page jumps get a hyperspace streak only when skipping several sections
+function navTo(hash: string) {
+    warpForJump(hash, 800);
+    window.location.href = hash;
 }
 
-// Whole-word-prefix matching. cmdk's default fuzzy score treats a query as
-// scattered letters, which across a long card's text matches nearly anything.
-// Every word typed must begin a word in the item (label first, then its
-// keywords); a match on the label itself ranks above one found only in the text.
-function paletteFilter(value: string, search: string, keywords?: string[]): number {
-    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return 1;
-    const label = value.toLowerCase();
-    const body = `${label} ${(keywords ?? []).join(" ").toLowerCase()}`;
-    const starts = (hay: string, w: string) => hay.startsWith(w) || hay.includes(` ${w}`) || hay.includes(`(${w}`) || hay.includes(`-${w}`);
-    if (!words.every((w) => starts(body, w))) return 0;
-    const head = (keywords?.[0] ?? "").toLowerCase();
-    return words.every((w) => starts(head, w) || starts(label, w)) ? 1 : 0.4;
+// The contact globe loads only once Contact comes near, so wait for it to
+// mount, then hand it the event
+function globeThen(event: string) {
+    navTo("#contact");
+    const started = Date.now();
+    const look = () => {
+        const el = document.querySelector<HTMLElement>("[data-signal-globe]");
+        if (el) return glideTo(el, () => window.setTimeout(() => window.dispatchEvent(new CustomEvent(event)), 150));
+        if (Date.now() - started < 8000) window.setTimeout(look, 250);
+    };
+    window.setTimeout(look, 900);
 }
 
-// The selected row, shared with the rows so one highlight can glide between them
-const SelectedRow = React.createContext<{ value: string; reduce: boolean }>({ value: "", reduce: false });
-const sameRow = (a?: string, b?: string) => a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
-
-/** The list glides under the wheel as the page does. (A ref: it's there while the menu is open.) */
-const glideList = (list: HTMLElement | null) => {
-    if (!list || !window.matchMedia(GLIDES).matches) return;
-    const undo = wheelGlide({ box: list });
-    return () => void undo.then((stop) => stop());
-};
+// Glide to something once the jump to its section has landed, then poke it
+function jumpThen(hash: string, selector: string, then?: (el: HTMLElement) => void) {
+    navTo(hash);
+    window.setTimeout(() => {
+        const el = document.querySelector<HTMLElement>(selector);
+        if (el) glideTo(el, then ? () => then(el) : undefined);
+    }, 900);
+}
 
 export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) {
     // defaultOpen: the lazy loader mounts this on the first Cmd+K, already open
@@ -230,12 +167,6 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
         command();
     }, []);
 
-    // In-page jumps get a hyperspace streak only when skipping several sections
-    const navTo = React.useCallback((hash: string) => {
-        warpForJump(hash, 800);
-        window.location.href = hash;
-    }, []);
-
     const q = query.trim();
     const terminalCmd = q.startsWith(">") ? q.slice(1).trim() : null;
     const searching = terminalCmd === null && q.length >= 2;
@@ -243,28 +174,6 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
     // Read when the palette opens
     const found = open ? fragmentsFound() : [];
     const nextFragment = FRAGMENT_IDS.find((f) => !found.includes(f));
-
-    // Glide to something once the jump to its section has landed, then poke it
-    // The contact globe loads only once Contact comes near, so wait for it to
-    // mount, then hand it the event
-    const globeThen = (event: string) => {
-        navTo("#contact");
-        const started = Date.now();
-        const look = () => {
-            const el = document.querySelector<HTMLElement>("[data-signal-globe]");
-            if (el) return glideTo(el, () => window.setTimeout(() => window.dispatchEvent(new CustomEvent(event)), 150));
-            if (Date.now() - started < 8000) window.setTimeout(look, 250);
-        };
-        window.setTimeout(look, 900);
-    };
-
-    const jumpThen = (hash: string, selector: string, then?: (el: HTMLElement) => void) => {
-        navTo(hash);
-        window.setTimeout(() => {
-            const el = document.querySelector<HTMLElement>(selector);
-            if (el) glideTo(el, then ? () => then(el) : undefined);
-        }, 900);
-    };
 
     return (
         <>
@@ -307,7 +216,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
 
                                 <SelectedRow.Provider value={{ value: selectedRow, reduce: !!reduceMotion }}>
                                 <LayoutGroup id="command-menu">
-                                <Command.List ref={glideList} className="max-h-[360px] overflow-y-auto overflow-x-hidden p-2 scrollbar-none">
+                                <Command.List ref={glideBox} className="max-h-[360px] overflow-y-auto overflow-x-hidden p-2 scrollbar-none">
                                     <Command.Empty className="py-8 text-center text-sm text-neutral-500">
                                         Nothing matches. Try a skill, a company or a paper.
                                     </Command.Empty>
@@ -458,18 +367,11 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 <Item value="try quick seed playground sqlite database seeding demo" icon={<IconDatabase />} hint="fill a database in your browser" onSelect={() => runCommand(() => (window.location.href = "/quick-seed"))}>
                                                     Try Quick Seed
                                                 </Item>
-                                                <Item value="slowest inbox message light speed moon mars voyager star send" icon={<IconMailFast />} hint="messages at the speed of light" onSelect={() => runCommand(() => (window.location.href = "/lightspeed"))}>
-                                                    The slowest inbox
-                                                </Item>
-                                                <Item value="two windows one gravity black hole stars drag" icon={<IconBrowser />} hint="drag two windows together" onSelect={() => runCommand(() => (window.location.href = "/gravity"))}>
-                                                    Two windows, one gravity
-                                                </Item>
-                                                <Item value="star kept alive by visitors feed supernova dies" icon={<IconSunHigh />} hint="one star, fed by every visit" onSelect={() => runCommand(() => (window.location.href = "/star"))}>
-                                                    Kept alive by visitors
-                                                </Item>
-                                                <Item value="record of your visit vinyl tune music sleeve press" icon={<IconVinyl />} hint="what you did here, as music" onSelect={() => runCommand(() => (window.location.href = "/record"))}>
-                                                    Your visit, on a record
-                                                </Item>
+                                                {EXPERIMENTS.map(({ href, title, words, hint, Icon }) => (
+                                                    <Item key={href} value={words} icon={<Icon />} hint={hint} onSelect={() => runCommand(() => (window.location.href = href))}>
+                                                        {title}
+                                                    </Item>
+                                                ))}
                                                 <Item value="time machine history old versions how the site grew" icon={<IconHistory />} hint="every version since March 2025" onSelect={() => runCommand(() => (window.location.href = "/time-machine"))}>
                                                     Time machine
                                                 </Item>
@@ -628,80 +530,5 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                 </div>
             )}
         </>
-    );
-}
-
-function Kbd({ children }: { children: React.ReactNode }) {
-    return (
-        <kbd className="inline-flex min-w-[16px] items-center justify-center rounded border border-white/10 bg-white/5 px-1 font-mono text-[11px] text-neutral-400">
-            {children}
-        </kbd>
-    );
-}
-
-function Item({
-    children,
-    icon,
-    onSelect,
-    external = false,
-    value,
-    keywords,
-    hint,
-    tag,
-}: {
-    children: React.ReactNode;
-    icon: React.ReactNode;
-    onSelect: () => void;
-    external?: boolean;
-    value?: string;
-    keywords?: string[];
-    /** Second line, dimmer. */
-    hint?: string;
-    /** A small badge, e.g. "you are here". */
-    tag?: string;
-}) {
-    const selected = React.useContext(SelectedRow);
-    // One highlight (with its accent bar) glides from row to row instead of each
-    // row lighting up on its own; rows without a value fall back to the old look
-    const glides = value !== undefined;
-    const active = glides && sameRow(selected.value, value);
-    return (
-        <Command.Item
-            value={value}
-            keywords={keywords}
-            onSelect={onSelect}
-            className={`group relative isolate flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-neutral-300 outline-none transition-colors data-[selected=true]:text-white ${glides ? "" : "data-[selected=true]:bg-teal-500/10"}`}
-        >
-            {active && (
-                <motion.span
-                    layoutId="command-menu-highlight"
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 -z-10 rounded-lg bg-teal-500/10"
-                    transition={selected.reduce ? { duration: 0 } : { type: "spring", stiffness: 620, damping: 36 }}
-                >
-                    <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-teal-400" />
-                </motion.span>
-            )}
-            {!glides && (
-                <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-teal-400 opacity-0 transition-opacity group-data-[selected=true]:opacity-100" />
-            )}
-            <span className="flex w-[18px] justify-center text-neutral-500 transition-colors group-data-[selected=true]:text-teal-300 [&>svg]:h-[18px] [&>svg]:w-[18px]">
-                {icon}
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="block truncate">{children}</span>
-                {hint && <span className="block truncate text-[11px] text-neutral-500">{hint}</span>}
-            </span>
-            {tag && (
-                <span className="rounded-full border border-teal-400/30 bg-teal-400/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-teal-200">
-                    {tag}
-                </span>
-            )}
-            {external ? (
-                <IconArrowUpRight className="h-3.5 w-3.5 text-neutral-400 transition-colors group-data-[selected=true]:text-teal-300" />
-            ) : (
-                <span className="font-mono text-[11px] text-neutral-400 opacity-0 transition-opacity group-data-[selected=true]:opacity-100">↵</span>
-            )}
-        </Command.Item>
     );
 }

@@ -46,6 +46,7 @@ const MAIN: [string, string][] = [
     ["record_link", "Your visit, on a record opened"],
     ["star_link", "Kept alive by visitors opened"],
     ["gravity_link", "Two windows, one gravity opened"],
+    ["future_link", "The far future opened"],
     ["quick_seed_run", "Quick Seed runs"],
     ["mission_control_ask", "Mission Control questions"],
 ];
@@ -90,7 +91,7 @@ export function Stats() {
             setTally(d);
             markOwnBrowser();
             setSkipped(isOwnVisit());
-            fetch("/api/errors", { headers: { "x-admin-key": k }, cache: "no-store" })
+            void fetch("/api/errors", { headers: { "x-admin-key": k }, cache: "no-store" })
                 .then((r) => (r.ok ? r.json() : null))
                 .then((p) => setProblems(p))
                 .catch(() => setProblems(null));
@@ -109,7 +110,7 @@ export function Stats() {
     useEffect(() => {
         try {
             const k = sessionStorage.getItem(KEY);
-            if (k) load(k);
+            if (k) void load(k);
         } catch {
             /* ignore */
         }
@@ -172,7 +173,7 @@ export function Stats() {
                     className="mt-6 flex max-w-sm gap-2"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        load(key);
+                        void load(key);
                     }}
                 >
                     <input
