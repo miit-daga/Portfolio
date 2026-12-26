@@ -5,6 +5,7 @@ import { visitStar } from "@/lib/feed-star";
 import { lasting } from "@/lib/light-mail";
 import { isOwnVisit } from "@/lib/own-visits";
 import { diesAt, failing, isOut, kindOf, type Dead, type End, type Star, type StarNow } from "@/lib/visitors-star";
+import { gsap, isCalm, useEntrance, useMotion, useScrollIn } from "@/lib/motion";
 import { makePainter, type Look } from "./paint";
 
 // The visitors' star, as it is now: how many have fed it, how long it has left, and the
@@ -14,18 +15,28 @@ const ENDING_S = 9;
 const BIRTH_S = 6;
 const AFTER: Record<End, [number, number, number]> = { "white dwarf": [0.85, 0.92, 1], "neutron star": [0.6, 0.78, 1], "black hole": [0, 0, 0] };
 const VIOLENT: Record<End, number> = { "white dwarf": 0.12, "neutron star": 0.8, "black hole": 1 };
-const ease = (t: number) => t * t * (3 - 2 * t);
-const clamp = (v: number) => Math.max(0, Math.min(1, v));
+/** Where the film is: how far the last star's end has gone (0 till it starts), and this one's beginning. */
+type Film = { ending: boolean; nova: number; birth: number };
 
-/** What to paint `s` seconds in: first how the last one went (if this visit is the one that lit the next). */
-function lookAt(d: StarNow, s: number, now: number, wide: boolean): Look {
+/** The film of this visit: how the last one went, if this is the visit that lit the next; then the next one's beginning. */
+function filmOf(d: StarNow) {
+    const lit = d.did === "lit";
+    const film: Film = { ending: lit && d.dead.length > 0, nova: 1e-4, birth: lit ? 0 : 1 };
+    const run = gsap.timeline();
+    if (film.ending) run.to(film, { nova: 1, duration: ENDING_S - 1.2, ease: "none" }, 1.2).set(film, { ending: false });
+    if (lit) run.to(film, { birth: 1, duration: BIRTH_S, ease: "sine.inOut" });
+    if (isCalm()) run.progress(1);
+    return { film, run };
+}
+
+/** What to paint, that far into it. */
+function lookAt(d: StarNow, film: Film, now: number, wide: boolean): Look {
     const base = { x: wide ? 0.66 : 0.5, y: wide ? 0.5 : 0.46, violent: 0, after: AFTER["white dwarf"], failing: 0, nova: 0, birth: 1 };
     const size = (fed: number) => kindOf(fed).size * (wide ? 0.27 : 0.17);
-    const gone = d.did === "lit" ? d.dead[0] : undefined;
-    if (gone && s < ENDING_S) return { ...base, radius: size(gone.fed), glow: kindOf(gone.fed).glow, failing: 1, nova: Math.max(1e-4, clamp((s - 1.2) / (ENDING_S - 1.2))), violent: VIOLENT[gone.end], after: AFTER[gone.end] };
+    const [gone] = d.dead;
+    if (film.ending) return { ...base, radius: size(gone.fed), glow: kindOf(gone.fed).glow, failing: 1, nova: film.nova, violent: VIOLENT[gone.end], after: AFTER[gone.end] };
     if (!d.star) return { ...base, radius: 0.1, glow: [1, 0.5, 0.3], birth: 0 };
-    const born = d.did === "lit" ? ease(clamp((s - (gone ? ENDING_S : 0)) / BIRTH_S)) : 1;
-    return { ...base, radius: size(d.star.fed), glow: kindOf(d.star.fed).glow, failing: failing(d.star, now), birth: born };
+    return { ...base, radius: size(d.star.fed), glow: kindOf(d.star.fed).glow, failing: failing(d.star, now), birth: film.birth };
 }
 
 function usePainting(data: StarNow | null) {
@@ -36,25 +47,48 @@ function usePainting(data: StarNow | null) {
         if (!cv || !data) return;
         const painter = makePainter(cv);
         if (!painter) return setCannot(true);
-        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const calm = isCalm();
+        const { film, run } = filmOf(data);
         const [t0, ahead] = [performance.now(), data.now - Date.now()];
         const step = () => {
-            const s = calm ? 1e3 : (performance.now() - t0) / 1000;
-            painter.paint(lookAt(data, s, Date.now() + ahead, cv.clientWidth > 900), calm ? 20 : 20 + s);
+            painter.paint(lookAt(data, film, Date.now() + ahead, cv.clientWidth > 900), calm ? 20 : 20 + (performance.now() - t0) / 1000);
         };
         step();
         const undo = calm ? () => {} : onBeat(step);
         return () => {
             undo();
+            run.kill();
             painter.dispose();
         };
     }, [data]);
     return { canvas, cannot };
 }
 
+const whole = new Intl.NumberFormat("en-US");
 const a = (name: string) => `${/^[aeiou]/.test(name) ? "an" : "a"} ${name}`;
 const people = (n: number) => `${n} ${n === 1 ? "visitor" : "visitors"}`;
 const day = (t: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(t);
+
+/** A number that counts up to what it is. (Read out, it's only ever what it is.) */
+function Counted({ to }: { to: number }) {
+    const box = useRef<HTMLSpanElement>(null);
+    useMotion(
+        box,
+        (el) => {
+            const n = { now: 0 };
+            gsap.to(n, { now: to, duration: 1.6, ease: "power2.out", snap: { now: 10 }, onUpdate: () => (el.textContent = whole.format(n.now)) });
+        },
+        to,
+    );
+    return (
+        <>
+            <span ref={box} aria-hidden>
+                {whole.format(to)}
+            </span>
+            <span className="sr-only">{whole.format(to)}</span>
+        </>
+    );
+}
 
 function Said({ d, now }: { d: StarNow; now: number }) {
     const { star, did } = d;
@@ -74,7 +108,7 @@ function Said({ d, now }: { d: StarNow; now: number }) {
                 </div>
                 <div>
                     <dt className="text-sm text-neutral-400">Its surface</dt>
-                    <dd className="mt-0.5 font-display text-2xl font-bold tabular-nums">{new Intl.NumberFormat("en-US").format(Math.round(kind.kelvin / 10) * 10)} K</dd>
+                    <dd className="mt-0.5 font-display text-2xl font-bold tabular-nums"><Counted to={Math.round(kind.kelvin / 10) * 10} /> K</dd>
                 </div>
             </dl>
             {kind.next && <p className="mt-5 text-[15px] text-neutral-300">{kind.next.more} more {kind.next.more === 1 ? "visitor" : "visitors"} and it&apos;s {a(kind.next.name)}.</p>}
@@ -83,13 +117,15 @@ function Said({ d, now }: { d: StarNow; now: number }) {
 }
 
 function Before({ dead }: { dead: Dead[] }) {
+    const list = useRef<HTMLUListElement>(null);
+    useScrollIn(list, "li");
     return (
         <section aria-labelledby="before" className="relative mx-auto max-w-6xl px-5 pb-24 pt-14 md:px-8">
             <h2 id="before" className="font-display text-3xl font-bold tracking-tight">
                 The ones before it
             </h2>
             {dead.length ? (
-                <ul className="mt-6 divide-y divide-white/10 border-y border-white/10">
+                <ul ref={list} className="mt-6 divide-y divide-white/10 border-y border-white/10">
                     {dead.map((s) => (
                         <li key={s.n} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 py-4">
                             <span className="w-20 font-display text-lg font-bold">Star {s.n}</span>
@@ -114,6 +150,8 @@ export function VisitorsStar() {
     const [down, setDown] = useState(false);
     const [now, setNow] = useState(0);
     const { canvas, cannot } = usePainting(data);
+    const page = useRef<HTMLDivElement>(null);
+    useEntrance(page);
     useEffect(() => {
         let ahead = 0;
         void visitStar().then((d) => {
@@ -128,7 +166,7 @@ export function VisitorsStar() {
     const star: Star | null = data?.star ?? null;
     return (
         <>
-            <div className="relative min-h-[max(100dvh,640px)] overflow-hidden">
+            <div ref={page} className="relative min-h-[max(100dvh,640px)] overflow-hidden">
                 <div aria-hidden className="absolute inset-0 bg-[url(/arcade/sky.jpg)] bg-[length:max(230vw,2600px)_auto] bg-[position:62%_40%] opacity-60" />
                 <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
                 {cannot && star && <div aria-hidden className="absolute left-1/2 top-1/2 h-60 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: `radial-gradient(circle, #fff, rgb(${kindOf(star.fed).glow.map((v) => Math.round(v ** 0.45 * 255))}) 60%, transparent 71%)` }} />}
@@ -137,9 +175,9 @@ export function VisitorsStar() {
                     <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
                         ← Miit Daga
                     </a>
-                    <h1 className="mt-4 font-display text-[clamp(2.2rem,4.8vw,3.9rem)] font-bold leading-[0.98] tracking-tight">Kept alive by visitors</h1>
-                    <p className="mt-3 max-w-md text-base leading-snug text-neutral-300">Everyone who comes to this site feeds one star, once a day each. If nobody comes for three days, it dies, for good.</p>
-                    <div role="status" className="mt-auto pt-[46vh] lg:pt-10">
+                    <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.2rem,4.8vw,3.9rem)] font-bold leading-[0.98] tracking-tight">Kept alive by visitors</h1>
+                    <p data-enter className="mt-3 max-w-md text-base leading-snug text-neutral-300">Everyone who comes to this site feeds one star, once a day each. If nobody comes for three days, it dies, for good.</p>
+                    <div role="status" data-enter className="mt-auto pt-[46vh] lg:pt-10">
                         {data && now ? <Said d={data} now={now} /> : <p className="text-lg text-neutral-300">{down ? "Too cloudy to see it just now. Try again in a moment." : "Finding it."}</p>}
                     </div>
                 </div>

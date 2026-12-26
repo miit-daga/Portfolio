@@ -1,5 +1,7 @@
 "use client";
+import { useRef } from "react";
 import { DESTINATIONS, NAMES, hasArrived, lasting, type Destination, type Mail } from "@/lib/light-mail";
+import { useScrollIn } from "@/lib/motion";
 
 // What has arrived, for everyone to read; and the visitor's own still on their way.
 
@@ -10,6 +12,8 @@ export function Arrivals({ all, now }: { all: Mail[]; now: number }) {
     const going = all.filter((m) => !hasArrived(m, now));
     const count = (d: Destination) => going.filter((m) => m.to === d).length;
     const bound = DESTINATIONS.filter((d) => count(d));
+    const list = useRef<HTMLUListElement>(null);
+    useScrollIn(list, "li", !!there.length);
     return (
         <section aria-labelledby="ls-arrived" className="relative mx-auto max-w-6xl px-5 pb-24 pt-14 md:px-8">
             <h2 id="ls-arrived" className="font-display text-3xl font-bold tracking-tight">
@@ -18,7 +22,7 @@ export function Arrivals({ all, now }: { all: Mail[]; now: number }) {
             <p className="mt-2 max-w-2xl text-neutral-400">
                 {going.length ? `${going.length} still out there: ${bound.map((d) => `${count(d)} to ${NAMES[d]}`).join(", ")}.` : "Nothing is out there just now. Send the first."}
             </p>
-            <ul className="mt-8 columns-1 gap-4 sm:columns-2 lg:columns-3">
+            <ul ref={list} className="mt-8 columns-1 gap-4 sm:columns-2 lg:columns-3">
                 {there.map((m) => (
                     <li key={m.id} className="mb-4 break-inside-avoid rounded-xl border border-white/10 bg-neutral-950/80 p-4">
                         <p className="text-base leading-snug text-white [overflow-wrap:anywhere]">{m.text}</p>

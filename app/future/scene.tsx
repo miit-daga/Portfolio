@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { makePainter } from "@/app/star/paint";
 import { onBeat } from "@/lib/calm";
 import { EARTHS, earthAt, pageAt, skyAt, sunAt, type PageState } from "@/lib/future";
+import { gsap, useMotion } from "@/lib/motion";
 
 // What the far future looks like (future.tsx): the sky, the Sun (painted live, as the
 // visitors' star is), the Earth, each of its faces over the last, and what's left of this
@@ -93,6 +94,15 @@ const LOOK: Record<PageState, string> = {
     fossil: "",
 };
 
+/** How what's left of it comes into each state. */
+const CHANGE: Record<PageState, (el: HTMLElement) => gsap.core.Animation> = {
+    online: (el) => gsap.from(el, { scale: 0.92, opacity: 0, duration: 0.6, ease: "power2.out" }),
+    expired: (el) => gsap.fromTo(el, { x: -7 }, { x: 0, duration: 0.6, ease: "elastic.out(1.6,0.18)" }),
+    screenshot: (el) => gsap.from(el, { scale: 1.12, filter: "brightness(3)", duration: 0.55, ease: "power2.out" }),
+    gone: (el) => gsap.timeline().from(el, { scaleY: 0.012, filter: "brightness(6)", duration: 0.3, ease: "power3.in" }).from(el, { rotate: 5, y: -10, duration: 0.7, ease: "bounce.out" }),
+    fossil: (el) => gsap.from(el, { y: -70, rotate: 16, duration: 1.1, ease: "bounce.out" }),
+};
+
 /** The site: its page, what a browser says in its place, a screenshot, a dead screen, a stone. */
 function Site({ years }: { years: Years }) {
     const box = useRef<HTMLDivElement>(null);
@@ -102,27 +112,31 @@ function Site({ years }: { years: Years }) {
         setState(p.state);
         if (box.current) box.current.style.opacity = String(p.shows);
     });
+    const inner = useRef<HTMLDivElement>(null);
+    useMotion(inner, (el) => void CHANGE[state](el), state);
     const page = state === "online" || state === "expired" || state === "screenshot";
     return (
         <div ref={box} className="absolute right-4 top-[52%] w-[44vw] max-w-[210px] -rotate-3 lg:bottom-[21vh] lg:right-[3.5vw] lg:top-auto lg:w-[min(25vw,37vh)] lg:max-w-none">
-            {state === "fossil" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src="/future/fossil.webp" alt="" className="w-full drop-shadow-[0_18px_22px_rgba(0,0,0,0.75)]" />
-            ) : (
-                <div className={`relative aspect-[1.53] overflow-hidden rounded-[4px] bg-[#0a0a0b] shadow-[0_20px_40px_-8px_rgba(0,0,0,0.9)] ${state === "screenshot" ? "border-[5px] border-[#d9d0bd]" : "border border-white/15"}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {page && <img src="/future/page.webp" alt="" className={`h-full w-full object-cover ${LOOK[state]}`} />}
-                    {state === "expired" && <p className="absolute inset-0 grid place-items-center text-center text-[13px] font-medium leading-snug text-white">This site can&apos;t be reached</p>}
-                    {state === "gone" && <div className="absolute inset-0" style={{ background: "linear-gradient(125deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02) 24%, transparent 38%)" }} />}
-                </div>
-            )}
+            <div ref={inner}>
+                {state === "fossil" ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src="/future/fossil.webp" alt="" className="w-full drop-shadow-[0_18px_22px_rgba(0,0,0,0.75)]" />
+                ) : (
+                    <div className={`relative aspect-[1.53] overflow-hidden rounded-[4px] bg-[#0a0a0b] shadow-[0_20px_40px_-8px_rgba(0,0,0,0.9)] ${state === "screenshot" ? "border-[5px] border-[#d9d0bd]" : "border border-white/15"}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {page && <img src="/future/page.webp" alt="" className={`h-full w-full object-cover ${LOOK[state]}`} />}
+                        {state === "expired" && <p className="absolute inset-0 grid place-items-center text-center text-[13px] font-medium leading-snug text-white">This site can&apos;t be reached</p>}
+                        {state === "gone" && <div className="absolute inset-0" style={{ background: "linear-gradient(125deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02) 24%, transparent 38%)" }} />}
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
 
 export function Scene({ years }: { years: Years }) {
     return (
-        <div aria-hidden className="absolute inset-0 overflow-hidden">
+        <div aria-hidden data-enter className="absolute inset-0 overflow-hidden">
             <Sky years={years} />
             <Sun years={years} />
             <Earth years={years} />

@@ -492,15 +492,3 @@ html[data-solar-flight] .bg-noise,
 html[data-solar-flight] .bg-vignette {
   visibility: hidden !important;
 }
-
-/* The far future (app/future): its slider, and each moment's words coming in */
-@keyframes future-in { from { opacity: 0; transform: translateY(8px); } }
-.future-range { appearance: none; height: 34px; background: transparent; cursor: grab; }
-.future-range:active { cursor: grabbing; }
-.future-range::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
-.future-range::-moz-range-track { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
-.future-range::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8.5px; border-radius: 50%; background: #fde68a; box-shadow: 0 0 0 5px rgba(253, 230, 138, 0.2); }
-.future-range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fde68a; box-shadow: 0 0 0 5px rgba(253, 230, 138, 0.2); }
-.future-range:focus-visible { outline: none; }
-.future-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #fff; }
-.future-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #fff; }

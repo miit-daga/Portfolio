@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { onBeat } from "@/lib/calm";
 import { LIGHT_KM_S, NAMES, between, hasArrived, kmAt, lasting, type Mail, type Places } from "@/lib/light-mail";
+import { riseWords, useMotion } from "@/lib/motion";
 
 // One message, followed: how far it has gone, counting up at the speed of light, what
 // it has passed, what's next, and when it's there.
@@ -56,6 +57,17 @@ function useCount(m: Mail, clock: () => number, onThere: () => void) {
     return { km, bar, there, now };
 }
 
+/** Its words, one after another as it's opened. */
+function Opened({ text }: { text: string }) {
+    const box = useRef<HTMLQuoteElement>(null);
+    useMotion(box, (el) => void riseWords(el, { each: 0.06, delay: 0.2 }));
+    return (
+        <blockquote ref={box} className="mt-4 border-l-2 border-amber-300/70 pl-3 text-base leading-snug text-white [overflow-wrap:anywhere]">
+            {text}
+        </blockquote>
+    );
+}
+
 export function Tracker({ mail, own, places, clock, onAgain, onThere }: { mail: Mail; own: boolean; places: Places; clock: () => number; onAgain: () => void; onThere: () => void }) {
     const { km, bar, there, now } = useCount(mail, clock, onThere);
     const [copied, setCopied] = useState(false);
@@ -88,7 +100,7 @@ export function Tracker({ mail, own, places, clock, onAgain, onThere }: { mail: 
                 )}
             </p>
             {mail.text ? (
-                <blockquote className="mt-4 border-l-2 border-amber-300/70 pl-3 text-base leading-snug text-white [overflow-wrap:anywhere]">{mail.text}</blockquote>
+                <Opened key={String(there)} text={mail.text} />
             ) : (
                 <p className="mt-4 text-[15px] text-neutral-400">{there ? "Opening it." : "It can't be read until then. Not even by asking nicely."}</p>
             )}

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { COUNT, pulls, startBodies, step, type Pull, type Star } from "@/lib/gravity";
+import { gsap, isCalm, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { drawFrame, loadPictures, type System } from "./draw";
 import { KINDS, joinWindows, trackCorner, type Kind } from "./windows";
 
@@ -84,8 +85,36 @@ function openAnother(count: number) {
     window.open(`/gravity?star=${KINDS[count % KINDS.length]}`, "_blank", `popup,width=${w},height=${h},left=${left},top=${top}`);
 }
 
+/** What's happening, said again word by word whenever that changes. */
+function Say({ text }: { text: string }) {
+    const box = useRef<HTMLSpanElement>(null);
+    useMotion(box, (el) => void riseWords(el, { each: 0.025 }), text);
+    return (
+        <span key={text} ref={box} className="block">
+            {text}
+        </span>
+    );
+}
+
+/** As the two stars become a black hole, light bursts out of it, and the title is drawn in toward it, and springs back. */
+function useCollapse(page: React.RefObject<HTMLDivElement | null>, stage: Stage) {
+    useEffect(() => {
+        const el = page.current;
+        if (stage !== "hole" || !el || isCalm()) return;
+        const all = gsap.context(() => {
+            gsap.fromTo("[data-flash]", { opacity: 0.85, scale: 0.05 }, { opacity: 0, scale: 1.6, duration: 1.4, ease: "power3.out" });
+            if (!el.querySelector("h1")) return;
+            const { left, top } = el.querySelector("h1")!.getBoundingClientRect();
+            const [x, y] = [(window.innerWidth / 2 - left) * 0.16, (window.innerHeight / 2 - top) * 0.2];
+            gsap.timeline().to("h1", { x, y, scaleX: 1.12, scaleY: 0.86, skewX: -14, duration: 0.55, ease: "power3.in" }).to("h1", { x: 0, y: 0, scaleX: 1, scaleY: 1, skewX: 0, duration: 1.5, ease: "elastic.out(1,0.42)" });
+        }, el);
+        return () => all.revert();
+    }, [page, stage]);
+}
+
 export function Gravity() {
     const canvas = useRef<HTMLCanvasElement>(null);
+    const page = useRef<HTMLDivElement>(null);
     const [now, setNow] = useState<{ stage: Stage; windows: number }>({ stage: "alone", windows: 1 });
     const [small, setSmall] = useState(false); // one of the windows opened from the first
     const [solo, setSolo] = useState(false);
@@ -97,14 +126,17 @@ export function Gravity() {
         setSolo(touch);
         return start(canvas.current!, kind, touch, (stage, windows) => setNow({ stage, windows }));
     }, []);
+    useEntrance(page, small);
+    useCollapse(page, now.stage);
     const text = solo ? "Every star pulls on whatever comes near, and here one is passing by. On a computer you can do it yourself: open two windows, and drag them together." : SAY[now.stage];
     return (
-        <div className="fixed inset-0 overflow-hidden bg-black text-white">
+        <div ref={page} className="fixed inset-0 overflow-hidden bg-black text-white">
             <div aria-hidden className="absolute inset-0 bg-[url(/arcade/sky.jpg)] bg-[length:2600px_auto] bg-[position:30%_45%] opacity-60" />
-            <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
+            <canvas ref={canvas} aria-hidden data-enter className="absolute inset-0 h-full w-full" />
+            <div aria-hidden data-flash className="pointer-events-none absolute left-1/2 top-1/2 -ml-[50vmin] -mt-[50vmin] h-[100vmin] w-[100vmin] rounded-full opacity-0" style={{ background: "radial-gradient(closest-side, #fff, rgba(255,214,150,0.6) 22%, rgba(255,140,60,0.18) 55%, transparent)" }} />
             {small ? (
                 <p role="status" className="absolute inset-x-0 bottom-4 mx-auto max-w-md px-5 text-center text-[15px] leading-snug text-neutral-100 [text-shadow:0_1px_6px_#000,0_0_14px_#000]">
-                    {SAY[now.stage]}
+                    <Say text={SAY[now.stage]} />
                 </p>
             ) : (
                 <div className="absolute left-0 top-0 max-w-md px-5 pt-7 [text-shadow:0_1px_8px_#000] md:px-8 lg:pt-9">
@@ -112,15 +144,17 @@ export function Gravity() {
                     <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
                         ← Miit Daga
                     </a>
-                    <h1 className="mt-4 font-display text-[clamp(2.1rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">Two windows, one gravity</h1>
-                    <p role="status" className="mt-3 min-h-[4.2em] text-base leading-snug text-neutral-200 lg:text-lg">
-                        {text}
+                    <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.1rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">Two windows, one gravity</h1>
+                    <p role="status" data-enter className="mt-3 min-h-[4.2em] text-base leading-snug text-neutral-200 lg:text-lg">
+                        <Say text={text} />
                     </p>
-                    {!solo && now.windows < MOST && (
-                        <button type="button" onClick={() => openAnother(now.windows)} className="mt-2 h-11 rounded-lg bg-teal-300 px-5 font-semibold text-neutral-950 transition-colors [text-shadow:none] hover:bg-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-                            {now.windows === 1 ? "Open another window" : "Open one more"}
-                        </button>
-                    )}
+                    <div data-enter>
+                        {!solo && now.windows < MOST && (
+                            <button type="button" onClick={() => openAnother(now.windows)} className="mt-2 h-11 rounded-lg bg-teal-300 px-5 font-semibold text-neutral-950 transition-colors [text-shadow:none] hover:bg-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                {now.windows === 1 ? "Open another window" : "Open one more"}
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
         </div>

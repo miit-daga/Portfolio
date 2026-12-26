@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../experiments.css";
 import { VisitRecord } from "./record";
 
 const description = "What you do on this site becomes a vinyl record: its tune, its grooves and its sleeve, all from your own visit. Play it, keep it, or send it to a friend.";

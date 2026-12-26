@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../experiments.css";
 import { Future } from "./future";
 
 const description = "Drag time forward, from today to the last star: what's coming for the Earth and the Sun, and what will be left of this site.";

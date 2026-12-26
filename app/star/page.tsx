@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../experiments.css";
 import { VisitorsStar } from "./star";
 
 const description = "Everyone who visits this site feeds one star. It grows with every visitor, and if nobody comes for three days, it dies, and the next visitor lights another.";

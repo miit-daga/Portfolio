@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../experiments.css";
 import { LightMail } from "./light-mail";
 
 const description = "Send a message to the Moon, a planet, Voyager 1 or the nearest star. It travels at the real speed of light, and nobody can read it until it arrives.";

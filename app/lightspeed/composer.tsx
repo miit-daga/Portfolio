@@ -7,10 +7,9 @@ import { DESTINATIONS, MAX_NAME, MAX_TEXT, NAMES, briefly, travelMs, type Destin
 const FIELD = "w-full rounded-lg border border-white/15 bg-black/60 px-3 text-base text-white placeholder:text-neutral-500 focus:border-teal-300/70 focus:outline-none";
 const upper = (s: string) => s.replace(/^the /, "The ");
 
-export function Composer({ places, send, onSent }: { places: Places; send: (m: { text: string; name: string; to: Destination }) => Promise<Mail | string>; onSent: (m: Mail) => void }) {
+export function Composer({ places, send, to, onTo, onSent }: { places: Places; to: Destination; onTo: (d: Destination) => void; send: (m: { text: string; name: string; to: Destination }) => Promise<Mail | string>; onSent: (m: Mail) => void }) {
     const [text, setText] = useState("");
     const [name, setName] = useState("");
-    const [to, setTo] = useState<Destination>("moon");
     const [busy, setBusy] = useState(false);
     const [wrong, setWrong] = useState("");
 
@@ -38,7 +37,7 @@ export function Composer({ places, send, onSent }: { places: Places; send: (m: {
                 <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                     {DESTINATIONS.map((d) => (
                         <label key={d} className="relative cursor-pointer rounded-lg border border-white/10 bg-black/50 px-2.5 py-1 last:col-span-2 transition-colors hover:border-white/30 has-[:checked]:border-teal-300 has-[:checked]:bg-teal-300/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-200">
-                            <input type="radio" name="to" value={d} checked={to === d} onChange={() => setTo(d)} className="sr-only" />
+                            <input type="radio" name="to" value={d} checked={to === d} onChange={() => onTo(d)} className="sr-only" />
                             <span className="block text-[15px] font-medium leading-snug text-white">{upper(NAMES[d])}</span>
                             <span className="block text-[13px] text-neutral-400">{briefly(travelMs(places[d]))}</span>
                         </label>

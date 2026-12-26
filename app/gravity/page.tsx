@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../experiments.css";
 import { Gravity } from "./gravity";
 
 const description = "Open this page in two windows and drag them together: each is a star, and they pull on each other's planets across the screen, until they make a black hole.";

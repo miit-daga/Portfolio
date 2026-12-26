@@ -1,0 +1,18 @@
+/* The experiments: lightspeed, gravity, star, record, future */
+
+/* What makes an entrance waits out of sight for it (lib/motion.ts), and shows anyway after a few seconds, should the page's code never come */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    [data-enter] { visibility: hidden; animation: enter-anyway 1ms 5s forwards; }
+}
+@keyframes enter-anyway { to { visibility: visible; } }
+
+/* The far future's slider */
+.future-range { appearance: none; height: 34px; background: transparent; cursor: grab; }
+.future-range:active { cursor: grabbing; }
+.future-range::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
+.future-range::-moz-range-track { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
+.future-range::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8.5px; border-radius: 50%; background: #fde68a; box-shadow: 0 0 0 5px rgba(253, 230, 138, 0.2); }
+.future-range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fde68a; box-shadow: 0 0 0 5px rgba(253, 230, 138, 0.2); }
+.future-range:focus-visible { outline: none; }
+.future-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #fff; }
+.future-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #fff; }
