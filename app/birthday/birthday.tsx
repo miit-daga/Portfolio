@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import { useSky } from "@/app/sky/use-sky";
 import { momentOf, type BirthStar } from "@/lib/birthday";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
 import type { SkyNow } from "@/lib/telescope";
+import { useSky } from "./sky/use-sky";
 import { Ask, type Asked } from "./ask";
 import { Story, starOf, type Birth } from "./story";
 

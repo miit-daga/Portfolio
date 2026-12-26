@@ -13,7 +13,7 @@ test("a slip of the finger still finds the page", () => {
 });
 
 test("so does another word for it, or one cut short, or with an ending", () => {
-    assert.deepEqual(["/cv", "/papers", "/blog", "/hire", "/telescope", "/proj", "/resume.html", "/en/contact"].map(first), ["/resume", "/#publications", "/log", "/#contact", "/sky", "/#projects", "/resume", "/#contact"]);
+    assert.deepEqual(["/cv", "/papers", "/blog", "/hire", "/eclipses", "/proj", "/resume.html", "/en/contact"].map(first), ["/resume", "/#publications", "/log", "/#contact", "/eclipse", "/#projects", "/resume", "/#contact"]);
 });
 
 test("with nothing near, the usual ones, and it says it isn't sure", () => {

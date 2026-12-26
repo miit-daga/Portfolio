@@ -1,4 +1,4 @@
-// Which way things are in the sky, and which way a phone points (app/sky). Directions are
+// Which way things are in the sky, and which way a phone points (app/birthday). Directions are
 // [east, north, up] from where someone stands; places among the stars, right ascension and
 // declination in degrees (of the year 2000).
 

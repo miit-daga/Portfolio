@@ -65,6 +65,10 @@ const nextConfig = {
       { source: "/quick-seed/:file(engine\\.js|sqlite\\.wasm)", has: [{ type: "query", key: "v" }], headers: [{ key: "Cache-Control", value: "public, max-age=31536000" }] },
     ];
   },
+  // Pages that gave way to others
+  async redirects() {
+    return [{ source: "/sky", destination: "/eclipse", permanent: true }];
+  },
   typescript: {
     // The type check runs before every push instead (.githooks/pre-push, `pnpm
     // typecheck`, ~4 s here); on Vercel's 2-core build machine it took ~40 s

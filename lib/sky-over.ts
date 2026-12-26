@@ -2,8 +2,7 @@ import * as A from "astronomy-engine";
 import { BODIES, type Body, type BodyName, type SkyNow, type Turn } from "@/lib/telescope";
 
 // The sky over a place at a time, worked out: how the stars are turned, and where the Sun,
-// the Moon and the planets are among them. On the server for now (app/api/sky); in the
-// visitor's own browser for the day they were born (app/birthday).
+// the Moon and the planets are among them, on the day someone was born (app/birthday), in their own browser.
 
 function turnOver(at: Date, here: A.Observer): Turn {
     const r = A.Rotation_EQJ_HOR(at, here).rot;

@@ -1,8 +1,8 @@
 import { hasKv, kv } from "@/lib/store";
 
 // The Space Station's orbit (a TLE, from CelesTrak), for when it can be seen
-// (app/api/iss-pass) and where it is (app/api/sky). Fetched at most every 12 hours and
-// kept in Redis, so CelesTrak is asked rarely.
+// (app/api/iss-pass). Fetched at most every 12 hours and kept in Redis, so CelesTrak is
+// asked rarely.
 
 export type Tle = [string, string];
 const TLE_URL = "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE";

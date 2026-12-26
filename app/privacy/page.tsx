@@ -56,9 +56,9 @@ export default function PrivacyPage() {
                         The site keeps <a href="/star">one star</a> that every visit feeds, once a day for each visitor. Only how many have fed it is kept. So that nobody counts twice in a day, a salted hash of your IP address is kept for that day, and your browser notes the date.
                     </p>
                 </Sub>
-                <Sub title="When you hold your phone up to the sky">
+                <Sub title="When you look up the next eclipse">
                     <p>
-                        So that <a href="/sky">the telescope</a> can show the sky over you, the site uses the approximate place Vercel puts you in. It isn&apos;t kept. If you allow it, your phone tells the page how it&apos;s being held; that never leaves your phone. <a href="/journey">The page about how it reached you</a> uses the same place, and doesn&apos;t keep it either.
+                        <a href="/eclipse">The eclipse page</a> starts from the approximate place Vercel puts you in, or a town you type, and works everything out in your browser. The place isn&apos;t kept. <a href="/journey">The page about how it reached you</a> uses the same place, and doesn&apos;t keep it either.
                     </p>
                 </Sub>
                 <Sub title="When you add a line to the picture">

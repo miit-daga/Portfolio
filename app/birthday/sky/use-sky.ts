@@ -8,12 +8,8 @@ import { drawArrow, drawFigures, drawHorizon, drawRing, drawThings, inRing, load
 import { makeSky } from "./paint";
 import { thingsAt, type Names, type Star, type Thing } from "./things";
 
-// The sky, kept going (sky.tsx): what's up there asked for every few minutes, and drawn
-// from then on by the clock and by where the view points.
+// The sky of one moment (birthday.tsx), kept drawn as the view is turned about.
 
-const HOUR_MS = 3_600_000;
-const AGAIN_MS = 10 * 60_000;
-const NIGHT_S = 26; // a whole day and night, let pass
 // what the view opens on, if it's up: the first of these
 const FIRST = ["Moon", "Jupiter", "Venus", "Saturn", "Mars"];
 const HEIGHT = { phone: 72, wide: 60 }; // degrees of sky, top to bottom
@@ -34,41 +30,23 @@ function bestOf(sky: SkyNow) {
 type Film = { hours: number; ring: number; figures: number };
 export type Found = { thing: Thing; sunward: number };
 /** What the loop looks at, and React needn't: the latest of each. */
-type Live = { /** it stays at the moment it was looked up */ still: boolean; sky: SkyNow | null; names: Names | null; mark?: Star | null; goal: string | null; things: Thing[] };
+type Live = { sky: SkyNow | null; names: Names | null; mark?: Star | null; goal: string | null; things: Thing[] };
 
-/** Looks the sky up, and again every so often. */
-function useLookup(live: React.RefObject<Live>, aim: Aim, film: Film, given: SkyNow | null | undefined) {
-    const [sky, setSky] = useState<SkyNow | null>(null);
-    const [down, setDown] = useState(false);
+/** The constellations' figures and names. (Without them the sky is still the sky.) */
+function useNames(live: React.RefObject<Live>, film: Film) {
     useEffect(() => {
-        const look = async () => {
-            try {
-                const s = await ask<SkyNow>(`/api/sky${window.location.search}`);
-                if (!live.current.sky) Object.assign(aim.cam, bestOf(s));
-                live.current.sky = s;
-                setSky(s);
-                setDown(false);
-            } catch {
-                setDown(!live.current.sky);
-            }
-        };
-        if (given === undefined) void look();
-        // (without them the sky is still the sky)
         void ask<Names>("/sky/names.json").then((n) => {
             live.current.names = n;
             gsap.to(film, { figures: 1, duration: isCalm() ? 0 : 2.5, delay: 0.8 });
         }, () => {});
-        const id = window.setInterval(() => void (document.hidden || given !== undefined || look()), AGAIN_MS);
-        return () => window.clearInterval(id);
-    }, [live, film, aim, given]);
-    return { sky, down };
+    }, [live, film]);
 }
 
-type Drawing = { cv: HTMLCanvasElement; over: HTMLCanvasElement; aim: Aim; film: Film; live: Live; onFound: (f: Found | null) => void; onClock: (t: number) => void };
+type Drawing = { cv: HTMLCanvasElement; over: HTMLCanvasElement; aim: Aim; film: Film; live: Live; onFound: (f: Found | null) => void };
 const SECOND = 1000;
 
 /** Draws it, for as long as it's there. Returns its undo. */
-function keepDrawing({ cv, over, aim, film, live, onFound, onClock }: Drawing) {
+function keepDrawing({ cv, over, aim, film, live, onFound }: Drawing) {
     const g = over.getContext("2d");
     if (!g) return;
     let fresh = true; // (something has come in, and it's to be drawn whether or not it's moving)
@@ -76,7 +54,7 @@ function keepDrawing({ cv, over, aim, film, live, onFound, onClock }: Drawing) {
     const font = getComputedStyle(document.body).fontFamily;
     const degrees = () => (over.clientWidth < over.clientHeight ? HEIGHT.phone : HEIGHT.wide);
     const letGo = takeHold(over, aim, degrees);
-    let [was, told, second]: [string | null, number, number] = [null, 0, 0];
+    let [was, told]: [string | null, number] = [null, 0];
 
     /** The canvas made ready, and how the sky is seen on it `hours` from when it was looked up. */
     const look = (sky: SkyNow, hours: number): Chart => {
@@ -107,8 +85,7 @@ function keepDrawing({ cv, over, aim, film, live, onFound, onClock }: Drawing) {
         aim.step();
         const { sky, names, mark } = live;
         if (!sky) return;
-        const time = (live.still ? sky.at : Date.now()) + film.hours * HOUR_MS;
-        const hours = (time - sky.at) / HOUR_MS;
+        const { hours } = film;
         const c = look(sky, hours);
         painter?.paint({ basis: c.basis, turn: c.turn, slope: c.view.slope, seconds: isCalm() ? 0 : now / 1000 });
         fresh = false;
@@ -119,8 +96,6 @@ function keepDrawing({ cv, over, aim, film, live, onFound, onClock }: Drawing) {
         drawRing(c, film);
         lead(c);
         tell(inRing(live.things, c.basis.ahead), now, c);
-        if (Math.floor(now / SECOND) !== second || film.hours) onClock(time);
-        second = Math.floor(now / SECOND);
     };
     const stop = onBeat(step, () => fresh || aim.lively() || gsap.isTweening(film));
     return () => {
@@ -132,14 +107,14 @@ function keepDrawing({ cv, over, aim, film, live, onFound, onClock }: Drawing) {
     };
 }
 
-/** `given`: a sky from some other time, to stand still, in place of the one overhead (null till there is one). */
-export function useSky(given?: SkyNow | null) {
+/** `given`: the sky to show, and stay at (null till there is one). */
+export function useSky(given: SkyNow | null) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const chart = useRef<HTMLCanvasElement>(null);
     const [aim] = useState<Aim>(makeAim);
     const [film] = useState<Film>(() => ({ hours: 0, ring: 0, figures: 0 }));
-    const live = useRef<Live>({ still: given !== undefined, sky: null, names: null, goal: null, things: [] });
-    const { sky, down } = useLookup(live, aim, film, given);
+    const live = useRef<Live>({ sky: null, names: null, goal: null, things: [] });
+    useNames(live, film);
     useEffect(() => {
         if (!given) return;
         live.current.sky = given;
@@ -147,10 +122,8 @@ export function useSky(given?: SkyNow | null) {
         aim.goTo(to.az, to.alt);
     }, [given, aim]);
     const [found, setFound] = useState<Found | null>(null);
-    const [clock, setClock] = useState(0);
-    const [passing, setPassing] = useState(false);
     useEffect(() => {
-        if (canvas.current && chart.current) return keepDrawing({ cv: canvas.current, over: chart.current, aim, film, live: live.current, onFound: setFound, onClock: setClock });
+        if (canvas.current && chart.current) return keepDrawing({ cv: canvas.current, over: chart.current, aim, film, live: live.current, onFound: setFound });
     }, [aim, film]);
 
     /** Points a star out, from now on. */
@@ -162,16 +135,5 @@ export function useSky(given?: SkyNow | null) {
         live.current.goal = id;
         if (!aim.byPhone()) aim.goTo(az, alt);
     };
-    /** Lets a day and a night go by, or brings back now. */
-    const pass = () => {
-        gsap.killTweensOf(film, "hours");
-        setPassing(!passing);
-        if (passing) return void gsap.to(film, { hours: 0, duration: 1.2, ease: "power2.inOut" });
-        const over = () => {
-            film.hours = 0;
-            setPassing(false);
-        };
-        gsap.to(film, { hours: 24, duration: NIGHT_S, ease: "sine.inOut", onComplete: over });
-    };
-    return { canvas, chart, aim, film, sky, down, found, clock, passing, seek, pass, mark, things: () => live.current.things };
+    return { canvas, chart, aim, film, found, seek, mark };
 }

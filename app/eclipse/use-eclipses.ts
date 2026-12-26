@@ -1,0 +1,96 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { shareOf, type Eclipse, type Spot } from "@/lib/eclipse-view";
+import { KOLKATA, guessPlace } from "@/lib/guess-place";
+import { gsap, isCalm } from "@/lib/motion";
+
+// Which eclipses there are over a place, and where in one it is.
+
+export type Place = Spot & { name: string; zone: string; /** whether it's about where the visitor is */ theirs: boolean };
+const HOME: Place = { lat: KOLKATA.lat, lon: KOLKATA.lon, name: KOLKATA.name, zone: "Asia/Kolkata", theirs: false };
+/** Towns that go dark soon, for whoever's own doesn't. */
+export const DARK: Place[] = [
+    { name: "Luxor", lat: 25.69, lon: 32.64, zone: "Africa/Cairo", theirs: false },
+    { name: "Sydney", lat: -33.87, lon: 151.21, zone: "Australia/Sydney", theirs: false },
+];
+
+const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** The next few over a place, and the year of its next total one (undefined till it's known). */
+export function useEclipses() {
+    const [place, setPlace] = useState<Place>(HOME);
+    const [all, setAll] = useState<Eclipse[] | null>(null);
+    const [pick, setPick] = useState(0);
+    const [total, setTotal] = useState<number | null | undefined>(undefined);
+    const wantDark = useRef(false);
+    useEffect(() => {
+        void guessPlace().then((p) => p.theirs && setPlace({ lat: p.lat, lon: p.lon, name: p.name, zone: here(), theirs: true }));
+    }, []);
+    useEffect(() => {
+        let on = true;
+        setAll(null);
+        setTotal(undefined);
+        void import("@/lib/eclipse").then(({ nextOver, nextTotal }) => {
+            if (!on) return;
+            const found = nextOver(place, new Date());
+            setAll(found);
+            setPick(wantDark.current ? Math.max(0, found.findIndex((e) => e.kind === "total")) : 0);
+            wantDark.current = false;
+            void nextTotal(place, new Date(), () => on).then((y) => on && setTotal(y));
+        });
+        return () => {
+            on = false;
+        };
+    }, [place]);
+    const goDark = (p: Place) => {
+        wantDark.current = true;
+        setPlace(p);
+    };
+    return { place, setPlace, goDark, all, pick, setPick, total };
+}
+
+const DARK_S = 7; // what totality lasts, played
+const SIDE_S = 5.5; // and what comes before it, and after
+
+/** Where in it it is, 0 to 1: played, or dragged. It opens by playing up to its deepest. */
+export function useThrough(e: Eclipse | null) {
+    const [share, setShare] = useState(0);
+    const [playing, setPlaying] = useState(false);
+    const at = useRef({ share: 0 });
+    const film = useRef<gsap.core.Animation | null>(null);
+    const show = () => setShare(at.current.share);
+    const stop = useCallback(() => {
+        film.current?.kill();
+        film.current = null;
+        setPlaying(false);
+    }, []);
+    useEffect(() => {
+        if (!e) return;
+        stop();
+        at.current.share = 0;
+        const to = { share: shareOf(e, e.peak), onUpdate: show };
+        film.current = gsap.to(at.current, { ...to, duration: isCalm() ? 0 : 5, ease: "power2.inOut", delay: isCalm() ? 0 : 0.6 });
+        return () => void film.current?.kill();
+    }, [e, stop]);
+    const drag = (v: number) => {
+        stop();
+        at.current.share = v;
+        show();
+    };
+    const play = () => {
+        if (!e) return;
+        if (playing) return stop();
+        if (at.current.share > 0.985) at.current.share = 0;
+        const [from, to] = e.whole ? [shareOf(e, e.whole.from), shareOf(e, e.whole.to)] : [0.5, 0.5];
+        const line = gsap.timeline({ onUpdate: show, onComplete: stop });
+        // (what it is at every moment stays true: only how fast the time goes changes)
+        line.fromTo(at.current, { share: 0 }, { share: from, duration: SIDE_S, ease: e.whole ? "power1.out" : "none" });
+        if (e.whole) line.to(at.current, { share: to, duration: DARK_S, ease: "none" });
+        line.to(at.current, { share: 1, duration: SIDE_S, ease: e.whole ? "power1.in" : "none" });
+        const now = at.current.share;
+        const when = now <= from ? (now / Math.max(from, 1e-6)) * SIDE_S : line.duration() * now;
+        line.time(now === 0 ? 0 : when);
+        film.current = line;
+        setPlaying(true);
+    };
+    return { share, playing, play, drag };
+}

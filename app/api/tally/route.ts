@@ -46,7 +46,7 @@ const EVENTS: Record<string, { split?: string[] }> = {
     star_link: { split: ["from"] },
     gravity_link: { split: ["from"] },
     future_link: { split: ["from"] },
-    sky_link: { split: ["from"] },
+    eclipse_link: { split: ["from"] },
     dig_link: { split: ["from"] },
     drawing_link: { split: ["from"] },
     neighbourhood_link: { split: ["from"] },
