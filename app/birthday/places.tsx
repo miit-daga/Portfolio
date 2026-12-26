@@ -7,7 +7,7 @@ import { useEffect, useId, useState } from "react";
 export type Town = { name: string; lat: number; lon: number; zone: string };
 type Hit = { name: string; admin1?: string; country?: string; latitude: number; longitude: number; timezone?: string };
 const WAIT_MS = 250;
-export const FIELD = "h-12 w-full rounded-lg border border-white/20 bg-black/60 px-3.5 text-base text-white placeholder:text-neutral-500 focus:border-amber-200 focus:outline-none";
+const FIELD = "h-12 w-full rounded-lg border border-white/20 bg-black/60 px-3.5 text-base text-white placeholder:text-neutral-500 focus:border-amber-200 focus:outline-none";
 
 const townOf = (h: Hit): Town[] => (h.timezone ? [{ name: [...new Set([h.name, h.admin1, h.country])].filter(Boolean).join(", "), lat: h.latitude, lon: h.longitude, zone: h.timezone }] : []);
 

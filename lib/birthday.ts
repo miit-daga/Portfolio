@@ -44,3 +44,13 @@ export function starFor(age: number, stars: Record<string, BirthStar>): BirthSta
     // (of those as near as makes no difference, the brightest)
     return all.filter((a) => a.off <= least + 0.35).sort((a, b) => a.s[4] - b.s[4])[0]?.s ?? null;
 }
+
+// ---- the dials it's set with (app/birthday/when.tsx) -----------------------------------
+
+export const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+/** Which of a dial's readings somebody means by what they've typed so far; -1 when it's none of them. */
+export function meantBy(typed: string, readings: string[]) {
+    const all = readings.map((r) => r.toLowerCase());
+    const exact = all.indexOf(typed.toLowerCase());
+    return exact >= 0 ? exact : all.findIndex((r) => r.startsWith(typed.toLowerCase()));
+}

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useSky } from "@/app/sky/use-sky";
 import { momentOf, type BirthStar } from "@/lib/birthday";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
@@ -74,12 +74,15 @@ export function Birthday() {
     const page = useRef<HTMLDivElement>(null);
     const { sky, birth, busy, says, year, ask, again } = useBirth();
     useEntrance(page);
+    // (the stars drift by behind the dials as the years are turned)
+    const stars = useRef<HTMLDivElement>(null);
+    const drift = useCallback((y: number) => void gsap.to(stars.current, { xPercent: (y - 2026) * 0.22, duration: isCalm() ? 0 : 1.4, ease: "power2.out", overwrite: true }), []);
     const find = (az: number, alt: number) => sky.aim.goTo(az, alt);
     return (
         <div ref={page} className="relative min-h-dvh bg-[#04070a] text-white">
             {/* (on a phone it has the top of the screen to itself once there's a sky to see) */}
-            <div className={`fixed inset-x-0 top-0 lg:h-dvh ${busy || birth ? "h-[56dvh]" : "h-dvh"}`}>
-                <div aria-hidden className="absolute inset-0 bg-[url(/arcade/sky.jpg)] bg-[length:max(230vw,2600px)_auto] bg-[position:46%_38%] opacity-60" />
+            <div className={`fixed inset-x-0 top-0 overflow-hidden lg:h-dvh ${busy || birth ? "h-[56dvh]" : "h-dvh"}`}>
+                <div ref={stars} aria-hidden className="absolute inset-y-0 left-0 w-[140%] bg-[url(/arcade/sky.jpg)] bg-[length:max(230vw,2600px)_auto] bg-[position:46%_38%] opacity-60" />
                 <canvas ref={sky.canvas} aria-hidden className={`absolute inset-0 h-full w-full transition-opacity duration-700 ${busy || birth ? "" : "opacity-0"}`} />
                 <canvas ref={sky.chart} tabIndex={birth ? 0 : -1} aria-label="The sky that night. Drag it, or use the arrow keys, to look round." className={`absolute inset-0 h-full w-full cursor-grab touch-pan-y transition-opacity duration-700 focus-visible:outline-none active:cursor-grabbing ${birth ? "" : "pointer-events-none"} ${busy || birth ? "" : "opacity-0"}`} />
                 <div aria-hidden className={`pointer-events-none absolute inset-0 bg-gradient-to-b to-[#04070a] lg:bg-gradient-to-r ${busy || birth ? "from-black/40 via-transparent via-20%" : "from-black/80 via-black/55"} lg:from-black/90 lg:via-black/55 lg:via-35% lg:to-transparent lg:to-60%`} />
@@ -104,7 +107,7 @@ export function Birthday() {
                     <>
                         <p data-enter className={`mt-3 max-w-md text-base leading-snug text-neutral-200 lg:text-lg ${busy ? "max-lg:!hidden" : ""}`}>Every star and planet as they really stood over your town, and the one star whose light set out toward you around that day.</p>
                         <div data-enter className={`mt-7 ${busy ? "max-lg:!hidden" : ""}`}>
-                            <Ask busy={busy} onAsk={(a) => void ask(a)} />
+                            <Ask busy={busy} onAsk={(a) => void ask(a)} onYear={drift} />
                             <p role="status" className="mt-2 text-[15px] text-amber-200">
                                 {says}
                             </p>
