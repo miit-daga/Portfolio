@@ -35,6 +35,7 @@ export function LightMail() {
         setFollow((f) => f ?? linked ?? going?.id ?? null);
     }, [linked, mine, clock]);
 
+    const out = all.some((m) => !hasArrived(m, clock()));
     const followed: Mail | undefined = all.find((m) => m.id === follow);
     const lost = !!follow && !followed && !!box;
     const again = () => {
@@ -44,7 +45,7 @@ export function LightMail() {
 
     return (
         <>
-            <div className="relative overflow-hidden lg:h-[max(100dvh,780px)]">
+            <div className="relative overflow-hidden lg:h-[max(100dvh,820px)]">
                 <div className="absolute inset-0 bg-[url(/arcade/sky.jpg)] bg-[length:max(230vw,2600px)_auto] bg-[position:38%_52%] opacity-70" aria-hidden />
                 <header className="relative z-10 max-w-[34rem] px-5 pt-7 md:px-8 lg:absolute lg:left-0 lg:top-0 lg:pt-9">
                     <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
@@ -52,6 +53,7 @@ export function LightMail() {
                     </a>
                     <h1 className="mt-4 font-display text-[clamp(2.3rem,5vw,4rem)] font-bold leading-[0.98] tracking-tight">The slowest inbox</h1>
                     <p className="mt-3 max-w-md text-base leading-snug text-neutral-200 lg:text-lg">Send a message to the Moon, a planet or the nearest star. It goes at the speed of light, for real, and nobody can read it until it gets there.</p>
+                    <p className="mt-2 max-w-md text-[15px] leading-snug text-neutral-400">{box && !out ? "Nothing is out there yet. Yours would be the first light on the line." : "Every moving light is someone's message. Yours are amber."}</p>
                 </header>
                 <div className="relative h-[max(56dvh,450px)] lg:absolute lg:inset-0 lg:h-auto">
                     <Scene places={places} mail={all} mine={own} follow={follow} clock={clock} />

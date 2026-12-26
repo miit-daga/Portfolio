@@ -48,7 +48,7 @@ export const hasArrived = (m: Pick<Mail, "arrives">, now: number) => now >= m.ar
 // the last fifth is the gap to the nearest star, a thousand and more times as far again.
 const NEAR = 40_000;
 const VOYAGER_AT = 0.8;
-const squeeze = (km: number) => Math.log10(1 + km / NEAR);
+export const squeeze = (km: number) => Math.log10(1 + km / NEAR);
 
 /** Where along the line (0 the Earth, 1 the star) something this far away is. */
 export function along(km: number, voyager: number) {
@@ -57,9 +57,13 @@ export function along(km: number, voyager: number) {
     return Math.min(1, VOYAGER_AT + (1 - VOYAGER_AT) * past);
 }
 
+// Toward the Sun from here, not away from it
+const SUNWARD = new Set<Destination>(["mercury", "venus"]);
+
 /** What it has just passed, and what's next on its way (null past the last). */
 export function between(km: number, places: Places, to: Destination) {
-    const stops = (Object.entries(places) as [Destination, number][]).filter(([id, d]) => d < places[to] || id === to).sort((a, b) => a[1] - b[1]);
+    const stops = (Object.entries(places) as [Destination, number][])
+        .filter(([id, d]) => id === to || (d < places[to] && SUNWARD.has(id) === SUNWARD.has(to))).sort((a, b) => a[1] - b[1]);
     const next = stops.find(([, d]) => d > km) ?? null;
     const passed = stops.filter(([, d]) => d <= km).at(-1) ?? null;
     return { passed: passed?.[0] ?? null, next: next ? { id: next[0], ms: travelMs(next[1] - km) } : null };

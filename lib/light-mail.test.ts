@@ -30,8 +30,11 @@ test("the line runs from the Earth to the star, never back on itself", () => {
 test("what's just gone by, and what's next, only as far as it's going", () => {
     assert.deepEqual(between(0, places, "moon").passed, null);
     assert.equal(between(1e6, places, "saturn").passed, "moon");
-    assert.equal(between(1e6, places, "saturn").next?.id, "venus");
+    assert.equal(between(1e6, places, "saturn").next?.id, "mars");
     assert.equal(between(places.saturn, places, "saturn").next, null);
+    // (nothing toward the Sun is on the way out, nor the other way about)
+    assert.equal(between(places.mercury, places, "jupiter").passed, "mars");
+    assert.deepEqual(between(1e6, places, "mercury"), { passed: null, next: { id: "venus", ms: travelMs(places.venus - 1e6) } });
 });
 
 test("times read as people say them", () => {
