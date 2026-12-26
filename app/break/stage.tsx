@@ -84,7 +84,7 @@ function PartButton({ part, at, seen, film, onFlip }: { part: Part; at: [number,
 }
 
 export function Stage({ b, visitors, seen, onFlip }: { b: Backend; visitors: React.RefObject<number>; seen: Seen; onFlip: (p: Part) => void }) {
-    const [film] = useState<Film>(() => ({ wire: 0, s1: 1, s2: 1, s3: 1, cache: 1, db: 1 }));
+    const [film] = useState<Film>(() => ({ wire: 0, rooms: { s1: 0, s2: 0, s3: 0, cache: 0, db: 0 }, s1: 1, s2: 1, s3: 1, cache: 1, db: 1 }));
     const { canvas, tall } = useRunning(b, visitors, film);
     const box = useRef<HTMLDivElement>(null);
     useEffect(() => void gsap.to(film, { wire: 1, duration: isCalm() ? 0 : 1.6, delay: isCalm() ? 0 : 0.5, ease: "power1.inOut" }), [film]);

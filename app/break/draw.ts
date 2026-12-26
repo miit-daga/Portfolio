@@ -1,4 +1,4 @@
-import type { Backend, End, Part, Request, Spot } from "@/lib/backend";
+import { QUEUE, type Backend, type End, type Part, type Spot } from "@/lib/backend";
 
 // The site's machinery, drawn (stage.tsx): the wires, and every request on its way along them.
 
@@ -6,15 +6,17 @@ type Pt = [number, number];
 type Shape = Record<Exclude<Spot, "out">, Pt>;
 /** Where each part stands, in hundredths of the picture. */
 export const WIDE: Shape = { in: [5, 50], lb: [23, 50], s1: [47, 16], s2: [47, 50], s3: [47, 84], cache: [71, 34], db: [91, 66] };
-export const TALL: Shape = { in: [50, 3], lb: [50, 19], s1: [17, 43], s2: [50, 43], s3: [83, 43], cache: [28, 68], db: [72, 91] };
+export const TALL: Shape = { in: [50, 3], lb: [50, 17], s1: [17, 38], s2: [50, 38], s3: [83, 38], cache: [28, 62], db: [72, 82] };
 
 const COLOUR: Record<End | "asking", string> = { asking: "226,232,240", ok: "94,234,212", old: "252,211,77", failed: "248,113,113" };
 const WIRES: [Spot, Spot][] = [["in", "lb"], ["lb", "s1"], ["lb", "s2"], ["lb", "s3"], ["s1", "cache"], ["s2", "cache"], ["s3", "cache"], ["cache", "db"]];
 const ROUND: [Spot, Spot][] = [["s1", "db"], ["s2", "db"], ["s3", "db"]]; // the way with no cache
-const DOTS_WIDE = 10; // a queue is drawn in rows of so many
+const ACROSS = 10; // places in a row of a waiting room
+const PLACES: Record<Part, number> = { s1: QUEUE, s2: QUEUE, s3: QUEUE, cache: ACROSS, db: 50 };
+const COME_AND_GO = 0.07; // how much of the way it fades in, or out, in a frame
 
-/** What GSAP moves: how much of the wiring is drawn, and how alive each part looks. */
-export type Film = { wire: number } & Record<Part, number>;
+/** What GSAP moves: how much of the wiring is drawn, and how alive each part looks. (`rooms`: how much of each waiting room shows.) */
+export type Film = { wire: number; rooms: Record<Part, number> } & Record<Part, number>;
 type Scene = { g: CanvasRenderingContext2D; w: number; h: number; shape: Shape; tall: boolean };
 
 const spotOf = (s: Scene, p: Spot): Pt => {
@@ -31,7 +33,7 @@ function along(s: Scene, from: Spot, to: Spot, k: number): Pt {
     b[flow] += bend;
     c[flow] -= bend;
     if (to === "out") {
-        const side = s.tall ? s.w * 0.44 : s.h * 0.46;
+        const side = s.tall ? s.w * 0.36 : s.h * 0.46;
         b[1 - flow] += side;
         c[1 - flow] += side * 0.7;
     }
@@ -61,11 +63,33 @@ function dot(s: Scene, [x, y]: Pt, colour: string, r: number) {
     g.fill();
 }
 
-/** Those waiting at a part, in rows under it. */
-function queue(s: Scene, p: Spot, waiting: Request[], drop: number) {
+/**
+ * The waiting room under a part: so many places, always the same ones, taken from the first
+ * and given up from the last, so it keeps its shape however fast people come and go.
+ */
+function room(s: Scene, p: Part, taken: number, shown: number) {
+    const { g, tall } = s;
     const [x, y] = spotOf(s, p);
-    const gap = s.tall ? 6.5 : 8;
-    waiting.slice(0, 60).forEach((_, i) => dot(s, [x + ((i % DOTS_WIDE) - (DOTS_WIDE - 1) / 2) * gap, y + drop + Math.floor(i / DOTS_WIDE) * gap], "251,146,60", 1.7));
+    const gap = tall ? 7 : 9;
+    const [wide, high] = [ACROSS * gap + 8, (PLACES[p] / ACROSS) * gap + 8];
+    const [left, top] = [x - wide / 2, y + (tall ? 34 : 40)];
+    const full = taken >= PLACES[p];
+    g.globalAlpha = shown;
+    // (solid, so those on their way past go behind it)
+    g.fillStyle = "#140d0b";
+    g.strokeStyle = full ? "rgba(248,113,113,0.75)" : "rgba(251,146,60,0.35)";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.roundRect(left, top, wide, high, 6);
+    g.fill();
+    g.stroke();
+    for (let i = 0; i < PLACES[p]; i++) {
+        g.fillStyle = i < taken ? (full ? "#f87171" : "#fb923c") : "rgba(251,146,60,0.14)";
+        g.beginPath();
+        g.arc(left + 4 + ((i % ACROSS) + 0.5) * gap, top + 4 + (Math.floor(i / ACROSS) + 0.5) * gap, tall ? 1.9 : 2.4, 0, 7);
+        g.fill();
+    }
+    g.globalAlpha = 1;
 }
 
 export function drawAll(s: Scene, b: Backend, film: Film) {
@@ -78,12 +102,10 @@ export function drawAll(s: Scene, b: Backend, film: Film) {
     }
     if (film.cache < 1) for (const [from, to] of ROUND) wire(s, from, to, { drawn: 1 - film.cache, alive: Math.min(film[from as Part], film.db) });
     g.setLineDash([]);
-    const waiting = new Map<Spot, Request[]>();
-    for (const r of b.requests()) {
-        if (r.phase === "waiting") waiting.set(r.to, [...(waiting.get(r.to) ?? []), r]);
-        if (r.phase !== "going") continue;
-        const k = Math.min(1, r.went);
-        dot(s, along(s, r.from, r.to, k), COLOUR[r.end ?? "asking"], r.end ? 2.7 : 2.2);
+    for (const r of b.requests()) if (r.phase === "going") dot(s, along(s, r.from, r.to, Math.min(1, r.went)), COLOUR[r.end ?? "asking"], r.end ? 2.7 : 2.2);
+    for (const p of Object.keys(PLACES) as Part[]) {
+        const taken = b.queued(p);
+        film.rooms[p] += ((taken > 0 ? 1 : 0) - film.rooms[p]) * COME_AND_GO;
+        if (film.rooms[p] > 0.02) room(s, p, taken, film.rooms[p]);
     }
-    for (const [p, list] of waiting) queue(s, p, list, s.tall ? 42 : 50);
 }

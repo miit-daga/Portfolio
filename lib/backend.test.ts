@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { startBackend, type Backend, type Part, type Safety } from "./backend";
+import { QUEUE, startBackend, type Backend, type Part, type Safety } from "./backend";
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const run = (b: Backend, seconds: number, visitors = 60) => Array.from({ length: Math.round(seconds * 60) }, () => b.step(1 / 60, visitors));
@@ -62,6 +62,8 @@ test("with the database gone and nothing to stop them, all the workers wait for 
     assert.ok(answered < 0.75, `${answered}`);
     assert.ok(b.hear().some((n) => n.kind === "stuck"));
     assert.equal(b.load("s1"), 1);
+    // (and those behind them fill the waiting rooms, and no more)
+    assert.ok(b.queued("s1") > QUEUE * 0.8 && b.queued("s1") <= QUEUE, `${b.queued("s1")}`);
 });
 
 test("the breaker stops the waiting: the cache goes on answering, and the rest get an old copy", () => {

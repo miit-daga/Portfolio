@@ -95,34 +95,37 @@ function Switch({ on, title, line, onFlip }: { on: boolean; title: string; line:
     );
 }
 
-/** Things to try, for someone who doesn't know where to start: what's off, how busy it is, and whether it has its safety nets. */
-const TRY: ({ name: string } & Setting)[] = [
-    { name: "Lose a server", off: ["s2"], visitors: USUAL, safety: { retry: true, breaker: true } },
-    { name: "Lose the database", off: ["db"], visitors: USUAL, safety: { retry: true, breaker: true } },
-    { name: "Lose it with no safety net", off: ["db"], visitors: 100, safety: { retry: false, breaker: false } },
-    { name: "Everyone at once, no cache", off: ["cache"], visitors: BUSY, safety: { retry: true, breaker: false } },
+/** Things to try, for someone who doesn't know where to start: what's off, how busy it is, and whether the site is ready for it. */
+const TRY: ({ name: string; line: string } & Setting)[] = [
+    { name: "A server dies", line: "The other two take over.", off: ["s2"], visitors: USUAL, safety: { retry: true, breaker: true } },
+    { name: "The database dies, and the site is ready", line: "It stops asking, and shows older copies.", off: ["db"], visitors: 100, safety: { retry: true, breaker: true } },
+    { name: "The database dies, and it isn't ready", line: "Everything waits for it, and the whole site freezes.", off: ["db"], visitors: 100, safety: { retry: false, breaker: false } },
+    { name: "A rush of visitors, with no cache", line: "The database can't keep up on its own.", off: ["cache"], visitors: BUSY, safety: { retry: true, breaker: false } },
 ];
 const RIGHT = { off: [], visitors: USUAL, safety: { retry: true, breaker: true } };
 
 const SMALL = "h-10 rounded-lg border border-white/25 px-3.5 text-sm text-white transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 type Setting = { off: Part[]; visitors: number; safety: Safety };
-type ControlsProps = { busy: number; safety: Safety; whole: boolean; onSet: (s: Setting) => void; onCome: (n: number) => void; onGuard: (s: Partial<Safety>) => void };
+type ControlsProps = { busy: number; safety: Safety; whole: boolean; /** the name of the one that's on */ tried: string; onTry: (t: ({ name: string } & Setting) | null) => void; onCome: (n: number) => void; onGuard: (s: Partial<Safety>) => void };
 
-function Controls({ busy, safety, whole, onSet, onCome, onGuard }: ControlsProps) {
+function Controls({ busy, safety, whole, tried, onTry, onCome, onGuard }: ControlsProps) {
     return (
         <div data-enter className="mt-3 space-y-5">
             <div>
                 <p className="text-sm text-neutral-400">Try this</p>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <ul className="mt-2 space-y-1.5">
                     {TRY.map((t) => (
-                        <button key={t.name} type="button" onClick={() => onSet(t)} className={SMALL}>
-                            {t.name}
-                        </button>
+                        <li key={t.name}>
+                            <button type="button" aria-pressed={tried === t.name} onClick={() => onTry(t)} className={`block w-full rounded-lg border px-3.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${tried === t.name ? "border-amber-200/80 bg-amber-200/10" : "border-white/20 hover:border-white/60"}`}>
+                                <span className="block text-[15px] font-medium leading-snug text-white">{t.name}</span>
+                                <span className="block text-[13px] leading-snug text-neutral-400">{t.line}</span>
+                            </button>
+                        </li>
                     ))}
-                    <button type="button" onClick={() => onSet(RIGHT)} className={`${SMALL} ${whole ? "" : "border-teal-300 bg-teal-300 font-semibold !text-neutral-950 hover:bg-teal-200"}`}>
-                        Put it right
-                    </button>
-                </div>
+                </ul>
+                <button type="button" onClick={() => onTry(null)} className={`${SMALL} mt-2 w-full ${whole ? "" : "border-teal-300 bg-teal-300 font-semibold !text-neutral-950 hover:bg-teal-200"}`}>
+                    Put it right
+                </button>
             </div>
             <label className="block">
                 <span className="flex justify-between text-sm text-neutral-400">
@@ -146,12 +149,14 @@ export function BreakIt() {
     const { b, visitors, state, lines, look } = useBackend();
     const [busy, setBusy] = useState(USUAL);
     const [safety, setSafety] = useState<Safety>({ retry: true, breaker: true });
+    const [tried, setTried] = useState("");
     useEntrance(page);
     const come = (n: number) => {
         visitors.current = n;
         setBusy(n);
     };
     const flip = (p: Part) => {
+        setTried("");
         b.flip(p);
         look();
     };
@@ -161,6 +166,10 @@ export function BreakIt() {
         come(n);
         guard(s);
         look();
+    };
+    const attempt = (t: ({ name: string } & Setting) | null) => {
+        set(t ?? RIGHT);
+        setTried(t?.name ?? "");
     };
     return (
         <div ref={page} className="relative min-h-dvh overflow-hidden bg-[#07090c] text-white">
@@ -185,7 +194,7 @@ export function BreakIt() {
                         {lines.length ? lines.map((l, i) => <LineOf key={l.id} line={l} first={!i} />) : <li className="border-l-2 border-teal-300/70 pl-3 text-[15px] leading-snug text-neutral-300">Everything&apos;s on, and everyone&apos;s being answered.</li>}
                     </ul>
                 </div>
-                <Controls busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p])} onSet={set} onCome={come} onGuard={guard} />
+                <Controls busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p])} tried={tried} onTry={attempt} onCome={come} onGuard={guard} />
             </div>
         </div>
     );

@@ -12,7 +12,7 @@ export type Part = ServerId | "cache" | "db";
 export type Spot = Part | "lb" | "in" | "out";
 
 const WORKERS = 36; // (each is kept while its request is drawn going to and fro, too)
-const QUEUE = 40; // waiting at one server: past this it turns them away
+export const QUEUE = 40; // waiting at one server: past this it turns them away
 const CONNECTIONS = 9;
 const APP_S = 0.06;
 const DB_S = 0.085;
@@ -262,6 +262,8 @@ export function startBackend(random: () => number = Math.random) {
             if (isServer(p)) return Math.min(1, busy(w, p) / WORKERS);
             return Math.min(1, w.requests.filter((r) => r.to === p && r.phase !== "going").length / CONNECTIONS);
         },
+        /** How many are waiting at a part. */
+        queued: (p: Part) => waitingAt(w, p).length,
         /** What has happened since it was last asked. */
         hear: () => w.news.splice(0),
     };
