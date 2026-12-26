@@ -1552,7 +1552,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
             </div>
             {ringOpen && skyTime && (
               <div data-sky-view-avoid className="absolute inset-x-0 bottom-32 z-10 flex justify-center px-4 md:bottom-28 md:justify-end md:px-8">
-                <YearRing date={skyTime.date} onHold={holdSky} onGo={goSky} onClose={closeRing} />
+                <YearRing date={skyTime.date} stands={solarRef.current?.earthStands() ?? 90} onHold={holdSky} onGo={goSky} onClose={closeRing} />
               </div>
             )}
             {/* back in time: a reverse time-lapse, never ahead of now */}

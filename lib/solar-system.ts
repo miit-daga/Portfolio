@@ -1188,6 +1188,8 @@ export function createSolarSystem() {
             const days = (ms - Date.now()) / 86_400_000;
             sim.days = days > -0.5 ? 0 : Math.max(-MAX_BACK_DAYS, days);
         },
+        /** Where the Earth stands today, round the Sun as this view shows it: degrees from the right, the way the planets go. */
+        earthStands: () => (-(framing?.viewAt ?? 0) / RAD + 360) % 360,
         /** The date shown, whether it's now (real time), and the pace (days a second). */
         simNow() {
             return { date: new Date(Date.now() + sim.days * 86_400_000), now: sim.days === 0, rate: sim.toNow ? 0 : sim.rate, toNow: sim.toNow && sim.toMs === null };

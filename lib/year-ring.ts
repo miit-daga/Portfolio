@@ -3,8 +3,6 @@
 // the part of the year gone by after the point; dates are UTC.
 
 const DAY_MS = 86_400_000;
-/** Where the Earth is as a year begins, seen from the north: degrees round, the way the planets go. */
-const NEW_YEAR = 100;
 
 const startOf = (year: number) => new Date(0).setUTCFullYear(year, 0, 1); // (Date.UTC would take years 0 to 99 as 1900s)
 
@@ -18,10 +16,13 @@ export function msOf(years: number) {
 }
 
 const lap = (deg: number) => ((deg % 360) + 360) % 360;
-export const angleOf = (years: number) => lap(NEW_YEAR + (years - Math.floor(years)) * 360);
+/** Where the Earth is: degrees round, the way the planets go, from where it is as a year begins (`newYear`). */
+export const angleOf = (years: number, newYear: number) => lap(newYear + (years - Math.floor(years)) * 360);
+/** Where that is on a ring on which the Earth stands at `angle` now. */
+export const newYearFrom = (angle: number, now: number) => lap(angle - (now - Math.floor(now)) * 360);
 /** The time nearest to `years` at which the Earth is at that angle: dragged on past New Year, it's the next one. */
-export function draggedTo(years: number, angle: number) {
-    const by = lap(angle - angleOf(years) + 180) - 180;
+export function draggedTo(years: number, angle: number, newYear: number) {
+    const by = lap(angle - angleOf(years, newYear) + 180) - 180;
     return years + by / 360;
 }
 /** The same day in another year; the 28th, for a 29 February that isn't there. */

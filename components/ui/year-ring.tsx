@@ -1,7 +1,7 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { gsap, isCalm, useMotion } from "@/lib/motion"
-import { angleOf, draggedTo, msOf, sameDayIn, yearsOf } from "@/lib/year-ring"
+import { angleOf, draggedTo, msOf, newYearFrom, sameDayIn, yearsOf } from "@/lib/year-ring"
 
 // The date in the solar system view, set by taking the Earth round the Sun: a lap is a
 // year. It stands as the Earth in the view does, which goes along with it. Any day from
@@ -28,6 +28,8 @@ const dayOf = (ms: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric",
 type RingProps = {
   /** the date the view is at */
   date: Date
+  /** where the Earth stands in it today, so that this one can stand there too (degrees) */
+  stands: number
   /** shows the view at a date, at once */
   onHold: (ms: number) => void
   /** takes the view to a date, gliding */
@@ -35,7 +37,8 @@ type RingProps = {
 }
 
 /** The Earth taken round by hand; let go still moving, it goes on a while. */
-function useEarth({ date, onHold }: RingProps) {
+function useEarth({ date, stands, onHold }: RingProps) {
+  const [newYear] = useState(() => newYearFrom(stands, yearsOf(Date.now())))
   const ring = useRef<HTMLDivElement>(null)
   const [at] = useState(() => ({ years: yearsOf(date.getTime()) }))
   const [years, setYears] = useState(at.years)
@@ -64,12 +67,12 @@ function useEarth({ date, onHold }: RingProps) {
       gsap.killTweensOf(at)
       e.currentTarget.setPointerCapture(e.pointerId)
       held.current = { t: e.timeStamp, v: 0 }
-      put(draggedTo(at.years, angleAt(e)))
+      put(draggedTo(at.years, angleAt(e), newYear))
     },
     onPointerMove: (e: React.PointerEvent) => {
       if (!held.current) return
       const was = at.years
-      put(draggedTo(was, angleAt(e)))
+      put(draggedTo(was, angleAt(e), newYear))
       const dt = Math.max(1, e.timeStamp - held.current.t)
       held.current = { t: e.timeStamp, v: held.current.v * 0.5 + ((at.years - was) / dt) * 0.5 }
     },
@@ -88,7 +91,7 @@ function useEarth({ date, onHold }: RingProps) {
       put(at.years + by)
     },
   }
-  return { ring, years, hand }
+  return { ring, years, newYear, hand }
 }
 
 /** The year, in the middle, where the Sun is: it can be typed over. */
@@ -119,16 +122,16 @@ function Year({ ms, onYear }: { ms: number; onYear: (y: number) => void }) {
 
 /** The ring itself: the months round it, the Earth on it, and the year in the middle. */
 function Dial({ go, ...props }: RingProps & { go: (ms: number) => void }) {
-  const { ring, years, hand } = useEarth(props)
+  const { ring, years, newYear, hand } = useEarth(props)
   const ms = msOf(years)
   const month = new Date(ms).getUTCMonth()
   const year = new Date(ms).getUTCFullYear()
   return (
-    <div ref={ring} data-ring className="relative mx-auto" style={{ width: SIZE, height: SIZE }}>
+    <div ref={ring} data-year-ring className="relative mx-auto" style={{ width: SIZE, height: SIZE }}>
       <div aria-hidden className="absolute inset-[62px] rounded-full bg-[radial-gradient(circle,rgba(251,146,60,0.42),rgba(251,146,60,0.12)_55%,transparent_72%)]" />
       <div aria-hidden className="absolute rounded-full border border-white/20" style={{ inset: SIZE / 2 - R }} />
       {MONTHS.map((m, i) => (
-        <span key={m} aria-hidden className={`absolute -translate-x-1/2 -translate-y-1/2 text-[11px] ${month === i ? "font-semibold text-amber-200" : "text-neutral-500"}`} style={spot(angleOf((i + 0.5) / 12), R + 20)}>
+        <span key={m} aria-hidden className={`absolute -translate-x-1/2 -translate-y-1/2 text-[11px] ${month === i ? "font-semibold text-amber-200" : "text-neutral-500"}`} style={spot(angleOf((i + 0.5) / 12, newYear), R + 20)}>
           {m}
         </span>
       ))}
@@ -143,7 +146,7 @@ function Dial({ go, ...props }: RingProps & { go: (ms: number) => void }) {
         aria-valuenow={year}
         aria-valuetext={`${dayOf(ms)} ${year}`}
         className="group absolute grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full focus-visible:outline-none active:cursor-grabbing"
-        style={spot(angleOf(years), R)}
+        style={spot(angleOf(years, newYear), R)}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/lightspeed/earth.webp" alt="" draggable={false} className="h-7 w-7 rounded-full shadow-[0_0_14px_3px_rgba(125,211,252,0.55)] group-focus-visible:ring-2 group-focus-visible:ring-amber-200" />
@@ -160,7 +163,7 @@ export function YearRing(props: RingProps & { onClose: () => void }) {
   const year = new Date(ms).getUTCFullYear()
   const last = new Date().getUTCFullYear()
   useMotion(box, () => {
-    gsap.from("[data-ring]", { scale: 0.7, rotate: 50, opacity: 0, duration: 0.8, ease: "power3.out" })
+    gsap.from("[data-year-ring]", { scale: 0.7, rotate: 50, opacity: 0, duration: 0.8, ease: "power3.out" })
     gsap.from("[data-row]", { y: 10, opacity: 0, duration: 0.4, stagger: 0.07, delay: 0.2 })
   })
   // (Esc puts this away, not the whole view)
