@@ -14,7 +14,7 @@ const round = (n: number, figures = 2) => {
     const by = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, n))) - figures + 1);
     return Math.round(n / by) * by;
 };
-function sayKm(km: number) {
+export function sayKm(km: number) {
     if (km < 1) return `${Math.round(km * 1000)} m`;
     return km < 100 ? `${km.toFixed(1)} km` : `${whole.format(Math.round(km))} km`;
 }

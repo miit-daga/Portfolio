@@ -131,7 +131,7 @@ const DOWN: Stop[] = [
     { km: 12.26, name: "The deepest hole", says: "Nobody has ever got farther than this: a hole in the north of Russia, as wide as a dinner plate, that took some twenty years to drill. You've come a five-hundredth of the way to the middle." },
     { km: 40, name: "The end of the crust", says: "Everything anyone ever dug, built or buried is in the part you've just come through. If the Earth were an apple, that was its skin." },
     { km: 150, name: "Where diamonds come from", says: "Most of them grew about here, more than a billion years ago, and were carried up by volcanoes. The rock is solid, and glowing." },
-    { km: 700, name: "The last earthquakes", says: "They start as deep as this, and no deeper. Farther down, rock doesn't snap: it creeps, a few centimetres a year." },
+    { km: 700, name: "The last earthquakes", says: "They start as deep as 700 km, and no deeper. Farther down, rock doesn't snap: it creeps, a few centimetres a year." },
     { km: 2891, name: "Rock ends, iron begins", says: `Under you is a ball of liquid iron a little bigger than Mars. Its stirring makes the Earth's magnetic field. The pull is at its strongest here: you'd weigh ${weight(2891) - 100}% more than at home.` },
     { km: 5150, name: "Solid again", says: "It's about as hot as the face of the Sun, and still the iron is solid. The weight of everything above won't let it melt." },
     { km: RADIUS, name: "The middle of the Earth", says: "There's as much of the Earth on every side of you, all pulling, and it cancels out. You weigh nothing. Every way from here is up." },

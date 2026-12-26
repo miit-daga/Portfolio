@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { TownField, type Town } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
-import { isLand, kmAt, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
+import { RADIUS, THROUGH, isLand, kmAt, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
 import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
 import { sun } from "@/lib/iss-pass";
 import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
-import { Gauges, type GaugesHand } from "./gauges";
+import { Gauges, sayKm, type GaugesHand } from "./gauges";
 import { makeShaft } from "./shaft";
 import { useDescent } from "./use-descent";
 
@@ -129,6 +129,7 @@ export function Dig() {
                             </Card>
                             {way.stops.slice(1, -1).map((s) => (
                                 <Card key={s.name}>
+                                    <p className="mb-1.5 text-base text-amber-100">{s.km > RADIUS ? `${sayKm(THROUGH - s.km)} to the way out` : `${sayKm(s.km)} down`}</p>
                                     <h2 data-name className={NAME}>{s.name}</h2>
                                     <p className={SAYS}>{s.says}</p>
                                 </Card>
