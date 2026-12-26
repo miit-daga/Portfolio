@@ -30,8 +30,8 @@ export function LiveFromSpace() {
     };
     // Arrow keys move between tabs, as in any tab list
     const onKeyDown = (e: React.KeyboardEvent) => {
-        const to = e.key === "ArrowRight" ? tab + 1 : e.key === "ArrowLeft" ? tab - 1 : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : null;
-        if (to === null) return;
+        const to = { ArrowRight: tab + 1, ArrowLeft: tab - 1, Home: 0, End: TABS.length - 1 }[e.key];
+        if (to === undefined) return;
         e.preventDefault();
         const i = (to + TABS.length) % TABS.length;
         open(i);

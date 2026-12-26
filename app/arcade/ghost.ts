@@ -12,7 +12,8 @@ const KEY = (game: string) => `arcade-ghost-${game}`;
 function read(game: string): Kept | null {
     try {
         const k = JSON.parse(localStorage.getItem(KEY(game)) || "null");
-        return k && typeof k.field === "string" && typeof k.tape === "string" && Number.isFinite(k.score) ? k : null;
+        const whole = [k?.field, k?.tape].every((v) => typeof v === "string") && Number.isFinite(k?.score);
+        return whole ? k : null;
     } catch {
         return null;
     }
@@ -26,8 +27,8 @@ export function loadGhost(game: string, field: string, width: number, delta: boo
     return samples?.length ? { score: k.score, samples } : null;
 }
 
-/** Keeps this attempt if it's the best yet on its field; says whether it was. */
-export function keepGhost(game: string, field: string, score: number, samples: number[][], delta: boolean[], lower = false): boolean {
+/** Keeps this attempt if it's the best yet on its field (the lowest, where `lower` is better); says whether it was. */
+export function keepGhost(game: string, field: string, { score, samples }: Ghost, delta: boolean[], lower = false): boolean {
     const k = read(game);
     if (k && k.field === field && (lower ? k.score <= score : k.score >= score)) return false;
     try {

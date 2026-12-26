@@ -89,7 +89,8 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
             const g = game.current;
             dir.current = next.current;
             const head = { x: g.snake[0].x + dir.current.x, y: g.snake[0].y + dir.current.y };
-            if (head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS || g.snake.some((s) => s.x === head.x && s.y === head.y)) {
+            const inside = head.x === Math.max(0, Math.min(COLS - 1, head.x)) && head.y === Math.max(0, Math.min(ROWS - 1, head.y));
+            if (!inside || g.snake.some((s) => s.x === head.x && s.y === head.y)) {
                 setState("over");
                 setBest((b) => {
                     const nb = Math.max(b, g.snake.length - 3);

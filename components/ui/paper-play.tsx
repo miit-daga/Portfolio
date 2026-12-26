@@ -167,6 +167,8 @@ const CLOUDS = [
     { id: "dumb", label: "Fake the hash", caught: [7, 0, 6], say: "You kept every row, but a made-up hash never matches the real one. Caught every time." },
     { id: "approx", label: "Cut corners, hash honestly", caught: [0, 0, 6], say: "The clever one: valid hash, no rows missing. Only the check on how the data behaves notices, on 6 of 7." },
 ];
+/** How one of the checks did, on so many of the seven: what it found, in words, and its colour. */
+const caught = (n: number) => [`${n} of 7`, n ? "caught you" : "missed it", n === 0 ? MUTED : n === 7 ? EMERALD : AMBER];
 const CHECKS = ["Hash tree", "Trap rows", "AI check"];
 
 function VerixPlay() {
@@ -185,15 +187,14 @@ function VerixPlay() {
             <div className="mt-3 grid grid-cols-3 gap-2">
                 {CHECKS.map((name, k) => {
                     const n = c?.caught[k] ?? 0;
-                    const honest = c?.id === "honest";
-                    const colour = !c ? MUTED : honest ? EMERALD : n === 0 ? MUTED : n === 7 ? EMERALD : AMBER;
+                    const [found, said, colour] = !c ? ["?", "waiting", MUTED] : c.id === "honest" ? ["pass", "nothing wrong", EMERALD] : caught(n);
                     return (
-                        <div key={name} className="rounded-lg border bg-black/30 px-1.5 py-2 text-center transition-colors" style={{ borderColor: !c || (n === 0 && !honest) ? "rgba(255,255,255,0.1)" : colour }}>
+                        <div key={name} className="rounded-lg border bg-black/30 px-1.5 py-2 text-center transition-colors" style={{ borderColor: colour === MUTED ? "rgba(255,255,255,0.1)" : colour }}>
                             <p className="text-[11px] text-neutral-300">{name}</p>
                             <p className="font-display mt-0.5 text-lg font-bold tabular-nums" style={{ color: colour }}>
-                                {!c ? "?" : honest ? "pass" : `${n} of 7`}
+                                {found}
                             </p>
-                            <p className="text-[11px] text-neutral-400">{!c ? "waiting" : honest ? "nothing wrong" : n ? "caught you" : "missed it"}</p>
+                            <p className="text-[11px] text-neutral-400">{said}</p>
                         </div>
                     );
                 })}

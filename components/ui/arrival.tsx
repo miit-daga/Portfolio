@@ -187,7 +187,7 @@ function isro(): Played {
     // (it waits a moment for the Earth's picture, never long)
     all.forEach((x) => x.pause());
     const go = () => all.forEach((x) => x.playState === "paused" && x.play());
-    Promise.race([earth.decode().catch(() => {}), new Promise((done) => window.setTimeout(done, 600))]).then(go);
+    void Promise.race([earth.decode().catch(() => {}), new Promise((done) => window.setTimeout(done, 600))]).then(go);
     return {
         all,
         stop: () => {

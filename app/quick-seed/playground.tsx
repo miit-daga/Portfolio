@@ -191,7 +191,7 @@ export function Playground() {
                     onKeyDown={(e) => {
                         if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                             e.preventDefault();
-                            if (!busy) seed();
+                            if (!busy) void seed();
                         }
                     }}
                     spellCheck={false}

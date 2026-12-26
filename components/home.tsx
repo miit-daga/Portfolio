@@ -34,7 +34,7 @@ const heroPart = () => import("@/components/site-hero");
 const sectionsPart = () => import("@/components/site-sections");
 if (typeof window !== "undefined") {
   // (data-entered: set before the first paint by the script in app/layout.tsx)
-  if (document.documentElement.hasAttribute("data-entered")) heroPart().then(sectionsPart);
+  if (document.documentElement.hasAttribute("data-entered")) void heroPart().then(sectionsPart);
 }
 const Hero = dynamic(() => heroPart().then((m) => m.Hero));
 const HeroChunk = dynamic(() => heroPart().then((m) => m.HeroChunk));
@@ -124,9 +124,8 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
     if (hasEntered || embedded) setShowEnterScreen(false);
     setIsLoaded(true);
 
-    // --- KONAMI CODE LOGIC ---
     const konamiCode = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
-    let keyHistory: string[] = [];
+    const keyHistory: string[] = [];
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't register keys in the black hole or on the enter screen
@@ -153,7 +152,8 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
     // One section at a time, when idle (and not while the entry is playing). All at once
     // where the visitor is going straight to a place further down
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    const allAtOnce = direct && (window.location.hash.length > 1 || window.scrollY > 0 || (nav && nav.type !== "navigate"));
+    const returning = nav !== undefined && nav.type !== "navigate"; // (back to it, or reloaded)
+    const allAtOnce = direct && (window.location.hash.length > 1 || window.scrollY > 0 || returning);
     const build = (all: number) => {
       let n = 0;
       const next = () => {
@@ -177,7 +177,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
       const { ALL_PARTS } = await sectionsPart();
       if (!gone) build(ALL_PARTS);
     };
-    if (direct) start();
+    if (direct) void start();
     else whenIdle(start);
     return () => {
       gone = true;

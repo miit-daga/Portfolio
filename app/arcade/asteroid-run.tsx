@@ -875,7 +875,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 if (runDay) {
                     beatGhost = !!ghost && s > ghost.score;
                     if (beatGhost) award("ghost");
-                    keepGhost("run", ghostField, s, tape, TAPE_DELTA);
+                    keepGhost("run", ghostField, { score: s, samples: tape }, TAPE_DELTA);
                 }
                 logPlay("run");
             }

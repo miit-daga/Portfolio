@@ -442,7 +442,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                     const cs = Math.max(1, Math.round(sim.time * 100));
                     beatGhost = !!ghost && cs < ghost.score;
                     if (beatGhost) award("ghost");
-                    keepGhost(`race-${course}`, ghostField, cs, tape, TAPE_DELTA, true);
+                    keepGhost(`race-${course}`, ghostField, { score: cs, samples: tape }, TAPE_DELTA, true);
                     const all = raceBests();
                     if (all[course] === null || sim.time < all[course]!) {
                         newBest = true;
@@ -468,7 +468,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (runDay) {
                 beatGhost = !!ghost && s > ghost.score;
                 if (beatGhost) award("ghost");
-                keepGhost("flight", ghostField, s, tape, TAPE_DELTA);
+                keepGhost("flight", ghostField, { score: s, samples: tape }, TAPE_DELTA);
             }
             trackEvent("free_flight_over", { score: s, seconds: Math.round(sim.time) });
             if (s > best) {

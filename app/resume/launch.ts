@@ -87,7 +87,7 @@ export function launch() {
     all.forEach((a) => a.pause());
     const go = () => all.forEach((a) => a.playState === "paused" && a.play());
     const picture = parts("picture")[0] as HTMLImageElement | undefined;
-    Promise.race([picture?.decode().catch(() => {}), new Promise((done) => window.setTimeout(done, PICTURE_MS))]).then(go);
+    void Promise.race([picture?.decode().catch(() => {}), new Promise((done) => window.setTimeout(done, PICTURE_MS))]).then(go);
     return {
         all,
         stop: () => {
