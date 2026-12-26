@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { SERVERS, startBackend, type Backend, type Part, type Safety } from "@/lib/backend";
 import { gsap, riseWords, useEntrance, useMotion } from "@/lib/motion";
-import { HandsOn } from "./hands-on";
+import { HandsOn, PLAIN } from "./hands-on";
 import { Minute } from "./minute";
 import { tell } from "./say";
+import { ShiftPanel, useShift } from "./shift";
 import { Stage, type Seen } from "./stage";
 
 // A website's machinery, to be broken: press a part and it's off, and the rest deals with
@@ -110,11 +111,11 @@ const RIGHT = { off: [], visitors: USUAL, safety: { retry: true, breaker: true }
 
 const SMALL = "h-10 rounded-lg border border-white/25 px-3.5 text-sm text-white transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 type Setting = { off: Part[]; slow?: boolean; visitors: number; safety: Safety };
-type ControlsProps = { busy: number; safety: Safety; whole: boolean; /** the name of the one that's on */ tried: string; onTry: (t: ({ name: string } & Setting) | null) => void; onCome: (n: number) => void; onGuard: (s: Partial<Safety>) => void };
+type ControlsProps = { /** out of reach, while on call */ off: boolean; busy: number; safety: Safety; whole: boolean; /** the name of the one that's on */ tried: string; onTry: (t: ({ name: string } & Setting) | null) => void; onCome: (n: number) => void; onGuard: (s: Partial<Safety>) => void };
 
-function Controls({ busy, safety, whole, tried, onTry, onCome, onGuard }: ControlsProps) {
+function Controls({ off, busy, safety, whole, tried, onTry, onCome, onGuard }: ControlsProps) {
     return (
-        <div data-enter className="mt-3 space-y-5">
+        <div data-enter inert={off} className={`mt-3 space-y-5 transition-opacity ${off ? "opacity-25" : ""}`}>
             <div>
                 <p className="text-sm text-neutral-400">Try this</p>
                 <ul className="mt-2 space-y-1.5">
@@ -148,6 +149,21 @@ function Controls({ busy, safety, whole, tried, onTry, onCome, onGuard }: Contro
     );
 }
 
+function Head() {
+    return (
+        <header>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
+                ← Miit Daga
+            </a>
+            <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.3rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">
+                Break my server
+            </h1>
+            <p data-enter className="mt-3 max-w-md text-base leading-snug text-neutral-300">This is how a busy website works, made small. Every dot is somebody asking for a page. Press any part to switch it off, and watch what the rest does about it.</p>
+        </header>
+    );
+}
+
 export function BreakIt() {
     const page = useRef<HTMLDivElement>(null);
     const { b, visitors, state, lines, look } = useBackend();
@@ -158,11 +174,6 @@ export function BreakIt() {
     const come = (n: number) => {
         visitors.current = n;
         setBusy(n);
-    };
-    const flip = (p: Part) => {
-        setTried("");
-        b.flip(p);
-        look();
     };
     const guard = (s: Partial<Safety>) => setSafety({ ...Object.assign(b.safety, s) });
     const set = ({ off, slow = false, visitors: n, safety: s }: Setting) => {
@@ -176,25 +187,25 @@ export function BreakIt() {
         set(t ?? RIGHT);
         setTried(t?.name ?? "");
     };
+    const shift = useShift(b, visitors, () => attempt(null), look);
+    const flip = (p: Part) => {
+        if (shift.state === "on") shift.press(p);
+        else {
+            setTried("");
+            b.flip(p);
+        }
+        look();
+    };
     return (
         <div ref={page} className="relative min-h-dvh overflow-hidden bg-[#07090c] text-white">
             <div aria-hidden className="pointer-events-none absolute inset-0 transition-opacity duration-700" style={{ opacity: Math.min(1, (1 - state.answered) * 1.6), background: "radial-gradient(ellipse at 70% 40%, rgba(185,28,28,0.28), transparent 65%)" }} />
             <div className="relative mx-auto grid max-w-[1500px] gap-x-10 px-5 pb-12 pt-6 md:px-8 lg:min-h-dvh lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:pt-9">
-                <header>
-                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                        ← Miit Daga
-                    </a>
-                    <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.3rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">
-                        Break my server
-                    </h1>
-                    <p data-enter className="mt-3 max-w-md text-base leading-snug text-neutral-300">This is how a busy website works, made small. Every dot is somebody asking for a page. Press any part to switch it off, and watch what the rest does about it.</p>
-                </header>
+                <Head />
                 <div data-enter className="mt-6 flex flex-col gap-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:h-[max(640px,calc(100dvh-4rem))]">
                     <div className="h-[116vw] max-h-[560px] min-h-0 lg:h-auto lg:max-h-none lg:flex-1">
                         <Stage b={b} visitors={visitors} seen={state} onFlip={flip} />
                     </div>
-                    <HandsOn b={b} visitors={visitors} usual={busy} onTurn={look} />
+                    {shift.state === "off" ? <HandsOn b={b} visitors={visitors} usual={busy} onTurn={look} onCall={shift.start} /> : <ShiftPanel shift={shift} button={PLAIN} />}
                     <Minute b={b} />
                 </div>
                 <div data-enter className="mt-6">
@@ -203,7 +214,7 @@ export function BreakIt() {
                         {lines.length ? lines.map((l, i) => <LineOf key={l.id} line={l} first={!i} />) : <li className="border-l-2 border-teal-300/70 pl-3 text-[15px] leading-snug text-neutral-300">Everything&apos;s on, and everyone&apos;s being answered.</li>}
                     </ul>
                 </div>
-                <Controls busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p]) && !state.slow} tried={tried} onTry={attempt} onCome={come} onGuard={guard} />
+                <Controls off={shift.state === "on"} busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p]) && !state.slow} tried={tried} onTry={attempt} onCome={come} onGuard={guard} />
             </div>
         </div>
     );

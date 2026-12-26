@@ -10,7 +10,7 @@ import { NAMES } from "./say";
 
 const CROWD = 360; // a second
 const PRESS = "h-11 select-none rounded-lg border px-4 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
-const PLAIN = `${PRESS} border-white/25 bg-[#10151b] text-white hover:border-white/60`;
+export const PLAIN = `${PRESS} border-white/25 bg-[#10151b] text-white hover:border-white/60`;
 
 const nameOf = (p: string) => (p === "lb" ? "the load balancer" : p === "cache" || p === "db" ? `the ${NAMES[p].toLowerCase()}` : NAMES[p as Part]);
 
@@ -114,20 +114,21 @@ function useChaos(b: Backend, onTurn: () => void) {
     return { loose: !!from, score, flip };
 }
 
-export function HandsOn({ b, visitors, usual, onTurn }: { b: Backend; visitors: RefObject<number>; usual: number; onTurn: () => void }) {
+export function HandsOn({ b, visitors, usual, onTurn, onCall }: { b: Backend; visitors: RefObject<number>; usual: number; onTurn: () => void; onCall: () => void }) {
     const { told, visit } = useVisit(b);
     const { loose, score, flip } = useChaos(b, onTurn);
     return (
         <div>
             <div className="flex flex-wrap gap-2.5">
-                <button type="button" onClick={visit} className={`${PRESS} border-white bg-white text-black hover:bg-neutral-200`}>Visit it yourself</button>
+                <button type="button" onClick={onCall} className={`${PRESS} border-amber-200 bg-amber-200 text-black hover:bg-amber-100`}>You&apos;re on call</button>
+                <button type="button" onClick={visit} className={`${PRESS} border-white/60 bg-[#10151b] text-white hover:border-white`}>Visit it yourself</button>
                 <Crowd visitors={visitors} usual={usual} />
                 <button type="button" aria-pressed={loose} onClick={flip} className={loose ? `${PRESS} border-red-400 bg-red-500/20 text-red-100 hover:bg-red-500/30` : PLAIN}>{loose ? "Stop the chaos" : "Let chaos loose"}</button>
             </div>
             <div role="status" className="mt-3 min-h-[4.2rem] max-w-2xl space-y-1 text-[15px] leading-snug tabular-nums text-neutral-200">
                 {told && <p className={told.good ? "" : "text-red-200"}>{told.text}</p>}
                 {loose && <p>Chaos has been loose for {score.seconds} s, breaking things at random. The site has still answered <span className={score.answered > 0.95 ? "text-teal-200" : "text-red-200"}>{(score.answered * 100).toFixed(1)}%</span> of everyone.</p>}
-                {!told && !loose && <p className="text-neutral-400">Netflix lets a program loose on its own servers that switches them off at random, to be sure nobody watching would notice. Would this site pass?</p>}
+                {!told && !loose && <p className="text-neutral-400">On call, you have a minute to keep the site up while things break. Or let chaos do it: Netflix lets a program loose on its own servers that switches them off at random, to be sure nobody watching would notice.</p>}
             </div>
         </div>
     );

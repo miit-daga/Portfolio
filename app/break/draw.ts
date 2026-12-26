@@ -1,3 +1,4 @@
+import { drawSparks, type Spark } from "./sparks";
 import { QUEUE, type Backend, type End, type Part, type Spot } from "@/lib/backend";
 
 // The site's machinery, drawn (stage.tsx): the wires, and every request on its way along them.
@@ -16,10 +17,10 @@ const PLACES: Record<Part, number> = { s1: QUEUE, s2: QUEUE, s3: QUEUE, cache: A
 const COME_AND_GO = 0.07; // how much of the way it fades in, or out, in a frame
 
 /** What GSAP moves: how much of the wiring is drawn, and how alive each part looks. (`rooms`: how much of each waiting room shows.) */
-export type Film = { wire: number; rooms: Record<Part, number> } & Record<Part, number>;
+export type Film = { wire: number; sparks: Spark[]; rooms: Record<Part, number> } & Record<Part, number>;
 type Scene = { g: CanvasRenderingContext2D; w: number; h: number; shape: Shape; tall: boolean };
 
-const spotOf = (s: Scene, p: Spot): Pt => {
+export const spotOf = (s: Pick<Scene, "shape" | "w" | "h">, p: Spot): Pt => {
     const [x, y] = s.shape[p === "out" ? "in" : p];
     return [(x * s.w) / 100, (y * s.h) / 100];
 };
@@ -127,4 +128,5 @@ export function drawAll(s: Scene, b: Backend, film: Film) {
         if (film.rooms[p] > 0.02) room(s, p, taken, film.rooms[p]);
     }
     drawMine(s, b);
+    drawSparks(g, film.sparks);
 }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { SERVERS, type Backend, type Part } from "@/lib/backend";
 import { gsap, isCalm, useMotion } from "@/lib/motion";
 import { TALL, WIDE, drawAll, type Film } from "./draw";
+import { throwSparks } from "./sparks";
 import { JOBS, NAMES } from "./say";
 
 // The picture of it: each part a button that switches it off, and the requests between them.
@@ -47,6 +48,7 @@ function usePower(box: React.RefObject<HTMLElement | null>, part: Part, up: bool
         if (isCalm()) return void (film[part] = up ? 1 : 0);
         gsap.to(film, { [part]: up ? 1 : 0, duration: 0.5 });
         const el = box.current;
+        if (!up && el?.parentElement) throwSparks(film.sparks, el.parentElement.offsetLeft, el.parentElement.offsetTop);
         if (up) gsap.fromTo(el, { filter: "brightness(2.4)" }, { filter: "brightness(1)", duration: 0.9, ease: "power2.out", clearProps: "filter" });
         else gsap.timeline().to(el, { x: 5, duration: 0.05, repeat: 5, yoyo: true }).to(el, { x: 0, duration: 0.05 }).fromTo(el, { filter: "brightness(2.6)" }, { filter: "brightness(0.4)", duration: 0.07, repeat: 5, yoyo: true }, 0).set(el, { clearProps: "filter,transform" });
     }, [box, part, up, film]);
@@ -64,6 +66,7 @@ function PartButton({ part, at, seen, film, onFlip }: { part: Part; at: [number,
     const [up, load] = [seen.up[part], seen.load[part]];
     usePower(box, part, up, film);
     const paused = part === "db" && seen.breakerOpen;
+    const slow = part === "db" && seen.slow;
     const state = stateOf(part, seen, paused);
     const bar = load > 0.92 ? "bg-red-400" : load > 0.6 ? "bg-amber-300" : "bg-teal-300";
     return (
@@ -74,11 +77,11 @@ function PartButton({ part, at, seen, film, onFlip }: { part: Part; at: [number,
                 aria-pressed={!up}
                 aria-label={`${NAMES[part]}, ${up ? "on" : "off"}. Switch it ${up ? "off" : "on"}.`}
                 onClick={() => onFlip(part)}
-                className={`block w-[92px] rounded-xl border px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-[138px] sm:px-3.5 sm:py-2.5 ${up ? "border-white/25 bg-[#10151b] hover:border-red-300/80" : "border-dashed border-red-400/60 bg-[#160d0f] hover:border-teal-200"}`}
+                className={`block w-[92px] rounded-xl border px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-[138px] sm:px-3.5 sm:py-2.5 ${up && slow ? "border-amber-300 bg-[#1c160a] hover:border-teal-200" : up ? "border-white/25 bg-[#10151b] hover:border-red-300/80" : "border-dashed border-red-400/60 bg-[#160d0f] hover:border-teal-200"}`}
             >
                 <span className="flex items-center justify-between gap-2">
                     <span className={`text-[13px] font-semibold sm:text-[15px] ${up ? "text-white" : "text-red-200"}`}>{NAMES[part]}</span>
-                    <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${!up ? "bg-red-400" : paused ? "bg-amber-300" : "bg-teal-300"}`} />
+                    <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${!up ? "bg-red-400" : paused || slow ? "bg-amber-300" : "bg-teal-300"}`} />
                 </span>
                 <span className="mt-0.5 block truncate text-[11px] text-neutral-400 sm:text-[13px]">{state}</span>
                 <span aria-hidden className="mt-1.5 block h-1 overflow-hidden rounded-full bg-white/10">
@@ -90,7 +93,7 @@ function PartButton({ part, at, seen, film, onFlip }: { part: Part; at: [number,
 }
 
 export function Stage({ b, visitors, seen, onFlip }: { b: Backend; visitors: React.RefObject<number>; seen: Seen; onFlip: (p: Part) => void }) {
-    const [film] = useState<Film>(() => ({ wire: 0, rooms: { s1: 0, s2: 0, s3: 0, cache: 0, db: 0 }, s1: 1, s2: 1, s3: 1, cache: 1, db: 1 }));
+    const [film] = useState<Film>(() => ({ wire: 0, sparks: [], rooms: { s1: 0, s2: 0, s3: 0, cache: 0, db: 0 }, s1: 1, s2: 1, s3: 1, cache: 1, db: 1 }));
     const { canvas, tall } = useRunning(b, visitors, film);
     const box = useRef<HTMLDivElement>(null);
     useEffect(() => void gsap.to(film, { wire: 1, duration: isCalm() ? 0 : 1.6, delay: isCalm() ? 0 : 0.5, ease: "power1.inOut" }), [film]);
