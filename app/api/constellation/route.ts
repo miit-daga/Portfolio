@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { brake, clientIp, readJson, salt } from "@/lib/guard";
 import { readFile, storeReady, writeFile } from "@/lib/store";
 import { isFigureId } from "@/constants/constellations";
 
@@ -29,17 +30,8 @@ const useGist = () =>
 // Dev store, per server process
 const memory: Stored = { counts: {}, seen: [] };
 
-function clientIp(req: Request): string {
-    return (
-        req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-        req.headers.get("x-real-ip")?.trim() ||
-        "unknown"
-    );
-}
-
 async function hashIp(ip: string): Promise<string> {
-    const salt = process.env.GUESTBOOK_SALT || "miit-guestbook-v1";
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${ip}`));
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt()}:${ip}`));
     return Array.from(new Uint8Array(digest))
         .slice(0, 8)
         .map((b) => b.toString(16).padStart(2, "0"))
@@ -85,12 +77,9 @@ export async function GET(request: Request) {
 
 /** POST {fig}: record a charting. Returns this visitor's place in line. */
 export async function POST(request: Request) {
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({ error: "Malformed request." }, { status: 400 });
-    }
+    if (brake(request, "constellation", 30, 60)) return NextResponse.json({ error: "One star at a time." }, { status: 429 });
+    const body = await readJson(request, 1_000);
+    if (body === undefined) return NextResponse.json({ error: "Malformed request." }, { status: 400 });
     const fig = (body as { fig?: unknown })?.fig;
     if (!isFigureId(fig)) return NextResponse.json({ error: "Unknown constellation." }, { status: 400 });
 

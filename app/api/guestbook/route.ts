@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientIp, limited, readJson, refuseUnlessAdmin, salt } from "@/lib/guard";
 import { readFile, storeReady, writeFile } from "@/lib/store";
 
 // Terminal guestbook, stored as a JSON file inside a GitHub gist so it needs no
@@ -37,15 +38,8 @@ const BLOCKLIST = [
   "slut", "whore", "nigger", "faggot", "retard", "rape",
 ];
 
-function clientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  if (fwd) return fwd.split(",")[0].trim();
-  return req.headers.get("x-real-ip")?.trim() || "unknown";
-}
-
 async function hashIp(ip: string): Promise<string> {
-  const salt = process.env.GUESTBOOK_SALT || "miit-guestbook-v1";
-  const data = new TextEncoder().encode(`${salt}:${ip}`);
+  const data = new TextEncoder().encode(`${salt()}:${ip}`);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest))
     .slice(0, 8)
@@ -113,19 +107,6 @@ export async function GET(request: Request) {
 }
 
 /**
- * Length-independent comparison, so a wrong key cannot be narrowed down by
- * timing how long the rejection took.
- */
-function keyMatches(supplied: string, expected: string): boolean {
-  if (supplied.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < supplied.length; i++) {
-    diff |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
-/**
  * Remove one entry, or all of them with id "*".
  *
  * Authorised by GUESTBOOK_ADMIN_KEY, which lives only on the server. The
@@ -136,27 +117,16 @@ export async function DELETE(request: Request) {
   if (!storeReady()) {
     return NextResponse.json({ error: "The guestbook is not configured yet." }, { status: 503 });
   }
-  const adminKey = process.env.GUESTBOOK_ADMIN_KEY;
-  if (!adminKey) {
-    return NextResponse.json(
-      { error: "No admin key is configured on the server." },
-      { status: 503 },
-    );
+  if (!process.env.GUESTBOOK_ADMIN_KEY) {
+    return NextResponse.json({ error: "No admin key is configured on the server." }, { status: 503 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Malformed request." }, { status: 400 });
-  }
+  const body = await readJson(request, 2_000);
+  if (body === undefined) return NextResponse.json({ error: "Malformed request." }, { status: 400 });
   const { id, key } = (body ?? {}) as { id?: unknown; key?: unknown };
 
-  if (typeof key !== "string" || !keyMatches(key, adminKey)) {
-    // Deliberate delay: the only defence against someone hammering this.
-    await new Promise((r) => setTimeout(r, 600));
-    return NextResponse.json({ error: "Rejected." }, { status: 401 });
-  }
+  const refused = await refuseUnlessAdmin(request, key);
+  if (refused) return refused;
   if (typeof id !== "string" || !id.trim()) {
     return NextResponse.json({ error: "Which entry?" }, { status: 400 });
   }
@@ -194,12 +164,8 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Malformed request." }, { status: 400 });
-  }
+  const body = await readJson(request, 4_000);
+  if (body === undefined) return NextResponse.json({ error: "Malformed request." }, { status: 400 });
 
   const payload = (body ?? {}) as { name?: unknown; message?: unknown };
   const name = sanitise(payload.name).slice(0, MAX_NAME) || "anonymous";
@@ -215,6 +181,11 @@ export async function POST(request: Request) {
     );
   }
 
+  // (several sent at the same moment each see the book before the others are in
+  // it, so the checks below aren't enough alone)
+  if (await limited(request, "sign", MAX_PER_DAY * 3, 86_400)) {
+    return NextResponse.json({ error: `That is ${MAX_PER_DAY} for today. Come back tomorrow.` }, { status: 429 });
+  }
   const ipHash = await hashIp(clientIp(request));
 
   try {

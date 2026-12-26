@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
     try {
-        const res = await fetch(RESUME_DOWNLOAD_URL, { cache: "no-store", redirect: "follow" });
+        const res = await fetch(RESUME_DOWNLOAD_URL, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(20_000) });
         const buf = await res.arrayBuffer();
         // Drive answers a missing or private file with an HTML page, not an error
         const head = new TextDecoder().decode(buf.slice(0, 5));

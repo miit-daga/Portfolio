@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { hasKv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/store";
+import { readJson, refuseUnlessAdmin } from "@/lib/guard";
+import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/store";
 
 // A tally of the site's analytics events, kept by the site itself, for
 // hosting plans where Vercel doesn't keep custom events. lib/track.ts sends
@@ -27,6 +28,7 @@ export const dynamic = "force-dynamic";
 
 const FILE = "tally.json";
 const KEEP_DAYS = 90;
+const MAX_COUNTS = 1500; // different counts in one day
 
 // What may be counted: each event, and which of its props split the count
 // (anything else is ignored, so the file can't be filled with junk)
@@ -105,13 +107,6 @@ function tooMany(req: Request) {
     return times.length > 120;
 }
 
-function keyMatches(supplied: string, expected: string) {
-    if (supplied.length !== expected.length) return false;
-    let diff = 0;
-    for (let i = 0; i < supplied.length; i++) diff |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
-    return diff === 0;
-}
-
 // Counts waiting to be saved, by day, and when this instance last saved
 const pending: Record<string, Record<string, number>> = {};
 let lastSave = 0;
@@ -122,7 +117,9 @@ async function save() {
     if (hasKv() && !MEMORY) {
         const cmds: (string | number)[][] = [];
         for (const [day, counts] of Object.entries(pending)) {
-            for (const [k, n] of Object.entries(counts)) cmds.push(["HINCRBY", `tally:${day}`, k, n]);
+            // (a day has room for so many different counts: past it only the events themselves, not how they split)
+            const full = Number(await kv(["HLEN", `tally:${day}`])) > MAX_COUNTS;
+            for (const [k, n] of Object.entries(counts)) if (!full || !k.includes(":")) cmds.push(["HINCRBY", `tally:${day}`, k, n]);
             cmds.push(["EXPIRE", `tally:${day}`, (KEEP_DAYS + 5) * 86_400]);
         }
         // (cleared only once Redis has them, so a failed save is tried again)
@@ -148,20 +145,17 @@ async function save() {
 
 export async function POST(request: Request) {
     if (!MEMORY && !storeReady()) return NextResponse.json({ ok: false }, { status: 503 });
-    let body: unknown;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({ ok: false }, { status: 400 });
-    }
     if (tooMany(request)) return NextResponse.json({ ok: false }, { status: 429 });
+    const body = await readJson(request, 64_000);
+    if (body === undefined) return NextResponse.json({ ok: false }, { status: 400 });
     const b = (body ?? {}) as { event?: unknown; props?: Record<string, unknown>; events?: unknown };
     const list = (Array.isArray(b.events) ? b.events : [b]).slice(0, 200) as { event?: unknown; props?: Record<string, unknown> }[];
     const day = new Date().toISOString().slice(0, 10);
     const today = (pending[day] ??= {});
     let counted = 0;
     for (const { event, props } of list) {
-        const spec = typeof event === "string" ? EVENTS[event] : undefined;
+        // (its own events only: "constructor" is a word every object answers to)
+        const spec = typeof event === "string" && Object.hasOwn(EVENTS, event) ? EVENTS[event] : undefined;
         if (!spec) continue;
         counted++;
         today[event as string] = (today[event as string] ?? 0) + 1;
@@ -184,12 +178,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-    const adminKey = process.env.GUESTBOOK_ADMIN_KEY;
-    const supplied = request.headers.get("x-admin-key") ?? "";
-    if (!adminKey || !keyMatches(supplied, adminKey)) {
-        await new Promise((r) => setTimeout(r, 600));
-        return NextResponse.json({ error: "Rejected." }, { status: 401 });
-    }
+    const refused = await refuseUnlessAdmin(request, request.headers.get("x-admin-key"));
+    if (refused) return refused;
     if (!MEMORY && !storeReady()) return NextResponse.json({ error: "Nowhere to keep the tally." }, { status: 503 });
     try {
         return NextResponse.json(await read(), { headers: { "Cache-Control": "no-store" } });

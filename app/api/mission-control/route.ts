@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { createHash } from "crypto";
 import { FACTS, KNOWLEDGE, PLACES, type SectionId } from "@/lib/mission-control/knowledge";
+import { clientIp, readJson, salt } from "@/lib/guard";
 import { ask, bump, getMany, markAnswered, setFor } from "@/lib/mission-control/chain";
 
 // Mission Control: a visitor asks about Miit, and the answer comes from the
@@ -46,6 +47,8 @@ const clean = (s: unknown, n: number) =>
     typeof s === "string"
         ? s
               .replace(/[\u0000-\u001f\u007f]/g, " ")
+              // (nor characters that can't be seen, but a model would read; the two joiners Hindi needs stay)
+              .replace(/(?![\u200c\u200d])[\p{Cf}\p{Co}]/gu, "")
               .replace(/\s+/g, " ")
               .trim()
               .slice(0, n)
@@ -56,15 +59,18 @@ const norm = (q: string) =>
         .replace(/[^a-z0-9 ]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
+/** The same question, for keeping its answer: every character counts (but for case, and marks at the end), so
+ *  no one can have an answer to their own wording kept as the answer to someone else's. */
+const same = (q: string) =>
+    q
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/[\s?!.]+$/, "");
 const places = (ids: (SectionId | "site")[]) => ids.flatMap((id) => (id === "site" ? [] : [{ id, ...PLACES[id] }]));
 
-function clientIp(req: Request) {
-    const fwd = req.headers.get("x-forwarded-for");
-    return fwd ? fwd.split(",")[0].trim() : req.headers.get("x-real-ip")?.trim() || "unknown";
-}
 const ipHash = (ip: string) =>
     createHash("sha256")
-        .update(`${process.env.GUESTBOOK_SALT || "miit-mission-control"}:mc:${ip}`)
+        .update(`${salt()}:mc:${ip}`)
         .digest("hex")
         .slice(0, 16);
 
@@ -80,7 +86,7 @@ function parse(text: string): { answer: string; sections: SectionId[] } {
             .replace(/^\**\s*SECTIONS\s*:/i, "")
             .split(/[,\s]+/)
             .map((s) => s.replace(/[^a-z-]/g, ""))
-            .filter((s): s is SectionId => s in PLACES)
+            .filter((s): s is SectionId => Object.hasOwn(PLACES, s))
             .slice(0, 2);
         body = body.slice(0, at);
     }
@@ -146,7 +152,7 @@ function search(question: string): Reply {
 // ---- the route --------------------------------------------------------------------
 
 export async function POST(req: Request) {
-    const body = (await req.json().catch(() => null)) as { question?: unknown; history?: unknown } | null;
+    const body = (await readJson(req, 16_000)) as { question?: unknown; history?: unknown } | null | undefined;
     const question = clean(body?.question, MAX_Q);
     if (question.length < 2) return NextResponse.json({ error: "Ask a question first." }, { status: 400 });
     const past = (Array.isArray(body?.history) ? body?.history : []) as { q?: unknown; a?: unknown }[];
@@ -169,7 +175,7 @@ export async function POST(req: Request) {
     }
 
     // the same first question, asked before
-    const cacheKey = history.length ? null : `mc:ans:${VERSION}:${createHash("sha1").update(norm(question)).digest("hex").slice(0, 20)}`;
+    const cacheKey = history.length ? null : `mc:ans2:${VERSION}:${createHash("sha256").update(same(question)).digest("hex").slice(0, 20)}`;
     if (cacheKey) {
         try {
             const [hit] = await getMany([cacheKey]);

@@ -406,7 +406,8 @@ export const Phone = forwardRef<
         const id = window.setInterval(tick, 20000);
         return () => window.clearInterval(id);
     }, []);
-    const date = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" }).format(new Date());
+    // (with the time, once it's known: the page as sent was made on another day)
+    const date = now ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" }).format(new Date()) : "\u00a0";
     // Out of an app: the back button, the home bar, Esc, or a click off the phone
     const phoneRef = useRef<HTMLDivElement | null>(null);
     useEffect(() => {

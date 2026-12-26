@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { brake, readJson } from "@/lib/guard";
 import { hasKv, kvPipeline } from "@/lib/store";
 
 // Who else is aboard right now, and where on the page (lib/presence.ts): each
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 
 const KEY = "presence:v1";
 const LIVE_MS = 45_000;
+const MAX_TABS = 1000; // aboard at once: past it new ones aren't kept
 const SECTIONS = new Set(["hero", "about-me", "workex", "education", "skills-achievements", "projects", "publications", "contact"]);
 const MEMORY = process.env.NODE_ENV !== "production" || !hasKv();
 const mem = new Map<string, string>();
@@ -33,7 +35,9 @@ function header(req: Request, name: string) {
 }
 
 export async function POST(req: Request) {
-    const body = (await req.json().catch(() => null)) as { id?: unknown; section?: unknown; leave?: unknown } | null;
+    // (a tab checks in three times a minute; an office shares one address)
+    if (brake(req, "presence", 150, 60)) return NextResponse.json({ explorers: [] }, { status: 429 });
+    const body = (await readJson(req, 1_000)) as { id?: unknown; section?: unknown; leave?: unknown } | null | undefined;
     const id = typeof body?.id === "string" && /^[a-z0-9]{8,24}$/.test(body.id) ? body.id : null;
     if (!id) return NextResponse.json({ error: "bad id" }, { status: 400 });
     const now = Date.now();
@@ -80,6 +84,7 @@ export async function POST(req: Request) {
         if (k === id || now - e.t > LIVE_MS) continue;
         explorers.push({ section: e.s, city: e.c, country: e.k });
     }
+    if (Object.keys(all).length - stale.length > MAX_TABS) stale.push(id);
     // tidy away tabs long gone (closed without saying so)
     if (stale.length) {
         if (MEMORY) stale.forEach((k) => mem.delete(k));
@@ -89,7 +94,8 @@ export async function POST(req: Request) {
 }
 
 /** Who's aboard, read-only (the terminal's `aboard`): nobody is checked in by asking. */
-export async function GET() {
+export async function GET(req: Request) {
+    if (brake(req, "aboard", 60, 60)) return NextResponse.json({ explorers: [] }, { status: 429 });
     const now = Date.now();
     let all: Record<string, string> = {};
     try {

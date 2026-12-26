@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { brake } from "@/lib/guard";
 import { arriveRadius, bodyAt, launch, ringsOf, step } from "@/app/arcade/assist-sim";
 import { decodeChallenge, flyChallenge, nameOf } from "@/app/arcade/challenge";
 
@@ -17,7 +18,7 @@ const fmt = (s: number) => `${s.toFixed(2)} s`;
 
 export async function GET(request: Request) {
     const code = new URL(request.url).searchParams.get("c") ?? "";
-    const c = decodeChallenge(code);
+    const c = brake(request, "challenge", 40, 60) ? null : decodeChallenge(code);
     const flown = c ? flyChallenge(c) : null;
     if (!c || !flown) return Response.redirect(new URL("/arcade/opengraph-image.jpg", request.url), 302);
     const { level, label, flight } = flown;

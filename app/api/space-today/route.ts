@@ -74,7 +74,9 @@ async function people(): Promise<number | null> {
 export async function GET(request: Request) {
     const asked = new URL(request.url).searchParams.get("day");
     const today = new Date().toISOString().slice(0, 10);
-    const day = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
+    // (today or yesterday: any other day would only spend NASA's few requests)
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const day = asked === yesterday ? yesterday : today;
     const hit = cache.get(day);
     if (hit && Date.now() - hit.t < 30 * 60_000) return NextResponse.json(hit.v, { headers: { "Cache-Control": "public, s-maxage=1800" } });
 

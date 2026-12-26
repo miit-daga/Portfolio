@@ -96,6 +96,9 @@ export async function GET(request: Request) {
   if (target.username || target.password) {
     return NextResponse.json({ error: "Credentials in the URL are not accepted." }, { status: 400 });
   }
+  if (target.port) {
+    return NextResponse.json({ error: "Only the usual port is proxied." }, { status: 400 });
+  }
   if (!ALLOWED_HOSTS.has(target.hostname)) {
     return NextResponse.json(
       {
@@ -133,15 +136,14 @@ export async function GET(request: Request) {
       });
     }
 
-    const full = await upstream.text();
-    const truncated = full.length > MAX_BYTES;
+    const { text: full, more: truncated } = await firstBytes(upstream, MAX_BYTES);
 
     return NextResponse.json({
       ok: true,
       status: upstream.status,
       statusText: upstream.statusText,
       headers: pickHeaders(upstream.headers),
-      body: truncated ? full.slice(0, MAX_BYTES) : full,
+      body: full,
       truncated,
     });
   } catch (error) {
@@ -152,6 +154,25 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: detail }, { status: 504 });
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** The start of a reply, without taking in the rest of a long one. */
+async function firstBytes(r: Response, max: number): Promise<{ text: string; more: boolean }> {
+  const reader = r.body?.getReader();
+  if (!reader) return { text: "", more: false };
+  const decoder = new TextDecoder();
+  let text = "";
+  let left = max;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return { text: text + decoder.decode(), more: false };
+    text += decoder.decode(value.subarray(0, left), { stream: true });
+    left -= value.length;
+    if (left < 0) {
+      await reader.cancel();
+      return { text, more: true };
+    }
   }
 }
 

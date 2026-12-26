@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { hasKv, kvPipeline } from "@/lib/store";
+import { readJson, refuseUnlessAdmin } from "@/lib/guard";
+import { hasKv, kv, kvPipeline } from "@/lib/store";
 
 // Crash reports from the site (lib/report-error.ts, and terminal.html's own), so problems show on
 // /stats before anyone has to send a screenshot. Kept: which game, what went
@@ -14,6 +15,7 @@ import { hasKv, kvPipeline } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 const KEEP_DAYS = 30;
+const MAX_PROBLEMS = 400; // different ones kept in a day
 // where it happened: an arcade game, the arcade page, or another page of the site
 const GAMES = new Set(["assist", "run", "stack", "flight", "arcade", "home", "desk", "resume", "stats", "page", "terminal"]);
 const KINDS = new Set(["crash", "no-webgl", "load-failed", "error", "rejection", "stuck-loading"]);
@@ -52,21 +54,10 @@ function tooMany(req: Request) {
     return times.length > 30;
 }
 
-function keyMatches(a: string, b: string) {
-    if (a.length !== b.length) return false;
-    let d = 0;
-    for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-    return d === 0;
-}
-
 export async function POST(request: Request) {
     if (!MEMORY && !hasKv()) return NextResponse.json({ ok: false }, { status: 503 });
-    let body: Record<string, unknown>;
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({ ok: false }, { status: 400 });
-    }
+    const body = (await readJson(request, 4_000)) as Record<string, unknown> | null | undefined;
+    if (!body) return NextResponse.json({ ok: false }, { status: 400 });
     const game = String(body.game);
     const kind = String(body.kind);
     if (!GAMES.has(game) || !KINDS.has(kind)) return NextResponse.json({ ok: false }, { status: 400 });
@@ -84,8 +75,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: true });
     }
     try {
+        // (a day has room for so many different problems; past it they're counted together)
+        const full = Number(await kv(["HLEN", day])) > MAX_PROBLEMS;
         await kvPipeline([
-            ["HINCRBY", day, problem, 1],
+            ["HINCRBY", day, full ? `${game}|${kind}|(many more kinds today)|` : problem, 1],
             ["EXPIRE", day, KEEP_DAYS * 86_400],
             ["LPUSH", "errors:latest", entry],
             ["LTRIM", "errors:latest", 0, 49],
@@ -98,11 +91,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-    const adminKey = process.env.GUESTBOOK_ADMIN_KEY;
-    if (!adminKey || !keyMatches(request.headers.get("x-admin-key") ?? "", adminKey)) {
-        await new Promise((r) => setTimeout(r, 600));
-        return NextResponse.json({ error: "Rejected." }, { status: 401 });
-    }
+    const refused = await refuseUnlessAdmin(request, request.headers.get("x-admin-key"));
+    if (refused) return refused;
     const days = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10));
     if (MEMORY) return NextResponse.json({ days: memory.days, latest: memory.latest.map((e) => JSON.parse(e)) }, { headers: { "Cache-Control": "no-store" } });
     if (!hasKv()) return NextResponse.json({ error: "No Redis configured." }, { status: 503 });

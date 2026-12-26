@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientIp, limited, readJson, refuseUnlessAdmin, salt } from "@/lib/guard";
 import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/store";
 import { GAMES, GAME_KEYS, isGameKey, type GameKey } from "@/constants/games";
 import { dailyMission, dayKey, isDayKey } from "@/app/arcade/assist-daily";
@@ -118,17 +119,8 @@ function gistId(): string | undefined {
   return storeReady() ? "store" : undefined;
 }
 
-function clientIp(req: Request): string {
-  return (
-    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    req.headers.get("x-real-ip")?.trim() ||
-    "unknown"
-  );
-}
-
 async function hashIp(ip: string): Promise<string> {
-  const salt = process.env.GUESTBOOK_SALT || "miit-guestbook-v1";
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${ip}`));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt()}:${ip}`));
   return Array.from(new Uint8Array(digest))
     .slice(0, 8)
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -256,12 +248,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "The leaderboard is not configured yet." }, { status: 503 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Malformed request." }, { status: 400 });
-  }
+  // (before anything's replayed: flying a two-hour run again is real work)
+  if (await limited(request, "score", 60, 3600)) return NextResponse.json({ error: "That is enough for now. Try again in a while." }, { status: 429 });
+  const body = await readJson(request, 3_000_000); // (the longest run's tape is under this)
+  if (body === undefined) return NextResponse.json({ error: "Malformed request." }, { status: 400 });
   const { game, name: rawName, score: rawScoreIn, player: rawPlayer, day: rawDay, angle, power, t: rawT, mission: rawMission, drops } =
     (body ?? {}) as Record<string, unknown>;
   let rawScore = rawScoreIn;
@@ -558,24 +548,11 @@ export async function POST(request: Request) {
  */
 export async function DELETE(request: Request) {
   if (!gistId()) return NextResponse.json({ error: "The leaderboard is not configured yet." }, { status: 503 });
-  const adminKey = process.env.GUESTBOOK_ADMIN_KEY;
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Malformed request." }, { status: 400 });
-  }
+  const body = await readJson(request, 2_000);
+  if (body === undefined) return NextResponse.json({ error: "Malformed request." }, { status: 400 });
   const { game, day, key } = (body ?? {}) as Record<string, unknown>;
-  const matches = (a: string, b: string) => {
-    if (a.length !== b.length) return false;
-    let d = 0;
-    for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-    return d === 0;
-  };
-  if (!adminKey || typeof key !== "string" || !matches(key, adminKey)) {
-    await new Promise((r) => setTimeout(r, 600));
-    return NextResponse.json({ error: "Rejected." }, { status: 401 });
-  }
+  const refused = await refuseUnlessAdmin(request, key);
+  if (refused) return refused;
   if (!isGameKey(game) || (DAILY.has(game) && !isDayKey(day)) || (game === "assist-mission" && !isMission(day))) {
     return NextResponse.json({ error: "Which board?" }, { status: 400 });
   }
