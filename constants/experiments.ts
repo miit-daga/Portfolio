@@ -1,4 +1,4 @@
-import { IconBallpen, IconMap2, IconRoute, IconCake, IconServerOff, IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconTelescope, IconVinyl, type Icon } from "@tabler/icons-react";
+import { IconShovel, IconBallpen, IconMap2, IconRoute, IconCake, IconServerOff, IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconTelescope, IconVinyl, type Icon } from "@tabler/icons-react";
 
 // The site's experiments, listed once: for their cards above the footer
 // (components/ui/more-to-explore.tsx) and the command menu.
@@ -19,4 +19,5 @@ export const EXPERIMENTS: Experiment[] = [
     { href: "/journey", event: "journey_link", title: "How this page reached you", line: "The city it came from, and how long the trip took", Icon: IconRoute, rgb: "255,196,107", words: "how this page reached you journey route server network latency cables edge speed", hint: "the real trip it made, measured" },
     { href: "/neighbourhood", event: "neighbourhood_link", title: "The solar system in your neighbourhood", line: "Make the Sun a football, and find Neptune's street", Icon: IconMap2, rgb: "253,230,138", words: "solar system neighbourhood map scale walk town street planets football", hint: "to scale, over your own streets" },
     { href: "/drawing", event: "drawing_link", title: "One picture, drawn by everyone", line: "Add one line a day. Each month's picture is framed", Icon: IconBallpen, rgb: "214,188,140", words: "drawing picture draw everyone shared ink paper gallery frame art", hint: "one line each, once a day" },
+    { href: "/dig", event: "dig_link", title: "Dig straight down", line: "Through the middle of the Earth, and out on the other side", Icon: IconShovel, rgb: "251,146,60", words: "dig down through the earth hole centre core mantle fall gravity antipode other side", hint: "from your town, out the other side" },
 ];

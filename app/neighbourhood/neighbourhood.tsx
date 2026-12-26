@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TownField, type Town } from "@/components/ui/town-field";
 import type { SolarNow } from "@/app/api/solar-system/route";
+import { KOLKATA, guessPlace } from "@/lib/guess-place";
 import { gsap, useEntrance } from "@/lib/motion";
 import { SIZES, type LatLon } from "@/lib/neighbourhood";
 import { LAST, SizeChoice, Story } from "./story";
@@ -10,7 +11,6 @@ import { useMap } from "./use-map";
 // The solar system laid out to scale over the visitor's own town, or any other, from a
 // football of a Sun out to the next star.
 
-const HOME = { lat: 22.5726, lon: 88.3639 }; // Kolkata, for someone nobody can place
 const STAY_S = 5;
 
 async function ask<T>(url: string): Promise<T> {
@@ -30,15 +30,15 @@ const OVER: Record<Over["how"], (name: string) => string> = {
 
 /** Where the visitor is, about, and where the planets are today. */
 function useHere() {
-    const [sun, setSun] = useState<LatLon>(HOME);
+    const [sun, setSun] = useState<LatLon>(KOLKATA);
     const [over, setOver] = useState<Over>({ name: "Kolkata", how: "home" });
     const [angles, setAngles] = useState<Record<string, number>>({});
     useEffect(() => {
-        ask<(LatLon & { city: string | null }) | null>("/api/journey").then((p) => {
-            if (!p) return;
+        void guessPlace().then((p) => {
+            if (!p.theirs) return;
             setSun({ lat: p.lat, lon: p.lon });
-            setOver({ name: p.city ?? "your town", how: "guess" });
-        }, () => {}); // (then it's Kolkata's)
+            setOver({ name: p.name, how: "guess" });
+        });
         ask<SolarNow>("/api/solar-system").then((n) => setAngles(Object.fromEntries(n.planets.map((p) => [p.name, p.lon]))), () => {});
     }, []);
     return { sun, setSun, over, setOver, angles };

@@ -1,0 +1,149 @@
+"use client";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { TownField, type Town } from "@/components/ui/town-field";
+import { onBeat } from "@/lib/calm";
+import { isLand, kmAt, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
+import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
+import { sun } from "@/lib/iss-pass";
+import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
+import { Gauges, type GaugesHand } from "./gauges";
+import { makeShaft } from "./shaft";
+import { useDescent } from "./use-descent";
+
+// Straight down from the visitor's own town, through the middle of the Earth, and out on
+// the other side.
+
+const RAD = Math.PI / 180;
+const NEAR = 0.44; // of a stop either side of one, while its words are up
+
+/** How it is where it comes out, now: by day or night, and the hour by the Sun. */
+function thereNow(at: { lat: number; lon: number }) {
+    const now = new Date();
+    const { dec, lon } = sun(now);
+    const height = Math.asin(Math.sin(at.lat * RAD) * Math.sin(dec) + Math.cos(at.lat * RAD) * Math.cos(dec) * Math.cos(at.lon * RAD - lon));
+    const hour = (now.getUTCHours() + now.getUTCMinutes() / 60 + at.lon / 15 + 24) % 24;
+    return { day: Math.max(0, Math.min(1, (height / RAD + 6) / 10)), hour: Math.round(hour) % 24 };
+}
+function sayHour(h: number) {
+    if (h === 0) return "midnight";
+    if (h === 12) return "noon";
+    const part = h < 12 ? "in the morning" : h < 18 ? "in the afternoon" : "at night";
+    return `${h % 12} ${part}`;
+}
+
+type Way = { stops: Stop[]; sea: boolean; out: string; day: number; hour: number };
+function wayFrom(from: Guess): Way {
+    const there = otherSide(from);
+    const sea = !isLand(there);
+    return { stops: stopsFor(sea), sea, out: whereabouts(there), ...thereNow(there) };
+}
+
+/** The shaft and the gauges, kept to how far down it is; `onStop` hears which words are due. */
+function useStage(way: Way, at: { u: number }, onStop: (i: number) => void) {
+    const canvas = useRef<HTMLCanvasElement>(null);
+    const gauges = useRef<GaugesHand>(null);
+    const latest = useRef(onStop);
+    latest.current = onStop;
+    useEffect(() => {
+        const cv = canvas.current;
+        if (!cv) return;
+        const shaft = makeShaft(cv, () => {});
+        shaft?.lay(way.stops, way.sea);
+        let due = -2;
+        const t0 = performance.now();
+        const step = (now: number) => {
+            shaft?.paint({ u: at.u, seconds: isCalm() ? 20 : 20 + (now - t0) / 1000, day: way.day });
+            gauges.current?.show(kmAt(way.stops, at.u), way.sea);
+            const i = Math.round(at.u);
+            // (it isn't out till it's out)
+            const next = Math.abs(at.u - i) < (i === way.stops.length - 1 ? 0.06 : NEAR) ? i : -1;
+            if (next !== due) latest.current(next);
+            due = next;
+        };
+        return onBeat(step, () => gsap.isTweening(at) || !!document.querySelector("[data-falling]"));
+    }, [way, at]);
+    return { canvas, gauges };
+}
+
+/** Puts one stop's words up, and takes the last one's down. */
+function useWords() {
+    const list = useRef<HTMLOListElement>(null);
+    const up = useRef(-1);
+    const show = (i: number) => {
+        const all = list.current?.children;
+        if (!all || up.current === i) return;
+        const [was, now] = [all[up.current], all[i]];
+        const quick = isCalm() ? 0 : 1;
+        if (was) gsap.to(was, { autoAlpha: 0, y: -28 * quick, duration: 0.28 * quick, ease: "power2.in", overwrite: true });
+        if (now) {
+            gsap.fromTo(now, { autoAlpha: 0, y: 34 * quick }, { autoAlpha: 1, y: 0, duration: 0.55 * quick, delay: was ? 0.12 * quick : 0, ease: "power3.out", overwrite: true });
+            const title = now.querySelector("[data-name]");
+            if (title && quick) riseWords(title, { each: 0.05, delay: 0.15 });
+        }
+        up.current = i;
+    };
+    return { list, show };
+}
+
+function Card({ first, children }: { first?: boolean; children: ReactNode }) {
+    return <li className={`absolute inset-x-0 bottom-0 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 ${first ? "" : "invisible"}`}><div>{children}</div></li>;
+}
+const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[1.02] tracking-tight";
+const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-100";
+const MAIN = "pointer-events-auto rounded-lg bg-amber-100 px-5 py-3 font-semibold text-black transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
+export function Dig() {
+    const page = useRef<HTMLDivElement>(null);
+    useEntrance(page);
+    const [from, setFrom] = useState<Guess>(KOLKATA);
+    const [town, setTown] = useState<Town | null>(null);
+    useEffect(() => void guessPlace().then((p) => p.theirs && setFrom(p)), []);
+    const way = useMemo(() => wayFrom(from), [from]);
+    const { at, falling, jump, stop } = useDescent(way.stops);
+    const { list, show } = useWords();
+    const { canvas, gauges } = useStage(way, at, show);
+    const pick = (t: Town | null) => {
+        setTown(t);
+        if (t) setFrom({ lat: t.lat, lon: t.lon, name: t.name.split(",")[0], theirs: false });
+    };
+    const again = () => window.scrollTo({ top: 0, behavior: isCalm() ? "auto" : "smooth" });
+    const whose = from.theirs ? ", which is about where you are," : town ? "" : ", where I live,";
+    return (
+        <div ref={page} data-way data-falling={falling || undefined} style={{ height: `${(way.stops.length - 1) * 115 + 100}vh` }} className="relative bg-black text-white">
+            <div className="fixed inset-0 overflow-hidden">
+                <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
+                <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.88),rgba(0,0,0,0.6)_34%,transparent_58%,transparent_70%,rgba(0,0,0,0.8))] lg:bg-[linear-gradient(90deg,rgba(0,0,0,0.82),rgba(0,0,0,0.5)_32%,transparent_52%,transparent_72%,rgba(0,0,0,0.6))]" />
+                <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-[96rem] flex-col justify-between px-5 py-6 [text-shadow:0_1px_12px_rgba(0,0,0,0.9)] md:px-8 lg:flex-row lg:items-stretch lg:py-9">
+                    <div className="contents lg:relative lg:block lg:w-[28rem]">
+                        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                        <a href="/" className="pointer-events-auto self-start text-sm text-neutral-200 transition-colors hover:text-white">← Miit Daga</a>
+                        <ol ref={list} aria-live="polite" className="relative min-h-[15rem] lg:absolute lg:inset-0 lg:min-h-0">
+                            <Card first>
+                                <h1 data-enter="title" className="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[0.96] tracking-tight">Dig straight down</h1>
+                                <p data-enter className={SAYS}>From {from.name}{whose} through the middle of the Earth and out the other side. Scroll to dig.</p>
+                                <div data-enter className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                                    <button type="button" onClick={jump} className={MAIN}>Jump in instead</button>
+                                    <span className="text-sm text-neutral-200">A 38-minute fall, in 38 seconds</span>
+                                </div>
+                                <div data-enter className="pointer-events-auto mt-6 max-w-sm"><TownField label="Dig from another town" town={town} onPick={pick} /></div>
+                            </Card>
+                            {way.stops.slice(1, -1).map((s) => (
+                                <Card key={s.name}>
+                                    <h2 data-name className={NAME}>{s.name}</h2>
+                                    <p className={SAYS}>{s.says}</p>
+                                </Card>
+                            ))}
+                            <Card>
+                                <h2 data-name className={NAME}>You&apos;re out, {way.out}</h2>
+                                <p className={SAYS}>By the Sun it&apos;s about {sayHour(way.hour)} here. It&apos;s always so: your noon is midnight on this side, and your summer is winter.</p>
+                                <button type="button" onClick={again} className={`mt-5 ${MAIN}`}>Back to {from.name}</button>
+                            </Card>
+                        </ol>
+                    </div>
+                    <div className="absolute left-5 top-16 md:left-8 lg:static lg:self-center"><Gauges ref={gauges} /></div>
+                </div>
+                {falling && <button type="button" onClick={stop} className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-lg border border-white/40 bg-black/60 px-5 py-2.5 text-sm font-medium">Stop here</button>}
+            </div>
+        </div>
+    );
+}
