@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MOMENTS, calendar, momentAt, placeOf, sayYears, snapped, yearsAt } from "@/lib/future";
 import { gsap, isCalm, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { Scene } from "./scene";
+import { StillAround, YourLine } from "./your-line";
 
 // A slider from today to the last star, and what's there on the way.
 
@@ -131,24 +132,26 @@ export function Future() {
     return (
         <div ref={page} className="fixed inset-0 overflow-hidden bg-black text-white">
             <Scene years={time.years} />
-            <div className="absolute inset-x-0 top-0 px-5 pt-6 [text-shadow:0_1px_10px_#000] md:px-8 lg:bottom-32 lg:flex lg:max-w-[36rem] lg:flex-col lg:pt-9">
+            <div className="absolute inset-x-0 top-0 px-5 pt-6 [text-shadow:0_1px_10px_#000] md:px-8 lg:bottom-44 lg:flex lg:max-w-[36rem] lg:flex-col lg:pt-9">
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                 <a href="/" className="w-fit text-sm text-neutral-300 transition-colors hover:text-teal-200">
                     ← Miit Daga
                 </a>
                 <h1 data-enter="title" className="mt-3 text-base font-medium text-amber-100 lg:mt-4 lg:text-lg">This site, in the far future</h1>
                 <div className="lg:my-auto">
-                    <p data-enter className="mt-1 font-display text-[clamp(2.1rem,5vw,4.3rem)] font-bold leading-[1] tracking-tight tabular-nums">{sayYears(y)}</p>
+                    <p data-enter className="mt-1 font-display text-[clamp(2.1rem,5vw,4.3rem)] font-bold leading-[1] tracking-tight tabular-nums [@media(max-height:760px)]:lg:text-[2.6rem]">{sayYears(y)}</p>
                     <p data-enter className="mt-1.5 min-h-[1.5em] text-sm text-neutral-400 lg:text-base">{calendar(y, from)}</p>
+                    <div data-enter><YourLine years={y} /></div>
                     <div data-enter aria-live="polite" className="hidden lg:block">
                         <Words i={i} />
                     </div>
                 </div>
             </div>
             <div className="absolute inset-x-0 bottom-0 px-5 pb-6 md:px-8 lg:pb-8">
-                <div data-enter className="mb-4 min-h-[11.5em] [text-shadow:0_1px_8px_#000] lg:hidden">
+                <div data-enter className="mb-4 min-h-[9.6em] [text-shadow:0_1px_8px_#000] lg:hidden">
                     <Words i={i} />
                 </div>
+                <StillAround years={y} />
                 <Slider u={u} i={i} hand={time.hand} go={time.go} />
                 <Buttons u={u} i={i} time={time} />
             </div>
@@ -161,7 +164,7 @@ function Words({ i }: { i: number }) {
     useMotion(box, (el) => void riseWords(el.children), i);
     return (
         <div key={i} ref={box}>
-            <p className="text-[17px] leading-snug text-neutral-100 lg:mt-5 lg:text-xl lg:leading-snug">{MOMENTS[i].what}</p>
+            <p className="text-[17px] leading-snug text-neutral-100 lg:mt-5 lg:text-xl lg:leading-snug [@media(max-height:760px)]:lg:mt-3 [@media(max-height:760px)]:lg:text-lg">{MOMENTS[i].what}</p>
             <p className="mt-3 text-[15px] leading-snug text-amber-100/90 lg:mt-4 lg:text-[17px]">
                 <span className="text-neutral-400">This site: </span>
                 {MOMENTS[i].site}

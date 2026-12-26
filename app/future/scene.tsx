@@ -128,7 +128,7 @@ function Site({ years }: { years: Years }) {
     // (the ones on either side are asked for now, so that neither is late)
     const near = MOMENTS.slice(Math.max(0, i - 1), i + 3).map((m) => m.left).filter((l) => !ON_SCREEN[l]);
     return (
-        <div className="absolute right-4 top-[52%] w-[44vw] max-w-[210px] -rotate-3 lg:bottom-[21vh] lg:right-[3.5vw] lg:top-auto lg:w-[min(25vw,37vh)] lg:max-w-none">
+        <div className="absolute right-4 top-[41%] w-[40vw] max-w-[210px] -rotate-3 lg:bottom-[21vh] lg:right-[3.5vw] lg:top-auto lg:w-[min(25vw,37vh)] lg:max-w-none">
             <div ref={inner}>
                 {screen && (
                     <div className={`relative aspect-[1.53] overflow-hidden rounded-[4px] bg-[#0a0a0b] shadow-[0_20px_40px_-8px_rgba(0,0,0,0.9)] ${screen.frame}`}>
