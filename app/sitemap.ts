@@ -16,7 +16,7 @@ const PAGES: [path: string, often: Often, priority: number][] = [
   ['/log', 'monthly', 0.6],
   ['/lightspeed', 'daily', 0.6],
   ['/arcade', 'monthly', 0.5],
-  ['/gravity', 'monthly', 0.5],
+  ['/dot', 'monthly', 0.5],
   ['/star', 'weekly', 0.5],
   ['/record', 'weekly', 0.5],
   ['/future', 'monthly', 0.5],

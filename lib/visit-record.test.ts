@@ -51,7 +51,7 @@ test("a link sent long ago still plays the same tune, by day and by night", () =
 });
 
 test("the places keep their numbers, which old links mean them by", () => {
-    assert.deepEqual(PLACES.map((p) => p.id), ["hero", "about-me", "workex", "education", "skills-achievements", "projects", "publications", "contact", "/resume", "/terminal", "/arcade", "/isro", "/lightspeed", "/gravity", "/star", "else"]);
+    assert.deepEqual(PLACES.map((p) => p.id), ["hero", "about-me", "workex", "education", "skills-achievements", "projects", "publications", "contact", "/resume", "/terminal", "/arcade", "/isro", "/lightspeed", "/dot", "/star", "else"]);
 });
 
 const of = (steps: Step[]) => compose({ ...A, steps }).notes;

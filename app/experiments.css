@@ -1,4 +1,4 @@
-/* The experiments: lightspeed, gravity, star, record, future */
+/* The experiments: lightspeed, star, record, future and the rest */
 
 /* What makes an entrance waits out of sight for it (lib/motion.ts), and shows anyway after a few seconds, should the page's code never come */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {

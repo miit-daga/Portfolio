@@ -15,7 +15,7 @@ export const PLACES: Place[] = [
     { id: "/arcade", name: "the arcade", hex: "#2dd4bf" },
     { id: "/isro", name: "India in space", hex: "#ff9933" },
     { id: "/lightspeed", name: "the slowest inbox", hex: "#fde68a" },
-    { id: "/gravity", name: "the two stars", hex: "#7db4ff" },
+    { id: "/dot", name: "inside a dot", hex: "#7db4ff" },
     { id: "/star", name: "the star", hex: "#fdba74" },
     { id: "else", name: "elsewhere", hex: "#a3a3a3" },
 ];

@@ -67,7 +67,10 @@ const nextConfig = {
   },
   // Pages that gave way to others
   async redirects() {
-    return [{ source: "/sky", destination: "/eclipse", permanent: true }];
+    return [
+      { source: "/sky", destination: "/eclipse", permanent: true },
+      { source: "/gravity", destination: "/dot", permanent: true },
+    ];
   },
   typescript: {
     // The type check runs before every push instead (.githooks/pre-push, `pnpm

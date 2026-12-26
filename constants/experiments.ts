@@ -1,4 +1,4 @@
-import { IconMoonStars, IconShovel, IconBallpen, IconMap2, IconRoute, IconCake, IconServerOff, IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconVinyl, type Icon } from "@tabler/icons-react";
+import { IconMicroscope, IconMoonStars, IconShovel, IconBallpen, IconMap2, IconRoute, IconCake, IconServerOff, IconHourglassHigh, IconMailFast, IconSunHigh, IconVinyl, type Icon } from "@tabler/icons-react";
 
 // The site's experiments, listed once: for their cards above the footer
 // (components/ui/more-to-explore.tsx) and the command menu.
@@ -9,7 +9,7 @@ export type Experiment = Page & { words: string; hint: string };
 
 export const EXPERIMENTS: Experiment[] = [
     { href: "/lightspeed", event: "lightspeed_link", title: "The slowest inbox", line: "Messages to the stars, at the speed of light", Icon: IconMailFast, rgb: "251,191,36", words: "slowest inbox message light speed moon mars voyager star send", hint: "messages at the speed of light" },
-    { href: "/gravity", event: "gravity_link", title: "Two stars, one gravity", line: "Drag one star onto another and make a black hole", Icon: IconBrowser, rgb: "125,180,255", words: "two windows one gravity black hole stars drag", hint: "drag them together" },
+    { href: "/dot", event: "dot_link", title: "Inside one dot of your screen", line: "Past a hair, a virus and an atom, as far in as anyone has got", Icon: IconMicroscope, rgb: "125,180,255", words: "inside one dot pixel screen zoom atom virus bacteria cell nucleus quark powers of ten microscope small", hint: "from your screen to a quark" },
     { href: "/star", event: "star_link", title: "Kept alive by visitors", line: "One star, fed by every visit. If nobody comes, it dies", Icon: IconSunHigh, rgb: "253,186,116", words: "star kept alive by visitors feed supernova dies", hint: "one star, fed by every visit" },
     { href: "/record", event: "record_link", title: "Your visit, on a record", line: "What you do here becomes a tune, grooves and a sleeve", Icon: IconVinyl, rgb: "253,230,138", words: "record of your visit vinyl tune music sleeve press", hint: "what you did here, as music" },
     { href: "/eclipse", event: "eclipse_link", title: "The next eclipse over you", line: "When it is, and exactly how it will look from your town", Icon: IconMoonStars, rgb: "253,186,116", words: "solar eclipse sun moon next total corona glasses town date totality", hint: "minute by minute, from your town" },

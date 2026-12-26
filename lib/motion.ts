@@ -3,7 +3,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 
-// How the experiments move (app/lightspeed, gravity, star, record, future): GSAP, tidied
+// How the experiments move (app/lightspeed, star, record, future and the rest): GSAP, tidied
 // away with whatever it moved, and not at all for someone who has asked for less motion.
 // What makes an entrance is marked data-enter, and hidden till then by app/experiments.css.
 

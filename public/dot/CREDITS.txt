@@ -1,0 +1,5 @@
+hair.webp: a human hair, Edward Dowlman, public domain (Wikimedia Commons, "Human Hair 40x").
+blood.webp: Bruce Wetzel and Harry Schaefer, National Cancer Institute, public domain.
+coli.webp: E. coli, Rocky Mountain Laboratories, NIAID, NIH, public domain.
+virus.webp: SARS-CoV-2, NIAID-RML, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), cropped.
+gold.webp: the surface of gold, atom by atom, Erwin Rossen, public domain.

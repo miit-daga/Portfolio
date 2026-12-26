@@ -117,7 +117,7 @@ export default function NotFoundPage() {
         <main ref={page} className="relative min-h-dvh overflow-hidden bg-black text-white">
             {cannot ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src="/gravity/hole.webp" alt="" className="absolute left-1/2 top-[27%] w-[130vw] max-w-none -translate-x-1/2 -translate-y-1/2 lg:left-[66%] lg:top-[47%] lg:w-[72vw]" />
+                <img src="/lost/hole.webp" alt="" className="absolute left-1/2 top-[27%] w-[130vw] max-w-none -translate-x-1/2 -translate-y-1/2 lg:left-[66%] lg:top-[47%] lg:w-[72vw]" />
             ) : (
                 <canvas key={typed.join("")} ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
             )}
