@@ -72,15 +72,15 @@ vec3 under(vec2 px) {
         vec2 g = q / (big * 1.75) + l * 17.3; vec2 i = floor(g);
         for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
             vec2 cell = i + vec2(x, y); float who = hash(cell + l * 31.);
-            if (who < .5) continue;
+            if (who < .66) continue;
             vec2 sway = .1 * vec2(sin(time * (.5 + who) + who * 40.), cos(time * (.4 + who * .7) + who * 70.));
             vec2 mid = cell + .5 + .75 * (vec2(hash(cell + 5.1), hash(cell + 9.7)) - .5) + sway;
-            light += thrown((g - mid) * 1.75, .06 + .3 * hash(cell + 2.2)) * (.35 + .65 * hash(cell + 13.)) * smoothstep(.0, .5, noise(cell * .7 + time * .05) + .22);
+            light += thrown((g - mid) * 1.75, .05 + .16 * hash(cell + 2.2)) * (.35 + .65 * hash(cell + 13.)) * smoothstep(.0, .5, noise(cell * .7 + time * .05) + .22);
         }
     }
     float day = .16 + .84 * left;
     vec3 shade = vec3(.36, .46, .62) * .2 * (.25 + .75 * day);
-    vec3 sun = vec3(1., .9, .74) * light * 1.25 * mix(.6, 1., left);
+    vec3 sun = vec3(1., .9, .74) * light * 1.55 * mix(.7, 1., left);
     return stone * (shade + sun) * 2.1;
 }
 

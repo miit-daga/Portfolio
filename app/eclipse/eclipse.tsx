@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { TownField, type Town } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
-import { momentOf, sayCovered, sayWait, type Eclipse, type Frame, type Of } from "@/lib/eclipse-view";
+import { coveredAt, momentOf, sayCovered, sayWait, shareOf, type Eclipse, type Frame, type Of } from "@/lib/eclipse-view";
 import { gsap, isCalm, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { makeSun } from "./sun";
 import { Through } from "./through";
@@ -13,6 +13,7 @@ import { DARK, useEclipses, useThrough, type Place } from "./use-eclipses";
 
 const GLASSES_OFF_S = [26, 7]; // so many seconds before it's total the glasses begin to come off, and are
 
+const CLEAR = 0.25; // covered at least so much, the spots are plainly bitten into
 const SOON = 12; // years someone might wait
 const dayOf = (t: number, zone: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: zone }).format(t);
 
@@ -45,17 +46,53 @@ const PICK = "rounded-lg border px-3.5 py-2 text-left text-sm transition-colors 
 const ON = "border-amber-200 bg-amber-200/15 text-amber-50";
 const NOT = "border-white/20 bg-black/40 text-neutral-200 hover:border-white/60";
 
+/** On a phone the picture is up at the top, out of sight of what changes it. */
+const showPicture = () => void (window.innerWidth < 1024 && window.scrollTo({ top: 0, behavior: isCalm() ? "auto" : "smooth" }));
+/** Which of them bites deepest, if the one that's shown hardly does. */
+function plainest(all: Eclipse[], shown: number) {
+    if (!all[shown] || all[shown].covered >= CLEAR) return null;
+    const most = all.reduce((best, x, i) => (x.covered > all[best].covered ? i : best), 0);
+    return all[most].covered >= CLEAR ? most : null;
+}
+
+/** The Sun as it is at that moment, small: what each spot on the ground is a picture of. */
+function SunNow({ now }: { now: Frame }) {
+    return (
+        <figure className="absolute bottom-[9%] right-4 z-10 flex items-center gap-3 rounded-xl bg-black/85 py-2.5 pl-3 pr-4 lg:bottom-auto lg:right-8 lg:top-8 lg:gap-4 lg:py-4 lg:pl-4 lg:pr-6">
+            <svg aria-hidden viewBox="-1.15 -1.15 2.3 2.3" className="h-14 w-14 lg:h-24 lg:w-24">
+                <mask id="bite"><circle r="1" fill="#fff" /><circle cx={now.x} cy={-now.y} r={now.m} fill="#000" /></mask>
+                <circle r="1" fill="#fbbf24" mask="url(#bite)" />
+                <circle r="1" fill="none" stroke="#fff" strokeOpacity="0.25" strokeWidth="0.03" />
+            </svg>
+            <figcaption className="max-w-[9.5rem] text-[13px] leading-snug text-neutral-100 lg:max-w-[11rem] lg:text-[15px]">The Sun right now. Every spot of light on the ground is this shape, upside down.</figcaption>
+        </figure>
+    );
+}
+
+/** What there is to see under the tree, just then. */
+function underTheTree(covered: number) {
+    if (covered < 0.005) return "At this moment nothing covers the Sun, so every spot is round. Drag the graph, and watch them change.";
+    if (covered < CLEAR) return `The Moon has bitten ${sayCovered(covered)} out of the Sun, so every spot has a small bite out of it too.`;
+    return "The Moon has bitten so far into the Sun that every spot is a crescent.";
+}
+type WaysProps = { tree: boolean; onTree: (v: boolean) => void; off: boolean; covered: number; /** goes to one there where it's plainer to see */ better: (() => void) | null };
 /** Two ways of looking at it. */
-function Ways({ tree, onTree, off }: { tree: boolean; onTree: (v: boolean) => void; off: boolean }) {
+function Ways({ tree, onTree, off, covered, better }: WaysProps) {
     return (
         <div>
             <div className="flex flex-wrap gap-2">
-                <button type="button" aria-pressed={!tree} onClick={() => onTree(false)} className={`${PICK} ${tree ? NOT : ON}`}>Look up</button>
-                <button type="button" aria-pressed={tree} onClick={() => onTree(true)} className={`${PICK} ${tree ? ON : NOT}`}>Look under a tree</button>
+                <button type="button" aria-pressed={!tree} onClick={() => onTree(false)} className={`${PICK} ${tree ? NOT : ON}`}>Look up at the Sun</button>
+                <button type="button" aria-pressed={tree} onClick={() => onTree(true)} className={`${PICK} ${tree ? ON : NOT}`}>Look at the ground under a tree</button>
             </div>
-            <p className="mt-2 min-h-[2.8rem] text-[13px] leading-snug text-neutral-400">
-                {tree ? "Every gap between the leaves throws a picture of the Sun on the ground. On other days they're round, and nobody notices." : off ? "It's total: now, and only now, the glasses can come off." : "As it looks through eclipse glasses. Never look at it without them."}
-            </p>
+            {tree ? (
+                <div className="mt-2.5 space-y-2 text-[15px] leading-snug text-neutral-200">
+                    <p>You&apos;re looking down at the pavement. The spots are sunlight that has come through gaps between the leaves, and each one is a small picture of the Sun.</p>
+                    <p className="text-amber-100">{underTheTree(covered)}</p>
+                    {better && <button type="button" onClick={better} className={`${PICK} ${NOT}`}>Show me one with crescents</button>}
+                </div>
+            ) : (
+                <p className="mt-2 min-h-[2.8rem] text-[13px] leading-snug text-neutral-400">{off ? "It's total: now, and only now, the glasses can come off." : "As it looks through eclipse glasses. Never look at it without them."}</p>
+            )}
         </div>
     );
 }
@@ -146,20 +183,32 @@ export function EclipseOver() {
     const page = useRef<HTMLDivElement>(null);
     useEntrance(page);
     const found = useEclipses();
-    const { place, setPlace, of, all, pick } = found;
+    const { place, setPlace, of, all, pick, setPick } = found;
     const [town, setTown] = useState<Town | null>(null);
     const [tree, setTree] = useState(false);
     const e = all?.[pick] ?? null;
     const through = useThrough(e);
     const now = e && momentOf(e, through.share);
     const off = e && now ? glassesOff(e, now.t) : 0;
+    // (looked for on the ground, it's shown at its deepest, where there's something to see)
+    const lookDown = (v: boolean) => {
+        setTree(v);
+        if (v && e) through.drag(shareOf(e, e.peak));
+        showPicture();
+    };
+    const most = plainest(all ?? [], pick);
+    const plainer = most === null ? null : () => {
+        setPick(most);
+        showPicture();
+    };
+    const onGround = tree && of === "sun";
     const go = (t: Town | null) => {
         setTown(t);
         if (t) setPlace({ lat: t.lat, lon: t.lon, zone: t.zone, name: t.name.split(",")[0], theirs: false });
     };
     return (
         <div ref={page} className="relative min-h-dvh bg-black text-white">
-            <div className="absolute inset-x-0 top-0 h-[62dvh] lg:fixed lg:h-dvh"><Picture of={of} now={now} off={off} tree={tree && of === "sun"} /></div>
+            <div className="absolute inset-x-0 top-0 h-[62dvh] lg:fixed lg:h-dvh"><Picture of={of} now={now} off={off} tree={onGround} />{onGround && now && <SunNow now={now} />}</div>
             <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[62dvh] bg-[linear-gradient(to_bottom,rgba(0,0,0,0.75),transparent_38%,transparent_80%,#000)] lg:fixed lg:h-dvh lg:bg-[linear-gradient(90deg,rgba(0,0,0,0.92),rgba(0,0,0,0.7)_32%,transparent_52%)]" />
             <div className="relative max-w-[29rem] px-5 pb-16 pt-6 md:px-8 lg:pt-9">
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -170,7 +219,7 @@ export function EclipseOver() {
                     <Which found={found} />
                     {e ? <Headline e={e} place={place} /> : <p className="text-lg text-neutral-300">Working it out.</p>}
                     {e && <Through e={e} zone={place.zone} through={through} />}
-                    {of === "sun" ? <Ways tree={tree} onTree={setTree} off={off > 0.9} /> : <p className="text-[15px] leading-snug text-neutral-300">No glasses needed: the Moon is safe to look at. It goes red because the only sunlight that still reaches it has come round the edge of the Earth, through the air: every sunrise and sunset there is, all at once.</p>}
+                    {of === "sun" ? <Ways tree={tree} onTree={lookDown} off={off > 0.9} covered={now ? coveredAt(now) : 0} better={plainer} /> : <p className="text-[15px] leading-snug text-neutral-300">No glasses needed: the Moon is safe to look at. It goes red because the only sunlight that still reaches it has come round the edge of the Earth, through the air: every sunrise and sunset there is, all at once.</p>}
                     {e && <a href={calendar(e, place)} download="eclipse.ics" className={`${PICK} ${NOT} inline-block`}>Put it in your calendar</a>}
                     <Others found={found} />
                     <TownField label="Look from another town" town={town} onPick={go} />
