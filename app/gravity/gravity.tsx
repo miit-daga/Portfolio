@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { COUNT, pulls, startBodies, step, type Pull, type Star } from "@/lib/gravity";
 import { gsap, isCalm, riseWords, useEntrance, useMotion } from "@/lib/motion";
+import { HowTo } from "./how";
 import { drawFrame, loadPictures, type System } from "./draw";
 import { KINDS, joinWindows, trackCorner, type Kind } from "./windows";
 
@@ -12,9 +13,9 @@ import { KINDS, joinWindows, trackCorner, type Kind } from "./windows";
 
 type Stage = "alone" | "apart" | "near" | "hole";
 const SAY: Record<Stage, string> = {
-    alone: "This window is a star, with planets of its own. Open another window and it's a second star, on the same screen, pulling on this one.",
-    apart: "Now drag one window toward the other, by its title bar. Go slowly.",
-    near: "There goes the dust. Closer still, until the two stars touch.",
+    alone: "Every window with this page in it is a star. Open a second one, then drag it onto this one by the bar at its top, as in the little picture.",
+    apart: "Now take hold of the bar at the top of the small window, and drag it slowly toward the star in this one.",
+    near: "There goes the dust. Keep dragging, until one star is on top of the other.",
     hole: "You made a black hole. Pull the windows apart and you get your stars back.",
 };
 
@@ -149,6 +150,7 @@ export function Gravity() {
                         <Say text={text} />
                     </p>
                     <div data-enter>
+                        {!solo && (now.stage === "alone" || now.stage === "apart") && <HowTo />}
                         {!solo && now.windows < MOST && (
                             <button type="button" onClick={() => openAnother(now.windows)} className="mt-2 h-11 rounded-lg bg-teal-300 px-5 font-semibold text-neutral-950 transition-colors [text-shadow:none] hover:bg-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                                 {now.windows === 1 ? "Open another window" : "Open one more"}

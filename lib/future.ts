@@ -8,12 +8,12 @@ export const MOMENTS: Moment[] = [
     { years: 4.25, what: "Light that leaves the Earth today reaches Proxima Centauri, the nearest star after the Sun.", site: "Any message sent there today from the slowest inbox has just arrived." },
     { years: 5.93, what: "It's 30 November 2032. In space, nothing much happens that day.", site: "The name miitdaga.in runs out, unless somebody pays for it again." },
     { years: 34.585, what: "Halley's comet is back, in July 2061, for the first time since 1986.", site: "No browser opens it any more. Somebody has a screenshot." },
-    { years: 120, what: "Everyone alive today is gone, or very nearly.", site: "So is everyone who ever visited. It's still on a drive in a drawer somewhere, but the drive won't start." },
-    { years: 1000, what: "English has changed so much that today's reads the way Old English does to us.", site: "\"TypeScript\", says the last printed copy of the resume. Nobody knows what that was." },
-    { years: 12_000, what: "The Earth's slow wobble has made Vega the pole star, as it was when people painted in caves.", site: "The drive is a rusty stain in the soil." },
-    { years: 40_000, what: "Voyager 1 drifts within two light-years of another star, Gliese 445, still carrying its golden record.", site: "This site was never on that record. It's the only thing anyone made that might have saved it." },
+    { years: 120, what: "Everyone alive today is gone, or very nearly.", site: "So is everyone who ever visited. The servers went long ago. One printed copy is left, fading in a drawer." },
+    { years: 1000, what: "English has changed so much that today's reads the way Old English does to us.", site: "The print is brown and torn. \"Software\", it says, and nobody knows what that was." },
+    { years: 12_000, what: "The Earth's slow wobble has made Vega the pole star, as it was when people painted in caves.", site: "The drawer is gone, and the house, and the town. The page went under in a flood, and the mud is closing over it." },
+    { years: 40_000, what: "Voyager 1 drifts within two light-years of another star, Gliese 445, still carrying its golden record.", site: "This site was never on that record. All there is of it is a page in the mud." },
     { years: 100_000, what: "The stars have moved. The Big Dipper no longer looks like one.", site: "The sky at the top of the home page is wrong now. It was right when it was made." },
-    { years: 1_300_000, what: "Another star, Gliese 710, passes through the edge of the solar system, and is the brightest in the sky for a while.", site: "If somebody once printed this page, and dropped it in just the right mud, it's a fossil by now." },
+    { years: 1_300_000, what: "Another star, Gliese 710, passes through the edge of the solar system, and is the brightest in the sky for a while.", site: "The mud has turned to stone, and the page with it. It's a fossil now." },
     { years: 50_000_000, what: "Mars has lost its larger moon, Phobos, which has come down in pieces or become a ring.", site: "The fossil is under half a mile of rock. All of history is a dark line in the cliff, as thick as a page." },
     { years: 250_000_000, what: "The continents have come together again in one, most of it desert.", site: "Mountains have pushed the fossil back up to the surface. Nobody is there to turn it over." },
     { years: 600_000_000, what: "The Moon has drifted too far away to cover the Sun. There has been a last total eclipse, and there won't be another.", site: "Wind and sand are taking off the last of the letters." },
@@ -80,14 +80,13 @@ export function earthAt(y: number) {
     return { faces: [1, over(y, 6e7, 2.4e8), over(y, 6.5e8, 1.1e9), over(y, 2.2e9, 4.6e9), over(y, 6.4e9, 7.3e9)], there: 1 - over(y, 7.45e9, 7.59e9) };
 }
 
-export type PageState = "online" | "expired" | "screenshot" | "gone" | "fossil";
-/** What the site itself looks like: its page, then what's left of it. */
+export type PageState = "online" | "expired" | "screenshot" | "print" | "torn" | "mud" | "fossil";
+// (each until just before the moment that tells of the next)
+const UNTIL: [state: PageState, years: number][] = [["online", 5.9], ["expired", 34], ["screenshot", 119], ["print", 990], ["torn", 11_900], ["mud", 1.28e6]];
+/** What the site itself looks like: its page, then what's left of it, till wind and sand have had the last. */
 export function pageAt(y: number): { state: PageState; shows: number } {
-    if (y < 5.9) return { state: "online", shows: 1 };
-    if (y < 30) return { state: "expired", shows: 1 };
-    if (y < 119) return { state: "screenshot", shows: 1 };
-    if (y < 7e5) return { state: "gone", shows: 1 - over(y, 1500, 12_000) };
-    return { state: "fossil", shows: over(y, 7e5, 1.3e6) * (1 - over(y, 6.5e8, 1.05e9)) };
+    const state = UNTIL.find(([, until]) => y < until)?.[0] ?? "fossil";
+    return { state, shows: 1 - over(y, 6.5e8, 1.05e9) };
 }
 /** The sky: how far its stars have moved from today's, and how much light is left in it. */
 export const skyAt = (y: number) => ({ moved: over(y, 2e4, 1.2e5), light: 1 - over(y, 1e12, 1e14) });

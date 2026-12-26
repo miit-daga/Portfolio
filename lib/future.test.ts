@@ -56,9 +56,10 @@ test("the Sun swells, takes the Earth, blows away and cools", () => {
     assert.equal(earthAt(7.6e9).there, 0);
 });
 
-test("the site goes: online, expired, a screenshot, nothing, stone, nothing", () => {
-    assert.deepEqual([0, 6, 40, 500, 5e7].map((y) => pageAt(y).state), ["online", "expired", "screenshot", "gone", "fossil"]);
-    assert.equal(pageAt(4e4).shows, 0);
-    assert.equal(pageAt(5e7).shows, 1);
-    assert.equal(pageAt(2e9).shows, 0);
+test("there's something left of the site at every moment, each thing made from the last, till it's sand", () => {
+    const left = MOMENTS.map((m) => pageAt(m.years));
+    assert.deepEqual(left.slice(0, 13).map((p) => p.state), ["online", "online", "expired", "screenshot", "print", "torn", "mud", "mud", "mud", "fossil", "fossil", "fossil", "fossil"]);
+    assert.ok(left.slice(0, 12).every((p) => p.shows === 1));
+    assert.ok(left[12].shows === 1);
+    assert.ok(left.slice(13).every((p) => p.shows === 0));
 });

@@ -86,12 +86,11 @@ function Sky({ years }: { years: Years }) {
     );
 }
 
-const LOOK: Record<PageState, string> = {
+/** The page while it's still on a screen. */
+const ON_SCREEN: Partial<Record<PageState, string>> = {
     online: "",
     expired: "grayscale-[0.7] brightness-[0.45] blur-[1.5px]",
-    screenshot: "sepia-[0.55] saturate-[0.7] contrast-[0.8] brightness-[0.8]",
-    gone: "",
-    fossil: "",
+    screenshot: "sepia-[0.3] saturate-[0.7] contrast-[0.85] brightness-[0.85]",
 };
 
 /** How what's left of it comes into each state. */
@@ -99,36 +98,39 @@ const CHANGE: Record<PageState, (el: HTMLElement) => gsap.core.Animation> = {
     online: (el) => gsap.from(el, { scale: 0.92, opacity: 0, duration: 0.6, ease: "power2.out" }),
     expired: (el) => gsap.fromTo(el, { x: -7 }, { x: 0, duration: 0.6, ease: "elastic.out(1.6,0.18)" }),
     screenshot: (el) => gsap.from(el, { scale: 1.12, filter: "brightness(3)", duration: 0.55, ease: "power2.out" }),
-    gone: (el) => gsap.timeline().from(el, { scaleY: 0.012, filter: "brightness(6)", duration: 0.3, ease: "power3.in" }).from(el, { rotate: 5, y: -10, duration: 0.7, ease: "bounce.out" }),
-    fossil: (el) => gsap.from(el, { y: -70, rotate: 16, duration: 1.1, ease: "bounce.out" }),
+    print: (el) => gsap.from(el, { y: -60, rotate: -13, opacity: 0, duration: 0.9, ease: "power2.out" }),
+    torn: (el) => gsap.fromTo(el, { rotate: 3, skewX: 4 }, { rotate: 0, skewX: 0, duration: 1.1, ease: "elastic.out(1.2,0.3)" }),
+    mud: (el) => gsap.from(el, { y: 26, scale: 0.95, filter: "brightness(0.35)", duration: 1, ease: "power2.out" }),
+    fossil: (el) => gsap.from(el, { y: -26, rotate: 6, duration: 0.8, ease: "bounce.out" }),
 };
+// (asked for as the page opens, so none of them is late)
+const THINGS = ["print", "torn", "mud", "fossil"] as const;
 
-/** The site: its page, what a browser says in its place, a screenshot, a dead screen, a stone. */
+/** The site: its page, what a browser says in its place, a screenshot; then a print of it, torn, in mud, and stone. */
 function Site({ years }: { years: Years }) {
-    const box = useRef<HTMLDivElement>(null);
+    const [box, inner] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
     const [state, setState] = useState<PageState>("online");
     useYears(years, (y) => {
         const p = pageAt(y);
         setState(p.state);
         if (box.current) box.current.style.opacity = String(p.shows);
     });
-    const inner = useRef<HTMLDivElement>(null);
     useMotion(inner, (el) => void CHANGE[state](el), state);
-    const page = state === "online" || state === "expired" || state === "screenshot";
+    const screen = ON_SCREEN[state];
     return (
         <div ref={box} className="absolute right-4 top-[52%] w-[44vw] max-w-[210px] -rotate-3 lg:bottom-[21vh] lg:right-[3.5vw] lg:top-auto lg:w-[min(25vw,37vh)] lg:max-w-none">
             <div ref={inner}>
-                {state === "fossil" ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src="/future/fossil.webp" alt="" className="w-full drop-shadow-[0_18px_22px_rgba(0,0,0,0.75)]" />
-                ) : (
+                {screen !== undefined && (
                     <div className={`relative aspect-[1.53] overflow-hidden rounded-[4px] bg-[#0a0a0b] shadow-[0_20px_40px_-8px_rgba(0,0,0,0.9)] ${state === "screenshot" ? "border-[5px] border-[#d9d0bd]" : "border border-white/15"}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {page && <img src="/future/page.webp" alt="" className={`h-full w-full object-cover ${LOOK[state]}`} />}
+                        <img src="/future/page.webp" alt="" className={`h-full w-full object-cover ${screen}`} />
                         {state === "expired" && <p className="absolute inset-0 grid place-items-center text-center text-[13px] font-medium leading-snug text-white">This site can&apos;t be reached</p>}
-                        {state === "gone" && <div className="absolute inset-0" style={{ background: "linear-gradient(125deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02) 24%, transparent 38%)" }} />}
                     </div>
                 )}
+                {THINGS.map((t) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={t} src={`/future/${t}.webp`} alt="" className={state === t ? "w-full drop-shadow-[0_18px_22px_rgba(0,0,0,0.75)]" : "hidden"} />
+                ))}
             </div>
         </div>
     );
