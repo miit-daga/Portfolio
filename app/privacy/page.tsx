@@ -55,6 +55,11 @@ export default function PrivacyPage() {
                         The site keeps <a href="/star">one star</a> that every visit feeds, once a day for each visitor. Only how many have fed it is kept. So that nobody counts twice in a day, a salted hash of your IP address is kept for that day, and your browser notes the date.
                     </p>
                 </Sub>
+                <Sub title="When you hold your phone up to the sky">
+                    <p>
+                        So that <a href="/sky">the telescope</a> can show the sky over you, the site uses the approximate place Vercel puts you in. It isn&apos;t kept. If you allow it, your phone tells the page how it&apos;s being held; that never leaves your phone.
+                    </p>
+                </Sub>
                 <Sub title="When you send a message at light speed">
                     <p>
                         A message sent from <a href="/lightspeed">the slowest inbox</a> is kept with the name you give (or &ldquo;someone&rdquo;), its destination, the time, and the city Vercel places you in. Its words stay sealed until it arrives, and are then <strong>shown publicly</strong>, with the name and city. The newest 300 arrivals are kept. Your browser remembers the ones you sent, so you can follow them. To limit how many are sent, a salted hash of your IP address is counted for a day, apart from the message.

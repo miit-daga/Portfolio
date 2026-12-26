@@ -1,4 +1,4 @@
-import { IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconVinyl, type Icon } from "@tabler/icons-react";
+import { IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconTelescope, IconVinyl, type Icon } from "@tabler/icons-react";
 
 // The site's experiments, listed once: for their cards above the footer
 // (components/ui/more-to-explore.tsx) and the command menu.
@@ -12,5 +12,6 @@ export const EXPERIMENTS: Experiment[] = [
     { href: "/gravity", event: "gravity_link", title: "Two windows, one gravity", line: "Drag two browser windows together and make a black hole", Icon: IconBrowser, rgb: "125,180,255", words: "two windows one gravity black hole stars drag", hint: "drag two windows together" },
     { href: "/star", event: "star_link", title: "Kept alive by visitors", line: "One star, fed by every visit. If nobody comes, it dies", Icon: IconSunHigh, rgb: "253,186,116", words: "star kept alive by visitors feed supernova dies", hint: "one star, fed by every visit" },
     { href: "/record", event: "record_link", title: "Your visit, on a record", line: "What you do here becomes a tune, grooves and a sleeve", Icon: IconVinyl, rgb: "253,230,138", words: "record of your visit vinyl tune music sleeve press", hint: "what you did here, as music" },
+    { href: "/sky", event: "sky_link", title: "Your phone is a telescope", line: "Hold it up and see what's in the sky behind it, right now", Icon: IconTelescope, rgb: "94,234,212", words: "telescope phone sky stars planets moon space station constellations tonight", hint: "what's up there right now" },
     { href: "/future", event: "future_link", title: "The far future", line: "Drag time on to the last star, and see what's left of this site", Icon: IconHourglassHigh, rgb: "251,146,60", words: "far future time slider sun earth end of the world last star fossil", hint: "what will be left of this site" },
 ];

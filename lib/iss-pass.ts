@@ -120,3 +120,16 @@ export function whereNow(tle: [string, string], date = new Date()) {
     })();
     return gd;
 }
+
+/** Where it is from a place, `count` times, `every` ms apart: compass and height in degrees, and how far (km). */
+export function trackOver(tle: [string, string], { lat, lon }: { lat: number; lon: number }, from: number, every: number, count: number) {
+    const rec = twoline2satrec(...tle);
+    const here = { latitude: lat * RAD, longitude: lon * RAD, height: 0 };
+    const at = (t: Date): [number, number, number][] => {
+        const p = propagate(rec, t)?.position;
+        if (!p || typeof p === "boolean") return [];
+        const { azimuth, elevation, rangeSat } = ecfToLookAngles(here, eciToEcf(p, gstime(t)));
+        return [[azimuth / RAD, elevation / RAD, rangeSat]];
+    };
+    return Array.from({ length: count }, (_, i) => at(new Date(from + i * every))).flat();
+}
