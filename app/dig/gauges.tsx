@@ -1,11 +1,18 @@
 "use client";
 import { useImperativeHandle, useRef, type Ref } from "react";
 import { RADIUS, THROUGH, conditions, secondsAt, speedAt } from "@/lib/dig";
+import { gsap } from "@/lib/motion";
 
 // What it's like at this depth: written straight to the page as it changes, sixty times a
 // second, without the rest of it being gone over.
 
-export type GaugesHand = { show: (km: number, sea: boolean) => void };
+export type GaugesHand = {
+    show: (km: number, sea: boolean) => void;
+    /** how far the two waves of a knock have got; null when there's none */
+    knock: (push: number | null, shake: number | null) => void;
+    /** what someone weighs at home, in kg, to say it in that */
+    weigh: (kg: number | null) => void;
+};
 
 const whole = new Intl.NumberFormat("en-US");
 const AIR_GPA = 0.000101325;
@@ -34,6 +41,7 @@ const ROWS = [["heat", "Heat, about"], ["press", "Pressure"], ["weight", "You'd 
 export function Gauges({ ref }: { ref: Ref<GaugesHand> }) {
     const box = useRef<HTMLDivElement>(null);
     const said = useRef<Record<string, string>>({});
+    const home = useRef<number | null>(null);
     useImperativeHandle(ref, () => ({
         show(km, sea) {
             const el = box.current;
@@ -50,10 +58,18 @@ export function Gauges({ ref }: { ref: Ref<GaugesHand> }) {
             say("way", up ? (km > THROUGH - 0.0005 ? "to go" : "to the way out") : "down");
             say("heat", `${whole.format(celsius < 300 ? Math.round(celsius) : round(celsius))} °C`);
             say("press", sayPressure(gpa));
-            say("weight", `${Math.round((pull / conditions(0).pull) * 100)}% of now`);
+            const share = pull / conditions(0).pull;
+            say("weight", home.current ? `${(home.current * share).toFixed(1)} kg` : `${Math.round(share * 100)}% of now`);
             say("fall", `${sayClock(secondsAt(km))}, ${whole.format(round(speedAt(km) * 3.6))} km/h`);
             el.querySelector("[data-dot]")?.setAttribute("cy", dot(km).toFixed(2));
             el.querySelector("[data-dug]")?.setAttribute("y2", dot(km).toFixed(2));
+        },
+        weigh: (kg) => void (home.current = kg),
+        knock(push, shake) {
+            const el = box.current;
+            if (!el) return;
+            gsap.to(el.querySelector("[data-waves]"), { autoAlpha: push === null ? 0 : 1, duration: 0.4 });
+            for (const [name, km] of [["push", push], ["shake", shake]] as const) if (km !== null) el.querySelector(`[data-wave="${name}"]`)?.setAttribute("y2", dot(km).toFixed(2));
         },
     }), []);
     return (
@@ -61,6 +77,10 @@ export function Gauges({ ref }: { ref: Ref<GaugesHand> }) {
             <svg aria-hidden viewBox={`0 0 ${WIDE} ${WIDE}`} className="h-20 w-20 shrink-0 lg:h-32 lg:w-32">
                 {([[0, "#5b4a3a"], [40, "#7c3a1c"], [2891, "#e08a2e"], [5150, "#ffe2a3"]] as const).map(([deep, fill]) => <circle key={deep} cx={WIDE / 2} cy={WIDE / 2} r={ring(deep)} fill={fill} />)}
                 <line data-dug x1={WIDE / 2} x2={WIDE / 2} y1={dot(0)} y2={dot(0)} stroke="#0b0806" strokeWidth="2.4" />
+                <g data-waves className="invisible" strokeWidth="3.4" strokeLinecap="round">
+                    <line data-wave="push" x1={WIDE / 2 - 5} x2={WIDE / 2 - 5} y1={dot(0)} y2={dot(0)} stroke="#fff" />
+                    <line data-wave="shake" x1={WIDE / 2 + 5} x2={WIDE / 2 + 5} y1={dot(0)} y2={dot(0)} stroke="#38bdf8" strokeDasharray="1 5" />
+                </g>
                 <circle data-dot cx={WIDE / 2} cy={dot(0)} r="4" fill="#fff" stroke="#0b0806" strokeWidth="1.6" />
             </svg>
             <div className="min-w-0">

@@ -138,12 +138,14 @@ export function knockedTo(wave: Wave, seconds: number) {
 type LatLon = { lat: number; lon: number };
 export const otherSide = ({ lat, lon }: LatLon): LatLon => ({ lat: -lat, lon: lon > 0 ? lon - 180 : lon + 180 });
 
+let ground = ""; // (read once: it's looked at a cell at a time)
 export function isLand({ lat, lon }: LatLon) {
     if (lat < -84) return true; // (the map stops short of the pole, which is Antarctica's)
     const row = Math.max(0, Math.min(LAND_ROWS - 1, Math.floor((lat + 90) / LAND_STEP)));
     const col = Math.floor((((lon + 180) % 360) + 360) % 360 / LAND_STEP) % LAND_COLS;
     const k = row * LAND_COLS + col;
-    return !!(atob(LAND_MASK).charCodeAt(k >> 3) & (1 << (k & 7)));
+    ground ||= atob(LAND_MASK);
+    return !!(ground.charCodeAt(k >> 3) & (1 << (k & 7)));
 }
 /** Of all the dry land there is, how much has dry land on the other side too. */
 export function landOnBothEnds() {

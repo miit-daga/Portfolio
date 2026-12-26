@@ -1,12 +1,14 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { TownField, type Town } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
-import { RADIUS, THROUGH, isLand, kmAt, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
+import { RADIUS, THROUGH, isLand, kmAt, landOnBothEnds, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
 import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
 import { sun } from "@/lib/iss-pass";
 import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
 import { Gauges, sayKm, type GaugesHand } from "./gauges";
+import { makeHum, type Hum } from "./hum";
+import { Knock } from "./knock";
 import { makeShaft } from "./shaft";
 import { useDescent } from "./use-descent";
 
@@ -14,6 +16,7 @@ import { useDescent } from "./use-descent";
 // the other side.
 
 const RAD = Math.PI / 180;
+const CORE_KM = 2891;
 const NEAR = 0.44; // of a stop either side of one, while its words are up
 
 /** How it is where it comes out, now: by day or night, and the hour by the Sun. */
@@ -31,15 +34,15 @@ function sayHour(h: number) {
     return `${h % 12} ${part}`;
 }
 
-type Way = { stops: Stop[]; sea: boolean; out: string; day: number; hour: number };
+type Way = { stops: Stop[]; sea: boolean; out: string; /** how much of the land has land opposite, in hundredths */ dry: number; day: number; hour: number };
 function wayFrom(from: Guess): Way {
     const there = otherSide(from);
     const sea = !isLand(there);
-    return { stops: stopsFor(sea), sea, out: whereabouts(there), ...thereNow(there) };
+    return { stops: stopsFor(sea), sea, out: whereabouts(there), dry: Math.round(landOnBothEnds() * 100), ...thereNow(there) };
 }
 
 /** The shaft and the gauges, kept to how far down it is; `onStop` hears which words are due. */
-function useStage(way: Way, at: { u: number }, onStop: (i: number) => void) {
+function useStage(way: Way, at: { u: number }, hum: RefObject<Hum | null>, onStop: (i: number) => void) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const gauges = useRef<GaugesHand>(null);
     const latest = useRef(onStop);
@@ -50,10 +53,14 @@ function useStage(way: Way, at: { u: number }, onStop: (i: number) => void) {
         const shaft = makeShaft(cv, () => {});
         shaft?.lay(way.stops, way.sea);
         let due = -2;
+        let was = { u: at.u, now: performance.now() };
         const t0 = performance.now();
         const step = (now: number) => {
             shaft?.paint({ u: at.u, seconds: isCalm() ? 20 : 20 + (now - t0) / 1000, day: way.day });
-            gauges.current?.show(kmAt(way.stops, at.u), way.sea);
+            const km = kmAt(way.stops, at.u);
+            gauges.current?.show(km, way.sea);
+            hum.current?.at(km, way.sea, Math.abs(at.u - was.u) / Math.max(0.001, (now - was.now) / 1000));
+            was = { u: at.u, now };
             const i = Math.round(at.u);
             // (it isn't out till it's out)
             const next = Math.abs(at.u - i) < (i === way.stops.length - 1 ? 0.06 : NEAR) ? i : -1;
@@ -61,8 +68,35 @@ function useStage(way: Way, at: { u: number }, onStop: (i: number) => void) {
             due = next;
         };
         return onBeat(step, () => gsap.isTweening(at) || !!document.querySelector("[data-falling]"));
-    }, [way, at]);
+    }, [way, at, hum]);
     return { canvas, gauges };
+}
+
+/** The sound of it, for whoever wants it. */
+function useHum() {
+    const hum = useRef<Hum | null>(null);
+    const [on, setOn] = useState(false);
+    const off = () => {
+        hum.current?.stop();
+        hum.current = null;
+    };
+    useEffect(() => off, []);
+    const toggle = () => {
+        if (on) off();
+        else hum.current = makeHum();
+        setOn(!on);
+    };
+    return { hum, on, toggle };
+}
+
+/** What someone weighs, so it can be said in kilos on the way down. It stays on the page. */
+function Weight({ onWeigh }: { onWeigh: (kg: number | null) => void }) {
+    return (
+        <label className="w-28 shrink-0 text-sm text-neutral-300">
+            You weigh, in kg
+            <input type="number" inputMode="decimal" min={1} max={400} placeholder="70" onChange={(e) => onWeigh(Number(e.target.value) > 0 ? Math.min(400, Number(e.target.value)) : null)} className="mt-1.5 block h-12 w-full rounded-lg border border-white/20 bg-black/60 px-3.5 text-base text-white placeholder:text-neutral-500 focus:border-amber-200 focus:outline-none" />
+        </label>
+    );
 }
 
 /** Puts one stop's words up, and takes the last one's down. */
@@ -92,6 +126,18 @@ const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[
 const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-100";
 const MAIN = "pointer-events-auto rounded-lg bg-amber-100 px-5 py-3 font-semibold text-black transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
+/** What's said where it comes out. */
+function Out({ way, home, onBack }: { way: Way; home: string; onBack: () => void }) {
+    return (
+        <>
+            <h2 data-name className={NAME}>You&apos;re out, {way.out}</h2>
+            <p className={SAYS}>By the Sun it&apos;s about {sayHour(way.hour)} here. It&apos;s always so: your noon is midnight on this side, and your summer is winter.</p>
+            <p className={SAYS}>{way.sea ? "Coming up in the sea is what usually happens" : "You were lucky to come up on land"}. Only {way.dry}% of the world&apos;s land has land on the other side.</p>
+            <button type="button" onClick={onBack} className={`mt-5 ${MAIN}`}>Back to {home}</button>
+        </>
+    );
+}
+
 export function Dig() {
     const page = useRef<HTMLDivElement>(null);
     useEntrance(page);
@@ -101,7 +147,8 @@ export function Dig() {
     const way = useMemo(() => wayFrom(from), [from]);
     const { at, falling, jump, stop } = useDescent(way.stops);
     const { list, show } = useWords();
-    const { canvas, gauges } = useStage(way, at, show);
+    const { hum, on, toggle } = useHum();
+    const { canvas, gauges } = useStage(way, at, hum, show);
     const pick = (t: Town | null) => {
         setTown(t);
         if (t) setFrom({ lat: t.lat, lon: t.lon, name: t.name.split(",")[0], theirs: false });
@@ -125,24 +172,25 @@ export function Dig() {
                                     <button type="button" onClick={jump} className={MAIN}>Jump in instead</button>
                                     <span className="text-sm text-neutral-200">A 38-minute fall, in 38 seconds</span>
                                 </div>
-                                <div data-enter className="pointer-events-auto mt-6 max-w-sm"><TownField label="Dig from another town" town={town} onPick={pick} /></div>
+                                <div data-enter className="pointer-events-auto mt-6 flex max-w-md items-end gap-3">
+                                    <div className="min-w-0 flex-1"><TownField label="Dig from another town" town={town} onPick={pick} /></div>
+                                    <Weight onWeigh={(kg) => gauges.current?.weigh(kg)} />
+                                </div>
                             </Card>
                             {way.stops.slice(1, -1).map((s) => (
                                 <Card key={s.name}>
                                     <p className="mb-1.5 text-base text-amber-100">{s.km > RADIUS ? `${sayKm(THROUGH - s.km)} to the way out` : `${sayKm(s.km)} down`}</p>
                                     <h2 data-name className={NAME}>{s.name}</h2>
                                     <p className={SAYS}>{s.says}</p>
+                                    {s.km === CORE_KM && <Knock gauges={gauges} onKnock={() => hum.current?.thud()} />}
                                 </Card>
                             ))}
-                            <Card>
-                                <h2 data-name className={NAME}>You&apos;re out, {way.out}</h2>
-                                <p className={SAYS}>By the Sun it&apos;s about {sayHour(way.hour)} here. It&apos;s always so: your noon is midnight on this side, and your summer is winter.</p>
-                                <button type="button" onClick={again} className={`mt-5 ${MAIN}`}>Back to {from.name}</button>
-                            </Card>
+                            <Card><Out way={way} home={from.name} onBack={again} /></Card>
                         </ol>
                     </div>
                     <div className="absolute left-5 top-16 md:left-8 lg:static lg:self-center"><Gauges ref={gauges} /></div>
                 </div>
+                <button type="button" aria-pressed={on} onClick={toggle} className="absolute right-5 top-5 rounded-lg border border-white/30 bg-black/50 px-3.5 py-2 text-sm transition-colors hover:border-white md:right-8">{on ? "Sound is on" : "Turn sound on"}</button>
                 {falling && <button type="button" onClick={stop} className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-lg border border-white/40 bg-black/60 px-5 py-2.5 text-sm font-medium">Stop here</button>}
             </div>
         </div>
