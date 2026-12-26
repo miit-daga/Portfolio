@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { haversineKm } from "./locate";
-import { PROBE, SIZES, WORLDS, flight, likeThing, lightHere, lightTakes, metresOut, pace, probeYear, nextStarKm, offMap, onMap, outFrom, sayMetres, sayPace, sayStar, sayTime, sayWalk, wideMm, zoomFor } from "./neighbourhood";
+import { PROBE, SIZES, WORLDS, flight, likeThing, lightHere, lightTakes, metresOut, pace, probeYear, nextStarKm, offMap, onMap, outFrom, sayMetres, sayDays, sayPace, sayStar, sayTime, sayWalk, wideMm, yearOf, zoomFor } from "./neighbourhood";
 
 const football = SIZES[1];
 const world = (n: string) => WORLDS.find((w) => w.name === n)!;
@@ -35,6 +35,11 @@ test("light crosses a football's solar system slower than a tortoise", () => {
     // whatever the size, eight minutes to the Earth and four hours to Neptune
     for (const s of SIZES) assert.deepEqual(["Earth", "Neptune"].map((n) => sayTime(lightTakes(metresOut(world(n), s), s))), ["8 min 19 s", "4 h 10 min"]);
     assert.equal(sayTime(lightTakes(nextStarKm(football) * 1000, football)), "4.2 years");
+});
+
+test("the years are as long as they are", () => {
+    assert.deepEqual(["Mercury", "Earth", "Mars", "Neptune"].map((n) => Math.round(yearOf(world(n)))), [88, 365, 687, 60_228]);
+    assert.deepEqual([12, 45, 400, 800, 60_227].map(sayDays), ["12 days", "1 month", "1 year 1 month", "2 years 2 months", "164 years"]);
 });
 
 test("Voyager 1 is past the planets, and still going", () => {

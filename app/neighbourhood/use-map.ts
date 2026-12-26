@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap, isCalm } from "@/lib/motion";
-import { PROBE, PROBE_WAY, TILE, WORLDS, flight, lightTakes, metresOut, nextStarKm, onMap, outFrom, zoomFor, type LatLon, type Size, type View } from "@/lib/neighbourhood";
+import { PROBE, PROBE_WAY, TILE, WORLDS, flight, lightTakes, metresOut, nextStarKm, onMap, outFrom, yearOf, zoomFor, type LatLon, type Size, type View } from "@/lib/neighbourhood";
 import { inReach, takeHold } from "./hand";
 import { toldOf, type Sky } from "./orbits";
 import { dots, keepDrawn, screenOf, type Kept } from "./stage";
@@ -70,12 +70,32 @@ function lightOut(kept: Kept, onWay: (seconds: number, there: boolean) => void) 
     gsap.fromTo(sky, { light: 0 }, { light: 1, duration: LIGHT_S, ease: "none", onUpdate: () => onWay(all * sky.light, false), onComplete: there });
 }
 
+const ROUND_S = 9; // for the one told of to go once round, set moving
+const worldAt = (at: number) => WORLDS[Math.max(3, Math.min(WORLDS.length - 1, at)) - 1]; // (past Neptune, as at Neptune)
+
+/** They come round to where they stand today, from some way back. */
+function windTo(kept: Kept, at: number) {
+    const { sky } = kept;
+    gsap.killTweensOf(sky, "days");
+    if (isCalm()) return void (sky.days = 0);
+    gsap.fromTo(sky, { days: sky.days || -yearOf(worldAt(at)) * 0.45 }, { days: 0, duration: 2.6, ease: "power3.out" });
+}
+/** Lets the years run, or brings them back to today. `onDay` hears how far on it is. */
+function setMoving(kept: Kept, on: boolean, onDay: (days: number) => void) {
+    const { sky } = kept;
+    gsap.killTweensOf(sky, "days");
+    const day = () => onDay(sky.days);
+    const long = 400;
+    if (on) gsap.to(sky, { days: sky.days + yearOf(worldAt(sky.at)) * long, duration: ROUND_S * long, ease: "none", onUpdate: day });
+    else gsap.to(sky, { days: 0, duration: isCalm() ? 0 : 1.6, ease: "power3.inOut", onUpdate: day });
+}
+
 export type Telling = { sun: LatLon; size: Size; at: number };
 
 export function useMap({ sun, size, at }: Telling, angles: Record<string, number>, onPlace: (p: LatLon) => void) {
     const under = useRef<HTMLCanvasElement>(null);
     const over = useRef<HTMLCanvasElement>(null);
-    const [kept] = useState<Kept>(() => ({ sky: { sun: { ...sun }, size, angles, at, glow: 0, light: 0 }, view: { ...onMap(sun), z: 12 }, trip: null, hand: false, news: true, near: () => [], door: null }));
+    const [kept] = useState<Kept>(() => ({ sky: { sun: { ...sun }, size, angles, at, glow: 0, light: 0, days: 0, pace: 0 }, view: { ...onMap(sun), z: 12 }, trip: null, hand: false, news: true, near: () => [], door: null }));
     const [door, setDoor] = useState<string | null>(null);
     const drawn = useRef<ReturnType<typeof keepDrawn>>(null);
     const place = useRef(onPlace);
@@ -99,6 +119,7 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
     useEffect(() => {
         kept.sky.angles = { ...angles, [PROBE]: PROBE_WAY };
         kept.news = true;
+        windTo(kept, kept.sky.at);
     }, [kept, angles]);
     const stands = useMemo(() => standing({ sun, size, at }, angles), [sun, size, at, angles]);
     useEffect(() => {
@@ -119,7 +140,8 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
         moveSun(kept, sun, s);
         gsap.fromTo(kept.sky, { glow: 0 }, { glow: 1, duration: 0.7, delay: isCalm() ? 0 : 0.4, ease: "power2.out", overwrite: true });
         setOff(kept, to, s);
+        windTo(kept, at);
         kept.news = true;
     }, [kept, sun, size, at]);
-    return { under, over, door, stands, sendLight: (onWay: Parameters<typeof lightOut>[1]) => lightOut(kept, onWay) };
+    return { under, over, door, stands, sendLight: (onWay: Parameters<typeof lightOut>[1]) => lightOut(kept, onWay), setMoving: (on: boolean, onDay: (days: number) => void) => setMoving(kept, on, onDay) };
 }

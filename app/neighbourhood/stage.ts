@@ -43,6 +43,17 @@ function fit(cv: HTMLCanvasElement, k: number) {
     return true;
 }
 
+/** Keeps count of how fast the days are going by, smoothed. */
+function paceOf(sky: Sky) {
+    let day = { at: 0, now: 0 };
+    return (now: number) => {
+        const pace = ((sky.days - day.at) / Math.max(1, now - day.now)) * 1000;
+        sky.pace += (pace - sky.pace) * 0.35;
+        if (Math.abs(sky.pace) < 1e-3) sky.pace = 0;
+        day = { at: sky.days, now };
+    };
+}
+
 /** Says which street it is, once the names there have come. */
 function answer(kept: Kept, ground: ReturnType<typeof makeMap>["ground"]) {
     const tile = kept.door && ground.get(tileOf(kept.door.at));
@@ -63,7 +74,8 @@ export function keepDrawn(under: HTMLCanvasElement, over: HTMLCanvasElement, kep
     let was = { ...view, z: NaN };
     let [movedAt, livelyTill, askedAt, rested] = [0, 0, 0, false];
     const going = () => !!kept.trip?.isActive() || kept.hand;
-    const lit = () => gsap.isTweening(sky) || gsap.isTweening(sky.sun);
+    const timePasses = paceOf(sky);
+    const lit = () => sky.pace !== 0 || gsap.isTweening(sky) || gsap.isTweening(sky.sun);
 
     const doors = () => (kept.door ? [tileOf(kept.door.at)] : []);
     /** At rest: a sharp still of here, the ground on the ways it may go next, and which names there's room for. */
@@ -81,6 +93,7 @@ export function keepDrawn(under: HTMLCanvasElement, over: HTMLCanvasElement, kep
     };
     const step = (now: number) => {
         answer(kept, map.ground);
+        timePasses(now);
         const k = dots();
         const resized = [fit(under, k), fit(over, k)].some(Boolean);
         const moved = was.x !== view.x || was.y !== view.y || was.z !== view.z;

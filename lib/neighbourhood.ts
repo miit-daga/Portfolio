@@ -30,6 +30,16 @@ export const WORLDS: World[] = [
     { name: "Neptune", au: 30.07, km: 49_244 },
     { name: PROBE, au: voyagerAu(new Date()), km: 0.0037 },
 ];
+/** How many days one takes to go round the Sun (Kepler's third law). */
+export const yearOf = (w: World) => 365.256 * w.au ** 1.5;
+/** So many days, as people say them. */
+export function sayDays(days: number) {
+    const years = Math.floor(days / 365.25);
+    const months = Math.floor((days % 365.25) / 30.44);
+    if (years >= 10) return `${whole.format(years)} years`;
+    const all = [years ? `${years} ${years === 1 ? "year" : "years"}` : "", months ? `${months} ${months === 1 ? "month" : "months"}` : ""].filter(Boolean);
+    return all.join(" ") || `${Math.floor(days)} days`;
+}
 /** Which way it is from the Sun, in degrees, as the planets' ways are. */
 export const PROBE_WAY = (VOYAGER.lon * 180) / Math.PI;
 /** How far it gets here in a year, in metres. */

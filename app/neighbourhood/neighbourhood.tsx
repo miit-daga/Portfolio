@@ -5,7 +5,7 @@ import type { SolarNow } from "@/app/api/solar-system/route";
 import { KOLKATA, guessPlace } from "@/lib/guess-place";
 import { gsap, useEntrance } from "@/lib/motion";
 import { SIZES, type LatLon } from "@/lib/neighbourhood";
-import { Door, GoingThere, LAST, SizeChoice, Story } from "./story";
+import { Door, GoingThere, LAST, Moving, SizeChoice, Story } from "./story";
 import { useMap } from "./use-map";
 
 // The solar system laid out to scale over the visitor's own town, or any other, from a
@@ -128,6 +128,7 @@ export function Neighbourhood() {
                         <Story sun={sun} size={size} at={at} door={<Door where={map.door} />} />
                         <Steps {...{ at, walking, go, walk }} />
                     </div>
+                    <Moving telling={{ sun, size, at }} map={map} />
                     <GoingThere telling={{ sun, size, at }} map={map} />
                     <div data-enter>
                         <SizeChoice size={size} sizes={SIZES} onSize={setSize} />
