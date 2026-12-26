@@ -489,7 +489,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 <Item value="fly to the edge of the page end bottom finale" icon={<IconArrowBarToDown />} hint="something happens at the very end" onSelect={() => runCommand(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }))}>
                                                     Fly to the edge of the page
                                                 </Item>
-                                                <Item value="get lost in space meteor dodge game 404" icon={<IconMeteor />} hint="the 404 page is a game" onSelect={() => runCommand(() => (window.location.href = "/lost-in-space"))}>
+                                                <Item value="get lost in space black hole 404" icon={<IconMeteor />} hint="where a page that isn't there goes" onSelect={() => runCommand(() => (window.location.href = "/lost-in-space"))}>
                                                     Get lost in space
                                                 </Item>
                                                 <Item value="arcade 3d games play asteroid run stack the station gravity assist planets space" external icon={<IconDeviceGamepad2 />} hint="3D · three space games" onSelect={() => runCommand(() => (trackEvent("arcade_link", { from: "command-menu" }), window.open("/arcade", "_blank")))}>

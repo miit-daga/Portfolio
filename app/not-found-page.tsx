@@ -1,62 +1,153 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import "./experiments.css";
+import { onBeat } from "@/lib/calm";
+import { gsap, isCalm, useEntrance } from "@/lib/motion";
+import { nearestPages } from "@/lib/nearest-page";
+import { fallIn } from "./_lost/fall";
+import { makeHole, type Film, type Place } from "./_lost/hole";
 
-import Link from "next/link";
-import { RocketIcon } from "@/components/ui/rocket";
-import { motion, useReducedMotion } from "framer-motion";
-import { BackgroundGradientAnimation } from "@/components/ui/background-gradient-animation";
-import { Dodge404 } from "@/components/ui/dodge-404";
+// The page for an address that isn't here: a black hole, drawn live (./_lost/hole.ts), takes
+// what was typed in, letter by letter, and below are the pages it may have been meant for.
+
+const LONGEST = 26; // letters of the address shown
+const WIDE = 1024;
+
+const placeIn = (w: number, h: number): Place => (w >= WIDE ? { x: w * 0.66, y: h * 0.47, unit: Math.min(w * 0.66, h * 1.12), roll: -0.22 } : { x: w * 0.5, y: h * 0.27, unit: w * 1.12, roll: -0.22 });
+
+/** What was typed, as it was typed, and no longer than there's room for. */
+function typedOf(path: string) {
+    let typed = path.replace(/^\/+/, "");
+    try {
+        typed = decodeURIComponent(typed);
+    } catch {
+        /* as it is, then */
+    }
+    const letters = [...typed];
+    return letters.length > LONGEST ? [...letters.slice(0, LONGEST - 1), "…"] : letters;
+}
+
+/** The hole, and the letters going into it. */
+function useHole(layer: React.RefObject<HTMLDivElement | null>, address: React.RefObject<HTMLParagraphElement | null>, typed: string) {
+    const canvas = useRef<HTMLCanvasElement>(null);
+    const [cannot, setCannot] = useState(false);
+    useEffect(() => {
+        const cv = canvas.current;
+        if (!typed || !cv || !layer.current) return;
+        const calm = isCalm();
+        const film: Film = { open: calm ? 1 : 0, flare: 0, sky: calm ? 1 : 0 };
+        let still = false; // (under reduced motion it's drawn once, and again when the stars are in)
+        const hole = makeHole(cv, () => {
+            still = false;
+            if (!calm) gsap.to(film, { sky: 1, duration: 2.5 });
+        });
+        if (!hole) return setCannot(true);
+        const aim = () => {
+            still = false;
+            hole.aim(placeIn(cv.clientWidth, cv.clientHeight));
+        };
+        aim();
+        const lost = () => {
+            film.flare = Math.min(1.6, film.flare + 0.8);
+            gsap.to(film, { flare: 0, duration: 1.5, ease: "power2.out", overwrite: "auto" });
+        };
+        let begun = false;
+        const all = gsap.context(() => {});
+        const begin = () => {
+            begun = true;
+            const letters = [...(address.current?.querySelectorAll<HTMLElement>("[data-letter]") ?? [])];
+            all.add(() => {
+                gsap.to(film, { open: 1, duration: 2.6, ease: "power2.out" });
+                gsap.delayedCall(1.7, () => all.add(() => void fallIn(letters, layer.current!, placeIn(cv.clientWidth, cv.clientHeight), lost)));
+            });
+        };
+        const stop = onBeat((now) => {
+            if (still) return;
+            const drawn = hole.step(film, calm ? 40 : 40 + now / 1000);
+            still = calm && drawn;
+            if (drawn && !begun && !calm) begin();
+        }, () => !begun || gsap.isTweening(film));
+        window.addEventListener("resize", aim);
+        const box = layer.current;
+        return () => {
+            stop();
+            window.removeEventListener("resize", aim);
+            all.revert();
+            gsap.killTweensOf(film);
+            box.replaceChildren();
+            hole.dispose();
+        };
+    }, [layer, address, typed]);
+    return { canvas, cannot };
+}
+
+function Suggestions({ typed }: { typed: string }) {
+    const { sure, places } = nearestPages(typed);
+    return (
+        <div data-enter className="mt-7">
+            <p className="text-[15px] text-neutral-400">{sure ? "You may have meant" : "Try one of these"}</p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+                {places.map((p, i) => (
+                    <li key={p.href}>
+                        <a
+                            href={p.href}
+                            className={`grid h-11 place-items-center rounded-lg px-5 text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${sure && i === 0 ? "bg-amber-100 font-semibold text-neutral-950 hover:bg-white" : "border border-white/25 bg-black/50 text-white hover:border-white/60"}`}
+                        >
+                            {p.title}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
 
 export default function NotFoundPage() {
-    const shouldReduceMotion = useReducedMotion();
-
-    const floatAnimation = shouldReduceMotion
-        ? {}
-        : {
-            y: [0, -20, 0],
-            rotate: [0, -5, 5, 0],
-            transition: {
-                duration: 6,
-                repeat: Infinity,
-                ease: "easeInOut" as const,
-            },
-        };
-
+    const path = usePathname();
+    const page = useRef<HTMLDivElement>(null);
+    const layer = useRef<HTMLDivElement>(null);
+    const address = useRef<HTMLParagraphElement>(null);
+    // (the page as sent is one page for every wrong address: which one, only the browser knows)
+    const [typed, setTyped] = useState<string[]>([]);
+    useEffect(() => setTyped(typedOf(path)), [path]);
+    const { canvas, cannot } = useHole(layer, address, typed.join(""));
+    useEntrance(page);
     return (
-        <div className="min-h-screen w-full relative overflow-hidden bg-black text-white font-sans">
-            <BackgroundGradientAnimation containerClassName="absolute inset-0 opacity-20" />
-
-            <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4 py-14 text-center">
-                <motion.div
-                    animate={floatAnimation}
-                    className="w-24 h-24 md:w-36 md:h-36 mb-6 text-neutral-400"
-                >
-                    <RocketIcon className="w-full h-full text-neutral-400" isIgnited={!shouldReduceMotion} />
-                </motion.div>
-
-                <h1 className="font-display text-6xl md:text-8xl font-bold bg-clip-text text-transparent bg-gradient-to-b from-neutral-50 to-neutral-400">
-                    404
-                </h1>
-
-                <h2 className="text-2xl md:text-4xl font-light text-neutral-300 mt-4 mb-6">
-                    Houston, we have a problem.
-                </h2>
-
-                <p className="text-neutral-400 max-w-lg mb-8 text-lg">
-                    The coordinates you entered seem to lead to a black hole.
-                    Let's get you back to safe territory.
+        <main ref={page} className="relative min-h-dvh overflow-hidden bg-black text-white">
+            {cannot ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/gravity/hole.webp" alt="" className="absolute left-1/2 top-[27%] w-[130vw] max-w-none -translate-x-1/2 -translate-y-1/2 lg:left-[66%] lg:top-[47%] lg:w-[72vw]" />
+            ) : (
+                <canvas key={typed.join("")} ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
+            )}
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black via-black/70 via-35% to-transparent to-60% lg:bg-gradient-to-r lg:from-black/85 lg:via-black/35 lg:via-35% lg:to-transparent lg:to-55%" />
+            <div className="relative flex min-h-dvh max-w-xl flex-col justify-end px-5 pb-10 pt-[52dvh] md:px-8 lg:justify-center lg:py-16 lg:pl-[max(2rem,6vw)]">
+                <p ref={address} data-enter className="font-mono text-lg text-neutral-300 [overflow-wrap:anywhere] lg:text-[1.7rem]">
+                    <span className="text-neutral-500">miitdaga.in/</span>
+                    <span className="sr-only">{typed.join("")}</span>
+                    <span aria-hidden>
+                        {typed.map((l, i) => (
+                            <span key={i} data-letter className="inline-block whitespace-pre text-white">
+                                {l}
+                            </span>
+                        ))}
+                    </span>
                 </p>
-
-                <Link href="/">
-                    <button className="px-8 py-3 rounded-full bg-teal-500/10 border border-teal-500/50 text-teal-400 hover:bg-teal-500/20 hover:text-teal-300 transition-all duration-300 font-medium tracking-wide group relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black">
-                        <span className="relative z-10">Return to Base</span>
-                        <div className="absolute inset-0 bg-teal-500/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out" />
-                    </button>
-                </Link>
-
-                <div className="mt-12">
-                    <Dodge404 />
-                </div>
+                <h1 data-enter="title" className="mt-3 font-display text-[clamp(2.5rem,5.4vw,4.6rem)] font-bold leading-[0.98] tracking-tight">
+                    There&apos;s no page here
+                </h1>
+                <p data-enter className="mt-4 max-w-md text-base leading-relaxed text-neutral-300 lg:text-lg">
+                    It has moved, or there&apos;s a slip in the address. Either way, it isn&apos;t coming back out of there.
+                </p>
+                <Suggestions typed={typed.join("")} />
+                <p data-enter className="mt-6">
+                    <a href="/" className="rounded-sm text-[15px] text-neutral-300 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                        Go to the home page
+                    </a>
+                </p>
             </div>
-        </div>
+            <div ref={layer} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" />
+        </main>
     );
 }
