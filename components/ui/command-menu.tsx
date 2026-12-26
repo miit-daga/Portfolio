@@ -24,6 +24,7 @@ import {
     IconHeadset,
     IconHistory,
     IconMailFast,
+    IconVinyl,
     IconSunHigh,
     IconBrowser,
     IconDatabase,
@@ -465,6 +466,9 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 </Item>
                                                 <Item value="star kept alive by visitors feed supernova dies" icon={<IconSunHigh />} hint="one star, fed by every visit" onSelect={() => runCommand(() => (window.location.href = "/star"))}>
                                                     Kept alive by visitors
+                                                </Item>
+                                                <Item value="record of your visit vinyl tune music sleeve press" icon={<IconVinyl />} hint="what you did here, as music" onSelect={() => runCommand(() => (window.location.href = "/record"))}>
+                                                    Your visit, on a record
                                                 </Item>
                                                 <Item value="time machine history old versions how the site grew" icon={<IconHistory />} hint="every version since March 2025" onSelect={() => runCommand(() => (window.location.href = "/time-machine"))}>
                                                     Time machine

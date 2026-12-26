@@ -1,5 +1,5 @@
 "use client";
-import { IconActivityHeartbeat, IconBrowser, IconDeviceGamepad2, IconHourglass, IconMailFast, IconNotebook, IconSatellite, IconSunHigh, type Icon } from "@tabler/icons-react";
+import { IconActivityHeartbeat, IconBrowser, IconDeviceGamepad2, IconHourglass, IconMailFast, IconNotebook, IconSatellite, IconSunHigh, IconVinyl, type Icon } from "@tabler/icons-react";
 import { trackEvent } from "@/lib/track";
 
 // The site's other pages, as small cards above the footer: its experiments, then the rest.
@@ -10,6 +10,7 @@ const EXPERIMENTS: Page[] = [
     { href: "/lightspeed", event: "lightspeed_link", title: "The slowest inbox", line: "Messages to the stars, at the speed of light", Icon: IconMailFast, rgb: "251,191,36" },
     { href: "/gravity", event: "gravity_link", title: "Two windows, one gravity", line: "Drag two browser windows together and make a black hole", Icon: IconBrowser, rgb: "125,180,255" },
     { href: "/star", event: "star_link", title: "Kept alive by visitors", line: "One star, fed by every visit. If nobody comes, it dies", Icon: IconSunHigh, rgb: "253,186,116" },
+    { href: "/record", event: "record_link", title: "Your visit, on a record", line: "What you do here becomes a tune, grooves and a sleeve", Icon: IconVinyl, rgb: "253,230,138" },
 ];
 const PAGES: Page[] = [
     { href: "/arcade", event: "arcade_link", title: "Crew arcade", line: "Space games under real NASA skies", Icon: IconDeviceGamepad2, rgb: "45,212,191", newTab: true },

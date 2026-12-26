@@ -45,6 +45,11 @@ export default function PrivacyPage() {
                         You choose a name (or stay &ldquo;anonymous&rdquo;) and write a short message. Both are stored, with the time, and <strong>shown publicly</strong> on the site. To limit spam, a one-way, salted hash of your IP address is stored alongside the entry. It can&apos;t be turned back into your IP, and it is never shown. The guestbook keeps the newest 200 entries; older ones are removed.
                     </p>
                 </Sub>
+                <Sub title="A record of your visit">
+                    <p>
+                        So that you can <a href="/record">press your visit to a record</a>, your browser notes which part of the site is in view and roughly how much you&apos;re moving about, every two seconds. That stays in your browser, starts again after half an hour away, and is never sent to the site. If you share your record, its link holds a short summary: 64 steps of where and how lively, the time it began, how long it lasted, and your callsign.
+                    </p>
+                </Sub>
                 <Sub title="When you visit, the star is fed">
                     <p>
                         The site keeps <a href="/star">one star</a> that every visit feeds, once a day for each visitor. Only how many have fed it is kept. So that nobody counts twice in a day, a salted hash of your IP address is kept for that day, and your browser notes the date.

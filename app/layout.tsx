@@ -1,3 +1,4 @@
+import { VisitTape } from "@/components/visit-tape"
 import { StarVisit } from "@/components/star-visit"
 import type React from "react"
 import type { Metadata } from "next"
@@ -108,6 +109,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ErrorReporter />
         <ClickCounter />
         <StarVisit />
+        <VisitTape />
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           {/* Cinematic grade: animated film grain + edge vignette */}
           <div className="bg-noise" />

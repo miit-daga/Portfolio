@@ -42,6 +42,7 @@ const EVENTS: Record<string, { split?: string[] }> = {
     paper_link: { split: ["paper"] },
     brief_link: { split: ["from"] },
     lightspeed_link: { split: ["from"] },
+    record_link: { split: ["from"] },
     star_link: { split: ["from"] },
     gravity_link: { split: ["from"] },
     // things to try

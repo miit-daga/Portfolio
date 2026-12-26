@@ -43,6 +43,7 @@ const MAIN: [string, string][] = [
     ["profile_link", "Profile links"],
     ["brief_link", "In brief opened"],
     ["lightspeed_link", "The slowest inbox opened"],
+    ["record_link", "Your visit, on a record opened"],
     ["star_link", "Kept alive by visitors opened"],
     ["gravity_link", "Two windows, one gravity opened"],
     ["quick_seed_run", "Quick Seed runs"],

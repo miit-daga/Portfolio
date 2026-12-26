@@ -279,6 +279,9 @@ export function VisitLog() {
                             </button>
                         </div>
                         <p className="mt-1 text-base font-bold tracking-wide text-white">{log.callsign}</p>
+                        <a href="/record" className="mt-2 block font-sans text-[13px] text-amber-200 underline decoration-amber-200/40 underline-offset-4 transition-colors hover:text-white">
+                            Press this visit to a record
+                        </a>
                         <dl className="mt-3 space-y-1.5">
                             {[
                                 ["time aboard", `${log.minutes} min`],
