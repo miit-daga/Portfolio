@@ -5,6 +5,7 @@ import { standBack, type Leg } from "@/lib/trip";
 import type { Globe, View } from "./globe";
 import { FarPart, KeptPart, NearPart } from "./legs";
 import { measure, type Trip } from "./measure";
+import { RingTheWorld } from "./ring-the-world";
 
 // How this page got here: measured, then shown over the Earth as it is just now, slowed
 // down enough to see.
@@ -19,6 +20,28 @@ const viewOf = (leg: Leg): View => {
     return { x: at[0], y: at[1], z: at[2], far };
 };
 
+/** Turned by hand, sideways or up and down. Returns its undo. */
+function takeHold(el: HTMLElement, view: View) {
+    let was: { x: number; y: number } | null = null;
+    const down = (e: PointerEvent) => {
+        was = { x: e.clientX, y: e.clientY };
+        el.setPointerCapture(e.pointerId);
+    };
+    const move = (e: PointerEvent) => {
+        if (!was) return;
+        gsap.killTweensOf(view);
+        const flat = Math.hypot(view.x, view.z);
+        const [a, up] = [Math.atan2(view.z, view.x) + (e.clientX - was.x) * 0.0045 * view.far * 0.4, Math.atan2(view.y, flat) + (e.clientY - was.y) * 0.0035];
+        const tilt = Math.max(-1.35, Math.min(1.35, up));
+        Object.assign(view, { x: Math.cos(a) * Math.cos(tilt), y: Math.sin(tilt), z: Math.sin(a) * Math.cos(tilt) });
+        was = { x: e.clientX, y: e.clientY };
+    };
+    const over = () => (was = null);
+    const heard = [["pointerdown", down], ["pointermove", move], ["pointerup", over], ["pointercancel", over]] as [string, EventListener][];
+    heard.forEach(([n, f]) => el.addEventListener(n, f));
+    return () => heard.forEach(([n, f]) => el.removeEventListener(n, f));
+}
+
 /** The Earth, for as long as the page is open; null where it can't be drawn. */
 function useGlobe() {
     const box = useRef<HTMLDivElement>(null);
@@ -30,6 +53,7 @@ function useGlobe() {
         let made: Globe | null = null;
         let gone = false;
         const frame = () => made?.paint(view);
+        const letGo = takeHold(el, view);
         void import("./globe")
             .then(({ makeGlobe }) => {
                 if (gone) return;
@@ -40,6 +64,7 @@ function useGlobe() {
             .catch(() => setGlobe(null));
         return () => {
             gone = true;
+            letGo();
             gsap.ticker.remove(frame);
             gsap.killTweensOf(view);
             made?.dispose();
@@ -123,7 +148,7 @@ export function Journey() {
     return (
         <div ref={page} className="relative min-h-dvh bg-black text-white">
             <div data-enter className="absolute inset-x-0 top-0 h-[52dvh] lg:fixed lg:h-dvh">
-                <div ref={box} aria-hidden className="absolute inset-0" />
+                <div ref={box} aria-hidden className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing" />
                 <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-transparent via-30% to-black lg:bg-gradient-to-r lg:from-black/90 lg:via-black/40 lg:via-35% lg:to-transparent lg:to-60%" />
                 <div aria-hidden className="absolute bottom-3 right-5 text-right lg:bottom-9 lg:right-9">
                     <p ref={clock} className="font-display text-4xl font-bold tabular-nums lg:text-6xl" />
@@ -145,6 +170,7 @@ export function Journey() {
                     {trip?.near && shown > 0 && <NearPart leg={trip.near} />}
                     {trip?.near && shown > 1 && <KeptPart place={trip.near.to.name} page={trip.page} />}
                     {trip?.far && done && <FarPart leg={trip.far} />}
+                    {trip && done && <RingTheWorld you={trip.you} globe={globe} view={view} />}
                     {(done || down) && (
                         <button type="button" onClick={go} className="h-11 rounded-lg bg-amber-200 px-5 text-[15px] font-semibold text-neutral-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                             Measure it again

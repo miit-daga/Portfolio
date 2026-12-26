@@ -58,7 +58,7 @@ export default function PrivacyPage() {
                 </Sub>
                 <Sub title="When you look up the next eclipse">
                     <p>
-                        <a href="/eclipse">The eclipse page</a> starts from the approximate place Vercel puts you in, or a town you type, and works everything out in your browser. The place isn&apos;t kept. <a href="/journey">The page about how it reached you</a> uses the same place, and doesn&apos;t keep it either.
+                        <a href="/eclipse">The eclipse page</a> starts from the approximate place Vercel puts you in, or a town you type, and works everything out in your browser. The place isn&apos;t kept. <a href="/journey">The page about how it reached you</a> uses the same place, and doesn&apos;t keep it either. If you have it ring the world, your browser calls data centres of Amazon&apos;s in 14 cities, which see your IP address, as any site you open does.
                     </p>
                 </Sub>
                 <Sub title="When you add a line to the picture">

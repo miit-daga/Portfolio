@@ -1,6 +1,7 @@
 "use client";
 import { useRef } from "react";
 import { gsap, useMotion } from "@/lib/motion";
+import { byAir } from "@/lib/ring";
 import { packetsIn, type Leg } from "@/lib/trip";
 import type { Trip } from "./measure";
 
@@ -53,7 +54,7 @@ function Part({ title, big, children }: { title: string; big: string; children: 
 export function NearPart({ leg }: { leg: Leg }) {
     return (
         <Part title={`${leg.from.name} to ${leg.to.name}, ${near10(leg.km)} km`} big={`${ms(leg.ms)} ms, there and back`}>
-            Light in a cable laid straight would need {ms(leg.light)}. The rest is bends in the route, and a short wait at every box along it.
+            Light in a cable laid straight would need {ms(leg.light)}. The rest is bends in the route, and a short wait at every box along it. An airliner takes {byAir(leg.km)}, one way.
             <Bars leg={leg} />
         </Part>
     );
