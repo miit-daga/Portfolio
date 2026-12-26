@@ -5,6 +5,7 @@ import { gsap, isCalm } from "@/lib/motion";
 
 const PULL = 7.5; // how hard it's drawn to where it's been scrolled
 const EACH_S = 4.6; // from one thing to the next, falling
+const PAUSE = 0.42; // of each step, spent looking
 const AT_ONCE = "instant" as string as ScrollBehavior; // (missing from the types)
 
 const endOf = () => {
@@ -53,10 +54,12 @@ export function useDive(last: number) {
     const go = useCallback(() => {
         if (at.u > last - 0.05) at.u = 0;
         // (a pause at each, to look)
-        const film = { t: at.u };
+        // (where in that rhythm it is now, so it goes on from exactly here)
+        const part = at.u % 1;
+        const film = { t: part < 1e-3 ? at.u : Math.floor(at.u) + PAUSE + (1 - PAUSE) * (0.5 - Math.sin(Math.asin(1 - 2 * part) / 3)) };
         const on = () => {
             const i = Math.floor(film.t);
-            const k = Math.min(1, Math.max(0, (film.t - i - 0.42) / 0.58));
+            const k = Math.min(1, Math.max(0, (film.t - i - PAUSE) / (1 - PAUSE)));
             at.u = Math.min(last, i + k * k * (3 - 2 * k));
             window.scrollTo({ top: (at.u / last) * endOf(), behavior: AT_ONCE });
         };

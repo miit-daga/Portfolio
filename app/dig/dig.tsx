@@ -144,6 +144,18 @@ function Out({ way, home, onBack }: { way: Way; home: string; onBack: () => void
     );
 }
 
+/** The sound, and falling: stopped on the way, it can go on from there. */
+function Controls({ loud, onLoud, falling, midway, onStop, onFall }: { loud: boolean; onLoud: () => void; falling: boolean; midway: boolean; onStop: () => void; onFall: () => void }) {
+    return (
+        <>
+            <button type="button" aria-pressed={loud} onClick={onLoud} className="absolute right-5 top-5 rounded-lg border border-white/30 bg-black/50 px-3.5 py-2 text-sm transition-colors hover:border-white md:right-8">{loud ? "Sound is on" : "Turn sound on"}</button>
+            {(falling || midway) && (
+                <button type="button" onClick={falling ? onStop : onFall} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{falling ? "Stop here" : "Carry on falling"}</button>
+            )}
+        </>
+    );
+}
+
 export function Dig() {
     const page = useRef<HTMLDivElement>(null);
     useEntrance(page);
@@ -153,8 +165,12 @@ export function Dig() {
     const way = useMemo(() => wayFrom(from), [from]);
     const { at, falling, jump, stop } = useDescent(way.stops);
     const { list, show } = useWords();
-    const { hum, on, toggle } = useHum();
-    const { canvas, gauges } = useStage(way, at, hum, show);
+    const { hum, on: loud, toggle } = useHum();
+    const [on, setOn] = useState(0);
+    const { canvas, gauges } = useStage(way, at, hum, (i) => {
+        show(i);
+        setOn(i);
+    });
     const pick = (t: Town | null) => {
         setTown(t);
         if (t) setFrom({ lat: t.lat, lon: t.lon, name: t.name.split(",")[0], theirs: false });
@@ -196,8 +212,7 @@ export function Dig() {
                     </div>
                     <div className="absolute left-5 top-16 md:left-8 lg:static lg:self-center"><Gauges ref={gauges} /></div>
                 </div>
-                <button type="button" aria-pressed={on} onClick={toggle} className="absolute right-5 top-5 rounded-lg border border-white/30 bg-black/50 px-3.5 py-2 text-sm transition-colors hover:border-white md:right-8">{on ? "Sound is on" : "Turn sound on"}</button>
-                {falling && <button type="button" onClick={stop} className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-lg border border-white/40 bg-black/60 px-5 py-2.5 text-sm font-medium">Stop here</button>}
+                <Controls loud={loud} onLoud={toggle} falling={falling} midway={on !== 0 && on !== way.stops.length - 1} onStop={stop} onFall={jump} />
             </div>
         </div>
     );
