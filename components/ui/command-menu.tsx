@@ -3,7 +3,9 @@
 import * as React from "react";
 import { Command } from "cmdk";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import { setBehindMenu } from "@/lib/calm";
 import { trackEvent } from "@/lib/track";
+import { GLIDES, wheelGlide } from "@/lib/wheel-glide";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
     IconHome,
@@ -170,6 +172,13 @@ function paletteFilter(value: string, search: string, keywords?: string[]): numb
 const SelectedRow = React.createContext<{ value: string; reduce: boolean }>({ value: "", reduce: false });
 const sameRow = (a?: string, b?: string) => a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** The list glides under the wheel as the page does. (A ref: it's there while the menu is open.) */
+const glideList = (list: HTMLElement | null) => {
+    if (!list || !window.matchMedia(GLIDES).matches) return;
+    const undo = wheelGlide({ box: list });
+    return () => void undo.then((stop) => stop());
+};
+
 export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) {
     // defaultOpen: the lazy loader mounts this on the first Cmd+K, already open
     const [open, setOpen] = React.useState(defaultOpen);
@@ -191,6 +200,13 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
         document.addEventListener("keydown", down);
         return () => document.removeEventListener("keydown", down);
     }, []);
+
+    // (what's behind it holds still meanwhile: lib/calm.ts)
+    React.useEffect(() => {
+        if (!open) return;
+        setBehindMenu(true);
+        return () => setBehindMenu(false);
+    }, [open]);
 
     // Fresh index and position every time it opens
     React.useEffect(() => {
@@ -259,7 +275,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                         <Dialog.Title className="hidden">Global Command Menu</Dialog.Title>
                         <Dialog.Description className="hidden">Quick navigation, search and actions</Dialog.Description>
 
-                        <div className="relative w-full overflow-hidden rounded-xl border border-teal-500/15 bg-black/80 shadow-[0_0_50px_-12px_rgba(45,212,191,0.45)] backdrop-blur-xl ring-1 ring-white/10">
+                        <div className="relative w-full overflow-hidden rounded-xl border border-teal-500/15 bg-[#050707]/[0.97] shadow-[0_0_50px_-12px_rgba(45,212,191,0.45)] ring-1 ring-white/10">
                             {/* Top accent line */}
                             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-teal-400/60 to-transparent" />
 
@@ -288,7 +304,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
 
                                 <SelectedRow.Provider value={{ value: selectedRow, reduce: !!reduceMotion }}>
                                 <LayoutGroup id="command-menu">
-                                <Command.List className="max-h-[360px] overflow-y-auto overflow-x-hidden p-2 scrollbar-none">
+                                <Command.List ref={glideList} className="max-h-[360px] overflow-y-auto overflow-x-hidden p-2 scrollbar-none">
                                     <Command.Empty className="py-8 text-center text-sm text-neutral-500">
                                         Nothing matches. Try a skill, a company or a paper.
                                     </Command.Empty>

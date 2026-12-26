@@ -154,6 +154,8 @@ const Hero = () => {
 
   const triggerGlitch = useCallback(() => {
     if (!heroLiveRef.current) return
+    // (nor behind the command menu, where it would look like a fault)
+    if (document.documentElement.hasAttribute("data-behind-menu")) return
     setIsGlitching(true)
     setTimeout(() => setIsGlitching(false), 300)
   }, [])

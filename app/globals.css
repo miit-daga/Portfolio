@@ -387,7 +387,11 @@ html[data-mac] .enter-key-other { display: none; }
 
 /* The page at rest behind the solar system view (lib/calm.ts, setPageResting) */
 html[data-page-resting] [data-under-flight] :is(.nebula-layer, .holo-beam, [data-offscreen-pause], [class*="animate-"]),
-html[data-page-resting] [data-under-flight] :is(.meteor-border, .pulse-border)::before { animation-play-state: paused; }
+html[data-page-resting] [data-under-flight] :is(.meteor-border, .pulse-border)::before,
+/* ...and behind the command menu, where the hologram's glitch would look like a fault */
+html[data-behind-menu] [data-under-flight] :is(.nebula-layer, .holo-beam, [data-offscreen-pause], [class*="animate-"]),
+html[data-behind-menu] [data-under-flight] :is(.meteor-border, .pulse-border)::before { animation-play-state: paused; }
+html[data-behind-menu] :is(.hologram-glitch, .text-glitch) { animation: none; }
 
 /* Low power mode (components/ui/low-power.tsx): the colour drains, and comes back
    when asked. On the root element, where a filter leaves position: fixed alone */

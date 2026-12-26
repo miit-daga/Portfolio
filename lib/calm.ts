@@ -25,6 +25,14 @@ export function setPageResting(on: boolean) {
     document.documentElement.toggleAttribute("data-page-resting", on);
 }
 
+// Behind the command menu, which blurs it, everything holds still, the sky as well: a
+// moving page would have to be blurred afresh, all of it, at every step
+let behind = false;
+export function setBehindMenu(on: boolean) {
+    behind = on;
+    document.documentElement.toggleAttribute("data-behind-menu", on);
+}
+
 const run = () => {
     cancelAnimationFrame(raf);
     if (entries.size && !asleep) raf = requestAnimationFrame(frame);
@@ -42,6 +50,7 @@ const frame = (now: number) => {
     // (7 ms of give: screens don't refresh in exact multiples of the beat)
     const beat = now - last >= (document.hasFocus() ? 1000 / 30 : 1000 / 15) - 7;
     if (beat) last = now;
+    if (behind) return;
     for (const e of [...entries]) if ((!resting || e.sky) && (beat || e.full?.())) e.step(now, beat);
 };
 
