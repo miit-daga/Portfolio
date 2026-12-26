@@ -1,4 +1,4 @@
-import { IconCake, IconServerOff, IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconTelescope, IconVinyl, type Icon } from "@tabler/icons-react";
+import { IconRoute, IconCake, IconServerOff, IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconTelescope, IconVinyl, type Icon } from "@tabler/icons-react";
 
 // The site's experiments, listed once: for their cards above the footer
 // (components/ui/more-to-explore.tsx) and the command menu.
@@ -16,4 +16,5 @@ export const EXPERIMENTS: Experiment[] = [
     { href: "/future", event: "future_link", title: "The far future", line: "Drag time on to the last star, and see what's left of this site", Icon: IconHourglassHigh, rgb: "251,146,60", words: "far future time slider sun earth end of the world last star fossil", hint: "what will be left of this site" },
     { href: "/break", event: "break_link", title: "Break my server", line: "Switch off a server or the database and see who notices", Icon: IconServerOff, rgb: "248,113,113", words: "break my server backend load balancer cache database circuit breaker outage simulate", hint: "a working model of a website, to take apart" },
     { href: "/birthday", event: "birthday_link", title: "The sky the night you were born", line: "Your birthday, your town, and every star where it stood", Icon: IconCake, rgb: "253,224,71", words: "birthday sky born star night stars moon date age mars", hint: "and the star whose light set out then" },
+    { href: "/journey", event: "journey_link", title: "How this page reached you", line: "The city it came from, and how long the trip took", Icon: IconRoute, rgb: "255,196,107", words: "how this page reached you journey route server network latency cables edge speed", hint: "the real trip it made, measured" },
 ];

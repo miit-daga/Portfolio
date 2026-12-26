@@ -114,7 +114,7 @@ const LANDMARKS: Landmark[] = [
 const R_EARTH = 6371;
 const rad = Math.PI / 180;
 
-const haversineKm = (aLat: number, aLon: number, bLat: number, bLon: number) => {
+export const haversineKm = (aLat: number, aLon: number, bLat: number, bLon: number) => {
     const dLat = (bLat - aLat) * rad;
     const dLon = (bLon - aLon) * rad;
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLon / 2) ** 2;

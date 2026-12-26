@@ -58,7 +58,7 @@ export default function PrivacyPage() {
                 </Sub>
                 <Sub title="When you hold your phone up to the sky">
                     <p>
-                        So that <a href="/sky">the telescope</a> can show the sky over you, the site uses the approximate place Vercel puts you in. It isn&apos;t kept. If you allow it, your phone tells the page how it&apos;s being held; that never leaves your phone.
+                        So that <a href="/sky">the telescope</a> can show the sky over you, the site uses the approximate place Vercel puts you in. It isn&apos;t kept. If you allow it, your phone tells the page how it&apos;s being held; that never leaves your phone. <a href="/journey">The page about how it reached you</a> uses the same place, and doesn&apos;t keep it either.
                     </p>
                 </Sub>
                 <Sub title="When you look up the sky you were born under">
