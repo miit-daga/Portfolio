@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { makePainter } from "@/app/star/paint";
 import { onBeat } from "@/lib/calm";
-import { EARTHS, earthAt, pageAt, skyAt, sunAt, type PageState } from "@/lib/future";
+import { EARTHS, MOMENTS, earthAt, momentIn, skyAt, sunAt, type Left } from "@/lib/future";
 import { gsap, useMotion } from "@/lib/motion";
 
 // What the far future looks like (future.tsx): the sky, the Sun (painted live, as the
@@ -86,50 +86,60 @@ function Sky({ years }: { years: Years }) {
     );
 }
 
-/** The page while it's still on a screen. */
-const ON_SCREEN: Partial<Record<PageState, string>> = {
-    online: "",
-    expired: "grayscale-[0.7] brightness-[0.45] blur-[1.5px]",
-    screenshot: "sepia-[0.3] saturate-[0.7] contrast-[0.85] brightness-[0.85]",
+/** The page while it's still on a screen: which one, and how it looks. */
+const ON_SCREEN: Partial<Record<Left, { src: string; look: string; frame: string }>> = {
+    online: { src: "page", look: "", frame: "border border-white/15" },
+    arrived: { src: "arrived", look: "", frame: "border border-white/15" },
+    expired: { src: "page", look: "grayscale-[0.7] brightness-[0.45] blur-[1.5px]", frame: "border border-white/15" },
+    screenshot: { src: "page", look: "sepia-[0.3] saturate-[0.7] contrast-[0.85] brightness-[0.85]", frame: "border-[5px] border-[#d9d0bd]" },
 };
 
-/** How what's left of it comes into each state. */
-const CHANGE: Record<PageState, (el: HTMLElement) => gsap.core.Animation> = {
-    online: (el) => gsap.from(el, { scale: 0.92, opacity: 0, duration: 0.6, ease: "power2.out" }),
-    expired: (el) => gsap.fromTo(el, { x: -7 }, { x: 0, duration: 0.6, ease: "elastic.out(1.6,0.18)" }),
-    screenshot: (el) => gsap.from(el, { scale: 1.12, filter: "brightness(3)", duration: 0.55, ease: "power2.out" }),
-    print: (el) => gsap.from(el, { y: -60, rotate: -13, opacity: 0, duration: 0.9, ease: "power2.out" }),
-    torn: (el) => gsap.fromTo(el, { rotate: 3, skewX: 4 }, { rotate: 0, skewX: 0, duration: 1.1, ease: "elastic.out(1.2,0.3)" }),
-    mud: (el) => gsap.from(el, { y: 26, scale: 0.95, filter: "brightness(0.35)", duration: 1, ease: "power2.out" }),
-    fossil: (el) => gsap.from(el, { y: -26, rotate: 6, duration: 0.8, ease: "bounce.out" }),
+/** How each comes in. */
+const CHANGE: Record<Left, gsap.TweenVars> = {
+    online: { scale: 0.92, opacity: 0, duration: 0.6, ease: "power2.out" },
+    arrived: { filter: "brightness(2.6)", scale: 1.05, duration: 0.8, ease: "power2.out" },
+    expired: { x: -9, duration: 0.6, ease: "elastic.out(1.6,0.18)" },
+    screenshot: { scale: 1.12, filter: "brightness(3)", duration: 0.55, ease: "power2.out" },
+    print: { y: -60, rotate: -13, opacity: 0, duration: 0.9, ease: "power2.out" },
+    torn: { rotate: 5, skewX: 5, duration: 1.1, ease: "elastic.out(1.2,0.3)" },
+    mud: { y: 26, scale: 0.95, filter: "brightness(0.35)", duration: 1, ease: "power2.out" },
+    under: { y: -12, filter: "brightness(0.5)", duration: 1, ease: "power2.out" },
+    clay: { scaleY: 1.14, filter: "saturate(1.8) brightness(0.6)", duration: 1.1, ease: "power2.inOut" },
+    fossil: { y: -26, rotate: 6, duration: 0.8, ease: "bounce.out" },
+    cliff: { y: 90, opacity: 0, duration: 1, ease: "power3.out" },
+    split: { y: 54, rotate: -9, duration: 1.1, ease: "back.out(1.6)" },
+    worn: { x: -34, opacity: 0, filter: "blur(5px)", duration: 1.2, ease: "power2.out" },
+    sand: { scaleY: 0.4, scaleX: 1.15, opacity: 0, filter: "blur(4px)", duration: 1.2, ease: "power2.out" },
+    lava: { filter: "brightness(0.05)", duration: 1.5, ease: "power2.in" },
+    gas: { scale: 0.3, opacity: 0, filter: "brightness(3)", duration: 1.1, ease: "power2.out" },
+    cloud: { scale: 0.25, opacity: 0, filter: "brightness(2.5)", duration: 2.4, ease: "power2.out" },
+    grain: { scale: 2.6, opacity: 0, rotate: -50, duration: 2, ease: "power2.out" },
+    dark: { filter: "brightness(9)", duration: 2.4, ease: "power2.out" },
 };
-// (asked for as the page opens, so none of them is late)
-const THINGS = ["print", "torn", "mud", "fossil"] as const;
 
-/** The site: its page, what a browser says in its place, a screenshot; then a print of it, torn, in mud, and stone. */
+/** What's left of the site: its page, what a browser says in its place, a print of it; then mud, stone, sand, and on. */
 function Site({ years }: { years: Years }) {
-    const [box, inner] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
-    const [state, setState] = useState<PageState>("online");
-    useYears(years, (y) => {
-        const p = pageAt(y);
-        setState(p.state);
-        if (box.current) box.current.style.opacity = String(p.shows);
-    });
-    useMotion(inner, (el) => void CHANGE[state](el), state);
-    const screen = ON_SCREEN[state];
+    const inner = useRef<HTMLDivElement>(null);
+    const [i, setI] = useState(0);
+    useYears(years, (y) => setI(momentIn(y)));
+    const { left } = MOMENTS[i];
+    useMotion(inner, (el) => void gsap.from(el, CHANGE[left]), left);
+    const screen = ON_SCREEN[left];
+    // (the ones on either side are asked for now, so that neither is late)
+    const near = MOMENTS.slice(Math.max(0, i - 1), i + 3).map((m) => m.left).filter((l) => !ON_SCREEN[l]);
     return (
-        <div ref={box} className="absolute right-4 top-[52%] w-[44vw] max-w-[210px] -rotate-3 lg:bottom-[21vh] lg:right-[3.5vw] lg:top-auto lg:w-[min(25vw,37vh)] lg:max-w-none">
+        <div className="absolute right-4 top-[52%] w-[44vw] max-w-[210px] -rotate-3 lg:bottom-[21vh] lg:right-[3.5vw] lg:top-auto lg:w-[min(25vw,37vh)] lg:max-w-none">
             <div ref={inner}>
-                {screen !== undefined && (
-                    <div className={`relative aspect-[1.53] overflow-hidden rounded-[4px] bg-[#0a0a0b] shadow-[0_20px_40px_-8px_rgba(0,0,0,0.9)] ${state === "screenshot" ? "border-[5px] border-[#d9d0bd]" : "border border-white/15"}`}>
+                {screen && (
+                    <div className={`relative aspect-[1.53] overflow-hidden rounded-[4px] bg-[#0a0a0b] shadow-[0_20px_40px_-8px_rgba(0,0,0,0.9)] ${screen.frame}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src="/future/page.webp" alt="" className={`h-full w-full object-cover ${screen}`} />
-                        {state === "expired" && <p className="absolute inset-0 grid place-items-center text-center text-[13px] font-medium leading-snug text-white">This site can&apos;t be reached</p>}
+                        <img src={`/future/${screen.src}.webp`} alt="" className={`h-full w-full object-cover ${screen.look}`} />
+                        {left === "expired" && <p className="absolute inset-0 grid place-items-center text-center text-[13px] font-medium leading-snug text-white">This site can&apos;t be reached</p>}
                     </div>
                 )}
-                {THINGS.map((t) => (
+                {near.map((l) => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={t} src={`/future/${t}.webp`} alt="" className={state === t ? "w-full drop-shadow-[0_18px_22px_rgba(0,0,0,0.75)]" : "hidden"} />
+                    <img key={l} src={`/future/${l}.webp`} alt="" className={l !== left ? "hidden" : i < MOMENTS.findIndex((m) => m.left === "lava") ? "w-full drop-shadow-[0_18px_22px_rgba(0,0,0,0.75)]" : "w-full"} />
                 ))}
             </div>
         </div>

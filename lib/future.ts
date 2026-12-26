@@ -2,27 +2,29 @@
 // the last star, and what will have become of this site. The dates are the usual best
 // estimates; the farther ones are good to a factor of a few.
 
-export type Moment = { years: number; what: string; site: string };
+/** `left`: what's left of the site by then, a picture of its own for each (app/future/scene.tsx). */
+export type Moment = { years: number; what: string; site: string; left: Left };
+export type Left = "online" | "arrived" | "expired" | "screenshot" | "print" | "torn" | "mud" | "under" | "clay" | "fossil" | "cliff" | "split" | "worn" | "sand" | "lava" | "gas" | "cloud" | "grain" | "dark";
 export const MOMENTS: Moment[] = [
-    { years: 0, what: "The Sun is 4.6 billion years old, about halfway through its life. The Earth is the only place known to have anyone on it.", site: "Online. You're reading it." },
-    { years: 4.25, what: "Light that leaves the Earth today reaches Proxima Centauri, the nearest star after the Sun.", site: "Any message sent there today from the slowest inbox has just arrived." },
-    { years: 5.93, what: "It's 30 November 2032. In space, nothing much happens that day.", site: "The name miitdaga.in runs out, unless somebody pays for it again." },
-    { years: 34.585, what: "Halley's comet is back, in July 2061, for the first time since 1986.", site: "No browser opens it any more. Somebody has a screenshot." },
-    { years: 120, what: "Everyone alive today is gone, or very nearly.", site: "So is everyone who ever visited. The servers went long ago. One printed copy is left, fading in a drawer." },
-    { years: 1000, what: "English has changed so much that today's reads the way Old English does to us.", site: "The print is brown and torn. \"Software\", it says, and nobody knows what that was." },
-    { years: 12_000, what: "The Earth's slow wobble has made Vega the pole star, as it was when people painted in caves.", site: "The drawer is gone, and the house, and the town. The page went under in a flood, and the mud is closing over it." },
-    { years: 40_000, what: "Voyager 1 drifts within two light-years of another star, Gliese 445, still carrying its golden record.", site: "This site was never on that record. All there is of it is a page in the mud." },
-    { years: 100_000, what: "The stars have moved. The Big Dipper no longer looks like one.", site: "The sky at the top of the home page is wrong now. It was right when it was made." },
-    { years: 1_300_000, what: "Another star, Gliese 710, passes through the edge of the solar system, and is the brightest in the sky for a while.", site: "The mud has turned to stone, and the page with it. It's a fossil now." },
-    { years: 50_000_000, what: "Mars has lost its larger moon, Phobos, which has come down in pieces or become a ring.", site: "The fossil is under half a mile of rock. All of history is a dark line in the cliff, as thick as a page." },
-    { years: 250_000_000, what: "The continents have come together again in one, most of it desert.", site: "Mountains have pushed the fossil back up to the surface. Nobody is there to turn it over." },
-    { years: 600_000_000, what: "The Moon has drifted too far away to cover the Sun. There has been a last total eclipse, and there won't be another.", site: "Wind and sand are taking off the last of the letters." },
-    { years: 1_100_000_000, what: "The Sun is a tenth brighter, and the seas have boiled away. If anything lives, it's small, and underground.", site: "The golden record on Voyager could still be played. This site is sand." },
-    { years: 5_000_000_000, what: "The Sun runs out of hydrogen in its middle, and starts to swell.", site: "The sand has been rock, and lava, and sand again, many times over." },
-    { years: 7_590_000_000, what: "The Sun, a red giant 250 times as wide as it is today, takes in Mercury, Venus, and almost certainly the Earth.", site: "Every atom that was ever part of a server is part of the Sun." },
-    { years: 8_000_000_000, what: "It has blown its outer layers away. What's left is a white dwarf, the size the Earth was, cooling.", site: "Some of what was this site is in the cloud going outward. It may end up in another planet." },
-    { years: 150_000_000_000, what: "Space has stretched so far that every galaxy outside our own group has gone from view, for good.", site: "Nobody new could ever find out that there was anywhere else." },
-    { years: 100_000_000_000_000, what: "The last stars go out.", site: "There's no light left to read this by." },
+    { years: 0, what: "The Sun is 4.6 billion years old, about halfway through its life. The Earth is the only place known to have anyone on it.", site: "Online. You're reading it.", left: "online" },
+    { years: 4.25, what: "Light that leaves the Earth today reaches Proxima Centauri, the nearest star after the Sun.", site: "Any message sent there today from the slowest inbox has just arrived.", left: "arrived" },
+    { years: 5.93, what: "It's 30 November 2032. In space, nothing much happens that day.", site: "The name miitdaga.in runs out, unless somebody pays for it again.", left: "expired" },
+    { years: 34.585, what: "Halley's comet is back, in July 2061, for the first time since 1986.", site: "No browser opens it any more. Somebody has a screenshot.", left: "screenshot" },
+    { years: 120, what: "Everyone alive today is gone, or very nearly.", site: "So is everyone who ever visited. The servers went long ago. One printed copy is left, fading in a drawer.", left: "print" },
+    { years: 1000, what: "English has changed so much that today's reads the way Old English does to us.", site: "The print is brown and torn. \"Software\", it says, and nobody knows what that was.", left: "torn" },
+    { years: 12_000, what: "The Earth's slow wobble has made Vega the pole star, as it was when people painted in caves.", site: "The drawer is gone, and the house, and the town. The page went under in a flood, and the mud is closing over it.", left: "mud" },
+    { years: 40_000, what: "Voyager 1 drifts within two light-years of another star, Gliese 445, still carrying its golden record.", site: "This site was never on that record. The mud has closed over all but a few scraps of the page.", left: "under" },
+    { years: 100_000, what: "The stars have moved. The Big Dipper no longer looks like one.", site: "The mud has dried to clay, and the page is a shadow pressed into it.", left: "clay" },
+    { years: 1_300_000, what: "Another star, Gliese 710, passes through the edge of the solar system, and is the brightest in the sky for a while.", site: "The clay has turned to stone, and the page with it. It's a fossil now.", left: "fossil" },
+    { years: 50_000_000, what: "Mars has lost its larger moon, Phobos, which has come down in pieces or become a ring.", site: "The fossil is under half a mile of rock. All of history is a dark line in the cliff, as thick as a page.", left: "cliff" },
+    { years: 250_000_000, what: "The continents have come together again in one, most of it desert.", site: "Mountains have pushed the fossil back up to the surface, and broken it in two. Nobody is there to pick it up.", left: "split" },
+    { years: 600_000_000, what: "The Moon has drifted too far away to cover the Sun. There has been a last total eclipse, and there won't be another.", site: "Wind and sand are taking off the last of the letters.", left: "worn" },
+    { years: 1_100_000_000, what: "The Sun is a tenth brighter, and the seas have boiled away. If anything lives, it's small, and underground.", site: "The golden record on Voyager could still be played. This site is sand.", left: "sand" },
+    { years: 5_000_000_000, what: "The Sun runs out of hydrogen in its middle, and starts to swell.", site: "The sand has been rock, and lava, and sand again, many times over.", left: "lava" },
+    { years: 7_590_000_000, what: "The Sun, a red giant 250 times as wide as it is today, takes in Mercury, Venus, and almost certainly the Earth.", site: "Every atom that was ever part of a server is part of the Sun.", left: "gas" },
+    { years: 8_000_000_000, what: "It has blown its outer layers away. What's left is a white dwarf, the size the Earth was, cooling.", site: "Some of what was this site is in the cloud going outward. It may end up in another planet.", left: "cloud" },
+    { years: 150_000_000_000, what: "Space has stretched so far that every galaxy outside our own group has gone from view, for good.", site: "Nobody new could ever find out that there was anywhere else.", left: "grain" },
+    { years: 100_000_000_000_000, what: "The last stars go out.", site: "There's no light left to read this by.", left: "dark" },
 ];
 const LAST = MOMENTS.length - 1;
 
@@ -80,13 +82,7 @@ export function earthAt(y: number) {
     return { faces: [1, over(y, 6e7, 2.4e8), over(y, 6.5e8, 1.1e9), over(y, 2.2e9, 4.6e9), over(y, 6.4e9, 7.3e9)], there: 1 - over(y, 7.45e9, 7.59e9) };
 }
 
-export type PageState = "online" | "expired" | "screenshot" | "print" | "torn" | "mud" | "fossil";
-// (each until just before the moment that tells of the next)
-const UNTIL: [state: PageState, years: number][] = [["online", 5.9], ["expired", 34], ["screenshot", 119], ["print", 990], ["torn", 11_900], ["mud", 1.28e6]];
-/** What the site itself looks like: its page, then what's left of it, till wind and sand have had the last. */
-export function pageAt(y: number): { state: PageState; shows: number } {
-    const state = UNTIL.find(([, until]) => y < until)?.[0] ?? "fossil";
-    return { state, shows: 1 - over(y, 6.5e8, 1.05e9) };
-}
+/** Which moment it is by then: the latest to have come. (By the number of noughts, with a hair to spare, as the slider has.) */
+export const momentIn = (years: number) => Math.max(0, MOMENTS.findLastIndex((m) => log(m.years) <= log(years) + 1e-3));
 /** The sky: how far its stars have moved from today's, and how much light is left in it. */
 export const skyAt = (y: number) => ({ moved: over(y, 2e4, 1.2e5), light: 1 - over(y, 1e12, 1e14) });

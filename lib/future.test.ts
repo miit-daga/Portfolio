@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { MOMENTS, calendar, earthAt, momentAt, pageAt, placeOf, sayYears, skyAt, snapped, sunAt, yearsAt } from "./future";
+import { MOMENTS, calendar, earthAt, momentAt, momentIn, placeOf, sayYears, skyAt, snapped, sunAt, yearsAt } from "./future";
 
 test("the slider goes through every moment, in order", () => {
     const years = MOMENTS.map((m) => m.years);
@@ -61,10 +62,12 @@ test("the Sun swells, takes the Earth, blows away and cools", () => {
     assert.equal(earthAt(7.6e9).there, 0);
 });
 
-test("there's something left of the site at every moment, each thing made from the last, till it's sand", () => {
-    const left = MOMENTS.map((m) => pageAt(m.years));
-    assert.deepEqual(left.slice(0, 13).map((p) => p.state), ["online", "online", "expired", "screenshot", "print", "torn", "mud", "mud", "mud", "fossil", "fossil", "fossil", "fossil"]);
-    assert.ok(left.slice(0, 12).every((p) => p.shows === 1));
-    assert.ok(left[12].shows === 1);
-    assert.ok(left.slice(13).every((p) => p.shows === 0));
+test("something is left of the site at every moment, and never the same thing twice", () => {
+    assert.equal(new Set(MOMENTS.map((m) => m.left)).size, MOMENTS.length);
+    assert.ok(MOMENTS.every((m) => m.left === "online" || existsSync(`public/future/${m.left}.webp`) || ["expired", "screenshot"].includes(m.left)));
+});
+
+test("what's shown changes with the words, not before or after", () => {
+    assert.deepEqual(MOMENTS.map((_, i) => momentIn(yearsAt(placeOf(i)))), MOMENTS.map((_, i) => i));
+    assert.deepEqual([0, 3, 4.3, 100, 11_000, 1e15].map(momentIn), [0, 0, 1, 3, 5, 18]);
 });
