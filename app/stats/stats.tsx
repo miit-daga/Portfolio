@@ -48,6 +48,7 @@ const MAIN: [string, string][] = [
     ["gravity_link", "Two stars, one gravity opened"],
     ["future_link", "The far future opened"],
     ["sky_link", "Your phone is a telescope opened"],
+    ["drawing_link", "One picture, drawn by everyone opened"],
     ["neighbourhood_link", "The solar system in your neighbourhood opened"],
     ["journey_link", "How this page reached you opened"],
     ["birthday_link", "The sky the night you were born opened"],

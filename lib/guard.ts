@@ -47,6 +47,13 @@ export async function limited(req: Request, what: string, max: number, seconds: 
     }
 }
 
+/** Starts a visitor's count of something again (`limited`). */
+export async function forgive(req: Request, what: string) {
+    const key = `rl:${what}:${who(req)}`;
+    seen.delete(key);
+    if (hasKv()) await kv(["DEL", key]).catch(() => {});
+}
+
 // ---- how much ------------------------------------------------------------------
 
 /** A request's JSON; undefined if it isn't any, or is over `max` bytes (it stops reading there). */
@@ -86,8 +93,7 @@ export async function refuseUnlessAdmin(req: Request, key: unknown): Promise<Nex
     // (counted before it's looked at, so many at once get no more tries than one by one)
     if (await limited(req, "admin", TRIES, 3600)) return NextResponse.json({ error: "Too many tries. Come back in an hour." }, { status: 429 });
     if (expected && typeof key === "string" && sameSecret(key, expected)) {
-        seen.delete(`rl:admin:${who(req)}`);
-        if (hasKv()) await kv(["DEL", `rl:admin:${who(req)}`]).catch(() => {});
+        await forgive(req, "admin");
         return null;
     }
     await new Promise((r) => setTimeout(r, 600));

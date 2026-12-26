@@ -1,6 +1,9 @@
 import type { MetadataRoute } from 'next'
+import { POSTS } from './log/posts'
 
 type Often = 'daily' | 'weekly' | 'monthly' | 'yearly'
+
+const SITE = 'https://miitdaga.in'
 
 // Each page, how often it changes, and how much it matters next to the others
 const PAGES: [path: string, often: Often, priority: number][] = [
@@ -18,6 +21,7 @@ const PAGES: [path: string, often: Often, priority: number][] = [
   ['/record', 'weekly', 0.5],
   ['/future', 'monthly', 0.5],
   ['/sky', 'monthly', 0.6],
+  ['/drawing', 'daily', 0.5],
   ['/neighbourhood', 'monthly', 0.5],
   ['/journey', 'monthly', 0.5],
   ['/birthday', 'monthly', 0.5],
@@ -28,5 +32,8 @@ const PAGES: [path: string, often: Often, priority: number][] = [
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return PAGES.map(([path, changeFrequency, priority]) => ({ url: `https://miitdaga.in${path}`, changeFrequency, priority }))
+  const pages = PAGES.map(([path, changeFrequency, priority]) => ({ url: `${SITE}${path}`, changeFrequency, priority }))
+  // (and each article of the engineering log)
+  const articles = POSTS.map((p) => ({ url: `${SITE}/log/${p.slug}`, lastModified: p.date, changeFrequency: 'yearly' as const, priority: 0.7 }))
+  return [...pages, ...articles]
 }

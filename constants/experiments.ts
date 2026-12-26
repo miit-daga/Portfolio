@@ -1,4 +1,4 @@
-import { IconMap2, IconRoute, IconCake, IconServerOff, IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconTelescope, IconVinyl, type Icon } from "@tabler/icons-react";
+import { IconBallpen, IconMap2, IconRoute, IconCake, IconServerOff, IconBrowser, IconHourglassHigh, IconMailFast, IconSunHigh, IconTelescope, IconVinyl, type Icon } from "@tabler/icons-react";
 
 // The site's experiments, listed once: for their cards above the footer
 // (components/ui/more-to-explore.tsx) and the command menu.
@@ -18,4 +18,5 @@ export const EXPERIMENTS: Experiment[] = [
     { href: "/birthday", event: "birthday_link", title: "The sky the night you were born", line: "Your birthday, your town, and every star where it stood", Icon: IconCake, rgb: "253,224,71", words: "birthday sky born star night stars moon date age mars", hint: "and the star whose light set out then" },
     { href: "/journey", event: "journey_link", title: "How this page reached you", line: "The city it came from, and how long the trip took", Icon: IconRoute, rgb: "255,196,107", words: "how this page reached you journey route server network latency cables edge speed", hint: "the real trip it made, measured" },
     { href: "/neighbourhood", event: "neighbourhood_link", title: "The solar system in your neighbourhood", line: "Make the Sun a football, and find Neptune's street", Icon: IconMap2, rgb: "253,230,138", words: "solar system neighbourhood map scale walk town street planets football", hint: "to scale, over your own streets" },
+    { href: "/drawing", event: "drawing_link", title: "One picture, drawn by everyone", line: "Add one line a day. Each month's picture is framed", Icon: IconBallpen, rgb: "214,188,140", words: "drawing picture draw everyone shared ink paper gallery frame art", hint: "one line each, once a day" },
 ];

@@ -3,6 +3,7 @@ import { brake, limited, readJson, refuseUnlessAdmin } from "@/lib/guard";
 import { MAIL_ID, MAX_NAME, MAX_TEXT, hasArrived, isDestination, newId, readKept, travelMs, type Destination, type Inbox, type Kept, type Mail } from "@/lib/light-mail";
 import { placesAt } from "@/lib/light-reach";
 import { hasKv, kv } from "@/lib/store";
+import { cityOf } from "@/lib/visitor-city";
 import { hasLink, isCrude, plainText } from "@/lib/words";
 
 // The slowest inbox (app/lightspeed): messages sent to the Moon, a planet, Voyager 1
@@ -34,16 +35,6 @@ async function box(): Promise<Kept[]> {
 
 /** What anyone may see of one: not a word before it's there. */
 const sealed = (m: Kept, now: number): Mail => ({ ...m, text: hasArrived(m, now) ? m.text : null });
-
-function cityOf(req: Request) {
-    const raw = req.headers.get("x-vercel-ip-city");
-    if (!raw) return null;
-    try {
-        return plainText(decodeURIComponent(raw), 40) || null;
-    } catch {
-        return null;
-    }
-}
 
 const say = (error: string, status: number) => NextResponse.json({ error }, { status });
 
