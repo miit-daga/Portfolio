@@ -5,7 +5,8 @@ import { onBeat } from "@/lib/calm";
 import { RADIUS, THROUGH, isLand, kmAt, landOnBothEnds, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
 import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
 import { sun } from "@/lib/iss-pass";
-import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
+import { gsap, isCalm, useEntrance } from "@/lib/motion";
+import { useWords } from "@/lib/use-words";
 import { sayMissed } from "@/lib/dig-finds";
 import { Finds, type FindsHand } from "./finds";
 import { Gauges, sayKm, type GaugesHand } from "./gauges";
@@ -120,26 +121,6 @@ function Weight({ onWeigh }: { onWeigh: (kg: number | null) => void }) {
             <input type="number" inputMode="decimal" min={1} max={400} placeholder="70" onChange={(e) => onWeigh(Number(e.target.value) > 0 ? Math.min(400, Number(e.target.value)) : null)} className="mt-1.5 block h-12 w-full rounded-lg border border-white/20 bg-black/60 px-3.5 text-base text-white placeholder:text-neutral-500 focus:border-amber-200 focus:outline-none" />
         </label>
     );
-}
-
-/** Puts one stop's words up, and takes the last one's down. */
-function useWords() {
-    const list = useRef<HTMLOListElement>(null);
-    const up = useRef(-1);
-    const show = (i: number) => {
-        const all = list.current?.children;
-        if (!all || up.current === i) return;
-        const [was, now] = [all[up.current], all[i]];
-        const quick = isCalm() ? 0 : 1;
-        if (was) gsap.to(was, { autoAlpha: 0, y: -28 * quick, duration: 0.28 * quick, ease: "power2.in", overwrite: true });
-        if (now) {
-            gsap.fromTo(now, { autoAlpha: 0, y: 34 * quick }, { autoAlpha: 1, y: 0, duration: 0.55 * quick, delay: was ? 0.12 * quick : 0, ease: "power3.out", overwrite: true });
-            const title = now.querySelector("[data-name]");
-            if (title && quick) riseWords(title, { each: 0.05, delay: 0.15 });
-        }
-        up.current = i;
-    };
-    return { list, show };
 }
 
 function Card({ first, children }: { first?: boolean; children: ReactNode }) {
