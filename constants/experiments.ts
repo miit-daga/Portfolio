@@ -1,4 +1,4 @@
-import { IconMicroscope, IconMoonStars, IconShovel, IconBallpen, IconMap2, IconRoute, IconCake, IconServerOff, IconHourglassHigh, IconMailFast, IconSunHigh, IconVinyl, type Icon } from "@tabler/icons-react";
+import { IconMicroscope, IconMoonStars, IconShovel, IconBallpen, IconMap2, IconRoute, IconCake, IconServerOff, IconHourglassHigh, IconMailFast, IconSunHigh, IconVinyl, IconArrowBigUpLines, IconRipple, IconLockQuestion, type Icon } from "@tabler/icons-react";
 
 // The site's experiments, listed once: for their cards above the footer
 // (components/ui/more-to-explore.tsx) and the command menu.
@@ -20,4 +20,7 @@ export const EXPERIMENTS: Experiment[] = [
     { href: "/neighbourhood", event: "neighbourhood_link", title: "The solar system in your neighbourhood", line: "Make the Sun a football, and find Neptune's street", Icon: IconMap2, rgb: "253,230,138", words: "solar system neighbourhood map scale walk town street planets football", hint: "to scale, over your own streets" },
     { href: "/drawing", event: "drawing_link", title: "One picture, drawn by everyone", line: "Add one line a day. Each month's picture is framed", Icon: IconBallpen, rgb: "214,188,140", words: "drawing picture draw everyone shared ink paper gallery frame art", hint: "one line each, once a day" },
     { href: "/dig", event: "dig_link", title: "Dig straight down", line: "Through the middle of the Earth, and out on the other side", Icon: IconShovel, rgb: "251,146,60", words: "dig down through the earth hole centre core mantle fall gravity antipode other side", hint: "from your town, out the other side" },
+    { href: "/up", event: "up_link", title: "Go straight up", line: "Rise over your own streets, past the space station, to the Moon", Icon: IconArrowBigUpLines, rgb: "125,211,252", words: "go straight up rise sky space satellite edge of space altitude atmosphere iss moon karman balloon", hint: "from your own streets to the Moon" },
+    { href: "/quakes", event: "quakes_link", title: "The Earth shook today", line: "Every earthquake of the last day, and what each one feels like", Icon: IconRipple, rgb: "251,146,60", words: "earthquakes today globe seismic waves magnitude richter shake usgs", hint: "the last day's earthquakes, live" },
+    { href: "/password", event: "password_link", title: "How long would your password last?", line: "Type one like yours, and see what gives it away", Icon: IconLockQuestion, rgb: "190,242,100", words: "password strength crack guess hash bcrypt md5 security passphrase", hint: "what gives it away, and how soon" },
 ];

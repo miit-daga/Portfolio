@@ -68,7 +68,17 @@ export default function PrivacyPage() {
                 </Sub>
                 <Sub title="When you lay the solar system over your town">
                     <p>
-                        <a href="/neighbourhood">That map</a> opens on the approximate place Vercel puts you in, or wherever you move it to. Its streets come from OpenFreeMap, which so learns which area is being looked at, as any map does. A town you type goes to Open-Meteo, to find it. None of it is kept here. <a href="/dig">Digging straight down</a> starts from the same approximate place, or a town you type, and keeps nothing either.
+                        <a href="/neighbourhood">That map</a> opens on the approximate place Vercel puts you in, or wherever you move it to. Its streets come from OpenFreeMap, which so learns which area is being looked at, as any map does. A town you type goes to Open-Meteo, to find it. None of it is kept here. <a href="/dig">Digging straight down</a> starts from the same approximate place, or a town you type, and keeps nothing either. <a href="/up">Going straight up</a> does too, and its pictures of the ground come from EOX and NASA, and its streets from OpenFreeMap, which so learn which area is being looked at.
+                    </p>
+                </Sub>
+                <Sub title="When you look at the day&apos;s earthquakes">
+                    <p>
+                        <a href="/quakes">That page</a> fetches the list from the U.S. Geological Survey, straight from your browser. How far each was from you is worked out there, from the approximate place Vercel puts you in, and isn&apos;t kept.
+                    </p>
+                </Sub>
+                <Sub title="When you try a password">
+                    <p>
+                        <a href="/password">How long it would last</a> is worked out in your browser. What you type never leaves it, and isn&apos;t kept anywhere, not even there.
                     </p>
                 </Sub>
                 <Sub title="When you look up the sky you were born under">
@@ -118,6 +128,8 @@ export default function PrivacyPage() {
                     <li>Where The ISS At (live ISS position)</li>
                     <li>Open-Meteo (Kolkata&apos;s weather; your approximate location is sent only if you open your own sky on the contact globe)</li>
                     <li>NASA and EUMETSAT (satellite and Sun images; if you open your own sky, the images requested are of the area around your approximate location)</li>
+                    <li>EOX and OpenFreeMap (pictures and streets of the area you go up from, or lay the solar system over)</li>
+                    <li>The U.S. Geological Survey (the day&apos;s earthquakes)</li>
                     <li>YouTube (the live ISS video, using YouTube&apos;s privacy-enhanced mode)</li>
                     <li>Google Drive (the resume)</li>
                     <li>Google Fonts and the Tailwind CDN (on the terminal page only)</li>
