@@ -24,6 +24,7 @@ import {
     IconAlien,
     IconHeadset,
     IconHistory,
+    IconBug,
     IconDatabase,
     IconActivityHeartbeat,
     IconNotebook,
@@ -366,6 +367,9 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 </Item>
                                                 <Item value="try quick seed playground sqlite database seeding demo" icon={<IconDatabase />} hint="fill a database in your browser" onSelect={() => runCommand(() => (window.location.href = "/quick-seed"))}>
                                                     Try Quick Seed
+                                                </Item>
+                                                <Item value="meet the bugs i fixed open source scipy nestjs haystack pull request upstream" icon={<IconBug />} hint="run into them, then switch the fix on" onSelect={() => runCommand(() => { trackEvent("bugs_link", { from: "command-menu" }); window.location.href = "/bugs"; })}>
+                                                    Meet the bugs I fixed
                                                 </Item>
                                                 {EXPERIMENTS.map(({ href, title, words, hint, Icon }) => (
                                                     <Item key={href} value={words} icon={<Icon />} hint={hint} onSelect={() => runCommand(() => (window.location.href = href))}>

@@ -17,6 +17,7 @@ const PARTS: { id: SectionId; title: string; more?: { href: string; label: strin
     { id: "contact", title: "Contact" },
 ];
 const PAGES = [
+    { href: "/bugs", title: "Meet the bugs I fixed" },
     { href: "/log", title: "Engineering log" },
     { href: "/status", title: "Mission status" },
     { href: "/arcade", title: "Crew arcade" },

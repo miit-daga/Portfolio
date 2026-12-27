@@ -1,0 +1,1 @@
+Meet the bugs I fixed: SciPy's filter on its raccoon photo, with the squares it looks at

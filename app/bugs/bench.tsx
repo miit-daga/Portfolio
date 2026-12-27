@@ -1,0 +1,61 @@
+"use client";
+import { useRef, type ReactNode } from "react";
+import { IconArrowUpRight } from "@tabler/icons-react";
+import { gsap, riseWords, useMotion, useScrollIn } from "@/lib/motion";
+
+// What the three benches share: the story, the switch between before and after, and the
+// lines of code that made the difference.
+
+export type Fix = { project: string; about: string; title: string; story: string; pr: number; href: string; rgb: string; diff: [sign: "+" | "-" | " ", code: string][]; tail: string };
+
+function Switch({ fixed, onFix, name }: { fixed: boolean; onFix: (v: boolean) => void; name: string }) {
+    return (
+        <div role="group" aria-label={`${name}, before or after the fix`} className="flex w-full max-w-sm rounded-xl bg-white/10 p-1">
+            {[false, true].map((v) => (
+                <button key={String(v)} type="button" aria-pressed={fixed === v} onClick={() => onFix(v)} className={`h-11 flex-1 rounded-lg text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${fixed === v ? (v ? "bg-emerald-300 text-neutral-950" : "bg-rose-300 text-neutral-950") : "text-neutral-200 hover:text-white"}`}>
+                    {v ? "With my fix" : "Before my fix"}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+const TONE = { "+": "bg-emerald-400/15 text-emerald-100", "-": "bg-rose-400/15 text-rose-100", " ": "text-neutral-400" } as const;
+/** The change itself, as it is in the pull request. */
+function Diff({ fix }: { fix: Fix }) {
+    const box = useRef<HTMLDivElement>(null);
+    useMotion(box, (el) => void gsap.from(el.querySelectorAll("code > span"), { opacity: 0, x: -14, duration: 0.4, ease: "power2.out", stagger: 0.07 }));
+    return (
+        <div ref={box}>
+            <p className="text-sm text-neutral-300">All it took</p>
+            <pre className="mt-2 rounded-lg bg-black/60 py-2.5 text-[13px] leading-relaxed"><code className="block">{fix.diff.map(([sign, code]) => <span key={code} className={`block whitespace-pre-wrap py-px pl-8 pr-3.5 -indent-5 [overflow-wrap:anywhere] ${TONE[sign]}`}>{sign} {code}</span>)}</code></pre>
+            <p className="mt-2.5 max-w-md text-[15px] leading-snug text-neutral-300">{fix.tail}</p>
+            <a href={fix.href} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-9 items-center gap-1 text-[15px] font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
+                See #{fix.pr} on GitHub <IconArrowUpRight className="h-4 w-4" aria-hidden />
+            </a>
+        </div>
+    );
+}
+
+export function Bench({ fix, fixed, onFix, children }: { fix: Fix; fixed: boolean; onFix: (v: boolean) => void; children: ReactNode }) {
+    const box = useRef<HTMLElement>(null);
+    const title = useRef<HTMLHeadingElement>(null);
+    useScrollIn(box, "[data-up]");
+    useMotion(title, (el) => void gsap.timeline({ scrollTrigger: { trigger: el, start: "top 85%", once: true } }).add(riseWords(el, { each: 0.05 })));
+    return (
+        <section ref={box} id={fix.project.toLowerCase()} style={{ ["--c" as string]: fix.rgb }} className="scroll-mt-6 border-t border-white/10 py-14 lg:grid lg:min-h-[86dvh] lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:py-20">
+            <div>
+                <p data-up className="text-base"><span className="font-semibold text-[rgb(var(--c))]">{fix.project}</span><span className="text-neutral-400">, {fix.about}</span></p>
+                <h2 ref={title} className="mt-2 font-display text-[clamp(1.9rem,3.4vw,2.9rem)] font-bold leading-[1.03] tracking-tight">{fix.title}</h2>
+                <p data-up className="mt-3 max-w-md text-[17px] leading-snug text-neutral-200">{fix.story}</p>
+                <div data-up className="mt-5"><Switch fixed={fixed} onFix={onFix} name={fix.project} /></div>
+                <div className="mt-5 hidden min-h-[17rem] lg:block">{fixed && <Diff fix={fix} />}</div>
+            </div>
+            <div data-up className="mt-6 min-w-0 lg:mt-0">{children}</div>
+            <div className="mt-6 lg:hidden">{fixed && <Diff fix={fix} />}</div>
+        </section>
+    );
+}
+
+export const PRESS = "min-h-11 rounded-lg border border-white/25 px-4 text-[15px] font-medium text-white transition-colors hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40 disabled:hover:border-white/25";
+export const PANEL = "overflow-hidden rounded-2xl border border-white/15 bg-[#0c0e12]";

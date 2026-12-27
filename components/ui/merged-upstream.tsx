@@ -249,7 +249,7 @@ export function MergedUpstream() {
     return (
         <section ref={root} aria-labelledby="merged-upstream" className="px-2 pb-8 pt-4">
             <h3 id="merged-upstream" data-sky-avoid className="font-display text-xl font-bold text-white">Merged upstream</h3>
-            <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Fixes of mine that are now part of other people&apos;s projects.</p>
+            <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Fixes of mine that are now part of other people&apos;s projects. <a href="/bugs" onClick={() => trackEvent("bugs_link", { from: "upstream" })} className="font-medium text-white underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-[rgb(var(--accent-rgb))]">Run into the bugs yourself</a></p>
 
             <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950">
                 <p className="flex items-center gap-2 border-b border-white/10 px-[4%] py-3 text-sm font-medium text-white">
