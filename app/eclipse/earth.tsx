@@ -1,57 +1,16 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { sayCovered, type Spot } from "@/lib/eclipse-view";
 import { middleAt, skyAt, type Crossing } from "@/lib/eclipse-shadow";
-import { eyeOver, onDisc, underPoint, type Eye } from "@/lib/globe-view";
+import { eyeOver, onDisc, type Eye } from "@/lib/globe-view";
 import { gsap, useMotion } from "@/lib/motion";
+import { useHand, useSize } from "@/lib/use-globe";
 import { globeIn, makeGlobe } from "./globe";
 
 // The Moon's shadow going over the Earth: the line its middle takes, where it is now, and
 // the place that was asked for. It can be turned, and pressed anywhere to look from there.
 
-const STILL_PX = 6; // moved less than this, it's a press and not a turn
-const STEEPEST = 80;
 const LETTER = 7.4; // about how wide one is
-
-function useSize(box: React.RefObject<HTMLElement | null>) {
-    const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-    useEffect(() => {
-        if (!box.current) return;
-        const watch = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
-        watch.observe(box.current);
-        return () => watch.disconnect();
-    }, [box]);
-    return size;
-}
-
-/** Turning it, and pressing it. */
-function useHand(from: Spot, globe: { x: number; y: number; r: number } | null, onPick: (p: Spot) => void) {
-    const [over, setOver] = useState(from);
-    useEffect(() => setOver(from), [from]);
-    const held = useRef<{ x: number; y: number; over: Spot; moved: boolean } | null>(null);
-    const down = (e: PointerEvent) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        held.current = { x: e.clientX, y: e.clientY, over, moved: false };
-    };
-    const move = (e: PointerEvent) => {
-        const h = held.current;
-        if (!h || !globe) return;
-        const [dx, dy] = [e.clientX - h.x, e.clientY - h.y];
-        h.moved ||= Math.hypot(dx, dy) > STILL_PX;
-        const deg = 180 / Math.PI / globe.r;
-        if (h.moved) setOver({ lat: Math.max(-STEEPEST, Math.min(STEEPEST, h.over.lat + dy * deg)), lon: h.over.lon - dx * deg });
-    };
-    const up = (e: PointerEvent) => {
-        const h = held.current;
-        held.current = null;
-        if (!h || h.moved || !globe) return;
-        const box = e.currentTarget.getBoundingClientRect();
-        const p = underPoint(eyeOver(over), (e.clientX - box.left - globe.x) / globe.r, (globe.y - e.clientY + box.top) / globe.r);
-        if (p) onPick(p);
-    };
-    const drop = () => void (held.current = null);
-    return { over, hand: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: drop } };
-}
 
 type Marks = { wide: number; eye: Eye; globe: { x: number; y: number; r: number }; crossing: Crossing; t: number; place: Spot & { name: string }; covered: number };
 /** What's written on it. */
