@@ -107,7 +107,7 @@ function loadSky(gl: WebGL2RenderingContext, ready: () => void) {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         ready();
     };
-    im.src = "/arcade/sky.jpg";
+    im.src = "/arcade/sky.webp";
     return t;
 }
 

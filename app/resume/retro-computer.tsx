@@ -17,6 +17,7 @@ import { ANGLE, Dial } from "./dial";
 import { Bezel, Halo } from "./screen-glow";
 import { MissionSticker } from "./sticker";
 import { useSession } from "./storage";
+import { CalmLoop, useCalmLoop } from "@/components/ui/calm-loop";
 import { trackEvent } from "@/lib/track";
 
 // The resume on a beige 1980s CRT monitor, floating in zero-g: a speaker
@@ -267,6 +268,9 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     });
+    // Adrift in zero-g, very gently
+    const adrift = useRef<HTMLDivElement>(null);
+    useCalmLoop(adrift, { frames: { y: [0, -5, 0], rotate: [0, 0.35, 0] }, duration: 9 }, !reduce);
     const c = dosColours(phosphor);
     const glow = phosphor === "green" ? "74,222,128" : phosphor === "amber" ? "251,191,36" : "186,230,253";
 
@@ -274,11 +278,9 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         <>
         {readView.open && <ReadView reading={reading} ready={ready} mark={marks.matchMark} find={readView.open === "find"} download={download} onClose={readView.close} />}
         <motion.div
+            ref={adrift}
             data-arrive="floats"
             className="relative mx-auto flex w-full max-w-[920px] flex-col items-center"
-            // Adrift in zero-g, very gently
-            animate={reduce ? undefined : { y: [0, -5, 0], rotate: [0, 0.35, 0] }}
-            transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
         >
             <Halo phosphor={phosphor} on={power} />
             {/* ---- the monitor ---- */}
@@ -439,20 +441,17 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                                             <>
                                                 {/* a bar rolling down the screen */}
                                                 {!reduce && (
-                                                    <motion.div
-                                                        className="absolute inset-x-0 h-24"
+                                                    <CalmLoop
+                                                        className="absolute inset-x-0 block h-24"
                                                         style={{ background: `linear-gradient(180deg, transparent, rgba(${glow},0.07), transparent)` }}
-                                                        animate={{ top: ["-15%", "115%"] }}
-                                                        transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
+                                                        frames={{ top: [-15, 115] }}
+                                                        duration={6}
+                                                        ease={[0, 0, 1, 1]}
                                                     />
                                                 )}
                                                 {/* flicker */}
                                                 {!reduce && (
-                                                    <motion.div
-                                                        className="absolute inset-0 bg-black"
-                                                        animate={{ opacity: [0, 0.05, 0, 0.03, 0, 0, 0.06, 0] }}
-                                                        transition={{ duration: 3.2, repeat: Infinity }}
-                                                    />
+                                                    <CalmLoop className="absolute inset-0 block bg-black" frames={{ opacity: [0, 0.05, 0, 0.03, 0, 0, 0.06, 0] }} duration={3.2} />
                                                 )}
                                                 {/* phosphor haze */}
                                                 <div className="absolute inset-0" style={{ boxShadow: `inset 0 0 70px rgba(${glow},0.18)` }} />

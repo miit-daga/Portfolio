@@ -104,7 +104,7 @@ function faceOfTheSun(gl: WebGL2RenderingContext) {
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     };
-    im.src = "/arcade/planet-sun.jpg";
+    im.src = "/arcade/planet-sun.webp";
 }
 
 /** Null where the browser can't draw it. */

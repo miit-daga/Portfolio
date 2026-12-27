@@ -72,7 +72,7 @@ const MAPS: Partial<Record<Kind, string>> = {
     mercury: "planet-mercury.jpg",
     venus: "planet-venus.jpg",
     uranus: "planet-uranus.jpg",
-    moon: "planet-moon.jpg",
+    moon: "planet-moon.webp",
     mars: "planet-mars.jpg",
     jupiter: "planet-jupiter.jpg",
     saturn: "planet-saturn.jpg",

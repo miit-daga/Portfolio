@@ -76,7 +76,7 @@ function Sky({ years }: { years: Years }) {
         if (a.current) a.current.style.opacity = String((1 - moved) * light * 0.75);
         if (b.current) b.current.style.opacity = String(moved * light * 0.75);
     });
-    const sky = "absolute inset-0 bg-[url(/arcade/sky.jpg)] bg-[length:max(230vw,2600px)_auto]";
+    const sky = "absolute inset-0 bg-[url(/arcade/sky.webp)] bg-[length:max(230vw,2600px)_auto]";
     return (
         <>
             <div ref={a} className={`${sky} bg-[position:64%_44%]`} style={{ opacity: 0.75 }} />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { gsap, isCalm } from "@/lib/motion";
 
 // How far in: by scrolling; or let go, falling in by itself till a hand stops it.
@@ -13,39 +13,53 @@ const endOf = () => {
     return Math.max(1, (way?.offsetHeight ?? 0) - window.innerHeight);
 };
 
-export function useDive(last: number) {
-    const [at] = useState(() => ({ u: 0 }));
-    const [falling, setFalling] = useState(false);
-    const fall = useRef<gsap.core.Tween | null>(null);
-    const moving = useRef(false);
+/** Keeps it with the scroll, except while it's falling; `moving` says whether it's on its way. */
+function useFollow(at: { u: number }, last: number, fall: RefObject<gsap.core.Tween | null>, moving: RefObject<boolean>) {
     useEffect(() => {
         // it follows the scroll as a thing with some weight does: never at once, and never in jerks,
         // however the wheel turns
         const goal = { u: 0, speed: 0 };
-        const scrolled = () => (goal.u = Math.max(0, Math.min(1, window.scrollY / endOf())) * last);
-        let was = gsap.ticker.time;
+        let [was, on] = [0, false];
         const follow = (now: number) => {
             const dt = Math.min(0.05, now - was);
             was = now;
             if (fall.current) return void (goal.speed = 0);
             if (isCalm()) return void (at.u = goal.u);
             const off = at.u - goal.u;
-            if (Math.abs(off) < 1e-5 && Math.abs(goal.speed) < 1e-4) return void (moving.current = false);
+            if (Math.abs(off) < 1e-5 && Math.abs(goal.speed) < 1e-4) {
+                // (there: nothing to do till it's scrolled again)
+                gsap.ticker.remove(follow);
+                on = false;
+                return void (moving.current = false);
+            }
             moving.current = true;
             // (a spring with just enough drag not to swing: worked out exactly, so it's the same at any frame rate)
             const [push, left] = [goal.speed + PULL * off, Math.exp(-PULL * dt)];
             at.u = goal.u + (off + push * dt) * left;
             goal.speed = (goal.speed - PULL * push * dt) * left;
         };
+        const scrolled = () => {
+            goal.u = Math.max(0, Math.min(1, window.scrollY / endOf())) * last;
+            if (on) return;
+            [was, on] = [gsap.ticker.time, true];
+            gsap.ticker.add(follow);
+        };
         scrolled();
         at.u = goal.u;
-        gsap.ticker.add(follow);
         window.addEventListener("scroll", scrolled, { passive: true });
         return () => {
             window.removeEventListener("scroll", scrolled);
             gsap.ticker.remove(follow);
         };
-    }, [at, last]);
+    }, [at, last, fall, moving]);
+}
+
+export function useDive(last: number) {
+    const [at] = useState(() => ({ u: 0 }));
+    const [falling, setFalling] = useState(false);
+    const fall = useRef<gsap.core.Tween | null>(null);
+    const moving = useRef(false);
+    useFollow(at, last, fall, moving);
     const stop = useCallback(() => {
         fall.current?.kill();
         fall.current = null;

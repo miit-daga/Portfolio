@@ -33,10 +33,20 @@ export function setBehindMenu(on: boolean) {
     document.documentElement.toggleAttribute("data-behind-menu", on);
 }
 
+let nap = 0;
 const run = () => {
     cancelAnimationFrame(raf);
+    window.clearTimeout(nap);
     if (entries.size && !asleep) raf = requestAnimationFrame(frame);
 };
+const beatMs = () => (document.hasFocus() ? 1000 / 30 : 1000 / 15);
+const EARLY_MS = 11; // it's up this long before the next beat, to be there for the screen's next frame
+/** Till the next beat it sleeps, unless something wants every frame: only being asked for one, a browser goes over the whole page again. */
+function next(hurry: boolean) {
+    const wait = last + beatMs() - EARLY_MS - performance.now();
+    if (hurry || wait < 4) raf = requestAnimationFrame(frame);
+    else nap = window.setTimeout(() => (raf = requestAnimationFrame(frame)), wait);
+}
 
 export const isAsleep = () => asleep;
 export function setAsleep(on: boolean) {
@@ -46,12 +56,18 @@ export function setAsleep(on: boolean) {
 }
 
 const frame = (now: number) => {
-    raf = requestAnimationFrame(frame);
     // (7 ms of give: screens don't refresh in exact multiples of the beat)
-    const beat = now - last >= (document.hasFocus() ? 1000 / 30 : 1000 / 15) - 7;
+    const beat = now - last >= beatMs() - 7;
     if (beat) last = now;
-    if (behind) return;
-    for (const e of [...entries]) if ((!resting || e.sky) && (beat || e.full?.())) e.step(now, beat);
+    let hurry = false;
+    for (const e of behind ? [] : [...entries]) {
+        if (resting && !e.sky) continue;
+        const full = e.full?.() ?? false;
+        hurry ||= full;
+        if (beat || full) e.step(now, beat);
+    }
+    // (one that was dropped by the others' steps, or the page put to sleep, has stopped it)
+    if (entries.size && !asleep) next(hurry);
 };
 
 /** Calls `step` on every beat, and on every frame while `full` says so (`sky`: while the page rests, too). Returns its undo. */
@@ -61,6 +77,6 @@ export function onBeat(step: Step, full?: () => boolean, sky = false) {
     if (entries.size === 1) run();
     return () => {
         entries.delete(entry);
-        if (!entries.size) run();
+        if (!entries.size) run(); // (which stops it)
     };
 }

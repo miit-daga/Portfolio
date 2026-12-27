@@ -88,15 +88,9 @@ const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[
 const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-100";
 const MAIN = "pointer-events-auto mt-5 rounded-lg bg-white px-5 py-3 font-semibold text-black transition-colors hover:bg-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
-/** The one dot it all goes on in, ringed. */
+/** The one dot it all goes on in, ringed. (The browser moves the ring by itself: app/experiments.css.) */
 function TheDot() {
-    const ring = useRef<HTMLSpanElement>(null);
-    useEffect(() => {
-        if (isCalm()) return;
-        const beat = gsap.fromTo(ring.current, { scale: 2.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.5, ease: "power2.out", repeat: -1, repeatDelay: 1.4 });
-        return () => void beat.kill();
-    }, []);
-    return <span ref={ring} aria-hidden className="absolute left-1/2 top-[36%] -ml-5 -mt-5 h-10 w-10 rounded-full border-2 border-black/80 lg:left-[64%] lg:top-1/2" />;
+    return <span aria-hidden className="dot-ring absolute left-1/2 top-[36%] -ml-5 -mt-5 h-10 w-10 rounded-full border-2 border-black/80 lg:left-[64%] lg:top-1/2" />;
 }
 
 export function InsideADot() {

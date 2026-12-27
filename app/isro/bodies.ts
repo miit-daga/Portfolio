@@ -2,7 +2,7 @@
 // 512 px picture (public/arcade/isro/world-*.webp), an orthographic view of
 // its real map lit by the Sun, and then only scaled each frame.
 //
-// - The Earth: NASA's Blue Marble (the arcade's earth-day.jpg) with its
+// - The Earth: NASA's Blue Marble (the arcade's earth-day.webp) with its
 //   clouds and, on the night side, city lights; turned so India faces you
 // - The Moon and Mars: their real maps (public/arcade), Mars turned to show
 //   Valles Marineris

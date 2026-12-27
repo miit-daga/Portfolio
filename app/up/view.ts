@@ -51,7 +51,7 @@ function follow(gl: WebGL2RenderingContext, place: Place) {
         level: (i: number, now: number) => isIn(came[i], now),
         streets: (now: number) => isIn(streets, now),
         /** whether something is still fading in */
-        moving: (now: number) => [...came, streets].some((at) => now - at < FADE_MS),
+        moving: (now: number) => [...came, streets].some((at) => at <= now && now - at < FADE_MS),
         stop() {
             tiles.stop();
             worker.terminate();

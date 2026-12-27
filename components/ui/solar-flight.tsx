@@ -46,7 +46,7 @@ export const watchFlight = () => {
 export const fetchFlight = () => {
     if (!flightFits()) return;
     void load().catch(() => {});
-    for (const f of ["isro/earth-day-2k.jpg", "isro/earth-clouds-2k.jpg", "earth-night.jpg", "earth-water.jpg"]) new Image().src = `/arcade/${f}`;
+    for (const f of ["isro/earth-day-2k.webp", "isro/earth-clouds-2k.webp", "earth-night.jpg", "earth-water.jpg"]) new Image().src = `/arcade/${f}`;
 };
 
 /** "Watch the flight", inside the view. */

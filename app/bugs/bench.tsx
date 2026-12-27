@@ -1,7 +1,8 @@
 "use client";
 import { useRef, type ReactNode } from "react";
 import { IconArrowUpRight } from "@tabler/icons-react";
-import { gsap, riseWords, useMotion, useScrollIn } from "@/lib/motion";
+import { gsap, riseWords, useMotion } from "@/lib/motion";
+import { useScrollIn } from "@/lib/scroll-in";
 
 // What the three benches share: the story, the switch between before and after, and the
 // lines of code that made the difference.

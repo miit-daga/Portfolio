@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { onBeat } from "@/lib/calm";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
 import { standBack, type Leg } from "@/lib/trip";
 import type { Globe, View } from "./globe";
@@ -52,20 +53,21 @@ function useGlobe() {
         if (!el) return;
         let made: Globe | null = null;
         let gone = false;
-        const frame = () => made?.paint(view);
+        let busy = true; // (it's drawn at every frame while there's something new in it, and looked in on otherwise)
+        let leave: (() => void) | null = null;
         const letGo = takeHold(el, view);
         void import("./globe")
             .then(({ makeGlobe }) => {
                 if (gone) return;
                 made = makeGlobe(el);
                 setGlobe(made);
-                gsap.ticker.add(frame);
+                leave = onBeat(() => void (busy = made?.paint(view) ?? false), () => busy);
             })
             .catch(() => setGlobe(null));
         return () => {
             gone = true;
             letGo();
-            gsap.ticker.remove(frame);
+            leave?.();
             gsap.killTweensOf(view);
             made?.dispose();
         };

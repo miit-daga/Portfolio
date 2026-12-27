@@ -18,3 +18,12 @@
 .future-range:focus-visible { outline: none; }
 .future-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #fff; }
 .future-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #fff; }
+
+/* The ring round the one dot (app/dot), closing in on it now and then */
+@media (prefers-reduced-motion: no-preference) {
+    .dot-ring { animation: dot-ring 2.9s infinite; }
+}
+@keyframes dot-ring {
+    0% { transform: scale(2.6); opacity: 0; animation-timing-function: cubic-bezier(0.22, 0.8, 0.36, 1); }
+    52%, 100% { transform: none; opacity: 1; }
+}

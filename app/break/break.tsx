@@ -41,10 +41,9 @@ function useBackend() {
             setState(read(b));
             const heard = b.hear().map((n) => ({ id: id++, ...tell(n) }));
             if (heard.length) setLines((l) => [...heard.reverse(), ...l].slice(0, KEPT));
-            next.restart(true);
         };
-        const next = gsap.delayedCall(LOOK_S, look);
-        return () => void next.kill();
+        const next = window.setInterval(look, LOOK_S * 1000);
+        return () => window.clearInterval(next);
     }, [b]);
     return { b, visitors, state, lines, look: () => setState(read(b)) };
 }

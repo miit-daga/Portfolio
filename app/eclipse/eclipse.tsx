@@ -36,10 +36,11 @@ function Picture({ of, now, off }: { of: Of; now: Frame | null; off: number }) {
     useEffect(() => {
         const sun = canvas.current && makeSun(canvas.current);
         if (!sun) return;
-        return onBeat((t) => {
+        let busy = true; // (at every frame while something in it changes)
+        return onBeat(() => {
             const { of: which, now: at, off: whole } = latest.current;
-            sun.paint({ of: which, soft: at?.p ?? 4.7, tilt: at?.tilt ?? 0, x: at?.x ?? 9, y: at?.y ?? 9, m: at?.m ?? 1, whole, seconds: isCalm() ? 20 : t / 1000 });
-        }, () => true);
+            busy = sun.paint({ of: which, soft: at?.p ?? 4.7, tilt: at?.tilt ?? 0, x: at?.x ?? 9, y: at?.y ?? 9, m: at?.m ?? 1, whole });
+        }, () => busy);
     }, []);
     return <canvas ref={canvas} role="img" aria-label={of === "moon" ? "The Moon, and the Earth's shadow on it" : "The Sun, and the Moon in front of it"} className="absolute inset-0 h-full w-full" />;
 }
@@ -191,7 +192,7 @@ export function EclipseOver() {
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                 <a href="/" className="pointer-events-auto text-sm text-neutral-300 transition-colors hover:text-white">← Miit Daga</a>
                 <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.1rem,3.9vw,3.2rem)] font-bold leading-[1] tracking-tight">The next eclipse over you</h1>
-                <p data-enter className="mt-3 text-base leading-snug text-neutral-300">The Sun&apos;s and the Moon&apos;s, minute by minute, as they will look from {place.name}{place.theirs ? ", which is about where you are" : ""}.{place.clock && ` Times are ${place.clock}'s.`}</p>
+                <p data-enter className="mt-3 min-h-[4.2em] text-base leading-snug text-neutral-300 lg:min-h-0">The Sun&apos;s and the Moon&apos;s, minute by minute, as they will look from {place.name}{place.theirs ? ", which is about where you are" : ""}.{place.clock && ` Times are ${place.clock}'s.`}</p>
                 <div className="pointer-events-auto mt-[38dvh] space-y-6 lg:mt-7">
                     <Which found={found} />
                     {e ? <Headline e={e} place={place} /> : <p className="text-lg text-neutral-300">Working it out.</p>}

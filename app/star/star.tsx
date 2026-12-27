@@ -5,7 +5,8 @@ import { visitStar } from "@/lib/feed-star";
 import { lasting } from "@/lib/light-mail";
 import { isOwnVisit } from "@/lib/own-visits";
 import { diesAt, failing, isOut, kindOf, type Dead, type End, type Star, type StarNow } from "@/lib/visitors-star";
-import { gsap, isCalm, useEntrance, useMotion, useScrollIn } from "@/lib/motion";
+import { gsap, isCalm, useEntrance, useMotion } from "@/lib/motion";
+import { useScrollIn } from "@/lib/scroll-in";
 import { makePainter, type Look } from "./paint";
 
 // The visitors' star, as it is now: how many have fed it, how long it has left, and the
@@ -167,7 +168,7 @@ export function VisitorsStar() {
     return (
         <>
             <div ref={page} className="relative min-h-[max(100dvh,640px)] overflow-hidden">
-                <div aria-hidden className="absolute inset-0 bg-[url(/arcade/sky.jpg)] bg-[length:max(230vw,2600px)_auto] bg-[position:62%_40%] opacity-60" />
+                <div aria-hidden className="absolute inset-0 bg-[url(/arcade/sky.webp)] bg-[length:max(230vw,2600px)_auto] bg-[position:62%_40%] opacity-60" />
                 <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
                 {cannot && star && <div aria-hidden className="absolute left-1/2 top-1/2 h-60 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: `radial-gradient(circle, #fff, rgb(${kindOf(star.fed).glow.map((v) => Math.round(v ** 0.45 * 255))}) 60%, transparent 71%)` }} />}
                 <div className="relative flex min-h-[max(100dvh,640px)] max-w-lg flex-col px-5 py-7 [text-shadow:0_1px_10px_#000] md:px-8 lg:py-9">

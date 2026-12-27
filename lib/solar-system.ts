@@ -93,7 +93,7 @@ const PLANETS: Spec[] = [
     { name: "Neptune", file: "planet-neptune.jpg", r: 14.5, spinHours: 16.11, tilt: 28.3, colour: "#5b8def" },
     { name: "Pluto", file: "planet-pluto.jpg", r: 4.5, spinHours: 153.3, tilt: 122.5, colour: "#d9c4a8" },
 ];
-const SUN: Spec = { name: "Sun", file: "planet-sun.jpg", r: 0, spinHours: 609.1, tilt: 7.25, colour: "#fb923c" };
+const SUN: Spec = { name: "Sun", file: "planet-sun.webp", r: 0, spinHours: 609.1, tilt: 7.25, colour: "#fb923c" };
 const MOON: Spec = { name: "Moon", file: "planet-moon.jpg", r: 3.8, spinHours: 655.7, tilt: 6.7, colour: "#cbd5e1" };
 
 type Map = { w: number; h: number; d: Uint8ClampedArray };

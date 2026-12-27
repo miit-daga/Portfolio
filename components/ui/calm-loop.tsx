@@ -7,7 +7,7 @@ import { onBeat } from "@/lib/calm";
 // (lib/calm.ts), and only while it's on the screen: one of these on its own used
 // to keep the whole window being redrawn at full speed.
 
-type Frames = { scale?: number[]; scaleY?: number[]; y?: number[]; rotate?: number[]; opacity?: number[] };
+type Frames = { scale?: number[]; scaleY?: number[]; y?: number[]; rotate?: number[]; opacity?: number[]; /** in % of what it's in */ top?: number[] };
 type Loop = {
     frames: Frames;
     /** Seconds for one pass. */
@@ -46,6 +46,7 @@ export function useCalmLoop(ref: React.RefObject<Element | null>, loop: Loop, on
             if (frames.scaleY) move.push(`scaleY(${at(frames.scaleY, p, curve).toFixed(3)})`);
             if (frames.rotate) move.push(`rotate(${at(frames.rotate, p, curve).toFixed(3)}deg)`);
             if (move.length) el.style.transform = move.join(" ");
+            if (frames.top) el.style.top = `${at(frames.top, p, curve).toFixed(3)}%`;
             if (frames.opacity) el.style.opacity = now < start && before !== undefined ? String(before) : at(frames.opacity, p, curve).toFixed(3);
         };
         draw(start);

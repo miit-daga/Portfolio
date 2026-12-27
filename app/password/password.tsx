@@ -35,7 +35,7 @@ function Wall({ list, on }: { list: List | null; on: string }) {
     }, []);
     useEffect(() => void (list && wall.current?.give([...list.ranks.keys()].slice(0, 6000))), [list]);
     useEffect(() => wall.current?.hurry(), [on]);
-    return <canvas ref={canvas} aria-hidden className="fixed inset-0 h-full w-full [mask-image:radial-gradient(ellipse_at_72%_45%,#000_10%,transparent_78%)]" />;
+    return <canvas ref={canvas} aria-hidden className="fixed inset-0 h-full w-full" />;
 }
 
 const CASES: { id: keyof typeof SPEEDS; where: string; how: string }[] = [

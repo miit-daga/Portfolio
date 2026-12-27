@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { framedAt, monthOf, sayMonth, type Sheet as Month } from "@/lib/drawing";
-import { useScrollIn } from "@/lib/motion";
+import { useScrollIn } from "@/lib/scroll-in";
 import { Sheet, type SheetHand } from "./sheet";
 import { fetchSheet } from "./use-drawing";
 

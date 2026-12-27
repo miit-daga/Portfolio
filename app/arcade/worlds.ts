@@ -13,7 +13,7 @@ import { glowTexture, loadTexture } from "./space";
 export type WorldKey = "moon" | "mars" | "jupiter" | "saturn" | "uranus" | "neptune" | "pluto";
 
 const MAPS: Record<WorldKey, string> = {
-    moon: "planet-moon.jpg",
+    moon: "planet-moon.webp",
     mars: "planet-mars.jpg",
     jupiter: "planet-jupiter.jpg",
     saturn: "planet-saturn.jpg",

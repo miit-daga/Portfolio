@@ -86,8 +86,8 @@ const airFrag = /* glsl */ `
     }`;
 
 // (the half-size ones are 2048 px wide, each pixel the average of four)
-export const EARTH_MAPS = { day: "earth-day.jpg", night: "earth-night.jpg", water: "earth-water.jpg", clouds: "earth-clouds.jpg" };
-export const EARTH_MAPS_HALF = { ...EARTH_MAPS, day: "isro/earth-day-2k.jpg", clouds: "isro/earth-clouds-2k.jpg" };
+export const EARTH_MAPS = { day: "earth-day.webp", night: "earth-night.jpg", water: "earth-water.jpg", clouds: "earth-clouds.jpg" };
+export const EARTH_MAPS_HALF = { ...EARTH_MAPS, day: "isro/earth-day-2k.webp", clouds: "isro/earth-clouds-2k.webp" };
 
 /**
  * An Earth of the given radius, lit from `sun` (a world direction), its
@@ -132,9 +132,10 @@ export function buildEarth(renderer: THREE.WebGLRenderer, radius: number, sun: T
         group,
         earth,
         ready: () => loaded,
-        /** the full-size day and clouds, in place of the half-size ones; `done` runs as each goes in */
-        sharpen(done: () => void) {
+        /** the full-size day and clouds, in place of the half-size ones; `done` runs as each goes in (`clouds` false: only the ground) */
+        sharpen(done: () => void, clouds = true) {
             fetchSharper(renderer, earthMat.uniforms.uDay, EARTH_MAPS.day, false, done);
+            if (!clouds) return;
             fetchSharper(renderer, earthMat.uniforms.uClouds, EARTH_MAPS.clouds, true, done);
         },
         /** turning slowly, the clouds a little faster; the air centred on it */

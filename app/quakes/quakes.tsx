@@ -124,7 +124,7 @@ export function Quakes() {
                     </div>
                     <div className="mt-[calc(min(100vw,56dvh)+1.5rem)] space-y-8 lg:mt-7">
                         {picked && <Picked q={picked} home={home} onFeel={() => feel(picked.mag)} />}
-                        {quakes && <Biggest quakes={quakes} picked={picked} onPick={choose} />}
+                        <div className="min-h-[20.5rem]">{quakes && <Biggest quakes={quakes} picked={picked} onPick={choose} />}</div>
                         <Size mag={mag} onMag={setMag} onFeel={() => feel(mag)} />
                         <p className="text-[13px] leading-snug text-neutral-500">From the <a href="https://earthquake.usgs.gov/earthquakes/map/" className="underline underline-offset-4 hover:text-white">U.S. Geological Survey</a>, checked every two minutes. The smallest are only counted where there are instruments enough, mostly in the United States. The waves are shown a hundred times as fast as they went.</p>
                     </div>

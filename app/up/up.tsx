@@ -17,6 +17,7 @@ import { makeView } from "./view";
 const LAST = STOPS.length; // the picture at the end is one more
 const NEAR = 0.44; // of a stop either side of one, while its words are up
 const STATION_KM = 420;
+const STILL_BEATS = 5;
 const PIN_TO_KM = 60_000; // the town's name is on it till it's too small to have one
 
 type Hands = { readings: RefObject<ReadingsHand | null>; passing: RefObject<PassingHand | null>; pin: RefObject<HTMLDivElement | null>; end: RefObject<HTMLDivElement | null> };
@@ -34,12 +35,16 @@ function useStage(from: Guess | null, at: { u: number }, { readings, passing, pi
     }, [from]);
     useEffect(() => {
         let due = -2;
+        let [was, beats] = [-1, 0];
         const t0 = performance.now();
         const step = (now: number) => {
             const km = kmAt(at.u);
             // (at the very end the real picture's in front of it)
             const out = Math.max(0, Math.min(1, (at.u - (LAST - 1) - 0.25) / 0.5));
-            if (out < 1) view.current?.paint({ km, seconds: isCalm() ? 20 : 20 + (now - t0) / 1000, now });
+            // (hanging still, only the clouds move, and slowly)
+            const still = at.u === was && !view.current?.moving(now);
+            was = at.u;
+            if (out < 1 && (!still || beats++ % STILL_BEATS === 0)) view.current?.paint({ km, seconds: isCalm() ? 20 : 20 + (now - t0) / 1000, now });
             readings.current?.show(km);
             passing.current?.show(at.u);
             if (end.current) {
@@ -130,7 +135,7 @@ export function Up() {
                         <ol ref={list} aria-live="polite" className="relative min-h-[15rem] lg:absolute lg:inset-0 lg:min-h-0">
                             <Card first>
                                 <h1 data-enter="title" className="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[0.96] tracking-tight">Go straight up</h1>
-                                <p data-enter className={SAYS}>That&apos;s {from.name} under you{whose}, in real satellite pictures. Rise over it, through the air and out of it, as far as the Moon.</p>
+                                <p data-enter className={`${SAYS} min-h-[5.6em] lg:min-h-0`}>That&apos;s {from.name} under you{whose}, in real satellite pictures. Rise over it, through the air and out of it, as far as the Moon.</p>
                                 <div data-enter className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
                                     <button type="button" onClick={lift} className={MAIN}>Lift off</button>
                                     <p ref={hint} className="origin-left text-[15px] font-medium text-white">or scroll up</p>

@@ -1,7 +1,7 @@
 "use client";
 import { useRef } from "react";
 import { DESTINATIONS, NAMES, hasArrived, lasting, type Destination, type Mail } from "@/lib/light-mail";
-import { useScrollIn } from "@/lib/motion";
+import { useScrollIn } from "@/lib/scroll-in";
 
 // What has arrived, for everyone to read; and the visitor's own still on their way.
 

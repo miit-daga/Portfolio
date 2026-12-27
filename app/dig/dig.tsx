@@ -145,10 +145,13 @@ function Passed({ stop, children }: { stop: Stop; children: ReactNode }) {
 /** What's said where it comes out. */
 function Out({ way, home, found, onBack }: { way: Way; home: string; found: string[]; onBack: () => void }) {
     const missed = sayMissed(found);
+    // (the page was made at another hour: this one is only known here)
+    const [hour, setHour] = useState<number | null>(null);
+    useEffect(() => setHour(way.hour), [way]);
     return (
         <>
             <h2 data-name className={NAME}>You&apos;re out, {way.out}</h2>
-            <p className={SAYS}>By the Sun it&apos;s about {sayHour(way.hour)} here. It&apos;s always so: your noon is midnight on this side, and your summer is winter.</p>
+            <p className={SAYS}>{hour !== null && `By the Sun it's about ${sayHour(hour)} here. `}It&apos;s always so: your noon is midnight on this side, and your summer is winter.</p>
             <p className={SAYS}>{way.sea ? "Coming up in the sea is what usually happens" : "You were lucky to come up on land"}. Only {way.dry}% of the world&apos;s land has land on the other side.</p>
             <p className={SAYS}>{missed ? `Still in the walls: ${missed}.` : "And you found everything there was in the walls."}</p>
             <button type="button" onClick={onBack} className={`mt-5 ${MAIN}`}>Back to {home}</button>
@@ -206,7 +209,7 @@ export function Dig() {
                         <ol ref={list} aria-live="polite" className="relative min-h-[15rem] lg:absolute lg:inset-0 lg:min-h-0">
                             <Card first>
                                 <h1 data-enter="title" className="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[0.96] tracking-tight">Dig straight down</h1>
-                                <p data-enter className={SAYS}>From {from.name}{whose} through the middle of the Earth and out the other side. Scroll to dig. Six things are buried in the walls: light them up, and press them to dig them out.</p>
+                                <p data-enter className={`${SAYS} min-h-[7em] lg:min-h-0`}>From {from.name}{whose} through the middle of the Earth and out the other side. Scroll to dig. Six things are buried in the walls: light them up, and press them to dig them out.</p>
                                 <div data-enter className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
                                     <button type="button" onClick={jump} className={MAIN}>Jump in instead</button>
                                     <span className="text-sm text-neutral-200">A 38-minute fall, in 38 seconds</span>

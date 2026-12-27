@@ -49,7 +49,7 @@ export function LightMail() {
     return (
         <>
             <div ref={page} className="relative overflow-hidden lg:h-[max(100dvh,820px)]">
-                <div className="absolute inset-0 bg-[url(/arcade/sky.jpg)] bg-[length:max(230vw,2600px)_auto] bg-[position:38%_52%] opacity-70" aria-hidden />
+                <div className="absolute inset-0 bg-[url(/arcade/sky.webp)] bg-[length:max(230vw,2600px)_auto] bg-[position:38%_52%] opacity-70" aria-hidden />
                 <header className="relative z-10 max-w-[34rem] px-5 pt-7 md:px-8 lg:absolute lg:left-0 lg:top-0 lg:pt-9">
                     <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
                         ← Miit Daga

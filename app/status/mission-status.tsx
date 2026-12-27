@@ -113,6 +113,8 @@ export function MissionStatus() {
                     <span className={`h-2.5 w-2.5 rounded-full ${dot(s ? !!allGood : null)}`} />
                     {failed ? "Couldn't reach the status check" : !s ? "Checking the systems…" : allGood ? "All systems nominal" : "Some systems degraded"}
                 </p>
+                {/* (its place is kept while it's on its way) */}
+                {!s && <p aria-hidden className="h-[3.3rem] w-full lg:h-5 lg:w-auto" />}
                 {s && (
                     <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-neutral-400">
                         {upModels} of {keyedModels.length} models ready · {s.aboard ?? "·"} {s.aboard === 1 ? "explorer" : "explorers"} aboard · {s.crashesToday ?? "·"} crash {s.crashesToday === 1 ? "report" : "reports"} today
@@ -122,7 +124,7 @@ export function MissionStatus() {
 
             <div className="mt-6 grid gap-6 lg:grid-cols-2">
                 {/* Mission Control's models */}
-                <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-5">
+                <section className="min-h-[50rem] rounded-2xl lg:min-h-0 border border-white/10 bg-neutral-950/70 p-5">
                     <h2 className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">Mission Control&apos;s models</h2>
                     <p className="mt-1 text-xs text-neutral-500">
                         Tried in this order; a busy one rests and the next answers. &quot;Ready&quot; means no recent failure, not a live test: the first few answer nearly every question, so the rest are tried only when those are busy. The bar is today&apos;s share of its free quota.
@@ -155,7 +157,7 @@ export function MissionStatus() {
 
                 <div className="space-y-6">
                     {/* Redis and the feeds */}
-                    <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-5">
+                    <section className="min-h-[25rem] rounded-2xl lg:min-h-[23rem] border border-white/10 bg-neutral-950/70 p-5">
                         <h2 className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">Database and feeds</h2>
                         <ul className="mt-4 space-y-3">
                             {s && (

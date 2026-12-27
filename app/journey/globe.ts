@@ -7,6 +7,7 @@ import { onGlobe, wayBetween, type Spot } from "@/lib/trip";
 // The Earth as it is this minute, with the ways the page came over it (journey.tsx).
 
 const STEPS = 160;
+const SETTLES_MS = 1500; // the maps go on arriving for a moment after they're all fetched
 export type Way = {
     /** draws it, from the start, so much of it (0 to 1) */
     draw: (k: number) => void;
@@ -38,7 +39,7 @@ function makeWay(a: Spot, b: Spot, colour: number, pulse: THREE.Sprite): Way & {
 }
 
 /** Where it's all drawn: the size of its box, whatever that comes to be. */
-function makeStage(box: HTMLElement) {
+function makeStage(box: HTMLElement, onSize: () => void) {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -55,6 +56,7 @@ function makeStage(box: HTMLElement) {
         const wide = w >= 1024;
         camera.setViewOffset(w, h, wide ? -w * 0.17 : 0, 0, w, h);
         camera.updateProjectionMatrix();
+        onSize();
     };
     const watch = new ResizeObserver(size);
     watch.observe(box);
@@ -62,13 +64,29 @@ function makeStage(box: HTMLElement) {
     return { renderer, scene, camera, unwatch: () => watch.disconnect() };
 }
 
+/** Takes everything out of a group, and off the graphics card. */
+function empty(group: THREE.Group) {
+    for (const o of [...group.children]) {
+        if (o instanceof THREE.Mesh) o.geometry.dispose();
+        if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) o.material.dispose();
+        group.remove(o);
+    }
+}
+
+/** Which way the sunlight comes from, this minute. */
+function sunlight() {
+    const { dec, lon } = sun(new Date());
+    return new THREE.Vector3(Math.cos(dec) * Math.cos(lon), Math.sin(dec), -Math.cos(dec) * Math.sin(lon));
+}
+
 export function makeGlobe(box: HTMLElement) {
-    const { renderer, scene, camera, unwatch } = makeStage(box);
+    // (it's drawn again only when something on it has changed: left alone it costs nothing)
+    let [changed, readyAt, was] = [true, 0, ""];
+    const change = () => void (changed = true);
+    const { renderer, scene, camera, unwatch } = makeStage(box, change);
     let stars = false;
     scene.add(starPoints(90, new THREE.LoadingManager(() => (stars = true))));
-    const now = sun(new Date());
-    const light = new THREE.Vector3(Math.cos(now.dec) * Math.cos(now.lon), Math.sin(now.dec), -Math.cos(now.dec) * Math.sin(now.lon));
-    const earth = buildEarth(renderer, 1, light);
+    const earth = buildEarth(renderer, 1, sunlight(), true);
     scene.add(earth.group);
     const glow = glowTexture();
     const trips = new THREE.Group();
@@ -82,28 +100,38 @@ export function makeGlobe(box: HTMLElement) {
     };
     return {
         ready: () => earth.ready() && stars,
-        mark: (s: Spot, colour: number) => void spark(colour, 0.055).position.copy(at(onGlobe(s, 0.004))),
+        mark(s: Spot, colour: number) {
+            spark(colour, 0.055).position.copy(at(onGlobe(s, 0.004)));
+            change();
+        },
         way(a: Spot, b: Spot, colour: number): Way {
             const pulse = spark(0xffffff, 0.09);
             const { line, ...way } = makeWay(a, b, colour, pulse);
             trips.add(line);
-            return way;
+            change();
+            return { draw: (k) => (way.draw(k), change()), pulse: (k) => (way.pulse(k), change()) };
         },
         /** Takes the ways and the marks off it, for another go. */
         clear() {
-            for (const o of [...trips.children]) {
-                if (o instanceof THREE.Mesh) o.geometry.dispose();
-                if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) o.material.dispose();
-                trips.remove(o);
-            }
+            change();
+            empty(trips);
         },
+        /** Whether there was anything new to draw. */
         paint(v: View) {
+            if (!readyAt && earth.ready() && stars) {
+                readyAt = performance.now();
+                earth.sharpen(change, false); // (it's seen from close by)
+            }
+            const key = `${v.x},${v.y},${v.z},${v.far}`;
+            if (!changed && key === was && readyAt && performance.now() - readyAt > SETTLES_MS) return false;
+            [changed, was] = [false, key];
             const n = Math.hypot(v.x, v.y, v.z) || 1;
             camera.position.set((v.x / n) * v.far, (v.y / n) * v.far, (v.z / n) * v.far);
             camera.lookAt(0, 0, 0);
             earth.update(0);
             earth.earth.rotation.y = 0;
             renderer.render(scene, camera);
+            return true;
         },
         dispose() {
             unwatch();

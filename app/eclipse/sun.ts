@@ -8,7 +8,7 @@ import { coveredAt, type Of } from "@/lib/eclipse-view";
 
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform vec2 size, at, moon; uniform float unit, m, left, whole, time, night, soft, tilt; uniform sampler2D corona, face, seas;
+uniform vec2 size, at, moon; uniform float unit, m, left, whole, night, soft, tilt; uniform sampler2D corona, face, seas;
 out vec4 o;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
@@ -85,27 +85,32 @@ void main() {
     // the horizon's own dusk, all the way round, in the last minutes
     c += (1. - night) * whole * vec3(.5, .2, .07) * pow(clamp(1. - gl_FragCoord.y / size.y * 2.4, 0., 1.), 2.) * .9;
     c = 1. - exp(-c * 1.5);
-    o = vec4(pow(c, vec3(1. / 2.2)) + (hash(gl_FragCoord.xy + fract(time)) - .5) / 220., 1.);
+    o = vec4(pow(c, vec3(1. / 2.2)) + (hash(gl_FragCoord.xy) - .5) / 220., 1.);
 }`;
 
-const PHOTOS = [["corona", "/eclipse/corona.webp"], ["face", "/arcade/planet-sun.jpg"], ["seas", "/arcade/planet-moon.jpg"]] as const;
+const PHOTOS = [["corona", "/eclipse/corona.webp"], ["face", "/arcade/planet-sun.webp"], ["seas", "/arcade/planet-moon.webp"]] as const;
 
 /** The Moon against the Sun; `whole`: how far the glasses are off, 0 to 1. */
-export type Look = { of: Of; x: number; y: number; m: number; /** the soft edge of the Earth's shadow, and how the Moon is turned */ soft: number; tilt: number; whole: number; seconds: number };
+export type Look = { of: Of; x: number; y: number; m: number; /** the soft edge of the Earth's shadow, and how the Moon is turned */ soft: number; tilt: number; whole: number };
 
 /** Null where the browser can't draw it. */
 export function makeSun(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
     const p = gl && program(gl, FRAGMENT, "the eclipse's shader");
     if (!gl || !p) return null;
+    let was = "";
     PHOTOS.forEach(([name, src], i) => {
-        photo(gl, i, src);
+        photo(gl, i, src, { onCome: () => (was = "") });
         gl.uniform1i(gl.getUniformLocation(p, name), i);
     });
-    const where = Object.fromEntries(["size", "at", "moon", "unit", "m", "left", "whole", "time", "night", "soft", "tilt"].map((n) => [n, gl.getUniformLocation(p, n)]));
+    const where = Object.fromEntries(["size", "at", "moon", "unit", "m", "left", "whole", "night", "soft", "tilt"].map((n) => [n, gl.getUniformLocation(p, n)]));
     return {
-        paint({ of, x, y, m, soft, tilt, whole, seconds }: Look) {
+        paint({ of, x, y, m, soft, tilt, whole }: Look) {
             const [cw, ch] = [canvas.clientWidth, canvas.clientHeight];
+            // (drawn only when something in it has changed)
+            const now = [of, x, y, m, soft, tilt, whole, cw, ch, window.devicePixelRatio].join();
+            if (now === was) return false;
+            was = now;
             const k = Math.min(window.devicePixelRatio || 1, 2, 2000 / cw);
             const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
             if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
@@ -115,8 +120,9 @@ export function makeSun(canvas: HTMLCanvasElement) {
             gl.uniform2f(where.at, w * (wide ? 0.66 : 0.5), h * (wide ? 0.55 : 0.33));
             gl.uniform2f(where.moon, x, y);
             const unit = Math.min(w * (wide ? 0.17 : 0.27), h * (wide ? 0.25 : 0.15));
-            for (const [n, v] of [["unit", unit], ["m", m], ["left", 1 - coveredAt({ x, y, m })], ["whole", whole], ["time", seconds % 3600], ["night", of === "moon" ? 1 : 0], ["soft", soft], ["tilt", tilt]] as const) gl.uniform1f(where[n], v);
+            for (const [n, v] of [["unit", unit], ["m", m], ["left", 1 - coveredAt({ x, y, m })], ["whole", whole], ["night", of === "moon" ? 1 : 0], ["soft", soft], ["tilt", tilt]] as const) gl.uniform1f(where[n], v);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
+            return true;
         },
         dispose: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
     };

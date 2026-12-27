@@ -282,7 +282,7 @@ export function fetchSharper(renderer: THREE.WebGLRenderer, slot: Slot, file: st
 
 /** The whole sky, for scene.background: stars and the Milky Way. */
 export function skyTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader) {
-    const t = loadTexture(renderer, loader, "sky.jpg", true, true);
+    const t = loadTexture(renderer, loader, "sky.webp", true, true);
     t.mapping = THREE.EquirectangularReflectionMapping;
     // (no sharper copy: three.js draws a background from a cube it makes of the
     // first picture, once, so one swapped in later was fetched and never seen)

@@ -471,7 +471,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         // shader reads only their red), so they take no more memory than now
         const earthMat = new THREE.ShaderMaterial({
             uniforms: {
-                uDay: { value: loadTexture(renderer, loader, "earth-day.jpg") },
+                uDay: { value: loadTexture(renderer, loader, "earth-day.webp") },
                 uNight: { value: loadTexture(renderer, loader, "earth-night.jpg") },
                 uWater: { value: loadTexture(renderer, loader, "earth-water.jpg", false) },
                 uClouds: { value: loadTexture(renderer, loader, "earth-clouds.jpg", false) },
@@ -566,7 +566,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         // (Its picture loads in the background, not holding up the game.)
         const moon = new THREE.Mesh(
             new THREE.SphereGeometry(1, 64, 48),
-            new THREE.MeshStandardMaterial({ map: loadTexture(renderer, new THREE.TextureLoader(), "planet-moon.jpg"), roughness: 1, metalness: 0, envMapIntensity: 0 }),
+            new THREE.MeshStandardMaterial({ map: loadTexture(renderer, new THREE.TextureLoader(), "planet-moon.webp"), roughness: 1, metalness: 0, envMapIntensity: 0 }),
         );
         moon.rotation.y = -1.2;
         scene.add(moon);

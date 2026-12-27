@@ -224,7 +224,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         scene.add(beyond);
         const moon = new THREE.Mesh(
             new THREE.SphereGeometry(26, 48, 32),
-            new THREE.MeshStandardMaterial({ map: loadTexture(renderer, new THREE.TextureLoader(), "planet-moon.jpg"), roughness: 1, metalness: 0, fog: false }),
+            new THREE.MeshStandardMaterial({ map: loadTexture(renderer, new THREE.TextureLoader(), "planet-moon.webp"), roughness: 1, metalness: 0, fog: false }),
         );
         (moon.material as THREE.MeshStandardMaterial).transparent = true;
         moon.position.set(-380, 260, -820);

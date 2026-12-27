@@ -1,6 +1,7 @@
 "use client";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
+import { onBeat } from "@/lib/calm";
 import { kolkataNow } from "@/lib/kolkata";
 import { ASTRONAUT_SVG } from "./astronaut-art";
 
@@ -103,7 +104,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
         let ret: { from: Pt; start: number } | null = null;
         let drag: { dx: number; dy: number; samples: { x: number; y: number; t: number }[]; downAt: number; moved: boolean } | null = null;
         let onScreen = true;
-        let raf = 0;
+        let leave: (() => void) | null = null; // the page's shared rhythm, while he's on the screen
 
         // Exhaust particles: a fixed pool of dots, reused
         const puffs = Array.from({ length: EXHAUST_POOL }, () => {
@@ -242,13 +243,18 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                 p.el.style.transform = `translate(${p.x - 3}px, ${p.y - 3}px) scale(${0.5 + (1 - k) * 1.3})`;
             }
 
-            raf = onScreen ? requestAnimationFrame(step) : 0;
+            if (!onScreen) letGo();
         };
 
+        const letGo = () => {
+            leave?.();
+            leave = null;
+        };
         const start = () => {
-            if (!raf) {
+            if (!leave) {
                 last = performance.now();
-                raf = requestAnimationFrame(step);
+                // (drifting at his post he moves slowly; thrown, dragged or flying back, at every frame)
+                leave = onBeat(step, () => mode !== "idle" || puffs.some((p) => p.life < p.max && p.vx !== 0));
             }
         };
 
@@ -389,8 +395,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
         if (reduce) {
             // Still: draw the slack cable once and stop
             step(performance.now());
-            cancelAnimationFrame(raf);
-            raf = 0;
+            letGo();
             io.disconnect();
             return () => puffs.forEach((p) => p.el.remove());
         }
@@ -412,7 +417,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
         start();
 
         return () => {
-            cancelAnimationFrame(raf);
+            letGo();
             clearTimeout(waveTimer);
             clearTimeout(helloTimer);
             window.removeEventListener("alien-hello", onHello);
