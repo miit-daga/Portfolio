@@ -671,7 +671,7 @@
 
         // Argument autocomplete targets for commands that take one
         const ARG_TARGETS = {
-            git: ['log', 'log --oneline', 'show nestjs', 'show scipy', 'show haystack', 'status'],
+            git: ['log', 'log --oneline', 'show typescript-eslint', 'show nestjs', 'show scipy', 'show haystack', 'status'],
             cat: ['secret_plans.txt'],
             cd: ['documents', 'downloads', 'music', 'pictures', 'videos'],
             ls: ['documents', 'downloads', 'music', 'pictures', 'videos', 'secret_plans.txt'],
@@ -2406,7 +2406,7 @@
                 SoundFX.error();
                 await typeRaw(`<span class="error-text">fatal: ambiguous argument '${escapeHtml(want)}': unknown revision</span>`);
             } else SoundFX.enter();
-            await typeRaw("Miit's fixes, merged into other people's projects:");
+            await typeRaw("Miit's work, merged into other people's projects:");
             for (const d of all) await typeRaw(`  ${runLink('git show ' + d.pr, d.name + ' #' + d.pr)}  ${escapeHtml(d.say)}`);
         }
         async function showFix(d, tests) {
@@ -2417,18 +2417,20 @@
                 `    ${escapeHtml(d.title)}\n`
             ));
             await typeRaw(`${escapeHtml(d.say)}\n`);
-            for (const f of d.files) if (f.kind === 'code' || (tests && f.kind === 'test')) await showDiff(f.diff);
+            for (const f of d.files) if (f.kind === 'code' || (tests && f.kind === 'test')) await showDiff(f);
             const lines = d.files.filter((f) => f.kind === 'test').reduce((n, f) => n + f.plus, 0);
             if (!tests && lines) await typeRaw(`<span class="highlight-dim">and ${lines} lines of tests:</span> ${runLink(`git show ${d.pr} --tests`)}`);
             await typeRaw(`<span class="highlight-dim">On GitHub:</span> <a href="https://github.com/${d.repo}/pull/${d.pr}" target="_blank" rel="noopener" class="nav-link">${escapeHtml(d.repo)} #${d.pr}</a>`);
         }
         // (the first that fits a line says how it looks)
         const DIFF_LOOKS = [[/^(diff |\+\+\+|---)/, 'highlight-name'], [/^@@/, 'diff-at'], [/^\+/, 'diff-add'], [/^-/, 'diff-del'], [/^/, '']];
-        async function showDiff(diff) {
+        async function showDiff({ diff, more }) {
             for (const line of diff.split('\n')) {
                 const [, look] = DIFF_LOOKS.find(([starts]) => starts.test(line));
                 await typeRaw(`<span class="${look}">${escapeHtml(line)}</span>`);
             }
+            // (a long one is only begun here)
+            if (more) await typeRaw(`<span class="highlight-dim">... ${more.toLocaleString('en-US')} more lines, on GitHub</span>`);
             await typeRaw(' ');
         }
 
@@ -3042,7 +3044,7 @@
             abstract:     { syn: 'abstract [n|term]',        sum: "A paper's abstract in full, exactly as published. abstract 1, or a word from the title: abstract audit. With no argument, lists the papers." },
             demo:         { syn: 'demo [repo]',              sum: "Replay a featured project's run: the command types out and the output prints, the same scripts as the terminals on the site's project cards. Nothing executes. demo quick, or demo alone for the list. Ctrl+C stops it." },
             which:        { syn: 'which <command|skill>',    sum: 'For a command, its path, as a real shell prints it. For a skill, where it was used: which fastapi.' },
-            git:          { syn: 'git log [--oneline] [-n N] | git show <project> [--tests] | git status', sum: "log is this repository's real commit history, read from GitHub. show prints the code of Miit's fixes merged into other projects: git show nestjs, scipy or haystack, or a pull request's number. --tests adds the tests that came with it. Pushing is refused: read-only clone." },
+            git:          { syn: 'git log [--oneline] [-n N] | git show <project> [--tests] | git status', sum: "log is this repository's real commit history, read from GitHub. show prints the code of Miit's work merged into other projects: git show typescript-eslint, nestjs, scipy or haystack, or a pull request's number. --tests adds the tests that came with it. Pushing is refused: read-only clone." },
             dig:          { syn: 'dig <domain> [A|AAAA|MX|TXT|NS|CNAME]', sum: 'A real DNS query, sent over HTTPS to Google Public DNS, printed dig-style.' },
             nslookup:     { syn: 'nslookup <domain>',        sum: 'The same real lookup as dig, in nslookup form.' },
             uptime:       { syn: 'uptime',                   sum: 'How long this tab has been open. Load average rises with the commands you run.' },
@@ -6030,6 +6032,7 @@
                                 // The same as the site's Git graph (constants/upstream.ts)
                                 await typeRaw(`\n<span class="highlight-dim">- merged into other people's projects -</span>`);
                                 for (const [name, what, href] of [
+                                    ['typescript-eslint', 'A check for fallbacks that can never change anything', 'https://github.com/typescript-eslint/typescript-eslint/pull/13419'],
                                     ['SciPy', 'A crash in eight image processing functions, planned for 2.1.0', 'https://github.com/scipy/scipy/pull/27357'],
                                     ['NestJS', 'Log levels turn logging back on after it was switched off', 'https://github.com/nestjs/nest/pull/19014'],
                                     ['haystack', "Readable text in any script when a person edits an agent's tool call", 'https://github.com/deepset-ai/haystack/pull/14311'],

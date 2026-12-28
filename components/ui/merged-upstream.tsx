@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IconArrowUpRight, IconPointer } from "@tabler/icons-react";
 import { UPSTREAM, UPSTREAM_PROJECTS } from "@/constants/upstream";
 import { trackEvent } from "@/lib/track";
@@ -21,10 +21,14 @@ import { cn } from "@/lib/utils";
 // By the day they were merged, oldest first, whichever line they're on: time runs left to
 // right along all of them
 const ORDER = [...UPSTREAM].reverse();
-const LINE = 54; // the project's line, in px from its row's top
-const DIP = 28; // how far a branch drops below it
+// The project's line, in px from its row's top; how far a branch drops below it; and a
+// row's height. On a wide screen, where a name and what it is share a line, it's closer
+// set, so that four rows and the panel still fit a laptop's, and the page can hold for it
+type Fit = { LINE: number; DIP: number; ROW: number };
+const [ROOMY, CLOSE_SET]: Fit[] = [{ LINE: 54, DIP: 28, ROW: 120 }, { LINE: 40, DIP: 22, ROW: 96 }];
+const WIDE = "(min-width: 1024px)";
 const [LEFT, RIGHT] = [4, 96]; // the ends of the lines, in %
-const [PAD, ROW] = [16, 120]; // px above the first project's row, and a row's height
+const PAD = 16; // px above the first project's row
 const CLOSE = 2.2; // how near the camera goes (one row at a time: the others fade out)
 const SPARKS = 16;
 const rowOf = (i: number) => UPSTREAM_PROJECTS.findIndex((p) => p.name === ORDER[i].project);
@@ -36,7 +40,7 @@ const mergeAt = (i: number) => START + SLOT * (i + 1) - SLOT * 0.12;
 const leaveAt = (i: number) => START + SLOT * i + SLOT * 0.18;
 
 // A branch, in a box 100 wide, stretched to its slot
-const BRANCH = `M0,0 C20,0 14,${DIP} 34,${DIP} L66,${DIP} C86,${DIP} 80,0 100,0`;
+const branch = (dip: number) => `M0,0 C20,0 14,${dip} 34,${dip} L66,${dip} C86,${dip} 80,0 100,0`;
 
 export function MergedUpstream() {
     const [picked, setPicked] = useState(UPSTREAM[0].pr);
@@ -47,6 +51,17 @@ export function MergedUpstream() {
     const [docked, setDocked] = useState(ORDER.length); // how many merges are in
     const [drawing, setDrawing] = useState(false);
     const after = useRef<HTMLSpanElement>(null);
+    const [fit, setFit] = useState(ROOMY);
+    const { LINE, DIP, ROW } = fit;
+    const now = useRef(fit); // (for what's drawn by the scroll)
+    now.current = fit;
+    useLayoutEffect(() => {
+        const wide = window.matchMedia(WIDE);
+        const set = () => setFit(wide.matches ? CLOSE_SET : ROOMY);
+        set();
+        wide.addEventListener("change", set);
+        return () => wide.removeEventListener("change", set);
+    }, []);
     const decode = useRef<((el: HTMLElement, from: string, to: string) => void) | null>(null);
 
     useEffect(() => {
@@ -98,7 +113,7 @@ export function MergedUpstream() {
                     row += (rowOf(k) - rowOf(k - 1)) * t * t * (3 - 2 * t);
                 }
                 const tx = Math.min(0, Math.max(w - w * z, w * 0.55 - (time.x / 100) * w * z));
-                const ty = Math.min(0, Math.max(h - h * z, h / 2 - (PAD + row * ROW + ROW / 2) * z));
+                const ty = Math.min(0, Math.max(h - h * z, h / 2 - (PAD + (row + 0.5) * now.current.ROW) * z));
                 world.current!.style.transform = z > 1.0005 ? `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${z.toFixed(4)})` : "none";
                 const close = (near() - 1) / (CLOSE - 1);
                 rows.forEach((q, i) => (q.style.opacity = String(1 - 0.96 * close * Math.min(1, Math.abs(row - i)))));
@@ -127,7 +142,7 @@ export function MergedUpstream() {
                     b.svg.style.clipPath = f >= 100 ? "none" : `inset(-4px ${(100 - f).toFixed(2)}% -4px 0)`;
                     const i = Math.max(1, b.way.findIndex((w) => w.x >= f));
                     const [p, q] = [b.way[i - 1], b.way[i]];
-                    b.tip.style.top = `${LINE + p.y + (q.y - p.y) * Math.min(1, Math.max(0, (f - p.x) / (q.x - p.x || 1)))}px`;
+                    b.tip.style.top = `${now.current.LINE + p.y + (q.y - p.y) * Math.min(1, Math.max(0, (f - p.x) / (q.x - p.x || 1)))}px`;
                     b.tip.style.left = `${leaveAt(k) + ((mergeAt(k) - leaveAt(k)) * f) / 100}%`;
                     b.tip.style.opacity = f > 0 && f < 100 ? "1" : "0";
                 });
@@ -247,9 +262,9 @@ export function MergedUpstream() {
     const chosen = UPSTREAM.find((u) => u.pr === picked) ?? UPSTREAM[0];
 
     return (
-        <section ref={root} aria-labelledby="merged-upstream" className="px-2 pb-8 pt-4">
+        <section ref={root} aria-labelledby="merged-upstream" className="px-2 pb-8 pt-4 lg:pb-4">
             <h3 id="merged-upstream" data-sky-avoid className="font-display text-xl font-bold text-white">Merged upstream</h3>
-            <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Fixes of mine that are now part of other people&apos;s projects. <a href="/bugs" onClick={() => trackEvent("bugs_link", { from: "upstream" })} className="font-medium text-white underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-[rgb(var(--accent-rgb))]">Run into the bugs yourself</a></p>
+            <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Fixes and features of mine that are now part of other people&apos;s projects. <a href="/bugs" onClick={() => trackEvent("bugs_link", { from: "upstream" })} className="font-medium text-white underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-[rgb(var(--accent-rgb))]">Run into the bugs yourself</a></p>
 
             <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950">
                 <p className="flex items-center gap-2 border-b border-white/10 px-[4%] py-3 text-sm font-medium text-white">
@@ -298,7 +313,7 @@ export function MergedUpstream() {
                                             className="absolute overflow-visible"
                                             style={{ left: `${from}%`, width: `${to - from}%`, top: LINE, height: DIP }}
                                         >
-                                            <path d={BRANCH} fill="none" vectorEffect="non-scaling-stroke" strokeWidth={on ? 4 : 3} className="transition-[stroke] duration-200" stroke={on ? "rgb(var(--accent-rgb))" : "rgba(var(--accent-rgb),0.6)"} />
+                                            <path d={branch(DIP)} fill="none" vectorEffect="non-scaling-stroke" strokeWidth={on ? 4 : 3} className="transition-[stroke] duration-200" stroke={on ? "rgb(var(--accent-rgb))" : "rgba(var(--accent-rgb),0.6)"} />
                                         </svg>
                                         <button
                                             type="button"

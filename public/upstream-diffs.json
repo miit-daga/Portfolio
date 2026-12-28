@@ -1,5 +1,39 @@
 [
  {
+  "key": "typescript-eslint",
+  "name": "typescript-eslint",
+  "repo": "typescript-eslint/typescript-eslint",
+  "pr": 13419,
+  "sha": "a1cd86a183641f9f11d539ebf78b657603615455",
+  "title": "feat(eslint-plugin): [no-unnecessary-condition] report redundant right-hand side of logical operators",
+  "say": "The linter now points out fallbacks that can never change anything.",
+  "files": [
+   {
+    "path": "packages/eslint-plugin/src/rules/no-unnecessary-condition.ts",
+    "kind": "code",
+    "plus": 488,
+    "minus": 1,
+    "diff": "diff --git a/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts b/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts\n--- a/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts\n+++ b/packages/eslint-plugin/src/rules/no-unnecessary-condition.ts\n@@ -10,6 +10,7 @@ import {\n   getConstraintInfo,\n   getLiteralPropertyNames,\n   getParserServices,\n+  getStaticValue,\n   getTypeName,\n   getTypeOfPropertyOfName,\n   getValueOfLiteralType,\n@@ -22,6 +23,7 @@ import {\n   isTypeFlagSet,\n   isTypeLiteralType,\n   isTypeUnknownType,\n+  isUndefinedIdentifier,\n   nullThrows,\n   NullThrowsReasons,\n   defineRuleListener,\n@@ -85,6 +87,116 @@ function toStaticValue(\n   return undefined;\n }\n \n+/**\n+ * Like {@link toStaticValue}, but also gives the only falsy value of `string`\n+ * and `bigint`.\n+ */\n+function toFalsyStaticValue(type: ts.Type): ReturnType<typeof toStaticValue> {\n+  if (type.flags === ts.TypeFlags.String) {\n+    return { value: '' };\n+  }\n+  if (type.flags === ts.TypeFlags.BigInt) {\n+    return { value: BigInt(0) };\n+  }\n+  return toStaticValue(type);\n+}\n+\n+/**\n+ * Returns the values that an expression of the given type can have when\n+ * `isPossibly` holds for it, or `undefined` if that can't be determined.\n+ */\n+function getPossibleValues(\n+  type: ts.Type,\n+  isPossibly: (type: ts.Type) => boolean,\n+  toValue = toStaticValue,\n+): Set<unknown> | undefined {\n+  const values = new Set<unknown>();\n+  for (const part of tsutils.unionConstituents(type)) {\n+    if (!isPossibly(part)) {\n+      continue;\n+    }\n+    const staticValue = toValue(part);\n+    // An expression of type `0` can still be `NaN`, e.g. `(count && 1)`.\n+    if (staticValue == null || staticValue.value === 0) {\n+      return undefined;\n+    }\n+    values.add(staticValue.value);\n+  }\n+  return values;\n+}\n+\n+/**\n+ * Returns the values of the given type for which `a {operator} b` uses `b`, or\n+ * `undefined` if that can't be determined.\n+ */\n+function getReplacedValues(\n+  type: ts.Type,\n+  operator: '&&' | '??' | '||',\n+): Set<unknown> | undefined {\n+  switch (operator) {\n+    case '&&':\n+      return getPossibleValues(type, isPossiblyTruthy);\n+    case '??':\n+      return getPossibleValues(type, isPossiblyNullish);\n+    case '||':\n+      return getPossibleValues(type, isPossiblyFalsy, toFalsyStaticValue);\n+  }\n+}",
+    "more": 487
+   },
+   {
+    "path": "packages/eslint-plugin/src/rules/require-await.ts",
+    "kind": "code",
+    "plus": 1,
+    "minus": 1,
+    "diff": "diff --git a/packages/eslint-plugin/src/rules/require-await.ts b/packages/eslint-plugin/src/rules/require-await.ts\n--- a/packages/eslint-plugin/src/rules/require-await.ts\n+++ b/packages/eslint-plugin/src/rules/require-await.ts\n@@ -63,7 +63,7 @@ export default createRule({\n         hasAsync: node.async,\n         hasAwait: false,\n         isAsyncYield: false,\n-        isGen: node.generator || false,\n+        isGen: node.generator,\n         upper: scopeInfo,\n       };\n     }"
+   },
+   {
+    "path": "packages/eslint-plugin/tests/rules/no-unnecessary-condition.test.ts",
+    "kind": "test",
+    "plus": 1955,
+    "minus": 0,
+    "diff": "diff --git a/packages/eslint-plugin/tests/rules/no-unnecessary-condition.test.ts b/packages/eslint-plugin/tests/rules/no-unnecessary-condition.test.ts\n--- a/packages/eslint-plugin/tests/rules/no-unnecessary-condition.test.ts\n+++ b/packages/eslint-plugin/tests/rules/no-unnecessary-condition.test.ts\n@@ -1560,6 +1560,370 @@ t.A?.A?.A?.VALUE;\n       // `Lowercase<string>` and `Uppercase<string>` index signatures require TS 4.9\n       dependencyConstraints: { typescript: '4.9' },\n     },\n+    // the right-hand side is not the only value the left-hand side can have\n+    `\n+declare const a: string | null | undefined;\n+const x = a ?? undefined;\n+    `,\n+    `\n+declare const a: string | null;\n+const x = a ?? undefined;\n+    `,\n+    `\n+declare const a: number;\n+const x = a || 0;\n+    `,\n+    `\n+declare const a: string | undefined;\n+const x = a || '';\n+    `,\n+    `\n+declare const a: boolean;\n+const x = a || true;\n+    `,\n+    `\n+declare const a: string | undefined;\n+const b = undefined;\n+const x = a ?? b;\n+    `,\n+    // the type of the left-hand side doesn't show all of its falsy values\n+    `\n+function f<T extends { a: boolean } | undefined>(value: T): boolean {\n+  return (value && value.a) || false;\n+}\n+    `,\n+    `\n+function f<T>(value: T, text: string | null): string | null {\n+  return (value && text) ?? null;\n+}\n+    `,\n+    `\n+type Id = string & { __brand: 'id' };\n+declare const id: Id;\n+declare const flag: boolean;\n+const x = (id && flag) || false;\n+    `,\n+    `\n+function f(value: unknown) {\n+  if (value === undefined) return null;\n+  return value || null;\n+}\n+    `,\n+    `\n+function f<T>(value: NonNullable<T> | false) {\n+  return value || false;\n+}",
+    "more": 1911
+   }
+  ]
+ },
+ {
   "key": "nestjs",
   "name": "NestJS",
   "repo": "nestjs/nest",

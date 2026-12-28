@@ -1,4 +1,4 @@
-// Fixes of Miit's merged into other people's projects, newest first. Drawn as a
+// Fixes and features of Miit's merged into other people's projects, newest first. Drawn as a
 // Git graph under the featured projects (components/ui/merged-upstream.tsx): a
 // new one needs only its entry here. The resumes, the GitHub profile, the
 // terminal's `projects` and `git show` (public/upstream-diffs.json: its diff),
@@ -21,12 +21,24 @@ export type Merge = {
 
 // The projects, as their lines are drawn, top to bottom
 export const UPSTREAM_PROJECTS: { name: string; about: string; next?: string }[] = [
+    { name: "typescript-eslint", about: "the standard linter for TypeScript" },
     { name: "SciPy", about: "Python's core library for scientific computing", next: "2.1.0" },
     { name: "NestJS", about: "the Node.js framework for server-side apps" },
     { name: "haystack", about: "deepset's framework for building with AI" },
 ];
 
 export const UPSTREAM: Merge[] = [
+    {
+        project: "typescript-eslint",
+        pr: 13419,
+        href: "https://github.com/typescript-eslint/typescript-eslint/pull/13419",
+        on: "28 Dec 2026",
+        fix: "The linter now points out fallbacks that can never change anything.",
+        code: ["name ?? undefined  // name: string | undefined"],
+        before: "// no warning",
+        after: "Unnecessary `?? undefined`, the left-hand side is already `undefined` whenever the right-hand side would be used.",
+        note: "It stays quiet where a fallback does matter, like `count || 0`, which also catches NaN.",
+    },
     {
         project: "NestJS",
         pr: 19014,
