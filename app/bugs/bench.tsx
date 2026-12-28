@@ -9,12 +9,12 @@ import { useScrollIn } from "@/lib/scroll-in";
 
 export type Fix = { project: string; about: string; title: string; story: string; pr: number; href: string; rgb: string; diff: [sign: "+" | "-" | " ", code: string][]; tail: string };
 
-function Switch({ fixed, onFix, name }: { fixed: boolean; onFix: (v: boolean) => void; name: string }) {
+function Switch({ fixed, onFix, name, mine }: { fixed: boolean; onFix: (v: boolean) => void; name: string; mine: string }) {
     return (
-        <div role="group" aria-label={`${name}, before or after the fix`} className="flex w-full max-w-sm rounded-xl bg-white/10 p-1">
+        <div role="group" aria-label={`${name}, before or after the ${mine}`} className="flex w-full max-w-sm rounded-xl bg-white/10 p-1">
             {[false, true].map((v) => (
                 <button key={String(v)} type="button" aria-pressed={fixed === v} onClick={() => onFix(v)} className={`h-11 flex-1 rounded-lg text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${fixed === v ? (v ? "bg-emerald-300 text-neutral-950" : "bg-rose-300 text-neutral-950") : "text-neutral-200 hover:text-white"}`}>
-                    {v ? "With my fix" : "Before my fix"}
+                    {v ? `With my ${mine}` : `Before my ${mine}`}
                 </button>
             ))}
         </div>
@@ -23,12 +23,12 @@ function Switch({ fixed, onFix, name }: { fixed: boolean; onFix: (v: boolean) =>
 
 const TONE = { "+": "bg-emerald-400/15 text-emerald-100", "-": "bg-rose-400/15 text-rose-100", " ": "text-neutral-400" } as const;
 /** The change itself, as it is in the pull request. */
-function Diff({ fix }: { fix: Fix }) {
+function Diff({ fix, mine }: { fix: Fix; mine: string }) {
     const box = useRef<HTMLDivElement>(null);
     useMotion(box, (el) => void gsap.from(el.querySelectorAll("code > span"), { opacity: 0, x: -14, duration: 0.4, ease: "power2.out", stagger: 0.07 }));
     return (
         <div ref={box}>
-            <p className="text-sm text-neutral-300">All it took</p>
+            <p className="text-sm text-neutral-300">{mine === "fix" ? "All it took" : "At the heart of it"}</p>
             <pre className="mt-2 rounded-lg bg-black/60 py-2.5 text-[13px] leading-relaxed"><code className="block">{fix.diff.map(([sign, code]) => <span key={code} className={`block whitespace-pre-wrap py-px pl-8 pr-3.5 -indent-5 [overflow-wrap:anywhere] ${TONE[sign]}`}>{sign} {code}</span>)}</code></pre>
             <p className="mt-2.5 max-w-md text-[15px] leading-snug text-neutral-300">{fix.tail}</p>
             <a href={fix.href} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-9 items-center gap-1 text-[15px] font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
@@ -38,7 +38,8 @@ function Diff({ fix }: { fix: Fix }) {
     );
 }
 
-export function Bench({ fix, fixed, onFix, children }: { fix: Fix; fixed: boolean; onFix: (v: boolean) => void; children: ReactNode }) {
+type BenchProps = { fix: Fix; fixed: boolean; onFix: (v: boolean) => void; /** what it's called: not all of them are fixes */ mine?: string; children: ReactNode };
+export function Bench({ fix, fixed, onFix, mine = "fix", children }: BenchProps) {
     const box = useRef<HTMLElement>(null);
     const title = useRef<HTMLHeadingElement>(null);
     useScrollIn(box, "[data-up]");
@@ -49,11 +50,11 @@ export function Bench({ fix, fixed, onFix, children }: { fix: Fix; fixed: boolea
                 <p data-up className="text-base"><span className="font-semibold text-[rgb(var(--c))]">{fix.project}</span><span className="text-neutral-400">, {fix.about}</span></p>
                 <h2 ref={title} className="mt-2 font-display text-[clamp(1.9rem,3.4vw,2.9rem)] font-bold leading-[1.03] tracking-tight">{fix.title}</h2>
                 <p data-up className="mt-3 max-w-md text-[17px] leading-snug text-neutral-200">{fix.story}</p>
-                <div data-up className="mt-5"><Switch fixed={fixed} onFix={onFix} name={fix.project} /></div>
-                <div className="mt-5 hidden min-h-[17rem] lg:block">{fixed && <Diff fix={fix} />}</div>
+                <div data-up className="mt-5"><Switch fixed={fixed} onFix={onFix} name={fix.project} mine={mine} /></div>
+                <div className="mt-5 hidden min-h-[17rem] lg:block">{fixed && <Diff fix={fix} mine={mine} />}</div>
             </div>
             <div data-up className="mt-6 min-w-0 lg:mt-0">{children}</div>
-            <div className="mt-6 lg:hidden">{fixed && <Diff fix={fix} />}</div>
+            <div className="mt-6 lg:hidden">{fixed && <Diff fix={fix} mine={mine} />}</div>
         </section>
     );
 }

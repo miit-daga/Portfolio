@@ -1,11 +1,12 @@
 "use client";
-import { IconActivityHeartbeat, IconDeviceGamepad2, IconHourglass, IconNotebook, IconSatellite } from "@tabler/icons-react";
+import { IconActivityHeartbeat, IconBug, IconDeviceGamepad2, IconHourglass, IconNotebook, IconSatellite } from "@tabler/icons-react";
 import { EXPERIMENTS, type Page } from "@/constants/experiments";
 import { trackEvent } from "@/lib/track";
 
 // The site's other pages, as small cards above the footer: its experiments, then the rest.
 
 const PAGES: Page[] = [
+    { href: "/bugs", event: "bugs_link", title: "Meet the bugs I fixed", line: "In SciPy, NestJS and more. Run into them yourself", Icon: IconBug, rgb: "251,113,133" },
     { href: "/arcade", event: "arcade_link", title: "Crew arcade", line: "Space games under real NASA skies", Icon: IconDeviceGamepad2, rgb: "45,212,191", newTab: true },
     { href: "/isro", event: "isro_link", title: "India in space", line: "ISRO's satellites, live, and its journeys to scale", Icon: IconSatellite, rgb: "251,146,60" },
     { href: "/time-machine", event: "time_machine_link", title: "Time machine", line: "How this site grew since March 2025", Icon: IconHourglass, rgb: "167,139,250" },
@@ -52,10 +53,10 @@ export function MoreToExplore() {
             </nav>
             <nav aria-labelledby="more-to-explore" className="mx-auto mt-12 w-full max-w-5xl px-4">
                 <Heading id="more-to-explore">More to explore</Heading>
-                {/* Five in a row from lg; two then three on tablets; on phones the first takes the full width */}
-                <ul className="grid grid-cols-2 gap-3 md:grid-cols-6 lg:grid-cols-5">
-                    {PAGES.map((p, i) => (
-                        <li key={p.href} className={`${i === 0 ? "col-span-2" : ""} ${i < 2 ? "md:col-span-3" : "md:col-span-2"} lg:col-span-1`}>
+                {/* Six: in twos on a phone, in threes from there */}
+                <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                    {PAGES.map((p) => (
+                        <li key={p.href}>
                             <Card {...p} />
                         </li>
                     ))}

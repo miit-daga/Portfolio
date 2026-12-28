@@ -362,10 +362,17 @@ export function MergedUpstream() {
 
                 {/* what the picked one changed */}
                 <div aria-live={drawing ? "off" : "polite"} className="border-t border-white/10 px-[4%] py-4">
-                    <p className="flex items-center gap-2 text-sm text-neutral-300">
-                        <span className="rounded-full bg-[rgb(var(--accent-rgb))] px-2.5 py-1 font-mono text-xs font-medium leading-none text-neutral-950">#{chosen.pr}</span>
-                        {chosen.project}
-                    </p>
+                    <div className="flex min-h-9 items-center justify-between gap-3 lg:-my-2">
+                        <p className="flex min-w-0 items-center gap-2 text-sm text-neutral-300">
+                            <span className="rounded-full bg-[rgb(var(--accent-rgb))] px-2.5 py-1 font-mono text-xs font-medium leading-none text-neutral-950">#{chosen.pr}</span>
+                            {chosen.project}
+                        </p>
+                        {chosen.tryAt && (
+                            <a href={`/bugs#${chosen.tryAt}`} onClick={() => trackEvent("bugs_link", { from: "upstream-panel", pr: chosen.pr })} className="inline-flex min-h-9 shrink-0 items-center rounded-lg bg-[rgb(var(--accent-rgb))] px-3.5 text-sm font-semibold text-neutral-950 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                Try it yourself
+                            </a>
+                        )}
+                    </div>
                     <p className="mt-2.5 text-base font-semibold leading-snug text-white">{chosen.fix}</p>
                     <dl className="mt-3 grid gap-3 md:grid-cols-2">
                         {[

@@ -17,6 +17,8 @@ export type Merge = {
     code?: string[];
     /** A word on the two, where they need it. */
     note?: string;
+    /** Where it can be tried, on /bugs. */
+    tryAt?: string;
 };
 
 // The projects, as their lines are drawn, top to bottom
@@ -31,6 +33,7 @@ export const UPSTREAM: Merge[] = [
     {
         project: "typescript-eslint",
         pr: 13419,
+        tryAt: "typescript-eslint",
         href: "https://github.com/typescript-eslint/typescript-eslint/pull/13419",
         on: "28 Dec 2026",
         fix: "The linter now points out fallbacks that can never change anything.",
@@ -42,6 +45,7 @@ export const UPSTREAM: Merge[] = [
     {
         project: "NestJS",
         pr: 19014,
+        tryAt: "nestjs",
         href: "https://github.com/nestjs/nest/pull/19014",
         on: "23 Dec 2026",
         fix: "Once an app's logging was switched off, asking for errors again did nothing.",
@@ -53,6 +57,7 @@ export const UPSTREAM: Merge[] = [
     {
         project: "SciPy",
         pr: 27357,
+        tryAt: "scipy",
         href: "https://github.com/scipy/scipy/pull/27357",
         on: "22 Dec 2026",
         fix: "Eight image processing functions could crash Python when given an empty footprint.",
@@ -64,6 +69,7 @@ export const UPSTREAM: Merge[] = [
     {
         project: "haystack",
         pr: 14311,
+        tryAt: "haystack",
         href: "https://github.com/deepset-ai/haystack/pull/14311",
         on: "18 Dec 2026",
         fix: "Editing an AI agent's request showed Japanese or Hindi lists as escape codes.",
@@ -74,6 +80,7 @@ export const UPSTREAM: Merge[] = [
     {
         project: "haystack",
         pr: 14279,
+        tryAt: "haystack",
         href: "https://github.com/deepset-ai/haystack/pull/14279",
         on: "17 Dec 2026",
         fix: "When one AI agent called another, text in scripts like Japanese could come back as escape codes.",
