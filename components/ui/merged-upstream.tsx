@@ -92,7 +92,8 @@ export function MergedUpstream() {
         <section aria-labelledby="merged-upstream" className="px-2 pb-8 pt-4">
             <h3 id="merged-upstream" data-sky-avoid className="font-display text-xl font-bold text-white">Merged upstream</h3>
             <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Bugs in software many people build on, and my fixes, now part of it. Pick a project, watch it go wrong, then merge my work.</p>
-            <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 lg:mt-4 lg:flex">
+            {/* (a layer of its own, always: what moves in it then leaves the rest of the page alone) */}
+            <div className="isolate mt-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 [contain:paint] [will-change:transform] lg:mt-4 lg:flex">
                 <Projects at={at} merged={merged} onPick={pick} />
                 <div ref={stage} className="min-w-0 flex-1">
                     <div key={`${pr}${fixed}`}>

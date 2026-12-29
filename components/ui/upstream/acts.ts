@@ -90,7 +90,9 @@ const ACTS: Record<number, Act> = { 13419: lint, 16973: stock, 19014: shop, 1910
 
 /** One scene's timeline, not running yet; made inside a gsap.context, which undoes it. */
 export function makeAct(stage: HTMLElement, pr: number, merged: boolean) {
-    const tl = gsap.timeline({ paused: true });
+    // (flat moves: with 3D ones each part would get a layer of its own on the graphics chip, and
+    // the browser would lay out the layers of the whole long page again, which blinks)
+    const tl = gsap.timeline({ paused: true, defaults: { force3D: false } });
     const q = (selector: string) => gsap.utils.toArray<HTMLElement>(selector, stage);
     ACTS[pr]?.(tl, q, merged);
     tl.from(q("[data-says]"), { opacity: 0, y: 14, duration: 0.45, ease: OUT }, merged ? 0.3 : 0);
