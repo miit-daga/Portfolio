@@ -3,7 +3,7 @@ import { UPSTREAM, UPSTREAM_PROJECTS } from "@/constants/upstream";
 // Where everything is on the graph of what was merged (graph.tsx), for it and for the film
 // that tells it (film.ts).
 
-/** By the day they were merged, oldest first, whichever line they're on: time runs left to right along all of them. */
+/** All of them, a project's earlier ones before its later ones. */
 export const ORDER = [...UPSTREAM].reverse();
 /** What the film goes near for: the first merge into each of the top three projects. The rest are drawn as it ends. */
 export const CLOSE_UPS = UPSTREAM_PROJECTS.slice(0, 3).flatMap((p) => ORDER.find((u) => u.project === p.name) ?? []);
@@ -21,12 +21,16 @@ export const [LEFT, RIGHT] = [4, 96]; // the ends of the lines, in %
 
 // Across the graph, in %: a milestone at every step, most of them other people's commits. A
 // branch leaves from one, Miit's own commit is right under the next, and it's merged at the
-// one after. Two in a row into the same project have someone else's between them, as they did
-const [FIRST, LAST] = [6, 90];
-const inARow = (i: number) => i > 0 && ORDER[i - 1].project === ORDER[i].project;
-const LEAVES = ORDER.map((_, i) => 2 * i + ORDER.filter((_, n) => n <= i && inARow(n)).length); // at which step
-const STEPS = LEAVES[LEAVES.length - 1] + 2;
+// one after. The merges are in columns, the same on every line: where one is says nothing
+// about when it was
+const [FIRST, LAST, STEPS] = [6, 90, 17];
 const STEP = (LAST - FIRST) / STEPS;
+const COLUMNS = [5, 12]; // the steps where branches leave: a project's first merge, and its second
+const columnsFor = (merges: number) => (merges <= COLUMNS.length ? COLUMNS : Array.from({ length: merges }, (_, k) => 1 + Math.round((k * (STEPS - 4)) / (merges - 1))));
+const LEAVES = ORDER.map((u) => {
+    const same = ORDER.filter((o) => o.project === u.project);
+    return columnsFor(same.length)[same.indexOf(u)];
+});
 /** How wide a branch is. */
 export const SLOT = 2 * STEP;
 export const leaveAt = (i: number) => FIRST + STEP * LEAVES[i];
