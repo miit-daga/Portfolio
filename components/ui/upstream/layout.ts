@@ -18,13 +18,19 @@ export const CLOSE_SET: Fit = { LINE: 38, DIP: 20, ROW: 90 };
 export const WIDE = "(min-width: 1024px)";
 export const PAD = 16; // px above the first project's row
 export const [LEFT, RIGHT] = [4, 96]; // the ends of the lines, in %
-export const DOTS = Array.from({ length: 16 }, (_, i) => 6 + i * 5.55); // other people's commits
 
-// Across the graph, in %: each merge has a slot, in that order
-const START = 4;
-export const SLOT = (92 - START) / ORDER.length;
-export const mergeAt = (i: number) => START + SLOT * (i + 1) - SLOT * 0.12;
-export const leaveAt = (i: number) => START + SLOT * i + SLOT * 0.18;
+// Across the graph, in %: each merge has a slot, in that order, and two of other people's
+// commits to each. A branch leaves from one of them, comes back where there'd be another, and
+// Miit's own commit is right under the one between
+const [FIRST, LAST] = [6, 90];
+export const SLOT = (LAST - FIRST) / ORDER.length;
+export const leaveAt = (i: number) => FIRST + SLOT * i;
+export const mergeAt = (i: number) => FIRST + SLOT * (i + 1);
+/** Where other people's commits are on a project's line: everywhere but where he merged. */
+export const dotsOf = (project: string) => {
+    const merged = ORDER.flatMap((u, i) => (u.project === project ? [2 * (i + 1)] : []));
+    return Array.from({ length: 2 * ORDER.length + 1 }, (_, n) => n).filter((n) => !merged.includes(n)).map((n) => FIRST + (SLOT / 2) * n);
+};
 
 /** A branch, in a box 100 wide, stretched to its slot. */
 export const branch = (dip: number) => `M0,0 C20,0 14,${dip} 34,${dip} L66,${dip} C86,${dip} 80,0 100,0`;

@@ -1,5 +1,5 @@
 import { gsap } from "gsap";
-import { DOTS, LEFT, ORDER, RIGHT, SLOT, leaveAt, mergeAt, type Fit } from "./layout";
+import { LEFT, ORDER, RIGHT, SLOT, leaveAt, mergeAt, type Fit } from "./layout";
 
 // One project's line, as it is once the light that runs along it has come as far as `x`, in %
 // of the graph: the light goes round by each of Miit's branches, and what's behind it is
@@ -27,6 +27,7 @@ function readBranch(row: HTMLElement, i: number) {
 export function makeLine(row: HTMLElement, project: string, fit: Fit) {
     const all = (q: string) => [...row.querySelectorAll<HTMLElement>(q)];
     const [[line], [mine], [light], [tail], dots] = ["[data-line]", "[data-mine]", "[data-light]", "[data-tail]", "[data-dot]"].map(all);
+    const places = dots.map((d) => Number(d.dataset.dot));
     const branches = ORDER.flatMap((u, i) => (u.project === project ? [readBranch(row, i)] : []));
     const touched = new Set<HTMLElement>();
     const put = (el: HTMLElement | null, style: Partial<CSSStyleDeclaration>) => {
@@ -40,7 +41,7 @@ export function makeLine(row: HTMLElement, project: string, fit: Fit) {
         let below = 0;
         put(line, { clipPath: shown((at - LEFT) / (RIGHT - LEFT)) });
         put(mine, { clipPath: shown(within((at - branches[0].to) / (RIGHT - branches[0].to))) });
-        dots.forEach((d, n) => grown(d, (at - DOTS[n]) / 1.2));
+        dots.forEach((d, n) => grown(d, (at - places[n]) / 1.2));
         for (const b of branches) {
             const part = within((at - b.from) / (b.to - b.from));
             const middle = (b.from + b.to) / 2;

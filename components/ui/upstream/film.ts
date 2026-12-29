@@ -121,7 +121,7 @@ export function makeFilm(card: HTMLElement, fit: Fit, onEnd: () => void) {
             const middle = (leaveAt(i) + mergeAt(i)) / 2;
             if (k) tl.to(cam, { x: middle - SLOT * 0.25, row: r, duration: 0.7, ease: "power2.inOut" }, at - 0.25);
             else Object.assign(cam, { x: middle - SLOT * 0.25, row: r });
-            tl.to(cam, { x: middle + SLOT * 0.3, duration: TOLD - 0.8, ease: "sine.inOut" }, at + 0.5);
+            tl.to(cam, { x: middle + SLOT * 0.1, duration: TOLD - 0.8, ease: "sine.inOut" }, at + 0.5);
             tl.to(p.rows[r], { opacity: 1, duration: 0.4 }, at);
             if (k < CLOSE_UPS.length - 1) tl.to(p.rows[r], { opacity: 0, duration: 0.25 }, at + TOLD - 0.25);
             const scene = { tl, p, k, i, line: lines[r], at };

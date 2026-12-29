@@ -1,7 +1,7 @@
 import type { Merge } from "@/constants/upstream";
 import { UPSTREAM_PROJECTS } from "@/constants/upstream";
 import { cn } from "@/lib/utils";
-import { CLOSE_UPS, DOTS, ORDER, branch, leaveAt, mergeAt, type Fit } from "./layout";
+import { CLOSE_UPS, ORDER, branch, dotsOf, leaveAt, mergeAt, type Fit } from "./layout";
 
 // The graph itself: a line for each project, and Miit's branches leaving it and joining back
 // in. As it's drawn here it's whole; what only the film shows is marked data-only, and hidden.
@@ -19,7 +19,7 @@ function Mark({ merge, i, fit, picked, onPick }: { merge: Merge; i: number; fit:
             aria-pressed={on}
             aria-label={`${merge.project} pull request ${merge.pr}`}
             onClick={() => onPick(merge.pr)}
-            className="group absolute rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent-rgb))]"
+            className="group absolute z-[5] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent-rgb))]"
             style={{ left: `${from}%`, width: `calc(${to - from}% + 14px)`, top: fit.LINE - 14, height: fit.DIP + 50 }}
         >
             {/* his commit, at the bottom of the branch */}
@@ -27,7 +27,7 @@ function Mark({ merge, i, fit, picked, onPick }: { merge: Merge; i: number; fit:
             <span aria-hidden data-land={i} className="absolute" style={{ left: "calc(100% - 14px)", top: 14 }}>
                 <span className={cn("absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[rgb(var(--accent-rgb))] transition-[width,height,background-color,box-shadow] duration-200", on ? "h-5 w-5 bg-[rgb(var(--accent-rgb))] shadow-[0_0_14px_rgba(var(--accent-rgb),0.7)]" : "h-4 w-4 bg-neutral-950 group-hover:bg-[rgba(var(--accent-rgb),0.45)]")} />
             </span>
-            <span data-number={i} className={cn("absolute", beside && "max-sm:ml-9")} style={{ left: "calc((100% - 14px) / 2)", top: fit.DIP + 25 }}>
+            <span data-number={i} className={cn("absolute", beside && "max-sm:ml-12", ORDER[i + 1]?.project === merge.project && "max-sm:ml-2")} style={{ left: "calc((100% - 14px) / 2)", top: fit.DIP + 25 }}>
                 <span className={cn("absolute -translate-x-1/2 rounded-full border px-2.5 py-1 font-mono text-xs font-medium leading-none transition-colors", on ? "border-[rgb(var(--accent-rgb))] bg-[rgb(var(--accent-rgb))] text-neutral-950" : "border-[rgba(var(--accent-rgb),0.6)] bg-[rgba(var(--accent-rgb),0.12)] text-white group-hover:bg-[rgba(var(--accent-rgb),0.35)]")}>#{merge.pr}</span>
             </span>
         </button>
@@ -56,7 +56,7 @@ function Line({ name, next, fit }: { name: string; next?: string; fit: Fit }) {
         <>
             {/* the project's own line, with other people's commits on it */}
             <span aria-hidden data-line className="absolute left-[4%] right-[4%] h-0.5 -translate-y-1/2 bg-gradient-to-r from-white/10 via-white/45 to-white/45" style={{ top }} />
-            {DOTS.map((x) => <span key={x} aria-hidden data-dot={x} className="absolute -ml-[3px] -mt-[3px] h-1.5 w-1.5 rounded-full bg-neutral-400" style={{ left: `${x}%`, top }} />)}
+            {dotsOf(name).map((x) => <span key={x} aria-hidden data-dot={x} className="absolute z-10 -ml-[3px] -mt-[3px] h-1.5 w-1.5 rounded-full bg-neutral-400" style={{ left: `${x}%`, top }} />)}
             {/* from his first merge on, it carries his colour */}
             <span aria-hidden data-mine className="absolute right-[4%] h-[3px] -translate-y-1/2 rounded-full bg-[rgb(var(--accent-rgb))] shadow-[0_0_10px_rgba(var(--accent-rgb),0.6)]" style={{ top, left: `${mergeAt(first)}%` }} />
             {/* the light that runs along it, in the film */}
