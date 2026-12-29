@@ -27,7 +27,7 @@ function Mark({ merge, i, fit, picked, onPick }: { merge: Merge; i: number; fit:
             <span aria-hidden data-land={i} className="absolute" style={{ left: "calc(100% - 14px)", top: 14 }}>
                 <span className={cn("absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[rgb(var(--accent-rgb))] transition-[width,height,background-color,box-shadow] duration-200", on ? "h-5 w-5 bg-[rgb(var(--accent-rgb))] shadow-[0_0_14px_rgba(var(--accent-rgb),0.7)]" : "h-4 w-4 bg-neutral-950 group-hover:bg-[rgba(var(--accent-rgb),0.45)]")} />
             </span>
-            <span data-number={i} className={cn("absolute", beside && "max-sm:ml-6", ORDER[i + 1]?.project === merge.project && "max-sm:ml-2")} style={{ left: "calc((100% - 14px) / 2)", top: fit.DIP + 25 }}>
+            <span data-number={i} className={cn("absolute", beside && "max-sm:ml-10", ORDER[i + 1]?.project === merge.project && "max-sm:ml-2")} style={{ left: "calc((100% - 14px) / 2)", top: fit.DIP + 25 }}>
                 <span className={cn("absolute -translate-x-1/2 rounded-full border px-2.5 py-1 font-mono text-xs font-medium leading-none transition-colors", on ? "border-[rgb(var(--accent-rgb))] bg-[rgb(var(--accent-rgb))] text-neutral-950" : "border-[rgba(var(--accent-rgb),0.6)] bg-[rgba(var(--accent-rgb),0.12)] text-white group-hover:bg-[rgba(var(--accent-rgb),0.35)]")}>#{merge.pr}</span>
             </span>
         </button>
