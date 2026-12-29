@@ -19,17 +19,22 @@ export const WIDE = "(min-width: 1024px)";
 export const PAD = 16; // px above the first project's row
 export const [LEFT, RIGHT] = [4, 96]; // the ends of the lines, in %
 
-// Across the graph, in %: each merge has a slot, in that order, and two of other people's
-// commits to each. A branch leaves from one of them, comes back where there'd be another, and
-// Miit's own commit is right under the one between
+// Across the graph, in %: a milestone at every step, most of them other people's commits. A
+// branch leaves from one, Miit's own commit is right under the next, and it's merged at the
+// one after. Two in a row into the same project have someone else's between them, as they did
 const [FIRST, LAST] = [6, 90];
-export const SLOT = (LAST - FIRST) / ORDER.length;
-export const leaveAt = (i: number) => FIRST + SLOT * i;
-export const mergeAt = (i: number) => FIRST + SLOT * (i + 1);
+const inARow = (i: number) => i > 0 && ORDER[i - 1].project === ORDER[i].project;
+const LEAVES = ORDER.map((_, i) => 2 * i + ORDER.filter((_, n) => n <= i && inARow(n)).length); // at which step
+const STEPS = LEAVES[LEAVES.length - 1] + 2;
+const STEP = (LAST - FIRST) / STEPS;
+/** How wide a branch is. */
+export const SLOT = 2 * STEP;
+export const leaveAt = (i: number) => FIRST + STEP * LEAVES[i];
+export const mergeAt = (i: number) => leaveAt(i) + SLOT;
 /** Where other people's commits are on a project's line: everywhere but where he merged. */
 export const dotsOf = (project: string) => {
-    const merged = ORDER.flatMap((u, i) => (u.project === project ? [2 * (i + 1)] : []));
-    return Array.from({ length: 2 * ORDER.length + 1 }, (_, n) => n).filter((n) => !merged.includes(n)).map((n) => FIRST + (SLOT / 2) * n);
+    const merged = ORDER.flatMap((u, i) => (u.project === project ? [LEAVES[i] + 2] : []));
+    return Array.from({ length: STEPS + 1 }, (_, n) => n).filter((n) => !merged.includes(n)).map((n) => FIRST + STEP * n);
 };
 
 /** A branch, in a box 100 wide, stretched to its slot. */
