@@ -11,7 +11,7 @@ export type PassingHand = { show: (u: number) => void };
 
 type Thing = { id: string; km: number; /** how far across the picture, from the middle, in half heights */ side: number; big: number; turn: number };
 const THINGS: Thing[] = [
-    { id: "plane", km: 11.3, side: 0.42, big: 0.62, turn: -40 },
+    { id: "jet", km: 11.3, side: 0.3, big: 0.72, turn: 4 },
     { id: "balloon", km: 41.4, side: 0.5, big: 0.4, turn: 0 },
     { id: "iss", km: 420, side: 0.36, big: 0.72, turn: -6 },
     { id: "hubble", km: 520, side: -0.12, big: 0.4, turn: 14 },
@@ -56,7 +56,7 @@ export function Passing({ ref }: { ref: Ref<PassingHand> }) {
             {THINGS.map((t) => (
                 <div key={t.id} className="invisible absolute left-0 top-0 w-[56vh] will-change-transform">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img alt="" className="h-auto w-full" />
+                    <img alt="" fetchPriority="high" className="h-auto w-full" />
                 </div>
             ))}
         </div>

@@ -2,6 +2,6 @@ earthset.webp: the Earth setting behind the Moon, from Orion, Artemis II, April 
 iss.webp: the space station from Soyuz, October 2018. NASA/Roscosmos (iss056e201248), cut out of its background.
 hubble.webp: the Hubble Space Telescope as Atlantis let it go, May 2009. NASA (s125e012050), public domain, cut out of its background.
 gps.webp: a Navstar 2F satellite. U.S. Air Force, public domain, cut out of its background.
-plane.webp: "Boeing 787-8 planform", Compdude123, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/), cut out of its background and made lighter; the cut-out is shared under the same licence.
+jet.webp: NASA's DC-8 Airborne Laboratory in flight, February 1998. NASA/Carla Thomas (EC98-44428-007), public domain, cut out of its background.
 balloon.webp: "2020-11 Kerguelen Islands - Weather balloon 02", Antoine Lamielle, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), cut out of its background; the cut-out is shared under the same licence.
 The ground: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), CC BY 4.0; from higher up, NASA's Blue Marble (GIBS), public domain. Streets: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.
