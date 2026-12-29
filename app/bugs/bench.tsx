@@ -4,10 +4,10 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 import { gsap, riseWords, useMotion } from "@/lib/motion";
 import { useScrollIn } from "@/lib/scroll-in";
 
-// What the three benches share: the story, the switch between before and after, and the
+// What the benches share: the story, the switch between before and after, and the
 // lines of code that made the difference.
 
-export type Fix = { project: string; about: string; title: string; story: string; pr: number; href: string; rgb: string; diff: [sign: "+" | "-" | " ", code: string][]; tail: string };
+export type Fix = { /** where a link lands, when it isn't the project's name */ id?: string; project: string; about: string; title: string; story: string; pr: number; href: string; rgb: string; diff: [sign: "+" | "-" | " ", code: string][]; tail: string };
 
 function Switch({ fixed, onFix, name, mine }: { fixed: boolean; onFix: (v: boolean) => void; name: string; mine: string }) {
     return (
@@ -45,7 +45,7 @@ export function Bench({ fix, fixed, onFix, mine = "fix", children }: BenchProps)
     useScrollIn(box, "[data-up]");
     useMotion(title, (el) => void gsap.timeline({ scrollTrigger: { trigger: el, start: "top 85%", once: true } }).add(riseWords(el, { each: 0.05 })));
     return (
-        <section ref={box} id={fix.project.toLowerCase()} style={{ ["--c" as string]: fix.rgb }} className="scroll-mt-6 border-t border-white/10 py-14 lg:grid lg:min-h-[86dvh] lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:py-20">
+        <section ref={box} id={fix.id ?? fix.project.toLowerCase()} style={{ ["--c" as string]: fix.rgb }} className="scroll-mt-6 border-t border-white/10 py-14 lg:grid lg:min-h-[86dvh] lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:py-20">
             <div>
                 <p data-up className="text-base"><span className="font-semibold text-[rgb(var(--c))]">{fix.project}</span><span className="text-neutral-400">, {fix.about}</span></p>
                 <h2 ref={title} className="mt-2 font-display text-[clamp(1.9rem,3.4vw,2.9rem)] font-bold leading-[1.03] tracking-tight">{fix.title}</h2>

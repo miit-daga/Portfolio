@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SIDE, askAbout, dumps, greyErosion, makeLogger, runErosion } from "./bugs";
+import { SIDE, askAbout, dumps, greyErosion, logsOf, makeLogger, runErosion } from "./bugs";
 
 const logged = (fixed: boolean) => {
     const out: string[] = [];
@@ -18,6 +18,19 @@ test("NestJS: once switched off, asking for errors did nothing; now it does", ()
         logger.override(false);
         logger.error("hidden again");
         assert.equal(out.includes("hidden again"), false);
+    }
+});
+
+test("NestJS: asking for the console did nothing once levels were chosen too; now it does", () => {
+    const said: Parameters<typeof logsOf>[0] = [["log", "a"], ["error", "b"]];
+    const went = (levels: ("log" | "error")[] | undefined, forceConsole: boolean, fixed: boolean) => logsOf(said, { levels, forceConsole }, fixed).map((l) => `${l.text} ${l.to}`);
+    assert.deepEqual(went(["error"], true, false), ["b screen"]);
+    assert.deepEqual(went(["error"], true, true), ["b console"]);
+    assert.deepEqual(went(["log"], true, false), ["a screen", "b screen"]); // (whatever is graver comes too)
+    for (const fixed of [false, true]) {
+        assert.deepEqual(went(undefined, true, fixed), ["a console", "b console"]);
+        assert.deepEqual(went(["error"], false, fixed), ["b screen"]);
+        assert.deepEqual(went(undefined, false, fixed), ["a screen", "b screen"]);
     }
 });
 

@@ -1,4 +1,4 @@
-// Three bugs Miit fixed in other people's projects, small enough to run on a page
+// Bugs Miit fixed in other people's projects, small enough to run on a page
 // (app/bugs), each with its fix or without it. The logic is the projects' own.
 
 // ---- NestJS: common/services/logger.service.ts ---------------------------------------
@@ -24,6 +24,26 @@ export function makeLogger(fixed: () => boolean, print: (text: string) => void) 
         },
         error: (text: string) => instance?.print("error", text),
     };
+}
+
+// ---- NestJS: core/nest-factory.ts ----------------------------------------------------
+
+export type Logged = { level: Level; text: string; to: "console" | "screen" };
+type Options = { levels?: Level[]; forceConsole: boolean };
+
+const GRAVE: Record<Level, number> = { log: 0, warn: 1, error: 2 };
+/** The levels chosen, and whatever is graver than all of them. */
+const isOn = (level: Level, levels: Level[]) => levels.includes(level) || GRAVE[level] >= Math.max(...levels.map((l) => GRAVE[l]));
+
+/** Where an app's log lines go, with the options it was made with; those not asked for go nowhere. */
+export function logsOf(said: [Level, string][], { levels, forceConsole }: Options, fixed: boolean): Logged[] {
+    const make = (to: Logged["to"]) => ({ to, levels: ["log", "error", "warn"] as Level[] });
+    let instance = make("screen");
+    // (this one line is the fix)
+    if (fixed && forceConsole && levels) instance = make("console");
+    if (levels) instance.levels = levels;
+    else if (forceConsole) instance = make("console");
+    return said.filter(([level]) => isOn(level, instance.levels)).map(([level, text]) => ({ level, text, to: instance.to }));
 }
 
 // ---- SciPy: ndimage/_filters.py ------------------------------------------------------

@@ -34,6 +34,7 @@ export const UPSTREAM: Merge[] = [
     {
         project: "NestJS",
         pr: 19103,
+        tryAt: "nestjs-console",
         href: "https://github.com/nestjs/nest/pull/19103",
         on: "29 Dec 2026",
         fix: "Asking for logs through the console did nothing once log levels were chosen too.",
