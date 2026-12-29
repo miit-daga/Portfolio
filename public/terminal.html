@@ -6029,7 +6029,7 @@
                         for (const proj of repos) {
                             if (!proj.featured && !dividerShown) {
                                 dividerShown = true;
-                                // The same as the site's Git graph (constants/upstream.ts)
+                                // The same as on the site (constants/upstream.ts)
                                 await typeRaw(`\n<span class="highlight-dim">- merged into other people's projects -</span>`);
                                 for (const [name, what, href] of [
                                     ['typescript-eslint', 'A check for fallbacks that can never change anything', 'https://github.com/typescript-eslint/typescript-eslint/pull/13419'],
