@@ -23,6 +23,7 @@ export type Merge = {
 
 // The projects, as their lines are drawn, top to bottom
 export const UPSTREAM_PROJECTS: { name: string; about: string; next?: string }[] = [
+    { name: "Mongoose", about: "the MongoDB library for Node.js", next: "9.14.0" },
     { name: "typescript-eslint", about: "the standard linter for TypeScript" },
     { name: "SciPy", about: "Python's core library for scientific computing", next: "2.1.0" },
     { name: "NestJS", about: "the Node.js framework for server-side apps" },
@@ -30,6 +31,18 @@ export const UPSTREAM_PROJECTS: { name: string; about: string; next?: string }[]
 ];
 
 export const UPSTREAM: Merge[] = [
+    {
+        project: "Mongoose",
+        pr: 16973,
+        tryAt: "mongoose",
+        href: "https://github.com/Automattic/mongoose/pull/16973",
+        on: "29 Dec 2026",
+        fix: "Setting a number and then incrementing it before saving stored the wrong total.",
+        code: ["doc.n = 3  // the database has 10", "doc.$inc('n', 2); await doc.save()"],
+        before: "// the document says 5, the database 12",
+        after: "// both say 5",
+        note: "There was no error to notice it by. Planned for Mongoose 9.14.0.",
+    },
     {
         project: "typescript-eslint",
         pr: 13419,
@@ -40,7 +53,7 @@ export const UPSTREAM: Merge[] = [
         code: ["name ?? undefined  // name: string | undefined"],
         before: "// no warning",
         after: "Unnecessary `?? undefined`, the left-hand side is already `undefined` whenever the right-hand side would be used.",
-        note: "It stays quiet where a fallback does matter, like `count || 0`, which also catches NaN.",
+        note: "It stays quiet where a fallback does matter, like `count || 0`, which also catches NaN. Out in 8.78.0.",
     },
     {
         project: "NestJS",

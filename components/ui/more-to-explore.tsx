@@ -6,7 +6,7 @@ import { trackEvent } from "@/lib/track";
 // The site's other pages, as small cards above the footer: its experiments, then the rest.
 
 const PAGES: Page[] = [
-    { href: "/bugs", event: "bugs_link", title: "Meet the bugs I fixed", line: "In SciPy, NestJS and more. Run into them yourself", Icon: IconBug, rgb: "251,113,133" },
+    { href: "/bugs", event: "bugs_link", title: "Meet the bugs I fixed", line: "In Mongoose, SciPy and more. Run into them yourself", Icon: IconBug, rgb: "251,113,133" },
     { href: "/arcade", event: "arcade_link", title: "Crew arcade", line: "Space games under real NASA skies", Icon: IconDeviceGamepad2, rgb: "45,212,191", newTab: true },
     { href: "/isro", event: "isro_link", title: "India in space", line: "ISRO's satellites, live, and its journeys to scale", Icon: IconSatellite, rgb: "251,146,60" },
     { href: "/time-machine", event: "time_machine_link", title: "Time machine", line: "How this site grew since March 2025", Icon: IconHourglass, rgb: "167,139,250" },

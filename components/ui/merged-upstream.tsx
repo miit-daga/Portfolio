@@ -23,9 +23,9 @@ import { cn } from "@/lib/utils";
 const ORDER = [...UPSTREAM].reverse();
 // The project's line, in px from its row's top; how far a branch drops below it; and a
 // row's height. On a wide screen, where a name and what it is share a line, it's closer
-// set, so that four rows and the panel still fit a laptop's, and the page can hold for it
+// set, so that five rows and the panel still fit a laptop's, and the page can hold for it
 type Fit = { LINE: number; DIP: number; ROW: number };
-const [ROOMY, CLOSE_SET]: Fit[] = [{ LINE: 54, DIP: 28, ROW: 120 }, { LINE: 40, DIP: 22, ROW: 96 }];
+const [ROOMY, CLOSE_SET]: Fit[] = [{ LINE: 54, DIP: 28, ROW: 120 }, { LINE: 38, DIP: 20, ROW: 90 }];
 const WIDE = "(min-width: 1024px)";
 const [LEFT, RIGHT] = [4, 96]; // the ends of the lines, in %
 const PAD = 16; // px above the first project's row
@@ -41,6 +41,13 @@ const leaveAt = (i: number) => START + SLOT * i + SLOT * 0.18;
 
 // A branch, in a box 100 wide, stretched to its slot
 const branch = (dip: number) => `M0,0 C20,0 14,${dip} 34,${dip} L66,${dip} C86,${dip} 80,0 100,0`;
+
+const PressHint = ({ className }: { className: string }) => (
+    <p className={cn("items-center gap-2 text-sm font-medium text-white", className)}>
+        <IconPointer className="h-4 w-4 shrink-0 text-[rgb(var(--accent-rgb))]" aria-hidden />
+        Press a number to see what it changed
+    </p>
+);
 
 export function MergedUpstream() {
     const [picked, setPicked] = useState(UPSTREAM[0].pr);
@@ -264,15 +271,16 @@ export function MergedUpstream() {
     return (
         <section ref={root} aria-labelledby="merged-upstream" className="px-2 pb-8 pt-4 lg:pb-4">
             <h3 id="merged-upstream" data-sky-avoid className="font-display text-xl font-bold text-white">Merged upstream</h3>
-            <p data-sky-avoid className="mt-1 text-sm text-neutral-300">Fixes and features of mine that are now part of other people&apos;s projects. <a href="/bugs" onClick={() => trackEvent("bugs_link", { from: "upstream" })} className="font-medium text-white underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-[rgb(var(--accent-rgb))]">Run into the bugs yourself</a></p>
+            <div className="mt-1 lg:flex lg:items-baseline lg:justify-between lg:gap-6">
+                <p data-sky-avoid className="text-sm text-neutral-300">Fixes and features of mine that are now part of other people&apos;s projects. <a href="/bugs" onClick={() => trackEvent("bugs_link", { from: "upstream" })} className="font-medium text-white underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-[rgb(var(--accent-rgb))]">Run into the bugs yourself</a></p>
+                {/* (up here on a wide screen, where the height is wanted for the rows) */}
+                <PressHint className="hidden shrink-0 lg:flex" />
+            </div>
 
-            <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950">
-                <p className="flex items-center gap-2 border-b border-white/10 px-[4%] py-3 text-sm font-medium text-white">
-                    <IconPointer className="h-4 w-4 shrink-0 text-[rgb(var(--accent-rgb))]" aria-hidden />
-                    Press a number to see what that fix changed
-                </p>
+            <div className="mt-5 overflow-hidden lg:mt-4 rounded-2xl border border-white/10 bg-neutral-950">
+                <PressHint className="flex border-b border-white/10 px-[4%] py-3 lg:hidden" />
                 <div ref={ref} className="relative overflow-clip">
-                    <div ref={world} className="relative pb-1.5 pt-4" style={{ transformOrigin: "0 0" }}>
+                    <div ref={world} className="relative pb-7 pt-4 sm:pb-1.5" style={{ transformOrigin: "0 0" }}>
                     {UPSTREAM_PROJECTS.map((project) => (
                         <div key={project.name} data-row className="relative" style={{ height: ROW }}>
                             <p data-name className="absolute left-[4%] right-[4%] top-0 flex flex-wrap items-baseline gap-x-3">
@@ -337,7 +345,8 @@ export function MergedUpstream() {
                                                 className={cn("absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[rgb(var(--accent-rgb))] transition-[width,height,background-color,box-shadow] duration-200", on ? "h-5 w-5 bg-[rgb(var(--accent-rgb))] shadow-[0_0_14px_rgba(var(--accent-rgb),0.7)]" : "h-4 w-4 bg-neutral-950 group-hover:bg-[rgba(var(--accent-rgb),0.45)]")}
                                             />
                                             </span>
-                                            <span data-part={i} className="absolute" style={{ left: "calc((100% - 14px) / 2)", top: DIP + 25 }}>
+                                            {/* (on a phone two in a row would run into each other: the second goes lower) */}
+                                            <span data-part={i} className={cn("absolute", i > 0 && ORDER[i - 1].project === u.project && "max-sm:mt-6")} style={{ left: "calc((100% - 14px) / 2)", top: DIP + 25 }}>
                                             <span
                                                 className={cn("absolute -translate-x-1/2 rounded-full border px-2.5 py-1 font-mono text-xs font-medium leading-none transition-colors", on ? "border-[rgb(var(--accent-rgb))] bg-[rgb(var(--accent-rgb))] text-neutral-950" : "border-[rgba(var(--accent-rgb),0.6)] bg-[rgba(var(--accent-rgb),0.12)] text-white group-hover:bg-[rgba(var(--accent-rgb),0.35)]")}
                                             >

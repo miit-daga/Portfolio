@@ -12,7 +12,7 @@ const FIX: Fix = {
     title: "The code that does nothing at all",
     story: "This one wasn't a bug. I taught the linter to catch something: a fallback that can never change anything. Can you tell which ones those are? Some only look it.",
     diff: [["+", "case '??':"], ["+", "  return getPossibleValues(type, isPossiblyNullish);"], ["+", "case '||':"], ["+", "  return getPossibleValues(type, isPossiblyFalsy, toFalsyStaticValue);"]],
-    tail: "A small piece of nearly 500 lines. It works out everything the left side can be when the right side is used. If that's only ever the same thing, the right side is dead weight. Most of the work was in knowing when to say nothing.",
+    tail: "A small piece of nearly 500 lines. It works out everything the left side can be when the right side is used. If that's only ever the same thing, the right side is dead weight. Most of the work was in knowing when to say nothing. It's out, in version 8.78.0.",
 };
 
 /** The line of code; what's useless in it is underlined, once the linter has said so. */

@@ -1,5 +1,30 @@
 [
  {
+  "key": "mongoose",
+  "name": "Mongoose",
+  "repo": "Automattic/mongoose",
+  "pr": 16973,
+  "sha": "cfbb6e80473a807bb0c09f39ecf6bf4c3d34f209",
+  "title": "fix(document): keep a `$set` when `$inc()` is called on the same path before `save()`",
+  "say": "Setting a number and then incrementing it before saving stored the wrong total.",
+  "files": [
+   {
+    "path": "lib/document.js",
+    "kind": "code",
+    "plus": 5,
+    "minus": 2,
+    "diff": "diff --git a/lib/document.js b/lib/document.js\n--- a/lib/document.js\n+++ b/lib/document.js\n@@ -1852,8 +1852,11 @@ Document.prototype.$inc = function $inc(path, val) {\n   }\n \n   if (shouldSet) {\n-    this.$__.primitiveAtomics = this.$__.primitiveAtomics || {};\n-    this.$__.primitiveAtomics[path] = { $inc: valToInc };\n+    // If `path` was set since the last `save()`, keep sending it as a `$set`\n+    if (previousInc != null || !this.isDirectModified(path)) {\n+      this.$__.primitiveAtomics = this.$__.primitiveAtomics || {};\n+      this.$__.primitiveAtomics[path] = { $inc: valToInc };\n+    }\n     this.markModified(path);\n     this.$__setValue(path, valToSet);\n   }"
+   },
+   {
+    "path": "test/document.test.js",
+    "kind": "test",
+    "plus": 33,
+    "minus": 0,
+    "diff": "diff --git a/test/document.test.js b/test/document.test.js\n--- a/test/document.test.js\n+++ b/test/document.test.js\n@@ -12113,6 +12113,27 @@ describe('document', function() {\n         assert.equal(res.counter, 5);\n       });\n \n+      it('treats as a $set if $inc after set (gh-16885)', async function() {\n+        await Test.create({ counter: 10 });\n+        const doc = await Test.findOne();\n+\n+        doc.counter = 3;\n+        doc.$inc('counter', 2);\n+        doc.$inc('counter', 1);\n+        assert.deepStrictEqual(doc.getChanges(), { $set: { counter: 6 } });\n+        await doc.save();\n+\n+        let res = await Test.findOne();\n+        assert.equal(res.counter, 6);\n+\n+        doc.$inc('counter', 2);\n+        assert.deepStrictEqual(doc.getChanges(), { $inc: { counter: 2 } });\n+        await doc.save();\n+\n+        res = await Test.findOne();\n+        assert.equal(res.counter, 8);\n+      });\n+\n       it('tries to cast to number', async function() {\n         await Test.create({ counter: 0 });\n         const doc = await Test.findOne();\n@@ -12170,6 +12191,18 @@ describe('document', function() {\n         const res = await Test.findById(doc);\n         assert.equal(res.nested.counter, 5);\n       });\n+\n+      it('treats as a $set if $inc after setting nested path (gh-16885)', async function() {\n+        await Test.create({ nested: { counter: 10 } });\n+        const doc = await Test.findOne();\n+\n+        doc.nested.counter = 3;\n+        doc.$inc('nested.counter', 2);\n+        await doc.save();\n+\n+        const res = await Test.findById(doc);\n+        assert.equal(res.nested.counter, 5);\n+      });\n     });\n \n     describe('subdocuments', function() {"
+   }
+  ]
+ },
+ {
   "key": "typescript-eslint",
   "name": "typescript-eslint",
   "repo": "typescript-eslint/typescript-eslint",

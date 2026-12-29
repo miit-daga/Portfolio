@@ -101,7 +101,7 @@ export default function BriefPage() {
                         </ul>
                         <p className="mt-4 text-[15px] leading-snug text-neutral-300">B.Tech in Information Technology, VIT Vellore, CGPA 9.22. AWS Certified Cloud Practitioner.</p>
                         <p className="mt-2 text-[15px] leading-snug text-neutral-300">
-                            Merged into <a href="https://github.com/typescript-eslint/typescript-eslint/pull/13419" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>typescript-eslint</a>, <a href="https://github.com/scipy/scipy/pull/27357" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>SciPy</a>, <a href="https://github.com/nestjs/nest/pull/19014" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>NestJS</a>, <a href="https://github.com/deepset-ai/haystack/pulls?q=is%3Apr+is%3Amerged+author%3Amiit-daga" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>haystack</a>: <a href="/bugs" className={`font-semibold text-white ${link}`}>try it</a>.
+                            Merged into <a href="https://github.com/Automattic/mongoose/pull/16973" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>Mongoose</a>, <a href="https://github.com/typescript-eslint/typescript-eslint/pull/13419" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>typescript-eslint</a>, <a href="https://github.com/scipy/scipy/pull/27357" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>SciPy</a>, <a href="https://github.com/nestjs/nest/pull/19014" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>NestJS</a>, <a href="https://github.com/deepset-ai/haystack/pulls?q=is%3Apr+is%3Amerged+author%3Amiit-daga" target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>haystack</a>.
                         </p>
                     </section>
                 </div>
@@ -111,6 +111,7 @@ export default function BriefPage() {
                     <a className={link} href="https://github.com/miit-daga" target="_blank" rel="noopener noreferrer">GitHub</a>
                     <a className={link} href="https://www.linkedin.com/in/miit-daga" target="_blank" rel="noopener noreferrer">LinkedIn</a>
                     <a className={link} href="https://orcid.org/0009-0005-4629-458X" target="_blank" rel="noopener noreferrer">All papers</a>
+                    <a className={link} href="/bugs">Bugs I fixed</a>
                     <Link className={`${link} md:ml-auto`} href="/">See the full site, planets and all</Link>
                 </footer>
             </div>
