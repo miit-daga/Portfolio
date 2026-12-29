@@ -21,12 +21,13 @@ export type Merge = {
     tryAt?: string;
 };
 
-// The projects, as their lines are drawn, top to bottom
+// The projects, as their lines are drawn, top to bottom: by how much each matters, as on the
+// resumes, /bugs, /brief and in the terminal
 export const UPSTREAM_PROJECTS: { name: string; about: string; next?: string }[] = [
-    { name: "Mongoose", about: "the MongoDB library for Node.js", next: "9.14.0" },
     { name: "typescript-eslint", about: "the standard linter for TypeScript" },
-    { name: "SciPy", about: "Python's core library for scientific computing", next: "2.1.0" },
+    { name: "Mongoose", about: "the MongoDB library for Node.js", next: "9.14.0" },
     { name: "NestJS", about: "the Node.js framework for server-side apps" },
+    { name: "SciPy", about: "Python's core library for scientific computing", next: "2.1.0" },
     { name: "haystack", about: "deepset's framework for building with AI" },
 ];
 

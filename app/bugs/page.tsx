@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "../experiments.css";
 import { Bugs } from "./bugs";
 
-const description = "Bugs Miit Daga fixed in Mongoose, NestJS, SciPy and haystack, and a check he added to typescript-eslint, small enough to run in your browser.";
+const description = "A check Miit Daga added to typescript-eslint, and bugs he fixed in Mongoose, NestJS, SciPy and haystack, small enough to run in your browser.";
 
 export const metadata: Metadata = {
     title: "Meet the bugs I fixed",

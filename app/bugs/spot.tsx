@@ -10,7 +10,7 @@ import { Bench, PANEL, PRESS, type Fix } from "./bench";
 const FIX: Fix = {
     project: "typescript-eslint", about: "the standard linter for TypeScript", rgb: "165,180,252", pr: 13419, href: "https://github.com/typescript-eslint/typescript-eslint/pull/13419",
     title: "The code that does nothing at all",
-    story: "This one wasn't a bug. I taught the linter to catch something: a fallback that can never change anything. Can you tell which ones those are? Some only look it.",
+    story: "This one isn't a bug I fixed. It's a mistake I taught the linter to catch: a fallback that can never change anything. Can you tell which ones those are? Some only look it.",
     diff: [["+", "case '??':"], ["+", "  return getPossibleValues(type, isPossiblyNullish);"], ["+", "case '||':"], ["+", "  return getPossibleValues(type, isPossiblyFalsy, toFalsyStaticValue);"]],
     tail: "A small piece of nearly 500 lines. It works out everything the left side can be when the right side is used. If that's only ever the same thing, the right side is dead weight. Most of the work was in knowing when to say nothing. It's out, in version 8.78.0.",
 };
