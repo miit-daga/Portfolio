@@ -21,7 +21,7 @@ function useKit(box: RefObject<HTMLElement | null>) {
 }
 
 /** Plays the scene that's on, from its beginning, whenever it changes: the first one once it's in sight. */
-export function useActs(box: RefObject<HTMLElement | null>, project: string, merged: boolean) {
+export function useActs(box: RefObject<HTMLElement | null>, pr: number, merged: boolean) {
     const kit = useKit(box);
     const begun = useRef(false);
     useLayoutEffect(() => {
@@ -32,7 +32,7 @@ export function useActs(box: RefObject<HTMLElement | null>, project: string, mer
         if (late) return void (begun.current = true);
         let io: IntersectionObserver | undefined;
         const ctx = kit.inContext(() => {
-            const tl = kit.makeAct(el, project, merged);
+            const tl = kit.makeAct(el, pr, merged);
             if (begun.current) return void tl.play();
             tl.progress(0.0001).pause();
             io = new IntersectionObserver(([e]) => {
@@ -47,5 +47,5 @@ export function useActs(box: RefObject<HTMLElement | null>, project: string, mer
             io?.disconnect();
             ctx.revert();
         };
-    }, [box, kit, project, merged]);
+    }, [box, kit, pr, merged]);
 }

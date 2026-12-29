@@ -13,31 +13,49 @@ import { useActs } from "./upstream/use-acts";
 // there as it ends.
 
 const LINK = "inline-flex min-h-9 items-center gap-1 rounded-sm font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-[rgb(var(--accent-rgb))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent-rgb))]";
-const mergesOf = (project: string) => UPSTREAM.filter((u) => u.project === project).reverse();
+/** The scenes for one project, by where they are among them all. */
+const scenesOf = (project: string) => SCENES.flatMap((s, i) => (s.project === project ? [i] : []));
 
-type Pick = { at: number; merged: string[]; onPick: (at: number) => void };
+type Pick = { at: number; merged: number[]; onPick: (at: number) => void };
 function Projects({ at, merged, onPick }: Pick) {
     return (
         <div role="group" aria-label="Projects" className="grid grid-cols-2 gap-1 border-b border-white/10 p-2 lg:w-64 lg:shrink-0 lg:grid-cols-1 lg:content-start lg:border-b-0 lg:border-r lg:p-3">
-            {SCENES.map(({ project }, i) => (
-                <button key={project} type="button" aria-pressed={at === i} onClick={() => onPick(i)} className={cn("flex min-h-11 items-center justify-between gap-1 rounded-lg px-2 py-1.5 sm:px-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:min-h-[3.6rem]", at === i ? "bg-[rgba(var(--accent-rgb),0.18)] text-white" : "text-neutral-300 hover:bg-white/5 hover:text-white")}>
-                    <span className="min-w-0">
-                        <span className="block truncate font-display text-[13px] font-bold sm:text-[15px] lg:text-base">{project}</span>
-                        <span className="hidden text-xs leading-snug text-neutral-400 lg:block">{UPSTREAM_PROJECTS.find((p) => p.name === project)?.about}</span>
-                    </span>
-                    {merged.includes(project) && <IconCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-emerald-300" stroke={3} aria-label="merged" />}
-                </button>
-            ))}
+            {UPSTREAM_PROJECTS.map(({ name, about }) => {
+                const [mine, on] = [scenesOf(name), SCENES[at].project === name];
+                return (
+                    <button key={name} type="button" aria-pressed={on} onClick={() => onPick(mine[0])} className={cn("flex min-h-11 items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-3 lg:min-h-[3.6rem]", on ? "bg-[rgba(var(--accent-rgb),0.18)] text-white" : "text-neutral-300 hover:bg-white/5 hover:text-white")}>
+                        <span className="min-w-0">
+                            <span className="block truncate font-display text-[13px] font-bold sm:text-[15px] lg:text-base">{name}</span>
+                            <span className="hidden text-xs leading-snug text-neutral-400 lg:block">{about}</span>
+                        </span>
+                        {mine.every((i) => merged.includes(SCENES[i].pr)) && <IconCheck className="h-3.5 w-3.5 shrink-0 text-emerald-300 sm:h-4 sm:w-4" stroke={3} aria-label="merged" />}
+                    </button>
+                );
+            })}
         </div>
     );
 }
 
-function Foot({ project }: { project: string }) {
-    const merges = mergesOf(project);
+/** Where there's been more than one into the same project: which of them. (On a phone it's down with the links, as 1 and 2.) */
+function Which({ at, onPick, low = false }: Omit<Pick, "merged"> & { low?: boolean }) {
+    const mine = scenesOf(SCENES[at].project);
+    if (mine.length < 2) return null;
     return (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:gap-x-5">
-            {merges.map((m) => <a key={m.pr} href={m.href} target="_blank" rel="noopener noreferrer" className={LINK}>#{m.pr}<IconArrowUpRight className="h-4 w-4" aria-hidden /><span className="sr-only"> on GitHub</span></a>)}
-            <a href={`/bugs#${merges[0].tryAt}`} onClick={() => trackEvent("bugs_link", { from: "upstream-stage", pr: merges[0].pr })} className={LINK}>Try the full version</a>
+        <div role="group" aria-label="Which of my fixes" className={cn("shrink-0 rounded-lg bg-white/10 p-0.5", low ? "flex sm:hidden" : "hidden sm:flex")}>
+            {mine.map((i, n) => <button key={i} type="button" aria-pressed={i === at} aria-label={`Fix #${SCENES[i].pr}`} onClick={() => onPick(i)} className={cn("min-h-9 min-w-9 rounded-md px-2 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-3", i === at ? "bg-white text-neutral-950" : "text-neutral-200 hover:text-white")}>{low ? n + 1 : `#${SCENES[i].pr}`}</button>)}
+        </div>
+    );
+}
+
+function Foot({ at, onPick }: Omit<Pick, "merged">) {
+    const { pr } = SCENES[at];
+    const merge = UPSTREAM.find((u) => u.pr === pr);
+    if (!merge) return null;
+    return (
+        <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 text-sm max-sm:w-full sm:gap-x-5">
+            <Which at={at} onPick={onPick} low />
+            <a href={merge.href} target="_blank" rel="noopener noreferrer" className={LINK}>#{pr}<IconArrowUpRight className="h-4 w-4" aria-hidden /><span className="sr-only"> on GitHub</span></a>
+            <a href={`/bugs#${merge.tryAt}`} onClick={() => trackEvent("bugs_link", { from: "upstream-stage", pr })} className={LINK}><span className="max-sm:hidden">Try the full version</span><span className="sm:hidden">Full version</span></a>
         </div>
     );
 }
@@ -56,18 +74,19 @@ function Buttons({ fixed, what, next, onMerge, onUndo, onNext }: Doing) {
 
 export function MergedUpstream() {
     const [at, setAt] = useState(0);
-    const [merged, setMerged] = useState<string[]>([]);
+    const [merged, setMerged] = useState<number[]>([]);
     const stage = useRef<HTMLDivElement>(null);
-    const { project, says, Show } = SCENES[at];
-    const fixed = merged.includes(project);
-    useActs(stage, project, fixed);
+    const { project, pr, says, Show } = SCENES[at];
+    const next = SCENES[at + 1];
+    const fixed = merged.includes(pr);
+    useActs(stage, pr, fixed);
     const pick = (i: number) => {
         setAt(i);
-        trackEvent("upstream_pick", { project: SCENES[i].project });
+        trackEvent("upstream_pick", { pr: SCENES[i].pr });
     };
     const merge = () => {
-        setMerged([...merged, project]);
-        trackEvent("upstream_merge", { project });
+        setMerged([...merged, pr]);
+        trackEvent("upstream_merge", { pr });
     };
     return (
         <section aria-labelledby="merged-upstream" className="px-2 pb-8 pt-4">
@@ -76,13 +95,16 @@ export function MergedUpstream() {
             <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 lg:mt-4 lg:flex">
                 <Projects at={at} merged={merged} onPick={pick} />
                 <div ref={stage} className="min-w-0 flex-1">
-                    <div key={`${project}${fixed}`}>
-                        <p data-says role="status" className={cn("min-h-[4.3rem] px-4 pt-4 font-display text-xl font-bold leading-tight tracking-tight sm:min-h-0 sm:px-6 sm:pt-5 sm:text-2xl", fixed ? "text-emerald-200" : "text-white")}>{says[fixed ? 1 : 0]}</p>
-                        <div className="mx-4 mt-4 h-[22.5rem] overflow-hidden sm:h-[19.5rem] rounded-xl border border-white/10 sm:mx-6"><Show merged={fixed} /></div>
+                    <div key={`${pr}${fixed}`}>
+                        <div className="flex min-h-[4.3rem] items-start justify-between gap-3 px-4 pt-4 sm:min-h-[3.6rem] sm:items-center sm:px-6">
+                            <p data-says role="status" className={cn("font-display text-xl font-bold leading-tight tracking-tight sm:text-2xl", fixed ? "text-emerald-200" : "text-white")}>{says[fixed ? 1 : 0]}</p>
+                            <Which at={at} onPick={pick} />
+                        </div>
+                        <div className="mx-4 mt-3 h-[22.5rem] overflow-hidden sm:h-[19.5rem] rounded-xl border border-white/10 sm:mx-6"><Show merged={fixed} /></div>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
-                        <Buttons fixed={fixed} what={project === "typescript-eslint" ? "change" : "fix"} next={SCENES[at + 1]?.project} onMerge={merge} onUndo={() => setMerged(merged.filter((m) => m !== project))} onNext={() => pick(at + 1)} />
-                        <Foot project={project} />
+                        <Buttons fixed={fixed} what={project === "typescript-eslint" ? "change" : "fix"} next={next && (next.project === project ? "fix 2" : next.project)} onMerge={merge} onUndo={() => setMerged(merged.filter((m) => m !== pr))} onNext={() => pick(at + 1)} />
+                        <Foot at={at} onPick={pick} />
                     </div>
                 </div>
             </div>

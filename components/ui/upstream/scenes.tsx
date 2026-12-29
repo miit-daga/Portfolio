@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
-import { IconMessageCircle, IconX } from "@tabler/icons-react";
-import { askAbout, makeLogger, maxOf, runErosion } from "@/lib/bugs";
+import { IconCheck, IconMessageCircle, IconX } from "@tabler/icons-react";
+import { askAbout, dumps, logsOf, makeLogger, maxOf, runErosion } from "@/lib/bugs";
 import { add, afterSaving, freshCounter, setTo, toSend } from "@/lib/counter";
 import { isUseless, sayUseless } from "@/lib/fallbacks";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // gets there is acts.ts, which knows the parts by their data- names.
 
 type SceneProps = { merged: boolean };
-export type Scene = { project: string; /** What's to be seen, before and after. */ says: [before: string, after: string]; Show: ComponentType<SceneProps> };
+export type Scene = { project: string; pr: number; /** What's to be seen, before and after. */ says: [before: string, after: string]; Show: ComponentType<SceneProps> };
 
 const CODE = "font-mono text-[12px] leading-relaxed sm:text-[15px]";
 
@@ -81,15 +81,37 @@ function Shop({ merged }: SceneProps) {
         <div className="grid h-full grid-rows-[auto_1fr] sm:grid-cols-[14rem_1fr] sm:grid-rows-1">
             <div className="bg-[#f3efe8] p-4 text-neutral-900 sm:p-6">
                 <p className="text-sm text-neutral-600">Payments today</p>
-                <ul className="mt-1.5 flex gap-4 sm:mt-3 sm:block sm:space-y-3">
-                    {AMOUNTS.map((a) => <li key={a} data-pay className="sm:flex sm:items-center sm:justify-between"><span className="block font-display text-base font-bold tabular-nums sm:text-xl">{a}</span><span className="flex items-center gap-0.5 text-[13px] font-semibold text-rose-700"><IconX className="h-3.5 w-3.5" stroke={3} aria-hidden />Failed</span></li>)}
+                <ul className="mt-1.5 flex gap-4 sm:mt-5 sm:block sm:space-y-7">
+                    {AMOUNTS.map((a) => <li key={a} data-pay className="sm:flex sm:items-center sm:justify-between"><span className="block font-display text-base font-bold tabular-nums sm:text-[1.7rem]">{a}</span><span className="flex items-center gap-0.5 text-[13px] font-semibold text-rose-700"><IconX className="h-3.5 w-3.5" stroke={3} aria-hidden />Failed</span></li>)}
                 </ul>
             </div>
-            <div className="bg-[#0a0c10] p-4 font-mono text-[12px] leading-relaxed sm:p-6 sm:text-sm">
+            <div className="bg-[#0a0c10] p-4 font-mono text-[12px] leading-relaxed sm:p-6 sm:text-[15px]">
                 <p className="text-neutral-400">{"// switched off, then asked for errors"}<br />app.useLogger([&apos;error&apos;])</p>
-                <ul className="mt-3 space-y-1.5">{lines.map((l) => <li key={l} data-log className="text-rose-100"><span className="font-semibold text-rose-400">ERROR</span> {l}</li>)}</ul>
-                {!lines.length && <p data-silence className="mt-3 font-sans text-base text-neutral-300">Three have failed, and there&apos;s nothing here.</p>}
+                <ul className="mt-3 space-y-1.5 sm:mt-6 sm:space-y-4">{lines.map((l) => <li key={l} data-log className="text-rose-100"><span className="font-semibold text-rose-400">ERROR</span> {l}</li>)}</ul>
+                {!lines.length && <p data-silence className="mt-3 font-sans text-base text-neutral-300 sm:mt-6 sm:text-lg">Three have failed, and there&apos;s nothing here.</p>}
             </div>
+        </div>
+    );
+}
+
+// ---- NestJS again: a test that listens on the console, and an error that goes by it ----
+
+const REFUSED = "The card was refused";
+function Heard({ merged }: SceneProps) {
+    const [line] = logsOf([["log", "One lamp, brass"], ["error", REFUSED]], { levels: ["error"], forceConsole: true }, merged);
+    const heard = line.to === "console";
+    return (
+        <div className="flex h-full flex-col justify-between gap-3 bg-[#0a0c10] p-4 sm:p-6">
+            <p className="font-mono text-[12px] leading-relaxed text-neutral-400 sm:text-sm">{"NestFactory.create(Shop, { logger: ['error'], forceConsole: true })"}</p>
+            <div className="grid flex-1 gap-3 sm:grid-cols-2">
+                {([["The console, where the test listens", heard], ["Straight to the screen", !heard]] as const).map(([where, here]) => (
+                    <div key={where} className="rounded-xl bg-white/5 px-4 py-3">
+                        <p className="text-[13px] text-neutral-300 sm:text-sm">{where}</p>
+                        {here && <p data-line className="mt-2 font-mono text-[13px] text-rose-100 sm:mt-4 sm:text-[15px]"><span className="font-semibold text-rose-400">ERROR</span> {line.text}</p>}
+                    </div>
+                ))}
+            </div>
+            <p data-verdict className={cn("flex items-center gap-2 rounded-xl px-4 py-3 text-[15px] font-semibold sm:text-lg", heard ? "bg-emerald-400/15 text-emerald-200" : "bg-rose-500/25 text-rose-100")}>{heard ? <><IconCheck className="h-5 w-5 shrink-0" stroke={3} aria-hidden />Test passed</> : <><IconX className="h-5 w-5 shrink-0" stroke={3} aria-hidden />Test failed: no error was logged</>}</p>
         </div>
     );
 }
@@ -128,6 +150,19 @@ function Trip({ merged }: SceneProps) {
     );
 }
 
+// ---- haystack again: one agent's answer to another ------------------------------------
+
+function Agents({ merged }: SceneProps) {
+    const answer = `{"city": ${dumps(["東京"], !merged).slice(1, -1)}}`;
+    return (
+        <div className="flex h-full flex-col justify-center gap-4 bg-[#0b1411] p-4 sm:p-8">
+            <p data-ask className="self-start rounded-2xl rounded-tl-sm bg-white/10 px-4 py-2.5 text-[15px] text-neutral-100 sm:text-lg"><span className="block text-xs text-neutral-400">One agent asks</span>Which city should they see first?</p>
+            <div data-question className={cn("max-w-full self-end rounded-2xl rounded-tr-sm border px-4 py-3 sm:px-6 sm:py-4", merged ? "border-emerald-300/40 bg-emerald-300/10" : "border-white/10 bg-white/5")}><p className="text-xs text-neutral-400">The other answers</p><p dir="ltr" className={cn("mt-1 font-mono text-lg [overflow-wrap:anywhere] sm:text-3xl", merged ? "text-white" : "text-rose-100")}><span data-words>{answer}</span></p></div>
+            <p data-answer className="text-[15px] text-neutral-300 sm:text-base">{merged ? "Tokyo, just as it was written." : "It said Tokyo, in Japanese. It didn't arrive that way."}</p>
+        </div>
+    );
+}
+
 // ---- mingo: the highest of three prices, one of them missing --------------------------
 
 const SHOPS: [string, number | undefined][] = [["Lakeside", 1499], ["Old Town", undefined], ["Station", 1799]];
@@ -153,10 +188,12 @@ function Prices({ merged }: SceneProps) {
 }
 
 export const SCENES: Scene[] = [
-    { project: "typescript-eslint", says: ["Part of this code does nothing. Nobody says so.", "Now the linter points right at it."], Show: Linter },
-    { project: "Mongoose", says: ["Count 3, add 2, save. The database gets 12.", "Now the database gets 5 as well."], Show: Stock },
-    { project: "NestJS", says: ["Payments are failing. The log won't say why.", "Now it says what's wrong."], Show: Shop },
-    { project: "SciPy", says: ["One empty setting takes Python down with it.", "Now it says what's wrong, and carries on."], Show: Filter },
-    { project: "haystack", says: ["You're asked to approve something you can't read.", "Now you can read what you're agreeing to."], Show: Trip },
-    { project: "mingo", says: ["One shop has no price, and the highest is lost.", "Now the missing one is passed over."], Show: Prices },
+    { project: "typescript-eslint", pr: 13419, says: ["Part of this code does nothing. Nobody says so.", "Now the linter points right at it."], Show: Linter },
+    { project: "Mongoose", pr: 16973, says: ["Count 3, add 2, save. The database gets 12.", "Now the database gets 5 as well."], Show: Stock },
+    { project: "NestJS", pr: 19014, says: ["Payments fail, and the log says nothing.", "Now it says what's wrong."], Show: Shop },
+    { project: "NestJS", pr: 19103, says: ["There's an error, and the test never hears it.", "Now the test hears it."], Show: Heard },
+    { project: "SciPy", pr: 27357, says: ["One empty setting takes Python down with it.", "Now it says what's wrong, and carries on."], Show: Filter },
+    { project: "haystack", pr: 14311, says: ["You have to approve this. What does it say?", "Now you can read what you're agreeing to."], Show: Trip },
+    { project: "haystack", pr: 14279, says: ["One AI answers another, and this arrives.", "Now it arrives as it was written."], Show: Agents },
+    { project: "mingo", pr: 669, says: ["One shop has no price, and the highest is lost.", "Now the missing one is passed over."], Show: Prices },
 ];

@@ -42,6 +42,12 @@ const shop: Act = (tl, q, merged) => {
     tl.from(q("[data-silence]"), { opacity: 0, duration: 0.6 }, 1.9);
 };
 
+const heard: Act = (tl, q, merged) => {
+    // (without the fix it goes right by where the test is listening)
+    tl.from(q("[data-line]"), merged ? { y: -26, opacity: 0, duration: 0.5, ease: OUT } : { x: () => (window.innerWidth < 640 ? 0 : -(q("[data-line]")[0].parentElement?.offsetWidth ?? 300)), y: () => (window.innerWidth < 640 ? -110 : 0), opacity: 0, duration: 1, ease: "power2.inOut" }, merged ? 0.15 : 0.5);
+    tl.from(q("[data-verdict]"), { opacity: 0, y: 12, duration: 0.4, ease: POP }, merged ? 0.7 : 1.7);
+};
+
 const filter: Act = (tl, q, merged) => {
     const [photo, pass, out] = ["[data-photo]", "[data-pass]", "[data-out]"].map(q);
     tl.fromTo(pass, { opacity: 1, top: "0%" }, { top: merged ? "0%" : "62%", duration: merged ? 0.35 : 0.9, ease: "none" }, 0.2).to(pass, { opacity: 0, duration: 0.1 });
@@ -80,13 +86,13 @@ const prices: Act = (tl, q, merged) => {
     tl.set(value, { textContent: end }, 1.5).fromTo(value, { x: -9 }, { x: 0, duration: 0.6, ease: "elastic.out(1,0.22)", immediateRender: false }, 1.5);
 };
 
-const ACTS: Record<string, Act> = { "typescript-eslint": lint, Mongoose: stock, NestJS: shop, SciPy: filter, haystack: trip, mingo: prices };
+const ACTS: Record<number, Act> = { 13419: lint, 16973: stock, 19014: shop, 19103: heard, 27357: filter, 14311: trip, 14279: trip, 669: prices };
 
 /** One scene's timeline, not running yet; made inside a gsap.context, which undoes it. */
-export function makeAct(stage: HTMLElement, project: string, merged: boolean) {
+export function makeAct(stage: HTMLElement, pr: number, merged: boolean) {
     const tl = gsap.timeline({ paused: true });
     const q = (selector: string) => gsap.utils.toArray<HTMLElement>(selector, stage);
-    ACTS[project]?.(tl, q, merged);
+    ACTS[pr]?.(tl, q, merged);
     tl.from(q("[data-says]"), { opacity: 0, y: 14, duration: 0.45, ease: OUT }, merged ? 0.3 : 0);
     return tl;
 }
