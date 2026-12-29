@@ -1,5 +1,44 @@
 [
  {
+  "key": "nestjs",
+  "name": "NestJS",
+  "repo": "nestjs/nest",
+  "pr": 19103,
+  "sha": "c8ae7ae39149dd603d4187a9c39898cfb5ef0d42",
+  "title": "fix(core,testing): respect the force console option with log levels",
+  "say": "Asking for logs through the console did nothing once log levels were chosen too.",
+  "files": [
+   {
+    "path": "packages/core/nest-factory.ts",
+    "kind": "code",
+    "plus": 5,
+    "minus": 0,
+    "diff": "diff --git a/packages/core/nest-factory.ts b/packages/core/nest-factory.ts\n--- a/packages/core/nest-factory.ts\n+++ b/packages/core/nest-factory.ts\n@@ -375,6 +375,11 @@ export class NestFactoryStatic {\n       return;\n     }\n     const { logger, bufferLogs, autoFlushLogs, forceConsole } = options;\n+    if (forceConsole && Array.isArray(logger)) {\n+      // Log levels are set on the current logger, so replace it first\n+      // with one that writes through the console\n+      Logger.overrideLogger(new ConsoleLogger({ forceConsole: true }));\n+    }\n     if ((logger as boolean) !== true && !isNil(logger)) {\n       Logger.overrideLogger(logger);\n     } else if (forceConsole) {"
+   },
+   {
+    "path": "packages/testing/testing-module.ts",
+    "kind": "code",
+    "plus": 4,
+    "minus": 0,
+    "diff": "diff --git a/packages/testing/testing-module.ts b/packages/testing/testing-module.ts\n--- a/packages/testing/testing-module.ts\n+++ b/packages/testing/testing-module.ts\n@@ -170,6 +170,10 @@ export class TestingModule extends NestApplicationContext {\n       return;\n     }\n     const { logger, forceConsole } = options;\n+    if (forceConsole && Array.isArray(logger)) {\n+      // As with NestFactory: the log levels are set on this logger below\n+      Logger.overrideLogger(new ConsoleLogger({ forceConsole: true }));\n+    }\n     // As with NestFactory: \"logger: true\" keeps the current (testing) logger\n     if ((logger as boolean) !== true && !isNil(logger)) {\n       Logger.overrideLogger(logger);"
+   },
+   {
+    "path": "packages/core/test/nest-factory.spec.ts",
+    "kind": "test",
+    "plus": 51,
+    "minus": 0,
+    "diff": "diff --git a/packages/core/test/nest-factory.spec.ts b/packages/core/test/nest-factory.spec.ts\n--- a/packages/core/test/nest-factory.spec.ts\n+++ b/packages/core/test/nest-factory.spec.ts\n@@ -3,6 +3,7 @@ import {\n   Get,\n   type INestApplication,\n   Injectable,\n+  Logger,\n   Module,\n } from '@nestjs/common';\n import * as internal from '@nestjs/common/internal';\n@@ -159,6 +160,56 @@ describe('NestFactory', () => {\n     });\n   });\n \n+  describe('when \"forceConsole\" is used with log levels', () => {\n+    const previousLogger = (Logger as any).staticInstanceRef;\n+    const previousLogLevels = (Logger as any).logLevels;\n+\n+    afterEach(() => {\n+      vi.restoreAllMocks();\n+      (Logger as any).staticInstanceRef = previousLogger;\n+      (Logger as any).logLevels = previousLogLevels;\n+    });\n+\n+    const spyOnOutput = () => ({\n+      log: vi.spyOn(console, 'log').mockImplementation(() => {}),\n+      error: vi.spyOn(console, 'error').mockImplementation(() => {}),\n+      stdout: vi.spyOn(process.stdout, 'write').mockImplementation(() => true),\n+      stderr: vi.spyOn(process.stderr, 'write').mockImplementation(() => true),\n+    });\n+\n+    it('should log the enabled levels through the console', async () => {\n+      const output = spyOnOutput();\n+      const app = await NestFactory.create(TestModule, new FastifyAdapter(), {\n+        logger: ['error'],\n+        forceConsole: true,\n+      });\n+      const logger = new Logger('TestContext');\n+      logger.error('message');\n+      logger.log('hidden');\n+      await app.close();\n+\n+      expect(output.error).toHaveBeenCalledOnce();\n+      expect(output.error.mock.calls[0][0]).toContain('message');\n+      expect(output.log).not.toHaveBeenCalled();\n+      expect(output.stdout).not.toHaveBeenCalled();\n+      expect(output.stderr).not.toHaveBeenCalled();\n+    });\n+\n+    it('should keep using the console when the levels change later', async () => {\n+      const output = spyOnOutput();\n+      const context = await NestFactory.createApplicationContext(TestModule, {\n+        logger: ['error'],\n+        forceConsole: true,\n+      });\n+      context.useLogger(['log']);\n+      new Logger('TestContext').log('message');\n+      await context.close();\n+\n+      expect(output.log).toHaveBeenCalledOnce();\n+      expect(output.stdout).not.toHaveBeenCalled();\n+    });\n+  });\n+\n   describe('when passed module metadata', () => {\n     it('should create an application from the metadata', async () => {\n       const app = await NestFactory.create("
+   },
+   {
+    "path": "packages/testing/test/testing-module.spec.ts",
+    "kind": "test",
+    "plus": 28,
+    "minus": 0,
+    "diff": "diff --git a/packages/testing/test/testing-module.spec.ts b/packages/testing/test/testing-module.spec.ts\n--- a/packages/testing/test/testing-module.spec.ts\n+++ b/packages/testing/test/testing-module.spec.ts\n@@ -253,6 +253,34 @@ describe('TestingModule', () => {\n       expect(stdoutWriteSpy).not.toHaveBeenCalled();\n     });\n \n+    it('should log through the console when \"forceConsole\" is used with log levels', async () => {\n+      @ModuleDecorator({})\n+      class TestAppModule {}\n+\n+      const module = await Test.createTestingModule({\n+        imports: [TestAppModule],\n+      }).compile();\n+\n+      module.createNestApplication(createMockAdapter() as any, {\n+        logger: ['warn'],\n+        forceConsole: true,\n+      });\n+\n+      const consoleLogSpy = vi\n+        .spyOn(console, 'log')\n+        .mockImplementation(() => {});\n+      const stdoutWriteSpy = vi\n+        .spyOn(process.stdout, 'write')\n+        .mockImplementation(() => true);\n+      const logger = new Logger('TestContext');\n+      logger.warn('message');\n+      logger.log('hidden');\n+\n+      expect(consoleLogSpy).toHaveBeenCalledOnce();\n+      expect(consoleLogSpy.mock.calls[0][0]).toContain('message');\n+      expect(stdoutWriteSpy).not.toHaveBeenCalled();\n+    });\n+\n     it('should prefer a custom logger over \"forceConsole\"', async () => {\n       @ModuleDecorator({})\n       class TestAppModule {}"
+   }
+  ]
+ },
+ {
   "key": "mongoose",
   "name": "Mongoose",
   "repo": "Automattic/mongoose",

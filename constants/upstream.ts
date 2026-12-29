@@ -32,6 +32,17 @@ export const UPSTREAM_PROJECTS: { name: string; about: string; next?: string }[]
 
 export const UPSTREAM: Merge[] = [
     {
+        project: "NestJS",
+        pr: 19103,
+        href: "https://github.com/nestjs/nest/pull/19103",
+        on: "29 Dec 2026",
+        fix: "Asking for logs through the console did nothing once log levels were chosen too.",
+        code: ["NestFactory.create(App, {", "logger: ['log', 'error'], forceConsole: true })"],
+        before: "// logs skip the console",
+        after: "// logs go through console.log and console.error",
+        note: "Test tools read logs from the console, so they missed these. Not in a release yet.",
+    },
+    {
         project: "Mongoose",
         pr: 16973,
         tryAt: "mongoose",
