@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SIDE, askAbout, dumps, greyErosion, logsOf, makeLogger, runErosion } from "./bugs";
+import { SIDE, askAbout, dumps, greyErosion, logsOf, makeLogger, maxOf, minOf, runErosion } from "./bugs";
 
 const logged = (fixed: boolean) => {
     const out: string[] = [];
@@ -32,6 +32,17 @@ test("NestJS: asking for the console did nothing once levels were chosen too; no
         assert.deepEqual(went(["error"], false, fixed), ["b screen"]);
         assert.deepEqual(went(undefined, false, fixed), ["a screen", "b screen"]);
     }
+});
+
+test("mingo: one missing value lost the highest, never the lowest; now neither", () => {
+    assert.equal(maxOf([3, undefined], false), null);
+    assert.equal(maxOf([3, undefined], true), 3);
+    assert.equal(minOf([3, undefined, 2]), 2);
+    for (const fixed of [false, true]) {
+        assert.equal(maxOf([12, 5, 30], fixed), 30);
+        assert.equal(maxOf([undefined, undefined], fixed), null);
+    }
+    assert.equal(minOf([undefined]), null);
 });
 
 const none = new Array<boolean>(SIDE * SIDE).fill(false);

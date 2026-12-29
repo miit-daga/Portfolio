@@ -11,7 +11,7 @@ const FIX: Fix = {
     title: "The error the test never heard",
     story: "The same shop has a test: when a card is refused, an error must be logged. The test listens on the console, so you've told Nest to log there. Run it. Then ask for errors only, and run it again.",
     diff: [["+", "if (forceConsole && Array.isArray(logger)) {"], ["+", "  Logger.overrideLogger(new ConsoleLogger({ forceConsole: true }));"], ["+", "}"]],
-    tail: "Log levels are set on whichever logger is in use, and that was the usual one, which writes straight to the screen. Now one that uses the console is put there first.",
+    tail: "Log levels are set on whichever logger is in use, and that was the usual one, which writes straight to the screen. Now one that uses the console is put there first. It's out, in NestJS 12.8.0.",
 };
 const ONLY_ERRORS: Level[] = ["error"];
 const SHOP: [Level, string][] = [["log", "Order 118: one lamp, brass"], ["error", "Order 118: the card was refused"]];

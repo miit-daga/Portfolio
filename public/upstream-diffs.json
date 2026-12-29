@@ -1,5 +1,72 @@
 [
  {
+  "key": "mingo",
+  "name": "mingo",
+  "repo": "kofrasa/mingo",
+  "pr": 669,
+  "sha": "50ca4a18f691fa67fa24da041110ee960ccbe296",
+  "title": "fix($max, $stdDevPop, $stdDevSamp): ignore missing values and return null without enough numbers",
+  "say": "One missing value was enough to lose the maximum.",
+  "files": [
+   {
+    "path": "src/operators/accumulator/_internal.ts",
+    "kind": "code",
+    "plus": 2,
+    "minus": 0,
+    "diff": "diff --git a/src/operators/accumulator/_internal.ts b/src/operators/accumulator/_internal.ts\n--- a/src/operators/accumulator/_internal.ts\n+++ b/src/operators/accumulator/_internal.ts\n@@ -1,4 +1,6 @@\n export function stddev(data: number[], sampled = true) {\n+  if (data.length < (sampled ? 2 : 1)) return null;\n+\n   let sum = 0;\n   for (let i = 0; i < data.length; i++) sum += data[i];\n "
+   },
+   {
+    "path": "src/operators/accumulator/max.ts",
+    "kind": "code",
+    "plus": 4,
+    "minus": 3,
+    "diff": "diff --git a/src/operators/accumulator/max.ts b/src/operators/accumulator/max.ts\n--- a/src/operators/accumulator/max.ts\n+++ b/src/operators/accumulator/max.ts\n@@ -6,7 +6,8 @@ import { $push } from \"./push\";\n  * Returns the maximum value\n  */\n export const $max = (coll: AnyObject[], expr: Any, options: Options) => {\n-  const items = $push(coll, expr, options).slice().sort(compare);\n-  const size = items.length;\n-  return isNil(items[size - 1]) ? null : items[size - 1];\n+  const items = $push(coll, expr, options)\n+    .filter(o => !isNil(o))\n+    .sort(compare);\n+  return items.length ? items[items.length - 1] : null;\n };"
+   },
+   {
+    "path": "src/operators/accumulator/stdDevPop.ts",
+    "kind": "code",
+    "plus": 1,
+    "minus": 1,
+    "diff": "diff --git a/src/operators/accumulator/stdDevPop.ts b/src/operators/accumulator/stdDevPop.ts\n--- a/src/operators/accumulator/stdDevPop.ts\n+++ b/src/operators/accumulator/stdDevPop.ts\n@@ -10,4 +10,4 @@ export const $stdDevPop = (\n   coll: AnyObject[],\n   expr: Any,\n   options: Options\n-): number => stddev($push(coll, expr, options).filter(isNumber), false);\n+): number | null => stddev($push(coll, expr, options).filter(isNumber), false);"
+   },
+   {
+    "path": "src/operators/accumulator/stdDevSamp.ts",
+    "kind": "code",
+    "plus": 1,
+    "minus": 1,
+    "diff": "diff --git a/src/operators/accumulator/stdDevSamp.ts b/src/operators/accumulator/stdDevSamp.ts\n--- a/src/operators/accumulator/stdDevSamp.ts\n+++ b/src/operators/accumulator/stdDevSamp.ts\n@@ -10,4 +10,4 @@ export const $stdDevSamp = (\n   coll: AnyObject[],\n   expr: Any,\n   options: Options\n-): number => stddev($push(coll, expr, options).filter(isNumber), true);\n+): number | null => stddev($push(coll, expr, options).filter(isNumber), true);"
+   },
+   {
+    "path": "CHANGELOG.md",
+    "kind": "notes",
+    "plus": 2,
+    "minus": 0,
+    "diff": "diff --git a/CHANGELOG.md b/CHANGELOG.md\n--- a/CHANGELOG.md\n+++ b/CHANGELOG.md\n@@ -10,6 +10,8 @@\n - `$regexFind` and `$regexFindAll` return `idx` in code points, so characters above `U+FFFF` such as emoji count as one, as in MongoDB.\n - `$gte` and `$lte` query operators with `null` match missing fields, as in MongoDB.\n - Positional `$` projection returns the first matching element when the array has more than 10 items (`{ \"nums.$\": 1 }` for `nums: { $gte: 2 }` on `[0..11]` is `[2]`, not `[10]`), as in MongoDB.\n+- `$max` ignores missing fields in a list of expressions (`{ $max: [\"$price\", \"$missing\"] }` for `price: 3` is `3`, not `null`), as in MongoDB.\n+- `$stdDevPop` returns `null` when there are no numbers, and `$stdDevSamp` when there are fewer than two, as in MongoDB.\n - `$substr` and `$substrBytes` return the rest of the string when the count is negative or goes past the end (`{ $substr: [\"hello\", 1, -1] }` is `\"ello\"`), and `\"\"` when the index is past the end, as in MongoDB. These cases used to throw.\n - `$dateTrunc`, `$dateAdd`, `$dateSubtract`, `$dateDiff`, `$dateFromParts` and `$dateFromString` use the local time of the `timezone` and its offset on that date, as in MongoDB (`$dateTrunc` of `2024-05-15T02:00Z` to the day in `America/New_York` is `2024-05-14T04:00Z`, not `2024-05-15T04:00Z`). `UTC`, `GMT` and names like `America/Argentina/Buenos_Aires` are valid timezones.\n - `$dateToString` returns 1 (Sunday) to 7 (Saturday) for `%w`, like `$dayOfWeek`, and `%` for `%%`, as in MongoDB. It used to return 0 to 6, and nothing for `%%`."
+   },
+   {
+    "path": "test/operators/accumulator/max.test.ts",
+    "kind": "test",
+    "plus": 3,
+    "minus": 0,
+    "diff": "diff --git a/test/operators/accumulator/max.test.ts b/test/operators/accumulator/max.test.ts\n--- a/test/operators/accumulator/max.test.ts\n+++ b/test/operators/accumulator/max.test.ts\n@@ -4,6 +4,9 @@ runTest(testPath(import.meta.url), {\n   $max: [\n     [[], null],\n     [[3, null, 2, 1], 3],\n+    [[3, undefined, 5, null], 5],\n+    [[null, undefined], null],\n+    [[\"$a\", \"$missing\"], 3, { obj: { a: 3 } }],\n     [[\"as\", 0], \"as\"],\n     [[1, \"as\"], \"as\"]\n   ]"
+   },
+   {
+    "path": "test/operators/accumulator/stdDevPop.test.ts",
+    "kind": "test",
+    "plus": 10,
+    "minus": 0,
+    "diff": "diff --git a/test/operators/accumulator/stdDevPop.test.ts b/test/operators/accumulator/stdDevPop.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/test/operators/accumulator/stdDevPop.test.ts\n@@ -0,0 +1,10 @@\n+import { runTest, testPath } from \"../../support\";\n+\n+runTest(testPath(import.meta.url), {\n+  $stdDevPop: [\n+    [[], null],\n+    [[\"a\", null], null],\n+    [[3], 0],\n+    [[1, 5, \"a\"], 2]\n+  ]\n+});"
+   },
+   {
+    "path": "test/operators/accumulator/stdDevSamp.test.ts",
+    "kind": "test",
+    "plus": 10,
+    "minus": 0,
+    "diff": "diff --git a/test/operators/accumulator/stdDevSamp.test.ts b/test/operators/accumulator/stdDevSamp.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/test/operators/accumulator/stdDevSamp.test.ts\n@@ -0,0 +1,10 @@\n+import { runTest, testPath } from \"../../support\";\n+\n+runTest(testPath(import.meta.url), {\n+  $stdDevSamp: [\n+    [[], null],\n+    [[\"a\", null], null],\n+    [[3], null],\n+    [[1, 3, 5, \"a\"], 2]\n+  ]\n+});"
+   }
+  ]
+ },
+ {
   "key": "nestjs",
   "name": "NestJS",
   "repo": "nestjs/nest",

@@ -11,7 +11,7 @@ const FIX: Fix = {
     title: "The shop that wouldn't say what was wrong",
     story: "You run this shop. Its log was switched off to keep it quiet. Now customers can't pay. Ask it for errors, let someone try to pay, and find out why.",
     diff: [[" ", "if (Array.isArray(logger)) {"], [" ", "  Logger.logLevels = logger;"], ["-", "  return this.staticInstanceRef?.setLogLevels?.(logger);"], ["+", "  this.staticInstanceRef ??= DEFAULT_LOGGER;"], ["+", "  return this.staticInstanceRef.setLogLevels?.(logger);"]],
-    tail: "Switching the log off threw the logger away, so there was nothing left to switch back on. It had been like that since 2019.",
+    tail: "Switching the log off threw the logger away, so there was nothing left to switch back on. It had been like that since 2019. The fix is out, in NestJS 12.8.0.",
 };
 const WHY = ["The bank didn't answer within 3 seconds", "Card payments: the access key ran out last night", "Can't reach payments.internal:443", "The bank didn't answer within 3 seconds"];
 

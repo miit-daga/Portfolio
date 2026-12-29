@@ -46,6 +46,17 @@ export function logsOf(said: [Level, string][], { levels, forceConsole }: Option
     return said.filter(([level]) => isOn(level, instance.levels)).map(([level, text]) => ({ level, text, to: instance.to }));
 }
 
+// ---- mingo: operators/accumulator/max.ts, min.ts --------------------------------------
+
+type Value = number | undefined;
+const byValue = (a: Value, b: Value) => (a ?? 0) - (b ?? 0); // (sort never asks about undefined: it always goes last)
+/** `$max` of a list of fields, some of which may be missing. */
+export function maxOf(values: Value[], fixed: boolean): number | null {
+    const items = (fixed ? values.filter((v) => v !== undefined) : [...values]).sort(byValue);
+    return items[items.length - 1] ?? null;
+}
+export const minOf = (values: Value[]) => values.filter((v) => v !== undefined).sort(byValue)[0] ?? null;
+
 // ---- SciPy: ndimage/_filters.py ------------------------------------------------------
 
 export type Picture = { w: number; h: number; px: Uint8ClampedArray };

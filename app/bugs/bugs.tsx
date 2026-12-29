@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useEntrance } from "@/lib/motion";
 import { Caught } from "./caught";
 import { Filter } from "./filter";
+import { Prices } from "./prices";
 import { Shop } from "./shop";
 import { Spot } from "./spot";
 import { Stock } from "./stock";
@@ -40,7 +41,7 @@ export function Bugs() {
                     {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                     <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-white">← Miit Daga</a>
                     <h1 data-enter="title" className="mt-10 max-w-4xl font-display text-[clamp(2.7rem,7vw,5.6rem)] font-bold leading-[0.94] tracking-tight">Meet the bugs I fixed</h1>
-                    <p data-enter className="mt-5 max-w-xl text-lg leading-snug text-neutral-200">Five of them, and first a mistake I taught a tool to catch, all in software that a great many people build on. Run into each yourself, then switch my work on. The logic is the projects&apos; own, working in your browser.</p>
+                    <p data-enter className="mt-5 max-w-xl text-lg leading-snug text-neutral-200">Six of them, and first a mistake I taught a tool to catch, all in software that a great many people build on. Run into each yourself, then switch my work on. The logic is the projects&apos; own, working in your browser.</p>
                 </header>
                 <Spot />
                 <Stock />
@@ -48,6 +49,7 @@ export function Bugs() {
                 <Caught />
                 <Filter />
                 <Trip />
+                <Prices />
                 <footer className="border-t border-white/10 py-10 text-[13px] leading-snug text-neutral-500">The raccoon is the test photo that comes with SciPy, by Judy Weggelaar.</footer>
             </div>
         </div>

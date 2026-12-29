@@ -1,8 +1,8 @@
 // Fixes and features of Miit's merged into other people's projects, newest first. Drawn as a
 // Git graph under the featured projects, and told as a film (components/ui/merged-upstream.tsx): a
-// new one needs only its entry here. The resumes, the GitHub profile, the
+// new one needs only its entry here. The resumes and /brief (the first five), the GitHub profile, the
 // terminal's `projects` and `git show` (public/upstream-diffs.json: its diff),
-// Mission Control's notes and /brief mention them too.
+// and Mission Control's notes mention them too.
 export type Merge = {
     project: string;
     pr: number;
@@ -29,9 +29,22 @@ export const UPSTREAM_PROJECTS: { name: string; about: string; next?: string }[]
     { name: "NestJS", about: "the Node.js framework for server-side apps" },
     { name: "SciPy", about: "Python's core library for scientific computing", next: "2.1.0" },
     { name: "haystack", about: "deepset's framework for building with AI" },
+    { name: "mingo", about: "MongoDB queries for plain JavaScript objects" },
 ];
 
 export const UPSTREAM: Merge[] = [
+    {
+        project: "mingo",
+        pr: 669,
+        tryAt: "mingo",
+        href: "https://github.com/kofrasa/mingo/pull/669",
+        on: "30 Dec 2026",
+        fix: "One missing value was enough to lose the maximum.",
+        code: ["{ $max: ['$price', '$missing'] }  // price: 3"],
+        before: "null",
+        after: "3",
+        note: "Now the same as MongoDB, as are two kinds of standard deviation. Not in a release yet.",
+    },
     {
         project: "NestJS",
         pr: 19103,
@@ -42,7 +55,7 @@ export const UPSTREAM: Merge[] = [
         code: ["NestFactory.create(App, {", "logger: ['log', 'error'], forceConsole: true })"],
         before: "// logs skip the console",
         after: "// logs go through console.log and console.error",
-        note: "Test tools read logs from the console, so they missed these. Not in a release yet.",
+        note: "Test tools read logs from the console, so they missed these. Out in 12.8.0.",
     },
     {
         project: "Mongoose",
@@ -78,7 +91,7 @@ export const UPSTREAM: Merge[] = [
         code: ["NestFactory.create(App, { logger: false })", "app.useLogger(['error'])"],
         before: "// errors stay hidden",
         after: "// errors show again",
-        note: "The bug dated back to 2019. Merged the same day.",
+        note: "The bug dated back to 2019. Out in 12.8.0.",
     },
     {
         project: "SciPy",
