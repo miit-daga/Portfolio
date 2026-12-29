@@ -5,7 +5,7 @@ import { UPSTREAM } from "@/constants/upstream";
 import { trackEvent } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { Graph } from "./upstream/graph";
-import { CLOSE_SET, PAD, ROOMY, STORIES, WIDE } from "./upstream/layout";
+import { CLOSE_SET, CLOSE_UPS, PAD, ROOMY, WIDE } from "./upstream/layout";
 import { Panel } from "./upstream/panel";
 import { Stories } from "./upstream/story";
 import { useFilm } from "./upstream/use-film";
@@ -14,8 +14,8 @@ import { useFilm } from "./upstream/use-film";
 // for each project, and Miit's branches leaving it and joining back in. The panel below shows
 // what the picked one changed, before and after.
 //
-// The first time it comes in sight it's told as a film (upstream/film.ts), one merge at a
-// time, near by, in its own time: scrolling neither hurries it nor holds the page. It's all
+// The first time it comes in sight it's told as a short film (upstream/film.ts): three
+// of the merges near by, then all of them, in its own time: scrolling neither hurries it nor holds the page. It's all
 // there to begin with, and only wound back if GSAP has come while it's still below the
 // screen: so without it, or under reduced motion, nothing is missing.
 
@@ -44,12 +44,12 @@ function Hint({ onPlay, className }: { onPlay?: () => void; className: string })
 }
 
 export function MergedUpstream() {
-    const [picked, setPicked] = useState(STORIES[0].pr);
+    const [picked, setPicked] = useState(CLOSE_UPS[0].pr);
     const card = useRef<HTMLDivElement>(null);
     const fit = useFit();
     const wide = fit === CLOSE_SET;
     const stage = PAD + new Set(UPSTREAM.map((u) => u.project)).size * fit.ROW + UNDER;
-    const film = useFilm(card, fit, () => (wide ? card.current?.offsetHeight ?? stage : HINT + stage), (story) => setPicked(STORIES[story].pr));
+    const film = useFilm(card, fit, () => (wide ? card.current?.offsetHeight ?? stage : HINT + stage), (story) => setPicked(CLOSE_UPS[story].pr));
     const pick = (pr: number) => {
         setPicked(pr);
         trackEvent("upstream_pick", { pr });
@@ -72,7 +72,7 @@ export function MergedUpstream() {
                 <div className="relative overflow-clip">
                     <div data-world className="relative pb-7 pt-4 lg:pb-1.5" style={{ transformOrigin: "0 0" }}><Graph fit={fit} picked={picked} onPick={pick} /></div>
                 </div>
-                <Panel merge={UPSTREAM.find((u) => u.pr === picked) ?? STORIES[0]} decode={film.decode} />
+                <Panel merge={UPSTREAM.find((u) => u.pr === picked) ?? CLOSE_UPS[0]} decode={film.decode} />
                 {film.on && (
                     <div className="absolute inset-x-0" style={wide ? { top: 0, bottom: 0 } : { top: HINT, height: stage }}>
                         <Stories playing={film.playing} onPlay={film.toggle} onSkip={film.skip} onJump={film.jump} />

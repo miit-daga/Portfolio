@@ -5,8 +5,8 @@ import { UPSTREAM, UPSTREAM_PROJECTS } from "@/constants/upstream";
 
 /** By the day they were merged, oldest first, whichever line they're on: time runs left to right along all of them. */
 export const ORDER = [...UPSTREAM].reverse();
-/** As the film tells them: project by project, from the top line down. */
-export const STORIES = UPSTREAM_PROJECTS.flatMap((p) => ORDER.filter((u) => u.project === p.name));
+/** What the film goes near for: the first merge into each of the top three projects. The rest are drawn as it ends. */
+export const CLOSE_UPS = UPSTREAM_PROJECTS.slice(0, 3).flatMap((p) => ORDER.find((u) => u.project === p.name) ?? []);
 export const rowOf = (project: string) => UPSTREAM_PROJECTS.findIndex((p) => p.name === project);
 
 /** The project's line, in px from its row's top; how far a branch drops below it; and a row's height. */

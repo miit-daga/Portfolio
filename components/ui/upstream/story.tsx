@@ -1,7 +1,7 @@
 import { IconPlayerPause, IconPlayerPlay, IconPlayerTrackNext } from "@tabler/icons-react";
 import { UPSTREAM_PROJECTS, type Merge } from "@/constants/upstream";
 import { cn } from "@/lib/utils";
-import { STORIES, rowOf } from "./layout";
+import { CLOSE_UPS, rowOf } from "./layout";
 
 // What's said while the film is on: whose project, what was wrong, and what came out before
 // and after. All of them are here from the start, one over the other; film.ts shows each in
@@ -44,11 +44,11 @@ export function Stories({ playing, onPlay, onSkip, onJump }: Controls) {
             <div aria-hidden>
                 <div data-wrong className="absolute inset-0 opacity-0" style={{ background: "radial-gradient(60% 55% at 50% 27%, rgba(255,60,45,0.2), transparent 75%)" }} />
                 <div data-right className="absolute inset-0 opacity-0" style={{ background: "radial-gradient(75% 65% at 50% 27%, rgba(var(--accent-rgb),0.42), transparent 75%)" }} />
-                {STORIES.map((merge) => <Story key={merge.pr} merge={merge} />)}
+                {CLOSE_UPS.map((merge) => <Story key={merge.pr} merge={merge} />)}
             </div>
             <div className="absolute inset-x-[4%] top-1 flex items-center gap-2">
                 <div className="flex flex-1 gap-1 sm:gap-1.5">
-                    {STORIES.map((merge, n) => (
+                    {CLOSE_UPS.map((merge, n) => (
                         <button key={merge.pr} type="button" onClick={() => onJump(n)} aria-label={`Show ${merge.project} pull request ${merge.pr}`} className="group h-10 flex-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                             <span className="block h-1 overflow-hidden rounded-full bg-white/20 transition-colors group-hover:bg-white/40"><span data-bar className="block h-full origin-left scale-x-0 rounded-full bg-white" /></span>
                         </button>

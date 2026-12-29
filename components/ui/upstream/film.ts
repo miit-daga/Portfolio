@@ -1,191 +1,147 @@
 import { gsap } from "gsap";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
-import { CLOSE_SET, DOTS, LEFT, ORDER, PAD, RIGHT, SLOT, STORIES, leaveAt, mergeAt, rowOf, type Fit } from "./layout";
+import { CLOSE_SET, CLOSE_UPS, LEFT, ORDER, PAD, RIGHT, SLOT, leaveAt, mergeAt, rowOf, type Fit } from "./layout";
+import { makeLine, type Line } from "./line";
 
-// The film: each merge told in turn, near by and at its own pace, however fast the page is
-// scrolled. The project's line comes in and is broken; Miit's branch leaves it, and joins it
-// again, and that mends it. Then the whole graph, as it stays. Everything is put back as it
-// was when it's taken down, so what's left is the page's own.
+// The film: a few of the merges told in turn, near by and at their own pace, however fast the
+// page is scrolled. The project's line is broken; the light on it goes round by Miit's branch,
+// and mends it on the way. Then back out to the whole graph, where the others draw themselves.
+// Everything is put back as it was when it's taken down, so what's left is the page's own.
 
 gsap.registerPlugin(ScrambleTextPlugin);
 
-const TOLD = 4.4; // seconds for each
-const [GOES, LEAVES, LANDS] = [0.25, 1.35, 2.5]; // in each: the light sets off, the branch leaves, and it's merged
-const FINALE = STORIES.length * TOLD;
+const TOLD = 3.5; // seconds for each
+const [GOES, LEAVES, RUNS] = [0.1, 0.75, 2]; // in each: the light sets off, it leaves the line, and how long it goes on from there
+const FINALE = CLOSE_UPS.length * TOLD;
 
 // (four different sides, always: the browser shortens those that are alike, and then GSAP can't go from one to the other)
-const shown = (part: number) => `inset(-8px ${(100 - part * 100).toFixed(2)}% -9px -1%)`;
-/** Shown from the left as far as `x`, in % of the graph, for something reaching from `from` to the lines' end. */
-const upTo = (x: number, from = LEFT) => shown(Math.max(0, x - from) / (RIGHT - from));
 const wiped = (part: number) => `inset(-1px ${(101 - part * 102).toFixed(2)}% -2px -1% round 16px)`;
 
-function parts(card: HTMLElement) {
-    const all = (q: string) => gsap.utils.toArray<HTMLElement>(q, card);
-    const rows = all("[data-row]").map((el) => {
-        const of = (q: string) => gsap.utils.toArray<HTMLElement>(q, el);
-        return { el, line: of("[data-line]"), mine: of("[data-mine]"), light: of("[data-light]"), dots: of("[data-dot]") };
-    });
-    const stories = all("[data-story]").map((el) => {
-        const of = (q: string) => gsap.utils.toArray<HTMLElement>(q, el);
-        return { el, who: of("[data-who]"), words: of("[data-word]"), box: of("[data-box]"), after: of("[data-after]") };
-    });
-    return { all, rows, stories, bars: all("[data-bar]"), wrong: all("[data-wrong]"), right: all("[data-right]") };
-}
-type Parts = ReturnType<typeof parts>;
-
-/** The camera: which way across it looks, at which row, how near, and the push it gets as a merge lands. */
+/** The camera: which way across it looks, at which row, how near, and how it leans in as a merge lands. */
 function camera(world: HTMLElement, fit: Fit) {
-    const wide = fit === CLOSE_SET;
-    const [near, height] = wide ? [2.6, 200] : [1.9, 134];
-    const cam = { x: 0, row: 0, z: near, hit: 0, close: 1 };
+    const [near, height] = fit === CLOSE_SET ? [2.6, 200] : [1.9, 134];
+    const cam = { x: 0, row: 0, lean: 0, close: 1 };
     const look = () => {
         const w = world.clientWidth;
-        const z = cam.z * (1 + cam.hit);
+        const z = near * (1 + cam.lean);
         const x = Math.min(0, Math.max(w - w * z, w * 0.5 - (cam.x / 100) * w * z));
         const y = height - (PAD + cam.row * fit.ROW + fit.LINE) * z;
         const { close } = cam;
         world.style.transform = `translate(${(x * close).toFixed(2)}px,${(y * close).toFixed(2)}px) scale(${(1 + (z - 1) * close).toFixed(4)})`;
     };
-    return { cam, near, look };
+    return { cam, look };
 }
+
+function parts(card: HTMLElement) {
+    const all = (q: string) => gsap.utils.toArray<HTMLElement>(q, card);
+    const stories = all("[data-story]").map((el) => {
+        const of = (q: string) => gsap.utils.toArray<HTMLElement>(q, el);
+        return { el, who: of("[data-who]"), words: of("[data-word]"), box: of("[data-box]"), after: of("[data-after]") };
+    });
+    return { all, stories, rows: all("[data-row]"), bars: all("[data-bar]"), wrong: all("[data-wrong]"), right: all("[data-right]") };
+}
+type Parts = ReturnType<typeof parts>;
 
 function windBack({ all, rows, stories }: Parts) {
     gsap.set(all("[data-only]"), { display: "contents" });
     gsap.set(all("[data-name]"), { autoAlpha: 0 });
-    gsap.set(all("[data-fault],[data-ring],[data-spark],[data-light]"), { opacity: 0 });
-    gsap.set(all("[data-part],[data-land],[data-dot]"), { scale: 0 });
-    gsap.set(all("[data-branch]"), { clipPath: shown(0) });
-    rows.forEach((r) => {
-        gsap.set(r.el, { opacity: 0 });
-        gsap.set([...r.line, ...r.mine], { clipPath: upTo(0) });
-    });
+    gsap.set([...rows, ...all("[data-fault],[data-ring],[data-spark],[data-light]")], { opacity: 0 });
     stories.forEach((s) => gsap.set(s.after, { clipPath: wiped(0) }));
 }
 
-type Scene = { tl: gsap.core.Timeline; p: Parts; k: number; i: number; row: Parts["rows"][number]; first: boolean; at: number };
+type Scene = { tl: gsap.core.Timeline; p: Parts; k: number; i: number; line: Line; at: number };
 
-/** The line comes in from the left, a light ahead of it, and stops short where it's broken. */
-function comeIn({ tl, p, i, row, first, at }: Scene) {
-    const [from, to] = [Math.max(LEFT, leaveAt(i) - SLOT * 1.6), leaveAt(i)];
-    const fault = p.all(`[data-fault="${i}"]`);
-    const time = LEAVES - GOES - 0.3;
-    if (first) {
-        tl.fromTo(row.line, { clipPath: upTo(from) }, { clipPath: upTo(to), duration: time, ease: "none", immediateRender: false }, at + GOES);
-        row.dots.forEach((d, n) => DOTS[n] < to && tl.to(d, { scale: 1, duration: 0.3, ease: "back.out(3)" }, at + GOES + time * Math.max(0, (DOTS[n] - from) / (to - from || 1))));
-    }
-    tl.fromTo(row.light, { left: `${from}%`, opacity: 1, scale: 1 }, { left: `${to}%`, duration: time, ease: "none", immediateRender: false }, at + GOES);
-    tl.to(row.light, { opacity: 0, scale: 2.6, duration: 0.25 }, at + GOES + time);
-    // (it flickers until it's mended)
-    const broken = at + LEAVES - 0.35;
-    tl.to(fault, { opacity: 1, duration: 0.08 }, broken).to(fault, { opacity: 0.4, duration: 0.11, ease: "steps(2)", repeat: 9, yoyo: true }, broken + 0.1);
-    tl.to(p.wrong, { opacity: 1, duration: 0.4 }, broken);
-}
-
-/** His branch, out and back in. */
-function goRound({ tl, p, i, at }: Scene) {
-    tl.to(p.all(`[data-branch="${i}"]`), { clipPath: shown(1), duration: LANDS - LEAVES, ease: "sine.inOut" }, at + LEAVES);
-    tl.to(p.all(`[data-part="${i}"]`), { scale: 1, duration: 0.5, ease: "back.out(2.6)", stagger: 0.1 }, at + (LEAVES + LANDS) / 2 - 0.1);
-}
-
-/** On a phone, two numbers side by side: the second is set lower on the graph, but here it takes its place, and the first makes way until the end. */
-function makeWay(tl: gsap.core.Timeline, p: Parts) {
-    const low = p.all("[data-lower]").filter((el) => parseFloat(getComputedStyle(el).marginTop) > 0);
-    for (const el of low) {
-        const i = Number(el.dataset.number);
-        const at = STORIES.indexOf(ORDER[i]) * TOLD;
-        const before = p.all(`[data-number="${i - 1}"]`);
-        const drop = getComputedStyle(el).marginTop;
-        gsap.set(el, { marginTop: 0 });
-        tl.to(before, { opacity: 0, duration: 0.3 }, at + 0.1).to(before, { opacity: 1, duration: 0.4 }, FINALE + 0.4).to(el, { marginTop: drop, duration: 0.4 }, FINALE);
-    }
-}
-
-/** Merged: the break is gone, his colour runs on along the line, and what came out before becomes what does now. */
-function land({ tl, p, k, i, row, first, at }: Scene, cam: { hit: number }) {
-    const t = at + LANDS;
-    const [ring, sparks] = [`[data-ring="${i}"]`, `[data-spark="${i}"]`].map(p.all);
-    tl.to(p.all(`[data-fault="${i}"]`), { opacity: 0, duration: 0.1 }, t + 0.01).to(p.wrong, { opacity: 0, duration: 0.3 }, t);
-    tl.fromTo(p.right, { opacity: 1 }, { opacity: 0.22, duration: 1.1, ease: "power2.out", immediateRender: false }, t);
-    tl.to(p.all(`[data-land="${i}"]`), { scale: 1, duration: 0.5, ease: "back.out(3.2)" }, t);
-    tl.fromTo(ring, { scale: 0.4, opacity: 1 }, { scale: 6, opacity: 0, duration: 0.9, ease: "power2.out", immediateRender: false }, t);
-    sparks.forEach((s, n) => {
-        const [turn, far] = [(n / sparks.length) * Math.PI * 2 + 0.2, n % 2 ? 46 : 26];
-        tl.fromTo(s, { x: 0, y: 0, opacity: 1 }, { x: Math.cos(turn) * far, y: Math.sin(turn) * far, opacity: 0, duration: n % 2 ? 0.95 : 0.7, ease: "power3.out", immediateRender: false }, t);
-    });
-    tl.fromTo(cam, { hit: 0.16 }, { hit: 0, duration: 0.8, ease: "power3.out", immediateRender: false }, t);
-    const b = mergeAt(i);
-    tl.fromTo(row.light, { left: `${b}%`, opacity: 1, scale: 1.2 }, { left: `${RIGHT}%`, duration: 0.9, ease: "power1.in", immediateRender: false }, t + 0.05);
-    // (and what comes along it afterwards gets through)
-    tl.fromTo(row.light, { left: `${Math.max(LEFT, b - SLOT * 1.8)}%`, scale: 1 }, { left: `${Math.min(RIGHT, b + SLOT * 2)}%`, duration: 0.85, ease: "none", immediateRender: false }, t + 1).to(row.light, { opacity: 0, duration: 0.1 });
-    if (first) {
-        tl.fromTo(row.mine, { clipPath: upTo(b, b) }, { clipPath: upTo(RIGHT, b), duration: 0.9, ease: "power1.in", immediateRender: false }, t + 0.05);
-        tl.set(row.line, { clipPath: upTo(RIGHT) }, t).to(row.dots.filter((_, n) => DOTS[n] >= leaveAt(i)), { scale: 1, duration: 0.3, ease: "back.out(3)", stagger: 0.07 }, t + 0.05);
-    }
-    tl.to(p.stories[k].after, { clipPath: wiped(1), duration: 0.65, ease: "power3.inOut" }, t + 0.05);
-}
-
-/** What's said meanwhile: whose it is, what was wrong, and what came out. */
-function say({ tl, p, k, first, at }: Scene) {
+/** What's said: whose it is, what was wrong, and what came out. */
+function say({ tl, p, k, at }: Scene) {
     const s = p.stories[k];
     tl.set(s.el, { autoAlpha: 1 }, at);
-    if (first) tl.from(s.who, { x: -30, opacity: 0, duration: 0.5, ease: "power3.out" }, at + 0.1);
-    tl.from(s.words, { yPercent: 70, opacity: 0, duration: 0.5, ease: "power3.out", stagger: 0.035 }, at + 0.3);
-    tl.from(s.box, { y: 34, opacity: 0, duration: 0.55, ease: "power3.out" }, at + 0.8);
-    tl.to([...s.words, ...s.box], { opacity: 0, duration: 0.25 }, at + TOLD - 0.27);
-    tl.to(p.right, { opacity: 0, duration: 0.25 }, at + TOLD - 0.27).set(s.el, { autoAlpha: 0 }, at + TOLD - 0.01);
+    tl.from(s.who, { x: -24, opacity: 0, duration: 0.45, ease: "power3.out" }, at + 0.05);
+    tl.from(s.words, { yPercent: 60, opacity: 0, duration: 0.45, ease: "power3.out", stagger: 0.02 }, at + 0.12);
+    tl.from(s.box, { y: 26, opacity: 0, duration: 0.5, ease: "power3.out" }, at + 0.35);
+    tl.to(s.el, { opacity: 0, duration: 0.25 }, at + TOLD - 0.25).set(s.el, { visibility: "hidden" }, at + TOLD);
     tl.to(p.bars[k], { scaleX: 1, duration: TOLD, ease: "none" }, at);
 }
 
-/** Back out, to all of them. */
-function finale(tl: gsap.core.Timeline, p: Parts, cam: { close: number }) {
+/** The light comes to where the line is broken, goes round, and on: faster and faster, without a stop. Returns when it's back on the line. */
+function run({ tl, p, i, line, at }: Scene) {
+    const [from, to] = [leaveAt(i), mergeAt(i)];
+    const next = ORDER.findIndex((u, n) => n > i && u.project === ORDER[i].project);
+    const on = Math.min(to + SLOT * 3, next < 0 ? Infinity : leaveAt(next)); // (out of the picture by then)
+    const lands = LEAVES + RUNS * Math.sqrt((to - from) / (on - from));
+    tl.set(line, { x: Math.max(LEFT, from - SLOT * 1.5) }, at);
+    tl.to(line.light, { opacity: 1, duration: 0.3 }, at + GOES).to(line.light, { opacity: 0, duration: 0.2 }, at + LEAVES + RUNS - 0.2);
+    tl.to(line, { x: from, duration: LEAVES - GOES, ease: "power1.out" }, at + GOES);
+    tl.to(line, { x: on, duration: RUNS, ease: "power1.in" }, at + LEAVES);
+    const fault = p.all(`[data-fault="${i}"]`);
+    tl.to(fault, { opacity: 1, duration: 0.3, ease: "power1.in" }, at + 0.3).to(fault, { opacity: 0.55, duration: 0.16, ease: "sine.inOut", repeat: 7, yoyo: true }, at + 0.6);
+    return at + lands;
+}
+
+/** Back on the line: it all swells a little and settles, and what came out before becomes what does now. */
+function land({ tl, p, k, i }: Scene, cam: { lean: number }, t: number) {
+    tl.to(p.wrong, { opacity: 1, duration: 0.5, ease: "sine.inOut" }, t - 1.2).to(p.wrong, { opacity: 0, duration: 0.7, ease: "sine.inOut" }, t - 0.4);
+    tl.to(p.right, { opacity: 1, duration: 0.5, ease: "sine.inOut" }, t - 0.2).to(p.right, { opacity: 0, duration: 1.1, ease: "sine.inOut" }, t + 0.3);
+    tl.to(cam, { lean: 0.07, duration: 0.55, ease: "sine.inOut" }, t - 0.4).to(cam, { lean: 0, duration: 1, ease: "sine.inOut" }, t + 0.15);
+    tl.fromTo(p.all(`[data-ring="${i}"]`), { scale: 0.5, opacity: 0.8 }, { scale: 5, opacity: 0, duration: 1.2, ease: "power2.out", immediateRender: false }, t);
+    p.all(`[data-spark="${i}"]`).forEach((s, n, { length }) => {
+        const [turn, far] = [(n / length) * Math.PI * 2 + 0.2, n % 2 ? 40 : 24];
+        tl.fromTo(s, { x: 0, y: 0, opacity: 0.9 }, { x: Math.cos(turn) * far, y: Math.sin(turn) * far, opacity: 0, duration: n % 2 ? 1.2 : 0.95, ease: "power2.out", immediateRender: false }, t);
+    });
+    tl.to(p.stories[k].after, { clipPath: wiped(1), duration: 0.6, ease: "power2.inOut" }, t - 0.25);
+}
+
+/** Back out, to all of them: those not told yet are drawn on the way, all together. */
+function finale(tl: gsap.core.Timeline, p: Parts, lines: Line[], cam: { close: number }) {
     tl.to(p.all("[data-stories]"), { autoAlpha: 0, duration: 0.3 }, FINALE);
-    tl.to(cam, { close: 0, duration: 1.5, ease: "power3.inOut" }, FINALE - 0.25);
-    tl.to(p.rows.map((r) => r.el), { opacity: 1, duration: 0.5, stagger: { each: 0.1, from: "end" } }, FINALE);
-    tl.to(p.all("[data-name]"), { autoAlpha: 1, duration: 0.5 }, FINALE + 0.6);
-    tl.fromTo(p.all("[data-land]"), { scale: 1 }, { scale: 1.7, duration: 0.22, stagger: 0.07, repeat: 1, yoyo: true, ease: "power2.out", immediateRender: false }, FINALE + 0.9);
+    tl.to(cam, { close: 0, duration: 1.4, ease: "power2.inOut" }, FINALE - 0.2);
+    tl.to(p.rows, { opacity: 1, duration: 0.5 }, FINALE);
+    tl.to(p.all("[data-name]"), { autoAlpha: 1, duration: 0.6 }, FINALE + 0.6);
+    lines.forEach((line, r) => {
+        const starts = FINALE + 0.35 + r * 0.08;
+        tl.to(line, { x: RIGHT, duration: 1.7, ease: "sine.inOut" }, starts);
+        tl.to(line.light, { opacity: 1, duration: 0.2 }, starts).to(line.light, { opacity: 0, duration: 0.3 }, starts + 1.45);
+    });
 }
 
 /** The film, wound back to its start and not running yet; `onEnd` once it's all been told. */
 export function makeFilm(card: HTMLElement, fit: Fit, onEnd: () => void) {
     const world = card.querySelector<HTMLElement>("[data-world]")!;
-    const { cam, near, look } = camera(world, fit);
+    const { cam, look } = camera(world, fit);
     const tl = gsap.timeline({ paused: true, onUpdate: look, onComplete: onEnd });
+    let lines: Line[] = [];
     const ctx = gsap.context(() => {
         const p = parts(card);
-        windBack(p);
+        lines = p.rows.map((row) => makeLine(row, row.dataset.row ?? "", fit));
         // (on a phone it's further down, and out of the way)
         const panel = fit === CLOSE_SET ? p.all("[data-panel]") : [];
+        windBack(p);
         gsap.set(panel, { autoAlpha: 0 });
-        STORIES.forEach((merge, k) => {
-            const i = ORDER.indexOf(merge);
-            const r = rowOf(merge.project);
-            const [first, last, at] = [STORIES[k - 1]?.project !== merge.project, STORIES[k + 1]?.project !== merge.project, k * TOLD];
+        CLOSE_UPS.forEach((merge, k) => {
+            const [i, r, at] = [ORDER.indexOf(merge), rowOf(merge.project), k * TOLD];
             const middle = (leaveAt(i) + mergeAt(i)) / 2;
-            if (k) tl.to(cam, { x: middle, row: r, z: near, duration: first ? 0.7 : 1, ease: "power3.inOut" }, at - (first ? 0.25 : 0));
-            else Object.assign(cam, { x: middle, row: r });
-            if (first) tl.to(p.rows[r].el, { opacity: 1, duration: 0.35 }, at + 0.1);
-            if (last && k < STORIES.length - 1) tl.to(p.rows[r].el, { opacity: 0, duration: 0.25 }, at + TOLD - 0.27);
-            tl.to(cam, { z: near * 1.07, duration: TOLD - 1.3, ease: "none" }, at + 1);
-            const scene = { tl, p, k, i, row: p.rows[r], first, at };
+            if (k) tl.to(cam, { x: middle - SLOT * 0.25, row: r, duration: 0.7, ease: "power2.inOut" }, at - 0.25);
+            else Object.assign(cam, { x: middle - SLOT * 0.25, row: r });
+            tl.to(cam, { x: middle + SLOT * 0.3, duration: TOLD - 0.8, ease: "sine.inOut" }, at + 0.5);
+            tl.to(p.rows[r], { opacity: 1, duration: 0.4 }, at);
+            if (k < CLOSE_UPS.length - 1) tl.to(p.rows[r], { opacity: 0, duration: 0.25 }, at + TOLD - 0.25);
+            const scene = { tl, p, k, i, line: lines[r], at };
             say(scene);
-            comeIn(scene);
-            goRound(scene);
-            land(scene, cam);
+            land(scene, cam, run(scene));
         });
-        makeWay(tl, p);
-        finale(tl, p, cam);
-        tl.to(panel, { autoAlpha: 1, duration: 0.6 }, FINALE + 0.9);
+        finale(tl, p, lines, cam);
+        tl.to(panel, { autoAlpha: 1, duration: 0.6 }, FINALE + 1);
         look();
     }, card);
     return {
         play: () => void tl.play(),
         pause: () => void tl.pause(),
-        /** To one of them, or past the last, to them all. */
+        /** To one of them. */
         go: (k: number) => void tl.play(k * TOLD + (k ? 0.01 : 0)),
-        now: () => Math.min(STORIES.length - 1, Math.floor(tl.time() / TOLD)),
+        now: () => Math.min(CLOSE_UPS.length - 1, Math.floor(tl.time() / TOLD)),
         end: () => {
             tl.kill();
             ctx.revert();
+            lines.forEach((l) => l.clear());
             world.style.transform = "";
         },
     };
