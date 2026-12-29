@@ -1,5 +1,5 @@
 // Fixes and features of Miit's merged into other people's projects, newest first. Drawn as a
-// Git graph under the featured projects (components/ui/merged-upstream.tsx): a
+// Git graph under the featured projects, and told as a film (components/ui/merged-upstream.tsx): a
 // new one needs only its entry here. The resumes, the GitHub profile, the
 // terminal's `projects` and `git show` (public/upstream-diffs.json: its diff),
 // Mission Control's notes and /brief mention them too.
