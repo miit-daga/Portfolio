@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useEntrance } from "@/lib/motion";
 import { Caught } from "./caught";
 import { Filter } from "./filter";
+import { Orders } from "./orders";
 import { Prices } from "./prices";
 import { Shop } from "./shop";
 import { Spot } from "./spot";
@@ -41,10 +42,11 @@ export function Bugs() {
                     {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                     <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-white">← Miit Daga</a>
                     <h1 data-enter="title" className="mt-10 max-w-4xl font-display text-[clamp(2.7rem,7vw,5.6rem)] font-bold leading-[0.94] tracking-tight">Meet the bugs I fixed</h1>
-                    <p data-enter className="mt-5 max-w-xl text-lg leading-snug text-neutral-200">Six of them, and first a mistake I taught a tool to catch, all in software that a great many people build on. Run into each yourself, then switch my work on. The logic is the projects&apos; own, working in your browser.</p>
+                    <p data-enter className="mt-5 max-w-xl text-lg leading-snug text-neutral-200">Seven of them, and first a mistake I taught a tool to catch, all in software that a great many people build on. Run into each yourself, then switch my work on. The logic is the projects&apos; own, working in your browser.</p>
                 </header>
                 <Spot />
                 <Stock />
+                <Orders />
                 <Shop />
                 <Caught />
                 <Filter />

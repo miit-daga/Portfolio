@@ -671,7 +671,7 @@
 
         // Argument autocomplete targets for commands that take one
         const ARG_TARGETS = {
-            git: ['log', 'log --oneline', 'show typescript-eslint', 'show mongoose', 'show nestjs', 'show scipy', 'show haystack', 'show mingo', 'status'],
+            git: ['log', 'log --oneline', 'show typescript-eslint', 'show mongoose', 'show django', 'show nestjs', 'show scipy', 'show haystack', 'show mingo', 'status'],
             cat: ['secret_plans.txt'],
             cd: ['documents', 'downloads', 'music', 'pictures', 'videos'],
             ls: ['documents', 'downloads', 'music', 'pictures', 'videos', 'secret_plans.txt'],
@@ -3044,7 +3044,7 @@
             abstract:     { syn: 'abstract [n|term]',        sum: "A paper's abstract in full, exactly as published. abstract 1, or a word from the title: abstract audit. With no argument, lists the papers." },
             demo:         { syn: 'demo [repo]',              sum: "Replay a featured project's run: the command types out and the output prints, the same scripts as the terminals on the site's project cards. Nothing executes. demo quick, or demo alone for the list. Ctrl+C stops it." },
             which:        { syn: 'which <command|skill>',    sum: 'For a command, its path, as a real shell prints it. For a skill, where it was used: which fastapi.' },
-            git:          { syn: 'git log [--oneline] [-n N] | git show <project> [--tests] | git status', sum: "log is this repository's real commit history, read from GitHub. show prints the code of Miit's work merged into other projects: git show typescript-eslint, mongoose, nestjs, scipy, haystack or mingo, or a pull request's number. --tests adds the tests that came with it. Pushing is refused: read-only clone." },
+            git:          { syn: 'git log [--oneline] [-n N] | git show <project> [--tests] | git status', sum: "log is this repository's real commit history, read from GitHub. show prints the code of Miit's work merged into other projects: git show typescript-eslint, mongoose, django, nestjs, scipy, haystack or mingo, or a pull request's number. --tests adds the tests that came with it. Pushing is refused: read-only clone." },
             dig:          { syn: 'dig <domain> [A|AAAA|MX|TXT|NS|CNAME]', sum: 'A real DNS query, sent over HTTPS to Google Public DNS, printed dig-style.' },
             nslookup:     { syn: 'nslookup <domain>',        sum: 'The same real lookup as dig, in nslookup form.' },
             uptime:       { syn: 'uptime',                   sum: 'How long this tab has been open. Load average rises with the commands you run.' },
@@ -6034,6 +6034,7 @@
                                 for (const [name, what, href] of [
                                     ['typescript-eslint', 'A check for fallbacks that can never change anything', 'https://github.com/typescript-eslint/typescript-eslint/pull/13419'],
                                     ['Mongoose', 'Setting a number, then incrementing it, saves the right total, planned for 9.14', 'https://github.com/Automattic/mongoose/pull/16973'],
+                                    ['Django REST framework', 'Paging back from the last page no longer skips items, planned for 3.19', 'https://github.com/encode/django-rest-framework/pull/10179'],
                                     ['NestJS', 'Logs go through the console when asked to, with log levels chosen too, out in 12.8.0', 'https://github.com/nestjs/nest/pull/19103'],
                                     ['NestJS', 'Log levels turn logging back on after it was switched off, out in 12.8.0', 'https://github.com/nestjs/nest/pull/19014'],
                                     ['SciPy', 'A crash in eight image processing functions, planned for 2.1.0', 'https://github.com/scipy/scipy/pull/27357'],

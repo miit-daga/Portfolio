@@ -1,7 +1,7 @@
 // What Miit has had merged into other people's projects, newest first, and the projects by how
 // much each matters. Under the featured projects each is a sentence, with what came out before
 // struck out for what does now (components/ui/merged-upstream.tsx); a new one needs only its
-// entry here. The resumes and /brief (the first five), the GitHub profile, /bugs, the
+// entry here. The resumes and /brief (the first few), the GitHub profile, /bugs, the
 // terminal's `projects` and `git show` (public/upstream-diffs.json: its diff), and Mission
 // Control's notes mention them too.
 export type Merge = {
@@ -22,6 +22,7 @@ export type Merge = {
 export const UPSTREAM_PROJECTS: { name: string; about: string }[] = [
     { name: "typescript-eslint", about: "the standard linter for TypeScript" },
     { name: "Mongoose", about: "the MongoDB library for Node.js" },
+    { name: "Django REST framework", about: "the standard toolkit for web APIs in Django" },
     { name: "NestJS", about: "the Node.js framework for server-side apps" },
     { name: "SciPy", about: "Python's core library for scientific computing" },
     { name: "haystack", about: "deepset's framework for building with AI" },
@@ -29,6 +30,12 @@ export const UPSTREAM_PROJECTS: { name: string; about: string }[] = [
 ];
 
 export const UPSTREAM: Merge[] = [
+    {
+        project: "Django REST framework", pr: 10179, tryAt: "django-rest-framework", href: "https://github.com/encode/django-rest-framework/pull/10179",
+        says: "A list of 30. Paging back from the end shows", before: "25", after: "all 30",
+        file: "rest_framework/pagination.py",
+        change: ["-                offset = self.page_size", "+                # Our cursor will have an offset equal to the number of items", "+                # on this page, which may be fewer than the page size, but no", "+                # position to filter against yet.", "+                offset = len(self.page)"],
+    },
     {
         project: "mingo", pr: 669, tryAt: "mingo", href: "https://github.com/kofrasa/mingo/pull/669",
         says: "Three shops, one without a price. The highest is", before: "null", after: "₹1,799",

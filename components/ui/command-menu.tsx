@@ -368,7 +368,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 <Item value="try quick seed playground sqlite database seeding demo" icon={<IconDatabase />} hint="fill a database in your browser" onSelect={() => runCommand(() => (window.location.href = "/quick-seed"))}>
                                                     Try Quick Seed
                                                 </Item>
-                                                <Item value="meet the bugs i fixed open source mongoose typescript-eslint scipy nestjs haystack mingo pull request upstream" icon={<IconBug />} hint="run into them, then switch the fix on" onSelect={() => runCommand(() => { trackEvent("bugs_link", { from: "command-menu" }); window.location.href = "/bugs"; })}>
+                                                <Item value="meet the bugs i fixed open source mongoose typescript-eslint scipy nestjs haystack mingo django rest framework drf pull request upstream" icon={<IconBug />} hint="run into them, then switch the fix on" onSelect={() => runCommand(() => { trackEvent("bugs_link", { from: "command-menu" }); window.location.href = "/bugs"; })}>
                                                     Meet the bugs I fixed
                                                 </Item>
                                                 {EXPERIMENTS.map(({ href, title, words, hint, Icon }) => (

@@ -26,7 +26,7 @@ const KNOWN: Known[] = [
     { href: "/log", title: "Engineering log", words: "log blog posts writing engineering" },
     { href: "/status", title: "Mission status", words: "status uptime health" },
     { href: "/quick-seed", title: "Quick Seed", words: "quick seed" },
-    { href: "/bugs", title: "Meet the bugs I fixed", words: "bugs open source fixes mongoose typescript-eslint scipy nestjs haystack mingo pull requests" },
+    { href: "/bugs", title: "Meet the bugs I fixed", words: "bugs open source fixes mongoose typescript-eslint scipy nestjs haystack mingo django rest framework drf pull requests" },
     { href: "/privacy", title: "Privacy", words: "privacy cookies" },
     { href: "/terms", title: "Terms", words: "terms conditions" },
     ...EXPERIMENTS.map((e) => ({ href: e.href, title: e.title, words: `${e.href.slice(1)} ${e.words}` })),

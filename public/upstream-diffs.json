@@ -1,5 +1,30 @@
 [
  {
+  "key": "django",
+  "name": "Django REST framework",
+  "repo": "encode/django-rest-framework",
+  "pr": 10179,
+  "sha": "cadde7fe838628f492e164a591b764c301165032",
+  "title": "Fix `CursorPagination` skipping items from a partly filled last page",
+  "say": "Paging back from the last page of a list could silently skip items.",
+  "files": [
+   {
+    "path": "rest_framework/pagination.py",
+    "kind": "code",
+    "plus": 8,
+    "minus": 6,
+    "diff": "diff --git a/rest_framework/pagination.py b/rest_framework/pagination.py\n--- a/rest_framework/pagination.py\n+++ b/rest_framework/pagination.py\n@@ -662,9 +662,10 @@ def get_next_link(self):\n             # There were no unique positions in the page.\n             if not self.has_previous:\n                 # We are on the first page.\n-                # Our cursor will have an offset equal to the page size,\n-                # but no position to filter against yet.\n-                offset = self.page_size\n+                # Our cursor will have an offset equal to the number of items\n+                # on this page, which may be fewer than the page size, but no\n+                # position to filter against yet.\n+                offset = len(self.page)\n                 position = None\n             elif self.cursor.reverse:\n                 # The change in direction will introduce a paging artifact,\n@@ -715,9 +716,10 @@ def get_previous_link(self):\n             # There were no unique positions in the page.\n             if not self.has_next:\n                 # We are on the final page.\n-                # Our cursor will have an offset equal to the page size,\n-                # but no position to filter against yet.\n-                offset = self.page_size\n+                # Our cursor will have an offset equal to the number of items\n+                # on this page, which may be fewer than the page size, but no\n+                # position to filter against yet.\n+                offset = len(self.page)\n                 position = None\n             elif self.cursor.reverse:\n                 # Use the position from the existing cursor and increment"
+   },
+   {
+    "path": "tests/test_pagination.py",
+    "kind": "test",
+    "plus": 41,
+    "minus": 0,
+    "diff": "diff --git a/tests/test_pagination.py b/tests/test_pagination.py\n--- a/tests/test_pagination.py\n+++ b/tests/test_pagination.py\n@@ -767,6 +767,47 @@ def test_cursor_pagination_current_page_empty_reverse(self):\n         assert previous_url is not None\n         assert next_url is None\n \n+    def test_cursor_pagination_previous_from_partial_final_page(self):\n+        # The final page has fewer items than the page size, and they all\n+        # share the same position.\n+        url = '/?page_size=7'\n+        while url is not None:\n+            final_url = url\n+            (previous, current, next, previous_url, url) = self.get_pages(url)\n+\n+        assert previous == [7, 7, 8, 9, 9, 9, 9]\n+        assert current == [9, 9]\n+        assert next is None\n+\n+        # Following the previous links back to the start doesn't skip any items.\n+        items = []\n+        url = final_url\n+        while url is not None:\n+            (previous, current, next, url, next_url) = self.get_pages(url)\n+            items = current + items\n+\n+        assert items == [\n+            1, 1, 1, 1, 1,\n+            1, 2, 3, 4, 4,\n+            4, 4, 5, 6, 7,\n+            7, 7, 7, 7, 7,\n+            7, 7, 7, 8, 9,\n+            9, 9, 9, 9, 9\n+        ]\n+\n+    def test_cursor_pagination_next_from_partial_first_page(self):\n+        # Paging backwards from the end, the first page has fewer items than\n+        # the page size, and they all share the same position.\n+        self.pagination.base_url = '/?page_size=7'\n+        cursor = pagination.Cursor(reverse=True, offset=0, position=None)\n+        url = self.pagination.encode_cursor(cursor)\n+        while url is not None:\n+            (previous, current, next, url, next_url) = self.get_pages(url)\n+\n+        assert previous is None\n+        assert current == [1, 1]\n+        assert next == [1, 1, 1, 1, 2, 3, 4]\n+\n     def test_cursor_pagination_with_page_size(self):\n         (previous, current, next, previous_url, next_url) = self.get_pages('/?page_size=20')\n "
+   }
+  ]
+ },
+ {
   "key": "mingo",
   "name": "mingo",
   "repo": "kofrasa/mingo",
