@@ -5,12 +5,14 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { buildEarth } from "@/app/arcade/earth";
 import { glowTexture, starPoints } from "@/app/arcade/space";
 import { buildWorld } from "@/app/arcade/worlds";
+import { buildLanding } from "./landing-scene";
 
 // The picture behind ./moon-flight.tsx: Chandrayaan-3's forty days, to scale. One
 // unit is the Earth's radius; every orbit has its real size and shape (ISRO's
 // figures, the same as ./journeys.tsx) and the Moon its real size and distance.
 // Only the craft, a point of light, is drawn larger than life. draw(p) paints the
-// flight at p, 0 to 1; it has no clock of its own.
+// flight at p, 0 to 1, and dissolves into the landing from close by
+// (./landing-scene.ts); it has no clock of its own.
 //
 // Angles in the Earth-Moon plane run eastward from the direction of the Moon,
 // which stays put here (the Sun goes round instead, as it does seen from there).
@@ -80,8 +82,8 @@ const LEGS: Leg[] = [
     moonLeg(0.73, 0.77, 174, 1437, [0.75, 1]),
     moonLeg(0.77, 0.81, 153, 163),
     moonLeg(0.81, 0.885, 153, 163),
-    // the powered descent, from 25 km (its way down stretched out, to be seen)
-    { from: 0.885, to: 0.955, at: (f) => over(-SITE.lat * f, R_MOON + 25 * KM * (1 - f * f)) },
+    // the powered descent, from 30 km (its way down stretched out, to be seen)
+    { from: 0.885, to: 0.955, at: (f) => over(-SITE.lat * f, R_MOON + 30 * KM * (1 - f * f)) },
 ];
 const SEPARATION = 0.858; // (on the side the camera sees)
 
@@ -124,6 +126,29 @@ function through(at: number, pick: (s: (typeof SHOTS)[number]) => number) {
 }
 
 export type Spot = { x: number; y: number; seen: boolean };
+
+/** Lets one picture show through another: what was drawn into `target`, laid over what's drawn now. */
+function buildDissolve() {
+    const target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType });
+    const mat = new THREE.MeshBasicMaterial({ map: target.texture, transparent: true, depthTest: false, depthWrite: false });
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+    const scene = new THREE.Scene().add(sheet);
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    return {
+        target,
+        lay(renderer: THREE.WebGLRenderer, opacity: number) {
+            mat.opacity = opacity;
+            renderer.autoClear = false;
+            renderer.render(scene, camera);
+            renderer.autoClear = true;
+        },
+        dispose() {
+            target.dispose();
+            mat.dispose();
+            sheet.geometry.dispose();
+        },
+    };
+}
 
 /** Throws where there's no WebGL. `changed` is called as each picture arrives. */
 export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void) {
@@ -178,6 +203,9 @@ export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void) 
     site.material.depthTest = false;
     site.position.copy(SITE_AT).sub(MOON).multiplyScalar(1.004).add(MOON);
 
+    const landing = buildLanding(renderer, changed);
+    const dissolve = buildDissolve();
+
     let looks = 0;
     const arriving = window.setInterval(() => {
         changed();
@@ -211,7 +239,7 @@ export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void) 
     };
 
     return {
-        ready: () => earth.ready() && moon.ready(),
+        ready: () => earth.ready() && moon.ready() && landing.ready(),
         resize(width: number, height: number) {
             w = width;
             h = height;
@@ -220,6 +248,22 @@ export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void) 
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
             mats.forEach((m) => m.resolution.set(w, h));
+            landing.resize(w, h);
+            const { x, y } = renderer.getDrawingBufferSize(new THREE.Vector2());
+            dissolve.target.setSize(x, y);
+        },
+        /** The landing from close by, `q` of the way through it, with `left` of the flight still showing over it (0 to 1). */
+        land(p: number, q: number, left: number) {
+            if (left > 0) {
+                renderer.setRenderTarget(dissolve.target);
+                this.draw(p);
+                renderer.setRenderTarget(null);
+            }
+            const flown = renderer.toneMappingExposure;
+            const high = landing.draw(q);
+            renderer.toneMappingExposure = flown;
+            if (left > 0) dissolve.lay(renderer, left);
+            return high;
         },
         draw(p: number) {
             const on = new THREE.Vector3(through(p, (s) => s.on.x), through(p, (s) => s.on.y), through(p, (s) => s.on.z));
@@ -272,12 +316,15 @@ export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void) 
         },
         /** Draws each part once, unseen: the first time is the slow one. */
         warm() {
-            for (const p of [1, 0.7, 0.5, 0.3, 0.05, 0]) this.draw(p);
+            for (const q of [0, 0.3, 0.8, 1]) this.land(0.95, q, 0.5);
+            for (const p of [0.95, 0.7, 0.5, 0.3, 0.05, 0]) this.draw(p);
         },
         dispose() {
             window.clearInterval(arriving);
             earth.dispose();
             moon.dispose();
+            landing.dispose();
+            dissolve.dispose();
             scene.traverse((o) => {
                 const m = o as THREE.Mesh;
                 m.geometry?.dispose();

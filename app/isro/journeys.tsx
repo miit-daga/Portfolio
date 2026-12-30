@@ -55,7 +55,7 @@ const MISSIONS: Mission[] = [
             { date: "17 Aug 2023", title: "Separation", scene: "moon", view: 3300, orbit: [153, 163], kind: "separate", text: "Vikram, with the Pragyan rover folded inside, separates from the propulsion module, which stays in orbit." },
             { date: "18 Aug 2023", title: "Deboost 1", scene: "moon", view: 3300, orbit: [113, 157], kind: "orbit", text: "Vikram fires its own engines for the first time, lowering its orbit." },
             { date: "20 Aug 2023, early hours", title: "Deboost 2", scene: "moon", view: 3300, orbit: [25, 134], kind: "orbit", text: "Its low point is now where the powered descent will begin." },
-            { date: "23 Aug 2023, 6:03 pm", title: "Landing", scene: "moon", view: 3300, orbit: [25, 134], kind: "land", text: "From 25 km, a powered descent of about 20 minutes to a soft touchdown near the south pole, at 69.37°S 32.32°E, now named Shiv Shakti point. India became the fourth country to land softly on the Moon, and the first near its south pole." },
+            { date: "23 Aug 2023, 6:03 pm", title: "Landing", scene: "moon", view: 3300, orbit: [25, 134], kind: "land", text: "From 30 km up, a powered descent of about 19 minutes to a soft touchdown near the south pole, at 69.37°S 32.32°E, now named Shiv Shakti point. India became the fourth country to land softly on the Moon, and the first near its south pole." },
         ],
     },
     {
