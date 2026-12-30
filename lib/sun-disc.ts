@@ -1,5 +1,5 @@
 // The Sun's disc, drawn once into a canvas and then only scaled: for the
-// journeys on the ISRO page (app/isro/bodies.ts) and the big Sun in the
+// journeys on the ISRO page (app/isro/replay-scene.ts) and the big Sun in the
 // site's background (components/ui/animated-background.tsx). No map exists
 // for it, so its granulation is noise.
 

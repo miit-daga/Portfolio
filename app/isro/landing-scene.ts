@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { spaceEnvironment, starPoints } from "@/app/arcade/space";
+import { glowTexture, spaceEnvironment, starPoints } from "@/app/arcade/space";
+import { freeKit, materials } from "./craft-parts";
 import { BRAKED, DOWN, heightAt, leanAt, secondsAt, smoothly, togoAt } from "./descent";
 import { buildGround, curve, GROUND_SUN } from "./ground";
 import { buildVikram } from "./vikram";
@@ -63,7 +64,8 @@ function buildDust() {
     return { points, uniforms };
 }
 
-function buildSun() {
+/** Sunlight on a spacecraft, with its shadows. */
+export function buildSun() {
     const sun = new THREE.DirectionalLight(0xfff6e8, 4.2);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -99,7 +101,8 @@ export function buildLanding(renderer: THREE.WebGLRenderer, changed: () => void)
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 300_000);
     const stars = starPoints(150_000, manager);
     const ground = buildGround(renderer, manager);
-    const vikram = buildVikram();
+    const [kit, dot] = [materials(), glowTexture()];
+    const vikram = buildVikram(kit, dot);
     const dust = buildDust();
     const sun = buildSun();
     // what its foil has to reflect: the black sky, the Sun, and the lit Moon below
@@ -110,7 +113,7 @@ export function buildLanding(renderer: THREE.WebGLRenderer, changed: () => void)
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    let [w, h] = [1, 1];
+    let [w, h, aside] = [1, 1, 0];
 
     const place = (t: number) => {
         const z = togoAt(t);
@@ -124,10 +127,12 @@ export function buildLanding(renderer: THREE.WebGLRenderer, changed: () => void)
 
     return {
         ready: () => loaded,
-        resize(width: number, height: number) {
+        /** `words`: there are words at the left, for it to fly clear of (further over in a narrow window). */
+        resize(width: number, height: number, words = true) {
             [w, h] = [width, height];
+            aside = words ? w * 0.13 + Math.max(0, 1400 - w) * 0.2 : 0;
             camera.aspect = w / h;
-            const metre = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 2 / Math.tan((camera.fov / 2) * RAD); // in pixels, a metre away
+            const metre = (h * renderer.getPixelRatio()) / 2 / Math.tan((camera.fov / 2) * RAD); // in pixels, a metre away
             dust.uniforms.uScale.value = metre;
             ground.pixel(1 / metre);
         },
@@ -136,8 +141,7 @@ export function buildLanding(renderer: THREE.WebGLRenderer, changed: () => void)
             const high = heightAt(t);
             place(t);
             aim(camera, vikram.group.position, q, ground.height);
-            // (it flies on the right, clear of the words: further over in a narrow window)
-            camera.setViewOffset(w, h, -w * 0.13 - Math.max(0, 1400 - w) * 0.2, -h * 0.02, w, h);
+            camera.setViewOffset(w, h, -aside, -h * 0.02, w, h);
             stars.position.copy(camera.position);
             const on = t < DOWN ? 1 : 0;
             const swept = 1 - smooth(2, 18, high);
@@ -153,7 +157,8 @@ export function buildLanding(renderer: THREE.WebGLRenderer, changed: () => void)
         },
         dispose() {
             ground.dispose();
-            vikram.dispose();
+            freeKit(kit);
+            dot.dispose();
             around.dispose();
             sun.dispose();
             scene.traverse((o) => {

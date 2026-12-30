@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Spot } from "./moon-flight-scene";
+import { FILM, frameAt, STOPS } from "./film";
+import { dayAt } from "./flight-day";
+import type { Frame, Spot } from "./moon-flight-scene";
 
 // Chandrayaan-3, flown by the scroll: the screen holds still and the page's scroll
 // takes the craft from Sriharikota to the Moon's south, forward or back, and then
@@ -11,45 +13,7 @@ import type { Spot } from "./moon-flight-scene";
 // pictures come as the visitor gets near.
 
 const FITS = "(min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
-// How much scroll it takes, in screens: the flight itself, the first of the way down
-// seen from far off, and the landing, nearly half of it all
-const [FLIGHT, FAR, LANDING] = [7.08, 1.4, 6.9];
-const FILM = FLIGHT + FAR + LANDING;
-const DISSOLVE = 0.4; // (the last of the far view, over the start of the near one)
-const near01 = (x: number) => Math.min(1, Math.max(0, x));
-/** Where the pictures are, `s` screens in: the flight's own `p`, the landing's `q`, and how much of the flight still shows. */
-const placeAt = (s: number) => ({
-    p: s < FLIGHT ? (s / FLIGHT) * 0.885 : 0.885 + near01((s - FLIGHT) / FAR) * 0.066,
-    q: near01((s - FLIGHT - FAR + DISSOLVE) / (LANDING + DISSOLVE - 0.1)),
-    left: 1 - near01((s - FLIGHT - FAR + DISSOLVE) / DISSOLVE),
-});
-
-// (`at`: from and to, in screens of scroll)
-const STOPS: { at: [number, number]; date: string; title: string; text: string; note?: string }[] = [
-    { at: [0, 0.68], date: "14 July 2023, 2:35 pm", title: "Sriharikota", text: "LVM3, ISRO's heaviest rocket, lifts off with Chandrayaan-3." },
-    { at: [0.88, 1.92], date: "15 to 18 July", title: "Not straight to the Moon", text: "Its rocket can't throw it that far. So it circles the Earth, and fires its engine at the lowest point each time round." },
-    { at: [2.12, 3.24], date: "18 to 25 July", title: "Every burn stretches the orbit", text: "After five of them, the far end reaches a third of the way to the Moon." },
-    { at: [3.48, 4.48], date: "1 August, just after midnight", title: "One last push", text: "Then five days of coasting. This is the real distance, to scale." },
-    { at: [4.8, 5.36], date: "5 August", title: "Caught by the Moon", text: "It brakes, and the Moon's gravity takes hold." },
-    { at: [5.52, 6.4], date: "6 to 16 August", title: "Now the other way", text: "Each burn shrinks the orbit, from 18,000 km out to about 160." },
-    { at: [6.68, 7.16], date: "17 August", title: "Vikram lets go", text: "The lander separates, with the Pragyan rover folded inside." },
-    { at: [7.3, 8.1], date: "23 August, 5:44 pm", title: "Nineteen minutes, on its own", text: "30 km up and doing 1.68 km a second, Vikram turns its engines forward and brakes. It flies itself from here." },
-    { at: [8.6, 10], date: "Eleven and a half minutes later", title: "Tipping upright", text: "With 28 km left, it still does 336 m a second along the ground. As that goes, it swings its engines round to point down." },
-    { at: [10.3, 11.35], date: "800 m up", title: "It stops, and hangs there", text: "Two of the four engines go off. Twelve seconds on the other two, and it starts straight down." },
-    { at: [11.75, 12.75], date: "150 m up", title: "Looking for clear ground", text: "It hovers again, up to 22 seconds, while a camera checks below for boulders and craters." },
-    { at: [13.15, 14.45], date: "The last 10 m", title: "Down at a walking pace", text: "About a metre a second, blowing the dust out flat: there's no air to hold it up." },
-    { at: [14.75, FILM], date: "23 August, 6:03 pm", title: "Shiv Shakti point", text: "A soft landing at 69° south, the first ever near the Moon's south pole.", note: "The ground is the real one, photographed seven weeks before. NASA/GSFC/Arizona State University" },
-];
-// the day of the flight (launch is day 0), at each of these points along it
-const DAYS: [number, number][] = [[0.09, 0], [0.15, 1], [0.2, 3], [0.25, 4], [0.3, 6], [0.355, 11], [0.42, 17.4], [0.6, 22.2], [0.68, 23], [0.73, 26], [0.77, 31], [0.81, 33], [0.835, 34], [0.885, 40]];
-const dayAt = (p: number) => {
-    const i = DAYS.findIndex(([t]) => p < t);
-    if (i === 0) return 0;
-    if (i < 0) return 40;
-    const [[a, x], [b, y]] = [DAYS[i - 1], DAYS[i]];
-    return Math.floor(x + ((p - a) / (b - a)) * (y - x));
-};
-
+const km = (n: number) => (n < 1000 ? Math.round(n) : n < 10_000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100).toLocaleString("en-US");
 /** The height, in words: finer as it comes down. */
 const heightOf = (m: number) => (m <= 0 ? "landed" : `${m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m < 10 ? m.toFixed(1) : Math.round(m)} m`} above the ground`);
 
@@ -57,13 +21,32 @@ const LABELS = ["earth", "moon", "vikram", "carrier"] as const;
 const LABEL_TEXT = { earth: "Earth", moon: "Moon", vikram: "Vikram", carrier: "Propulsion module" };
 const LABEL_WHEN: Record<(typeof LABELS)[number], [number, number]> = { earth: [0.45, 0.57], moon: [0.45, 0.59], vikram: [0.866, 0.935], carrier: [0.866, 0.91] };
 
+type Tags = Partial<Record<(typeof LABELS)[number], HTMLSpanElement | null>>;
+/** Puts each name by its thing, while it's its time and the thing can be seen; none in a close view. */
+function tag(tags: Tags, p: number, spots: Record<(typeof LABELS)[number], Spot> | null) {
+    for (const k of LABELS) {
+        const el = tags[k];
+        if (!el) continue;
+        const [a, b] = LABEL_WHEN[k];
+        el.style.opacity = spots?.[k].seen && p > a && p < b ? "1" : "0";
+        if (spots) el.style.transform = `translate(${spots[k].x.toFixed(1)}px, ${spots[k].y.toFixed(1)}px)`;
+    }
+}
+/** The day, and how high the craft is: over the ground itself (`high`, in km) in a close view. */
+function whereabouts({ p, ride }: Frame, high: number | undefined, spots: { fromEarth: number; overMoon: number } | null) {
+    const day = `Day ${Math.floor(dayAt(p))}`;
+    if (spots) return `${day} · ${p < 0.6 ? `${km(spots.fromEarth)} km above the Earth` : `${km(spots.overMoon)} km above the Moon`}`;
+    if (ride) return `${day} · ${km(high ?? 0)} km above the ${ride.i < 3 ? "Earth" : "Moon"}`;
+    return `${day} · ${heightOf((high ?? 0) * 1000)}`;
+}
+
 export function MoonFlight() {
     const [shown, setShown] = useState(false);
     const box = useRef<HTMLDivElement>(null);
     const stage = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
     const readout = useRef<HTMLParagraphElement>(null);
-    const labels = useRef<Partial<Record<(typeof LABELS)[number], HTMLSpanElement | null>>>({});
+    const labels = useRef<Tags>({});
 
     useLayoutEffect(() => {
         const fits = window.matchMedia(FITS);
@@ -88,26 +71,11 @@ export function MoonFlight() {
             const paint = () => {
                 queued = 0;
                 if (!near || gone) return;
-                const { p, q, left } = placeAt(flight.s);
-                if (q > 0) {
-                    const high = scene.land(p, q, left);
-                    for (const tag of Object.values(labels.current)) if (tag) tag.style.opacity = "0";
-                    if (readout.current) readout.current.textContent = `Day 40 · ${heightOf(high)}`;
-                    return;
-                }
-                const s = scene.draw(p);
-                const spots: Record<(typeof LABELS)[number], Spot> = { earth: s.earth, moon: s.moon, vikram: s.craft, carrier: s.carrier };
-                for (const k of LABELS) {
-                    const tag = labels.current[k];
-                    if (!tag) continue;
-                    const [a, b] = LABEL_WHEN[k];
-                    tag.style.opacity = p > a && p < b && spots[k].seen ? "1" : "0";
-                    tag.style.transform = `translate(${spots[k].x.toFixed(1)}px, ${spots[k].y.toFixed(1)}px)`;
-                }
-                if (readout.current) {
-                    const km = (n: number) => (n < 1000 ? Math.round(n) : n < 10_000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100).toLocaleString("en-US");
-                    readout.current.textContent = `Day ${dayAt(p)} · ${p < 0.6 ? `${km(s.fromEarth)} km above the Earth` : `${km(s.overMoon)} km above the Moon`}`;
-                }
+                const frame = frameAt(flight.s);
+                const high = scene.show(frame);
+                const spots = high === undefined ? scene.spots(frame.p) : null;
+                if (readout.current) readout.current.textContent = whereabouts(frame, high, spots);
+                tag(labels.current, frame.p, spots && { earth: spots.earth, moon: spots.moon, vikram: spots.craft, carrier: spots.carrier });
             };
             const redraw = () => (queued ||= requestAnimationFrame(paint));
             let scene: ReturnType<typeof buildMoonFlight>;

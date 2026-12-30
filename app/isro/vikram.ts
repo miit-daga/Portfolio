@@ -1,114 +1,16 @@
 import * as THREE from "three";
-import { glowTexture, normalMap, perlin } from "@/app/arcade/space";
+import { box, engine, rod, shaded, v, type Kit, type V3 } from "./craft-parts";
 
 // Vikram, Chandrayaan-3's lander, after ISRO's drawings and its photographs before
 // launch: 2 m square and 1.17 m tall, narrower at the top, wrapped in gold foil,
 // solar panels on three sides and the rover's ramp folded up on the fourth, four
 // engines underneath and four legs. Metres; its feet stand at 0.
 
-type V3 = [number, number, number];
-const BOTTOM = 0.92;
+export const BOTTOM = 0.92;
 const TOP = BOTTOM + 1.166;
 const [WIDE, NARROW] = [1, 0.72]; // half its width, at the bottom and at the top
 const LEAN = Math.atan2(WIDE - NARROW, TOP - BOTTOM);
 const QUARTER = Math.PI / 2;
-
-const v = (p: V3) => new THREE.Vector3(...p);
-
-/** Crinkled foil: flat facets meeting at sharp folds, in two sizes. */
-function crinkles() {
-    const size = 256;
-    const noise = perlin(23);
-    const h = new Float32Array(size * size);
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            const at = (n: number, z: number) => Math.abs(noise((x / size) * n, (y / size) * n, z, n));
-            h[y * size + x] = at(6, 0.3) + at(14, 4.1) * 0.5 + at(30, 9.7) * 0.18;
-        }
-    }
-    return normalMap(h, size, 9);
-}
-
-function drawn(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
-    const c = document.createElement("canvas");
-    [c.width, c.height] = [w, h];
-    draw(c.getContext("2d")!);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    return t;
-}
-/** Solar cells: rows of near-black tiles with thin bright lines between. */
-const cells = () =>
-    drawn(512, 352, (g) => {
-        g.fillStyle = "#3a3126";
-        g.fillRect(0, 0, 512, 352);
-        for (let y = 0; y < 8; y++) {
-            for (let x = 0; x < 16; x++) {
-                g.fillStyle = (x * 7 + y * 3) % 5 ? "#0b1020" : "#0e1428";
-                g.fillRect(x * 32 + 1.5, y * 44 + 1.5, 29, 41);
-                g.fillStyle = "rgba(150,160,190,0.28)";
-                g.fillRect(x * 32 + 10, y * 44 + 2, 1, 40);
-                g.fillRect(x * 32 + 21, y * 44 + 2, 1, 40);
-            }
-        }
-    });
-/** The ramp, folded up: black, with the chequered marks its cameras measure by. */
-const ramp = () =>
-    drawn(256, 448, (g) => {
-        g.fillStyle = "#15120f";
-        g.fillRect(0, 0, 256, 448);
-        g.strokeStyle = "#4a4036";
-        g.lineWidth = 5;
-        g.strokeRect(20, 6, 216, 436);
-        const board = (x: number, y: number, n: number, rows: number) => {
-            for (let j = 0; j < rows; j++) {
-                for (let i = 0; i < n; i++) {
-                    g.fillStyle = (i + j) % 2 ? "#e9e6df" : "#0c0b0a";
-                    g.fillRect(x + i * 14, y + j * 14, 14, 14);
-                }
-            }
-        };
-        board(86, 34, 6, 5);
-        board(58, 356, 10, 4);
-    });
-const flag = () =>
-    drawn(180, 120, (g) => {
-        ["#ff9933", "#ffffff", "#138808"].forEach((c, i) => {
-            g.fillStyle = c;
-            g.fillRect(0, i * 40, 180, 40);
-        });
-        g.strokeStyle = g.fillStyle = "#000080";
-        g.lineWidth = 2.5;
-        g.beginPath();
-        g.arc(90, 60, 17, 0, Math.PI * 2);
-        g.stroke();
-        g.lineWidth = 1;
-        for (let i = 0; i < 24; i++) {
-            const a = (i / 24) * Math.PI * 2;
-            g.beginPath();
-            g.moveTo(90, 60);
-            g.lineTo(90 + Math.cos(a) * 17, 60 + Math.sin(a) * 17);
-            g.stroke();
-        }
-    });
-
-function materials() {
-    const folds = crinkles();
-    const metal = (color: number, roughness: number, more: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, metalness: 1, roughness, ...more });
-    return {
-        foil: metal(0xf0bb4c, 0.42, { normalMap: folds, normalScale: new THREE.Vector2(0.75, 0.75) }),
-        copper: metal(0xc08e5c, 0.48),
-        silver: metal(0xc9ccd2, 0.4),
-        dark: metal(0x55565c, 0.5, { side: THREE.DoubleSide }),
-        white: new THREE.MeshStandardMaterial({ color: 0xd8d8d4, roughness: 0.65 }),
-        black: new THREE.MeshStandardMaterial({ color: 0x121214, roughness: 0.6 }),
-        cells: new THREE.MeshStandardMaterial({ map: cells(), roughness: 0.28, metalness: 0.35 }),
-        ramp: new THREE.MeshStandardMaterial({ map: ramp(), roughness: 0.6 }),
-        flag: new THREE.MeshStandardMaterial({ map: flag(), roughness: 0.7 }),
-    };
-}
-type Kit = ReturnType<typeof materials>;
 
 /** Its body: eight-sided, four wide faces and four narrow corners, closing in toward the top. */
 function body() {
@@ -143,19 +45,6 @@ function body() {
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals();
     return geo;
-}
-
-function rod(a: V3, b: V3, thick: number, mat: THREE.Material) {
-    const [from, to] = [v(a), v(b)];
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, from.distanceTo(to), 12), mat);
-    m.position.copy(from).lerp(to, 0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.sub(from).normalize());
-    return m;
-}
-function box(size: V3, at: V3, mat: THREE.Material) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
-    m.position.set(...at);
-    return m;
 }
 
 /** Something laid flat on one of its four leaning sides: `out` from the face, `up` it from the middle. */
@@ -231,82 +120,21 @@ function leg(kit: Kit, corner: number) {
     return all;
 }
 
-const flameShader = {
-    vertexShader: /* glsl */ `
-        varying float vDown;
-        varying vec3 vN;
-        varying vec3 vV;
-        void main() {
-            vDown = 1.0 - uv.y;
-            vec4 at = modelViewMatrix * vec4(position, 1.0);
-            vN = normalize(normalMatrix * normal);
-            vV = normalize(-at.xyz);
-            gl_Position = projectionMatrix * at;
-        }`,
-    fragmentShader: /* glsl */ `
-        uniform float uPower;
-        varying float vDown;
-        varying vec3 vN;
-        varying vec3 vV;
-        void main() {
-            float core = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
-            vec3 col = mix(vec3(1.0, 0.72, 0.5), vec3(0.42, 0.5, 1.0), smoothstep(0.0, 0.4, vDown));
-            gl_FragColor = vec4(col * core * pow(1.0 - vDown, 3.0) * 0.26 * uPower, 1.0);
-        }`,
-};
-
-/** An engine: its bell, and what little of its flame shows with no air round it. */
-function engine(kit: Kit, dot: THREE.Texture, side: number) {
-    const all = new THREE.Group();
-    const profile = [[0.05, 0], [0.055, -0.05], [0.09, -0.16], [0.13, -0.28], [0.155, -0.4]].map(([x, y]) => new THREE.Vector2(x, y));
-    all.add(new THREE.Mesh(new THREE.LatheGeometry(profile, 32), kit.dark));
-    const uniforms = { uPower: { value: 0 } };
-    const flame = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.62, 2.6, 32, 12, true), new THREE.ShaderMaterial({ ...flameShader, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-    flame.position.y = -1.68;
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xffb27a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    glow.position.y = -0.38;
-    glow.scale.setScalar(0.6);
-    all.add(flame, glow);
-    const a = side * QUARTER;
-    all.position.set(Math.sin(a) * 0.62, BOTTOM + 0.02, Math.cos(a) * 0.62);
-    return {
-        all,
-        burn(power: number) {
-            uniforms.uPower.value = power;
-            flame.visible = glow.visible = power > 0.001;
-            glow.material.opacity = power * 0.8;
-        },
-    };
-}
-
-export function buildVikram() {
-    const kit = materials();
-    const dot = glowTexture();
+/** Vikram, made of `kit`; `dot` is the glow in its engines. */
+export function buildVikram(kit: Kit, dot: THREE.Texture) {
     const group = new THREE.Group();
     const under = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.5, 0.16, 40), kit.white);
     under.position.y = BOTTOM - 0.07;
     group.add(new THREE.Mesh(body(), kit.foil), under, sides(kit), deck(kit));
     for (let i = 0; i < 4; i++) group.add(leg(kit, i));
-    group.traverse((o) => {
-        if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
-    });
-    const engines = [0, 1, 2, 3].map((side) => engine(kit, dot, side));
-    engines.forEach((e) => {
-        e.all.children[0].castShadow = true;
-        group.add(e.all);
-    });
+    shaded(group);
+    const engines = [0, 1, 2, 3].map((side) => engine(kit, dot, [Math.sin(side * QUARTER) * 0.62, BOTTOM + 0.02, Math.cos(side * QUARTER) * 0.62]));
+    engines.forEach((e) => group.add(e.all));
     return {
         group,
         /** Its four engines: two that go off at the first hover, and the two that take it down. */
         burn(first: number, second: number) {
             engines.forEach((e, i) => e.burn(i % 2 ? first : second));
-        },
-        dispose() {
-            dot.dispose();
-            for (const m of Object.values(kit)) {
-                m.map?.dispose();
-                m.normalMap?.dispose();
-            }
         },
     };
 }
