@@ -21,3 +21,10 @@ test("git show has every fix the site lists, in the same order", () => {
     const diffs: { pr: number }[] = JSON.parse(readFileSync("public/upstream-diffs.json", "utf8"));
     assert.deepEqual(diffs.map((d) => d.pr), UPSTREAM.map((m) => m.pr));
 });
+test("the lines the site shows of each fix are the ones that were merged", () => {
+    const diffs: { pr: number; files: { path: string; diff: string }[] }[] = JSON.parse(readFileSync("public/upstream-diffs.json", "utf8"));
+    for (const { pr, file, change } of UPSTREAM) {
+        const lines = diffs.find((d) => d.pr === pr)?.files.find((f) => f.path === file)?.diff.split("\n") ?? [];
+        for (const line of change) assert.ok(lines.includes(line), `#${pr} ${line}`);
+    }
+});

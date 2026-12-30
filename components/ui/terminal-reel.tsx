@@ -180,9 +180,12 @@ export const TerminalReel = ({ reel, className }: { reel: Reel; className?: stri
   );
 };
 
+// (it goes on and off rather than fading: a fade gives it a layer of its own on the graphics
+// chip, and as one cursor goes and the next comes with every command, the browser sorted the
+// page's layers anew each time, and what lies over the page, the grain and the nav, blinked)
 const Cursor = () => (
   <span
-    className="ml-px inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em] animate-pulse motion-reduce:animate-none"
+    className="caret ml-px inline-block h-[1.1em] w-[0.55em] translate-y-[0.2em]"
     style={{ background: ACCENT }}
   />
 );
