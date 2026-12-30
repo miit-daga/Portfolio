@@ -174,6 +174,8 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
         setSky(true);
         whenIdle(hero.warmHero);
       }
+      // (its code is read when it comes, which takes a moment as well: not in the middle of the entry)
+      while (entering.current && !gone) await new Promise((r) => window.setTimeout(r, 150));
       const { ALL_PARTS } = await sectionsPart();
       if (!gone) build(ALL_PARTS);
     };

@@ -33,7 +33,7 @@ const TEASERS: Record<string, string> = {
   "#workex": "5 missions · full-time since June 2026",
   "#education": "B.Tech IT at VIT · CGPA 9.22",
   "#skills-achievements": "9 languages · 2 hackathon wins",
-  "#projects": "featured repos, live from GitHub",
+  "#projects": "my own repos, and fixes in other people's",
   "#publications": "13 Scopus-indexed papers · 1 patent",
   "#contact": "email, crew card, and a guestbook on the radar",
 };
