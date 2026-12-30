@@ -925,17 +925,17 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       });
     };
 
-    const resizeCanvas = () => {
-      const newWidth = window.innerWidth;
-      const newHeight = window.innerHeight;
-
-      canvas.width = newWidth;
-      canvas.height = newHeight;
-      backgroundCanvas.width = newWidth;
-      backgroundCanvas.height = newHeight;
-      starsCanvas.width = newWidth;
-      starsCanvas.height = newHeight;
+    // As big as they're shown: at any other shape the picture is stretched, and the Sun an oval
+    const fitCanvases = () => {
+      for (const c of [canvas, backgroundCanvas, starsCanvas]) {
+        c.width = canvas.clientWidth;
+        c.height = canvas.clientHeight;
+      }
       starsDirty = true;
+    }
+
+    const resizeCanvas = () => {
+      fitCanvases();
 
       stars = []
       potentialTwinklers = []
@@ -968,12 +968,31 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       createPlanets();
     }
 
+    // The window a little wider, or only taller (a toolbar comes or goes): the same stars, moved
+    // along. Done as the next frame is drawn, or the sky would be empty until then. (A phone's
+    // address bar changes nothing here: the canvases are as tall without it)
+    let reshaped = false;
+    const follow = () => {
+      reshaped = false;
+      const [across, down] = [canvas.clientWidth / canvas.width, canvas.clientHeight / canvas.height];
+      if (across === 1 && down === 1) return;
+      for (const star of stars) {
+        star.x *= across;
+        star.originalX *= across;
+        star.y *= down;
+        star.originalY *= down;
+      }
+      fitCanvases();
+    };
+
     const handleResize = () => {
       const newWidth = window.innerWidth;
       if (Math.abs(newWidth - lastWidth) > 50) {
         resizeCanvas();
         lastWidth = newWidth;
+        return;
       }
+      reshaped = true;
     };
 
     // (no shooting stars for anyone who asked their system to reduce motion)
@@ -1075,6 +1094,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     let implosionFrame = 0;
 
     const drawSpace = () => {
+      if (reshaped) follow();
       if (isImploding) {
         bgCtx.fillStyle = 'rgba(0, 0, 0, 0.1)';
         bgCtx.fillRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
