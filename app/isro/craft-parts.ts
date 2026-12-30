@@ -95,6 +95,7 @@ export function materials() {
         silver: metal(0xc9ccd2, 0.4),
         dark: metal(0x55565c, 0.5, { side: THREE.DoubleSide }),
         white: new THREE.MeshStandardMaterial({ color: 0xd8d8d4, roughness: 0.65 }),
+        shell: new THREE.MeshStandardMaterial({ color: 0xdedcd6, roughness: 0.55, side: THREE.DoubleSide }),
         black: new THREE.MeshStandardMaterial({ color: 0x121214, roughness: 0.6 }),
         cells: new THREE.MeshStandardMaterial({ map: cells(), roughness: 0.28, metalness: 0.35 }),
         ramp: new THREE.MeshStandardMaterial({ map: ramp(), roughness: 0.6 }),

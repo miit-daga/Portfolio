@@ -1,38 +1,39 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { ecfToLookAngles, eciToEcf, gstime, json2satrec, propagate, type SatRec } from "satellite.js";
-import { EARTH_MAPS_HALF, buildEarth } from "@/app/arcade/earth";
-import { starPoints } from "@/app/arcade/space";
-import { sun } from "@/lib/iss-pass";
-import { CATEGORY, SATELLITES, SITES, type Category, type Satellite } from "@/lib/isro/satellites";
+import { ecfToLookAngles, json2satrec } from "satellite.js";
+import { EARTH_MAPS_HALF } from "@/app/arcade/earth";
+import { CATEGORY, SATELLITES, SITES, type Category } from "@/lib/isro/satellites";
 import type { Omm } from "@/app/api/isro/satellites/route";
+import { keepsPace, R_KM, RAD, whereAt, type Live } from "./orbits";
+import { buildSatellites, INSET, type Wish } from "./satellites-scene";
 
 // India's active satellites, live, on a globe (for app/isro). Their orbits
 // come from app/api/isro/satellites; where each one is, this moment, is
-// worked out here in the browser with SGP4 (satellite.js), 60 times a
-// second. The globe is Earth-fixed (a satellite sits over the country it's
-// over) and lit by the real Sun. Time can run faster, to watch NavIC's
-// satellites trace their figure-eights over India.
+// worked out here in the browser (./orbits.ts), and drawn by
+// ./satellites-scene.ts. Time can run faster, to watch NavIC's satellites
+// trace their figure-eights over India.
 
-const R_KM = 6371;
-const RAD = Math.PI / 180;
 const SPEEDS = [1, 120, 1200] as const;
+const CORNER = { right: INSET.edge, bottom: INSET.edge, width: `${INSET.share * 100}%`, height: `${INSET.tall * 100}%` };
 
-type Live = { sat: Satellite; rec: SatRec; periodMin: number };
 type Now = { lat: number; lon: number; alt: number; speed: number; up: boolean | null; elevation: number | null };
 
-/** Earth-fixed km to the scene (Earth radius 1; y is north; longitude 0 on +x, 90° east on -z, as the texture wraps). */
-const toScene = (p: { x: number; y: number; z: number }, out = new THREE.Vector3()) => out.set(p.x / R_KM, p.z / R_KM, -p.y / R_KM);
-
-/** Where a satellite is at a moment, Earth-fixed km, or null if its orbit can't be worked out. */
-function whereAt(rec: SatRec, date: Date) {
-    const pv = propagate(rec, date);
-    const p = pv?.position;
-    const v = pv?.velocity;
-    if (!p || typeof p === "boolean" || !v || typeof v === "boolean") return null;
-    return { ecf: eciToEcf(p, gstime(date)), speed: Math.hypot(v.x, v.y, v.z) };
+/** How many are above the visitor's horizon, and the numbers of the one that's picked. */
+function reading(live: Live[], me: Wish["me"], selected: number | null, date: Date) {
+    const observer = me && { latitude: me.lat * RAD, longitude: me.lon * RAD, height: 0 };
+    let above = 0;
+    let picked: Now | null = null;
+    for (const l of live) {
+        const w = whereAt(l.rec, date);
+        if (!w) continue;
+        const look = observer ? ecfToLookAngles(observer, w.ecf) : null;
+        const up = look ? look.elevation > 0 : null;
+        if (up) above++;
+        if (l.sat.norad !== selected) continue;
+        const far = Math.hypot(w.ecf.x, w.ecf.y, w.ecf.z);
+        picked = { lat: Math.asin(w.ecf.z / far) / RAD, lon: Math.atan2(w.ecf.y, w.ecf.x) / RAD, alt: far - R_KM, speed: w.speed, up, elevation: look ? look.elevation / RAD : null };
+    }
+    return { above: observer ? above : null, picked };
 }
 
 export function SatellitesGlobe() {
@@ -48,10 +49,14 @@ export function SatellitesGlobe() {
     const [overhead, setOverhead] = useState<number | null>(null);
     const [nextPass, setNextPass] = useState<string | null>(null);
     const [youTapped, setYouTapped] = useState(false);
-    const state = useRef({ selected, hidden, speed, zoom, me, simT: Date.now(), last: performance.now() });
+    const [close, setClose] = useState(false); // the picked one large, and the globe in the corner
+    const [over, setOver] = useState<number | null>(null); // the one under the pointer
+    const tag = useRef<HTMLSpanElement>(null);
+    const state = useRef<Wish>({ selected, hidden, speed, zoom, me, close, simT: Date.now(), last: performance.now() });
     state.current.selected = selected;
     state.current.hidden = hidden;
     state.current.me = me;
+    state.current.close = close;
 
     // The Earth's pictures, fetched while the orbits are, so it's there as
     // soon as the globe is (asked for as three.js will, so they're fetched once)
@@ -93,7 +98,6 @@ export function SatellitesGlobe() {
 
     // speed and zoom, handed to the running scene
     useEffect(() => {
-        state.current.simT = state.current.simT + 0;
         state.current.speed = speed;
     }, [speed]);
     useEffect(() => {
@@ -104,382 +108,33 @@ export function SatellitesGlobe() {
     useEffect(() => {
         const el = mount.current;
         if (!el || !live) return;
-        let renderer: THREE.WebGLRenderer;
         try {
-            renderer = new THREE.WebGLRenderer({ antialias: true });
+            return buildSatellites(el, live, state, {
+                pick(what) {
+                    setSelected(typeof what === "number" ? what : null);
+                    setYouTapped(what === "you");
+                    if (typeof what !== "number") setClose(false);
+                },
+                hover(norad, x, y) {
+                    setOver(norad);
+                    if (tag.current) tag.current.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`;
+                },
+                tick(date) {
+                    const { above, picked } = reading(live, state.current.me, state.current.selected, date);
+                    setOverhead(above);
+                    setNow(picked);
+                },
+            });
         } catch {
-            setFailed(true);
-            return;
+            setFailed(true); // (no WebGL here)
         }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        el.appendChild(renderer.domElement);
-        renderer.domElement.style.display = "block";
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x000000);
-        const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 200);
-        let starsIn = false;
-        const manager = new THREE.LoadingManager(() => (starsIn = true));
-        scene.add(starPoints(90, manager));
-
-        // the Earth, lit by the real Sun (its direction, Earth-fixed)
-        const sunDir = new THREE.Vector3(1, 0, 0);
-        const earth = buildEarth(renderer, 1, sunDir, true);
-        scene.add(earth.group);
-        // Its half-size pictures are all a screen can show from where it opens.
-        // The full ones come at the first sign of a closer look: the mouse
-        // over it, a wheel, two fingers, a button, or already close
-        let sharpened = false;
-        const sharpenEarth = () => {
-            // (once the first ones are in: they go into the same textures)
-            if (sharpened || !earth.ready()) return;
-            sharpened = true;
-            earth.sharpen(() => (redraw = true));
-        };
-        let wantSharp = false;
-        const onIntent = (e: Event) => {
-            if (e.type === "touchstart" ? (e as TouchEvent).touches.length > 1 : (e as PointerEvent).pointerType !== "touch" || !!(e.target as Element).closest("button")) wantSharp = true;
-        };
-        const intents = ["pointerover", "pointerdown", "touchstart", "wheel", "focusin"] as const;
-        intents.forEach((k) => el.parentElement?.addEventListener(k, onIntent, { passive: true }));
-
-        // the geostationary ring, faint, for scale
-        const ringPts = Array.from({ length: 181 }, (_, i) => {
-            const a = (i / 180) * Math.PI * 2;
-            return new THREE.Vector3(Math.cos(a) * 6.6107, 0, Math.sin(a) * 6.6107);
-        });
-        const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts), new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.12 }));
-        scene.add(ring);
-
-        // the satellites: one point each, in its category's colour
-        const n = live.length;
-        const pos = new Float32Array(n * 3);
-        const col = new Float32Array(n * 3);
-        live.forEach((l, i) => {
-            const c = new THREE.Color(CATEGORY[l.sat.category].colour);
-            col.set([c.r, c.g, c.b], i * 3);
-        });
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-        const dotTex = (() => {
-            const c = document.createElement("canvas");
-            c.width = c.height = 64;
-            const g = c.getContext("2d")!;
-            const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-            grad.addColorStop(0, "rgba(255,255,255,1)");
-            grad.addColorStop(0.35, "rgba(255,255,255,0.9)");
-            grad.addColorStop(1, "rgba(255,255,255,0)");
-            g.fillStyle = grad;
-            g.fillRect(0, 0, 64, 64);
-            return new THREE.CanvasTexture(c);
-        })();
-        const points = new THREE.Points(geo, new THREE.PointsMaterial({ size: 11, sizeAttenuation: false, vertexColors: true, map: dotTex, transparent: true, depthWrite: false }));
-        scene.add(points);
-
-        // the selected one: a ring round it, and its orbit
-        const halo = new THREE.Sprite(
-            new THREE.SpriteMaterial({
-                map: (() => {
-                    const c = document.createElement("canvas");
-                    c.width = c.height = 64;
-                    const g = c.getContext("2d")!;
-                    g.strokeStyle = "white";
-                    g.lineWidth = 4;
-                    g.beginPath();
-                    g.arc(32, 32, 24, 0, Math.PI * 2);
-                    g.stroke();
-                    return new THREE.CanvasTexture(c);
-                })(),
-                depthTest: false,
-                sizeAttenuation: false,
-            }),
-        );
-        halo.scale.setScalar(0.05);
-        halo.visible = false;
-        scene.add(halo);
-        const path = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
-        scene.add(path);
-        let pathFor: number | null = null;
-        let pathAt = 0;
-
-        // where the visitor is
-        // (a white ring with a dot, not a coloured dot, so it can't be mistaken for a satellite)
-        const home = new THREE.Sprite(
-            new THREE.SpriteMaterial({
-                map: (() => {
-                    const c = document.createElement("canvas");
-                    c.width = c.height = 64;
-                    const g = c.getContext("2d")!;
-                    g.strokeStyle = "rgba(255,255,255,0.95)";
-                    g.lineWidth = 5;
-                    g.beginPath();
-                    g.arc(32, 32, 22, 0, Math.PI * 2);
-                    g.stroke();
-                    g.fillStyle = "white";
-                    g.beginPath();
-                    g.arc(32, 32, 7, 0, Math.PI * 2);
-                    g.fill();
-                    return new THREE.CanvasTexture(c);
-                })(),
-                sizeAttenuation: false,
-                depthTest: true,
-            }),
-        );
-        home.scale.setScalar(0.03);
-        home.visible = false;
-        scene.add(home);
-
-        // looking at India to start with
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.enablePan = false;
-        controls.minDistance = 1.4;
-        controls.maxDistance = 40;
-        const india = toScene({ x: Math.cos(20 * RAD) * Math.cos(80 * RAD) * R_KM, y: Math.cos(20 * RAD) * Math.sin(80 * RAD) * R_KM, z: Math.sin(20 * RAD) * R_KM });
-        camera.position.copy(india.clone().normalize().multiplyScalar(13));
-        let wantDist: number | null = null;
-        let lastZoom = state.current.zoom;
-
-        // whether the next frame has to be drawn (see the loop)
-        let redraw = true;
-        const fit = () => {
-            redraw = true;
-            const w = el.clientWidth;
-            const h = el.clientHeight;
-            renderer.setSize(w, h, false);
-            renderer.domElement.style.width = "100%";
-            renderer.domElement.style.height = "100%";
-            camera.aspect = w / h;
-            camera.updateProjectionMatrix();
-        };
-        fit();
-        const ro = new ResizeObserver(fit);
-        ro.observe(el);
-
-        // picking a satellite
-        const ray = new THREE.Raycaster();
-        const ndc = new THREE.Vector2();
-        let downAt: { x: number; y: number } | null = null;
-        const onDown = (e: PointerEvent) => (downAt = { x: e.clientX, y: e.clientY });
-        const onUp = (e: PointerEvent) => {
-            if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
-            const r = renderer.domElement.getBoundingClientRect();
-            ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-            ray.setFromCamera(ndc, camera);
-            ray.params.Points = { threshold: camera.position.length() * 0.012 };
-            const hits = ray.intersectObject(points).filter((h) => h.index !== undefined && !state.current.hidden.has(live[h.index!].sat.category));
-            if (hits.length) {
-                setSelected(live[hits[0].index!].sat.norad);
-                setYouTapped(false);
-                return;
-            }
-            // your own marker says so, rather than doing nothing
-            if (home.visible && ray.intersectObject(home).length) {
-                setSelected(null);
-                setYouTapped(true);
-                return;
-            }
-            setSelected(null);
-            setYouTapped(false);
-        };
-        renderer.domElement.addEventListener("pointerdown", onDown);
-        renderer.domElement.addEventListener("pointerup", onUp);
-
-        let raf = 0;
-        let panelAt = 0;
-        const tmp = new THREE.Vector3();
-        // Rests while scrolled out of view; picks up again (without a jump in
-        // the simulated time) when it comes back
-        let onScreen = true;
-        const io = new IntersectionObserver(([e]) => {
-            const was = onScreen;
-            onScreen = e.isIntersecting;
-            if (onScreen && !was && !raf) {
-                redraw = true;
-                state.current.last = performance.now();
-                raf = requestAnimationFrame(loop);
-            }
-        });
-        io.observe(renderer.domElement);
-        // At live speed with nobody turning it, nothing on the globe moves by
-        // as much as a pixel for a good while: so a frame is drawn only when
-        // something has changed, or a satellite (7.6 km/s at the fastest) may have
-        // moved a quarter of a pixel, and at least four times a second
-        let drawnAt = 0;
-        let settledAt = 0; // when its pictures were all in
-        let pixels = Infinity; // how many the nearest thing moves on screen, moving an Earth radius
-        const drawnFrom = new THREE.Vector3();
-        const drawn = { selected: state.current.selected, hidden: state.current.hidden, me: state.current.me };
-        const loop = () => {
-            if (!onScreen) {
-                raf = 0;
-                return;
-            }
-            raf = requestAnimationFrame(loop);
-            const t = performance.now();
-            const s = state.current;
-            s.simT += (t - s.last) * s.speed;
-            s.last = t;
-            if (wantSharp || camera.position.length() < 8) sharpenEarth();
-            if (!settledAt && starsIn && earth.ready()) settledAt = t;
-            // (this also carries on the glide after a drag)
-            controls.update();
-            const turned = camera.position.distanceTo(drawnFrom) * pixels > 0.1;
-            if (
-                !redraw &&
-                !turned &&
-                s.speed === 1 &&
-                settledAt &&
-                t - settledAt > 1000 &&
-                wantDist === null &&
-                s.zoom === lastZoom &&
-                s.selected === drawn.selected &&
-                s.hidden === drawn.hidden &&
-                s.me === drawn.me &&
-                t - panelAt <= 500 &&
-                t - drawnAt < Math.min(250, (0.25 / ((7.6 / R_KM) * pixels)) * 1000)
-            )
-                return;
-            redraw = false;
-            drawnAt = t;
-            drawnFrom.copy(camera.position);
-            drawn.selected = s.selected;
-            drawn.hidden = s.hidden;
-            drawn.me = s.me;
-            const date = new Date(s.simT);
-
-            // the Sun, where it is, Earth-fixed
-            const sn = sun(date);
-            sunDir.set(Math.cos(sn.dec) * Math.cos(sn.lon), Math.sin(sn.dec), -Math.cos(sn.dec) * Math.sin(sn.lon));
-
-            // every satellite, now
-            let selIndex = -1;
-            live.forEach((l, i) => {
-                const w = s.hidden.has(l.sat.category) ? null : whereAt(l.rec, date);
-                if (w) toScene(w.ecf, tmp);
-                else tmp.set(0, 0, 0);
-                pos[i * 3] = tmp.x;
-                pos[i * 3 + 1] = tmp.y;
-                pos[i * 3 + 2] = tmp.z;
-                if (l.sat.norad === s.selected && w) selIndex = i;
-            });
-            geo.attributes.position.needsUpdate = true;
-            geo.computeBoundingSphere();
-
-            // the selected one's ring and path (the path redrawn every few seconds of real time)
-            if (selIndex >= 0) {
-                const l = live[selIndex];
-                halo.visible = true;
-                halo.position.set(pos[selIndex * 3], pos[selIndex * 3 + 1], pos[selIndex * 3 + 2]);
-                if (pathFor !== l.sat.norad || t - pathAt > 4000) {
-                    pathFor = l.sat.norad;
-                    pathAt = t;
-                    // the orbit itself, a closed ring in space, as it lies right now: every
-                    // point of one lap turned into the Earth's frame at this moment (the
-                    // ground track would end a lap displaced, the Earth having turned)
-                    const steps = 240;
-                    const span = l.periodMin * 60_000;
-                    const gmst = gstime(new Date(s.simT));
-                    const pts: THREE.Vector3[] = [];
-                    for (let k = 0; k <= steps; k++) {
-                        const pv = propagate(l.rec, new Date(s.simT + (k / steps) * span));
-                        const p = pv?.position;
-                        if (p && typeof p !== "boolean") pts.push(toScene(eciToEcf(p, gmst)));
-                    }
-                    path.geometry.dispose();
-                    path.geometry = new THREE.BufferGeometry().setFromPoints(pts);
-                }
-                path.visible = true;
-            } else {
-                halo.visible = false;
-                path.visible = false;
-                pathFor = null;
-            }
-
-            // the visitor's place
-            if (s.me) {
-                const la = s.me.lat * RAD;
-                const lo = s.me.lon * RAD;
-                toScene({ x: Math.cos(la) * Math.cos(lo) * R_KM * 1.004, y: Math.cos(la) * Math.sin(lo) * R_KM * 1.004, z: Math.sin(la) * R_KM * 1.004 }, home.position);
-                home.visible = true;
-            }
-
-            // the zoom buttons: glide in or out along the current view
-            if (s.zoom !== lastZoom) {
-                lastZoom = s.zoom;
-                wantDist = s.zoom === "close" ? 3.6 : 13;
-            }
-            if (wantDist !== null) {
-                const d = camera.position.length();
-                const nd = d + (wantDist - d) * 0.12;
-                camera.position.multiplyScalar(nd / d);
-                if (Math.abs(nd - wantDist) < 0.01) wantDist = null;
-            }
-
-            // the numbers in the panel, twice a second
-            if (t - panelAt > 500) {
-                panelAt = t;
-                const observer = s.me ? { latitude: s.me.lat * RAD, longitude: s.me.lon * RAD, height: 0 } : null;
-                let above = 0;
-                let selNow: Now | null = null;
-                for (const l of live) {
-                    const w = whereAt(l.rec, date);
-                    if (!w) continue;
-                    const look = observer ? ecfToLookAngles(observer, w.ecf) : null;
-                    if (look && look.elevation > 0) above++;
-                    if (l.sat.norad === s.selected) {
-                        const r = Math.hypot(w.ecf.x, w.ecf.y, w.ecf.z);
-                        selNow = {
-                            lat: Math.asin(w.ecf.z / r) / RAD,
-                            lon: Math.atan2(w.ecf.y, w.ecf.x) / RAD,
-                            alt: r - R_KM,
-                            speed: w.speed,
-                            up: look ? look.elevation > 0 : null,
-                            elevation: look ? look.elevation / RAD : null,
-                        };
-                    }
-                }
-                setOverhead(observer ? above : null);
-                setNow(selNow);
-            }
-
-            earth.update(0);
-            earth.earth.rotation.y = 0;
-            renderer.render(scene, camera);
-            let near = camera.position.length() - 1;
-            for (let i = 0; i < n; i++) near = Math.min(near, camera.position.distanceTo(tmp.fromArray(pos, i * 3)));
-            pixels = renderer.domElement.height / (2 * Math.tan((camera.fov / 2) * RAD) * Math.max(near, 0.001));
-        };
-        raf = requestAnimationFrame(loop);
-
-        return () => {
-            cancelAnimationFrame(raf);
-            io.disconnect();
-            ro.disconnect();
-            intents.forEach((k) => el.parentElement?.removeEventListener(k, onIntent));
-            renderer.domElement.removeEventListener("pointerdown", onDown);
-            renderer.domElement.removeEventListener("pointerup", onUp);
-            controls.dispose();
-            earth.dispose();
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-                (Array.isArray(mat) ? mat : mat ? [mat] : []).forEach((x) => x.dispose());
-            });
-            dotTex.dispose();
-            renderer.dispose();
-            renderer.domElement.remove();
-        };
     }, [live]);
 
     // for a low satellite, when it next rises above 10° where the visitor is
     const sel = live?.find((l) => l.sat.norad === selected) ?? null;
     useEffect(() => {
         setNextPass(null);
-        if (!sel || !me || sel.periodMin > 600) return;
+        if (!sel || !me || keepsPace(sel)) return;
         const id = window.setTimeout(() => {
             const observer = { latitude: me.lat * RAD, longitude: me.lon * RAD, height: 0 };
             const t0 = state.current.simT;
@@ -495,6 +150,7 @@ export function SatellitesGlobe() {
         return () => window.clearTimeout(id);
     }, [sel, me]);
 
+    const hovered = live?.find((l) => l.sat.norad === over) ?? null;
     const counts = useMemo(() => {
         const c: Partial<Record<Category, number>> = {};
         live?.forEach((l) => (c[l.sat.category] = (c[l.sat.category] ?? 0) + 1));
@@ -510,7 +166,7 @@ export function SatellitesGlobe() {
 
     return (
         <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
+            <div className="relative self-start overflow-hidden rounded-2xl border border-white/10 bg-black">
                 <div ref={mount} data-live-globe className="h-[58vh] min-h-[380px] w-full cursor-grab active:cursor-grabbing md:h-[640px]" aria-label="India's satellites on a globe, live" role="img" />
                 {!live && (
                     <p className="absolute inset-0 flex items-center justify-center font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500">{failed ? "Couldn't load the satellites just now" : "Fetching India's satellites…"}</p>
@@ -531,8 +187,19 @@ export function SatellitesGlobe() {
                                 </button>
                             ))}
                         </div>
-                        <p className="pointer-events-none absolute bottom-3 left-3 right-3 text-center font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-500">
-                            {speed === 1 ? "Live, right now" : `Time ×${speed}`} · drag to turn · scroll or pinch to zoom · tap a satellite
+                        {/* the name of the one under the pointer, by it */}
+                        <span ref={tag} aria-hidden className={`pointer-events-none absolute left-0 top-0 transition-opacity duration-150 ${over !== null && !close ? "opacity-100" : "opacity-0"}`}>
+                            <span className="absolute left-3 top-[-2.1rem] whitespace-nowrap rounded-md border border-white/15 bg-black/80 px-2 py-1 text-xs font-medium text-white">{hovered?.sat.name}</span>
+                        </span>
+                        {/* the smaller view is a button: it changes places with the larger */}
+                        {sel && (
+                            <button type="button" onClick={() => setClose(!close)} style={CORNER} className="absolute rounded border border-white/25 transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300">
+                                <span className="absolute left-2.5 top-2 text-left text-xs font-medium text-white [text-shadow:0_1px_6px_#000]">{close ? "The globe" : "Beside it"}</span>
+                                <span className="sr-only">: show it larger</span>
+                            </button>
+                        )}
+                        <p className={`pointer-events-none absolute bottom-3 left-3 text-xs text-neutral-200 [text-shadow:0_1px_5px_#000] ${sel ? "right-[40%]" : "right-3 text-center"}`}>
+                            {speed === 1 ? "Live, right now." : `Time ×${speed}.`} {sel ? "Tap the small view to swap them" : "Drag to turn, scroll or pinch to zoom, tap a satellite"}
                         </p>
                     </>
                 )}
@@ -577,6 +244,7 @@ export function SatellitesGlobe() {
                             </p>
                             <h3 className="font-display mt-1 text-lg font-bold text-white">{sel.sat.name}</h3>
                             <p className="mt-1 text-sm leading-relaxed text-neutral-300">{sel.sat.note ?? CATEGORY[sel.sat.category].about}</p>
+                            <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">The close view shows a typical one of its kind, over the Earth where it is now.</p>
                             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                                 {sel.sat.operator && (
                                     <>
@@ -589,7 +257,7 @@ export function SatellitesGlobe() {
                                     {new Date(`${sel.sat.launched}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}, from {SITES[sel.sat.site]}
                                 </dd>
                                 <dt className="text-neutral-500">One orbit</dt>
-                                <dd className="text-neutral-200">{sel.periodMin > 1000 ? `${(sel.periodMin / 60).toFixed(1)} hours (it keeps pace with the Earth)` : `${Math.round(sel.periodMin)} minutes`}</dd>
+                                <dd className="text-neutral-200">{keepsPace(sel) ? `${(sel.periodMin / 60).toFixed(1)} hours (it keeps pace with the Earth)` : `${Math.round(sel.periodMin)} minutes`}</dd>
                                 {now && (
                                     <>
                                         <dt className="text-neutral-500">Now</dt>
@@ -608,7 +276,7 @@ export function SatellitesGlobe() {
                                     </>
                                 )}
                             </dl>
-                            <button type="button" onClick={() => setSelected(null)} className="mt-3 font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-500 hover:text-neutral-300">
+                            <button type="button" onClick={() => (setSelected(null), setClose(false))} className="mt-3 font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-500 hover:text-neutral-300">
                                 Clear
                             </button>
                         </>
@@ -618,7 +286,7 @@ export function SatellitesGlobe() {
                         </p>
                     ) : (
                         <p className="text-sm leading-relaxed text-neutral-400">
-                            Tap a satellite to see what it does. The cluster high over India is the geostationary fleet: communication, weather, and NavIC, whose tilted orbits trace figure-eights (try ×1200). The fast ones close in are the Earth observers, sweeping pole to pole.
+                            Tap a satellite to see what it does. The cluster high over India is the geostationary fleet: communication, weather, and NavIC, whose tilted orbits trace the figure-eights drawn there (try ×1200). The fast ones close in are the Earth observers, sweeping pole to pole; the light behind each is the way it has just come.
                         </p>
                     )}
                 </div>

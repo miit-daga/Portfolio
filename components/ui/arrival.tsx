@@ -166,11 +166,11 @@ function isro(): Played {
     const path = (x: number, y: number, k: number): Keyframe[] => [{ transform: at(w / 2, h / 2, 1) }, { transform: at(w / 2, h / 2, 1), offset: 0.56, easing: "cubic-bezier(0.6, 0, 0.2, 1)" }, { transform: at(x, y, k) }];
     const glide = box.animate(path(w * 0.38, h * 0.74, 0.5), { duration: 2250, fill: "both" });
     // The live globe comes in its own time: aimed at once it's there, if that's before
-    // the glide sets off. (It opens in the middle of its box, 0.1156 of its height in radius.)
+    // the glide sets off. (It opens in the middle of its box, 0.097 of its height in radius.)
     let looking = 0;
     const look = () => {
         const r = document.querySelector("[data-live-globe]")?.getBoundingClientRect();
-        if (r) return (glide.effect as KeyframeEffect).setKeyframes(path(r.left + r.width / 2, r.top + r.height / 2, (r.height * 0.1156) / R));
+        if (r) return (glide.effect as KeyframeEffect).setKeyframes(path(r.left + r.width / 2, r.top + r.height / 2, (r.height * 0.097) / R));
         if (Number(glide.currentTime ?? 0) < 1200) looking = requestAnimationFrame(look);
     };
     look();
