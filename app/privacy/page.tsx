@@ -29,7 +29,7 @@ export default function PrivacyPage() {
             <Section title="What is collected, and why">
                 <Sub title="When you visit any page">
                     <p>
-                        The site is hosted on <strong>Vercel</strong>. Like every web host, Vercel receives your IP address, browser details and the page you asked for, and keeps them in its server logs. Vercel also works out your approximate location (city and coordinates) from your IP address. The site uses that location for the contact section&apos;s globe, which draws the line from you to Kolkata, and for the live explorers feature, which shows which section other visitors are reading and their city.
+                        The site is hosted on <strong>Vercel</strong>. Like every web host, Vercel receives your IP address, browser details and the page you asked for, and keeps them in its server logs. Vercel also works out your approximate location (city and coordinates) from your IP address. The site uses that location for the contact section&apos;s globe, which draws the line from you to Kolkata, for its ground station, which says what is over your city and turns that way when you send it a message, and for the live explorers feature, which shows which section other visitors are reading and their city.
                     </p>
                     <p>
                         Presence data (a random id for your browser tab, the section you&apos;re on, your city and country) is kept for a few minutes after you leave and deleted within an hour. Your IP address is not stored.

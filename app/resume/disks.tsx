@@ -22,7 +22,7 @@ import type { Reading } from "./reading";
 //   PAPERS    the publications, in plain English, with DOIs and citations
 //   CONTACT   the ways to reach Miit, and the contact card
 //   GAMES     Snake, in the phosphor's colour
-//   blank     sign the guestbook (the radar on the main page) by writing to it
+//   blank     sign the guestbook (the ground station on the main page) by writing to it
 //   alien     the alien's disk: a message, and a clue for the fragment hunt
 
 type Props = { disk: DiskId; phosphor: Phosphor; onDisk: (busy: boolean) => void; onLabel: (name: string) => void; resume: Reading | null; onShow: (m: Match) => void };
@@ -247,7 +247,7 @@ function Sign({ phosphor, onDisk, onLabel }: Props) {
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.entry) throw new Error(data.error || "Write fault writing drive A");
-            // It shows in amber on the radar, as a signature made from the main page does
+            // It shows in amber over the station, as a signature made from the main page does
             try {
                 const mine = JSON.parse(localStorage.getItem("guestbook-mine") || "[]");
                 localStorage.setItem("guestbook-mine", JSON.stringify([...mine, data.entry.id].slice(-20)));
@@ -276,7 +276,7 @@ function Sign({ phosphor, onDisk, onLabel }: Props) {
                     {store.get(`${LABEL_KEY}-message`) ?? "(your message)"}
                     <br />- {label}
                 </p>
-                {status.kind === "done" && <p>Written. It is a blip on the radar in the contact section of the main page now.</p>}
+                {status.kind === "done" && <p>Written. It is a signal over the ground station in the contact section of the main page now.</p>}
                 <p className="mt-3">
                     <button type="button" className="px-2" style={{ background: c.text, color: c.bg, textShadow: "none" }} onClick={() => setAgain(true)}>
                         WRITE ANOTHER
@@ -293,7 +293,7 @@ function Sign({ phosphor, onDisk, onLabel }: Props) {
                 write();
             }}
         >
-            <p className="mb-2">This disk is blank. Label it to sign Miit&apos;s guestbook: your note joins the radar on the main page.</p>
+            <p className="mb-2">This disk is blank. Label it to sign Miit&apos;s guestbook: your note joins the signals over the ground station on the main page.</p>
             <label className="block">
                 <span style={{ color: c.dim }}>NAME    </span>
                 <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder={callsign || "anonymous"} className={field} style={{ borderColor: c.dim, color: c.text }} autoComplete="off" />

@@ -42,7 +42,7 @@ const ALIEN_LINES = [
     "I was told there would be snacks.",
     "Interesting species. Writes TypeScript.",
     "Earth UI has gotten better, honestly.",
-    "The radar down there is a guestbook. Should I sign it?",
+    "The dish down there takes messages. Should I send one?",
     "Our pilots could learn from this one.",
     "No bugs spotted. Suspicious.",
     "I could abduct this website. Hypothetically.",
@@ -540,7 +540,7 @@ export const IdleAlien = () => {
                         className={phase === "beam" || phase === "leave" ? "relative" : "pointer-events-auto relative cursor-pointer"}
                         style={{ width: 54, height: 108 }}
                     >
-                        {/* His ride: the saucer from the contact section, and its beam */}
+                        {/* His ride: a saucer, and its beam */}
                         {phase === "beam" && (
                             <>
                                 <motion.div

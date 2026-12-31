@@ -35,7 +35,7 @@ const TEASERS: Record<string, string> = {
   "#skills-achievements": "9 languages · 2 hackathon wins",
   "#projects": "my own repos, and fixes in other people's",
   "#publications": "13 Scopus-indexed papers · 1 patent",
-  "#contact": "email, crew card, and a guestbook on the radar",
+  "#contact": "email, crew card, and a ground station",
 };
 
 // Shorter names for the long ones, below 1400px wide, where the full bar

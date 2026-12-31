@@ -8,8 +8,9 @@ import { describeLocation } from "@/lib/locate";
 import { LAND_COLS, LAND_MASK, LAND_ROWS, LAND_STEP } from "@/constants/land-mask";
 import { issNow, subscribeIss } from "@/lib/iss";
 import { onBeat } from "@/lib/calm";
+import { buildGlobeEarth } from "./globe-earth";
 
-// A slowly swaying wireframe globe with a glowing signal arc from the
+// The Earth as it is right now (globe-earth.ts), slowly swaying, with a glowing signal arc from the
 // visitor's location (IP-geolocated by Vercel's edge headers, with a
 // timezone-based fallback for localhost; no permission popups either way) to
 // home base in Kolkata, plus a ping pulse and a mono telemetry readout.
@@ -19,7 +20,8 @@ import { onBeat } from "@/lib/calm";
 // It is also something to play with:
 //   Spin        drag it (flick it and it keeps going); left alone it settles
 //               back to facing the signal arc
-//   Continents  dot-matrix land, with city lights on the night side
+//   Continents  NASA's pictures of the land, the clouds and the cities at night
+//               (dot-matrix land and drawn city lights where there's no WebGL)
 //   Explore     hover anywhere for the nearest city, its local time, and how
 //               far it is from Kolkata at lightspeed (3,000 cities from
 //               GeoNames, CC BY 4.0, credited under the globe)
@@ -116,7 +118,7 @@ const NIGHT_RES = 96;
 // The ISS orbits about 420 km up: 1.066 Earth radii
 const ISS_LIFT = 1.066;
 
-const SIZE = 280;
+const SIZE = 328;
 const R = SIZE * 0.4;
 const CX = SIZE / 2;
 const CY = SIZE / 2;
@@ -190,6 +192,7 @@ export const SignalGlobe = () => {
     const reduce = useReducedMotion();
     const wrapRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const earthRef = useRef<HTMLDivElement>(null);
     const inView = useInView(wrapRef, { margin: "-40px" });
     const [origin, setOrigin] = useState<{ lat: number; lon: number; city: string } | null>(null);
     // Live ISS position, read by the draw loop without restarting it
@@ -354,8 +357,17 @@ export const SignalGlobe = () => {
         canvas.height = SIZE * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+        // The Earth itself, on a canvas of its own under this one
+        const under = document.createElement("canvas");
+        under.width = under.height = SIZE * dpr;
+        under.style.cssText = "display:block;width:100%;height:100%";
+        earthRef.current?.replaceChildren(under);
+        const earth = buildGlobeEarth(under, () => redraw.current());
+
         const vFrom = toVec(origin.lat, origin.lon);
         const vTo = toVec(BASE.lat, BASE.lon);
+        // (next door, there's no arc to draw)
+        const far = haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon) > 60;
         // Face the midpoint of the arc, then sway gently around it
         const mid = slerp(vFrom, vTo, 0.5);
         const thetaBase = Math.atan2(mid[2], mid[0]) - Math.PI / 2;
@@ -430,6 +442,16 @@ export const SignalGlobe = () => {
 
             ctx.clearRect(0, 0, SIZE, SIZE);
 
+            const sunW = sunVector(new Date());
+            if (earth?.ready()) earth.draw({ theta, phi, radius: Rz * dpr, x: CX * dpr, y: CY * dpr, sun: sunW }, !!reduce);
+            else drawPlain(rot, project, Rz, sunW);
+            drawSignals(rot, project, t, now, follow);
+        };
+        type Turn = (p: Vec3) => Vec3;
+        type Project = (p: Vec3) => { x: number; y: number; z: number };
+
+        /** The globe without its pictures: land in dots, a grid, and the cities' lights. */
+        const drawPlain = (rot: Turn, project: Project, Rz: number, sunW: Vec3) => {
             // Sphere body + outline
             ctx.beginPath();
             ctx.arc(CX, CY, Rz, 0, Math.PI * 2);
@@ -440,7 +462,6 @@ export const SignalGlobe = () => {
             ctx.stroke();
 
             // Night side
-            const sunW = sunVector(new Date());
             if (nctx && nightImg) {
                 const sv = rot(sunW);
                 const px = nightImg.data;
@@ -480,7 +501,7 @@ export const SignalGlobe = () => {
             // their colour (the same rounded alpha as ever), one colour change
             // a group rather than one a dot: same-coloured dots blend alike in
             // any order, so the picture is the same, for far less work
-            const dotSize = 1.15 * Math.min(1.6, v.zoom);
+            const dotSize = 1.15 * Math.min(1.6, Rz / R);
             const dotGroups = new Map<string, number[]>();
             for (const d of LAND_DOTS) {
                 const p = rot(d);
@@ -524,8 +545,12 @@ export const SignalGlobe = () => {
                 ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
             }
 
+        };
+
+        /** What goes on over it: the arc and its ends, the ISS, a ping. */
+        const drawSignals = (rot: Turn, project: Project, t: number, now: number, follow: Iss | null) => {
             // Signal arc, lifted off the surface
-            for (let i = 0; i < ARC_N; i++) {
+            for (let i = 0; far && i < ARC_N; i++) {
                 const t0 = i / ARC_N;
                 const t1 = (i + 1) / ARC_N;
                 const lift0 = 1 + 0.22 * Math.sin(Math.PI * t0);
@@ -540,8 +565,8 @@ export const SignalGlobe = () => {
                 const cr = Math.round(167 + (45 - 167) * mix);
                 const cg = Math.round(139 + (212 - 139) * mix);
                 const cb = Math.round(250 + (191 - 250) * mix);
-                ctx.strokeStyle = `rgba(${cr},${cg},${cb},${front ? 0.85 : 0.12})`;
-                ctx.lineWidth = front ? 1.4 : 1;
+                ctx.strokeStyle = `rgba(${cr},${cg},${cb},${front ? 0.95 : 0.12})`;
+                ctx.lineWidth = front ? 2 : 1;
                 ctx.beginPath();
                 ctx.moveTo(a.x, a.y);
                 ctx.lineTo(b.x, b.y);
@@ -551,7 +576,7 @@ export const SignalGlobe = () => {
             // Endpoint markers
             const pFrom = project(rot(vFrom));
             const pTo = project(rot(vTo));
-            if (pFrom.z > 0) {
+            if (far && pFrom.z > 0) {
                 ctx.fillStyle = "#c4b5fd";
                 ctx.shadowColor = "rgba(167,139,250,0.9)";
                 ctx.shadowBlur = 6;
@@ -611,8 +636,8 @@ export const SignalGlobe = () => {
                     ctx.shadowBlur = follow ? 12 : 6;
                     ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
                     ctx.shadowBlur = 0;
-                    ctx.font = "8px ui-monospace, SFMono-Regular, monospace";
-                    ctx.fillStyle = "rgba(253,230,138,0.85)";
+                    ctx.font = "600 11px Outfit, system-ui, sans-serif";
+                    ctx.fillStyle = "#fde68a";
                     ctx.fillText("ISS", p.x + 5, p.y - 4);
                     if (follow) {
                         ctx.strokeStyle = "rgba(253,230,138,0.6)";
@@ -655,7 +680,7 @@ export const SignalGlobe = () => {
             }
 
             // The usual ping pulse travelling along the arc
-            if (!reduce && ps === null) {
+            if (far && !reduce && ps === null) {
                 const u = (t % 2.6) / 2.6;
                 const lift = 1 + 0.22 * Math.sin(Math.PI * u);
                 const pv = slerp(vFrom, vTo, u).map((c) => c * lift) as Vec3;
@@ -687,7 +712,11 @@ export const SignalGlobe = () => {
             if (reduce) requestAnimationFrame((n) => draw((n - start) / 1000, 1));
         };
         requestAnimationFrame(frame);
-        return reduce ? undefined : onBeat(frame, lively);
+        const rest = reduce ? undefined : onBeat(frame, lively);
+        return () => {
+            rest?.();
+            earth?.dispose();
+        };
     }, [origin, inView, reduce]);
 
     // ---- pointer ----------------------------------------------------------
@@ -877,10 +906,11 @@ export const SignalGlobe = () => {
     return (
         <div ref={wrapRef} data-signal-globe className="flex flex-col items-center gap-4">
             <div className="relative" style={{ width: SIZE, height: SIZE }}>
+                <div ref={earthRef} aria-hidden className="absolute inset-0" />
                 <canvas
                     ref={canvasRef}
                     style={{ width: SIZE, height: SIZE, touchAction: "pan-y" }}
-                    className={home ? "cursor-zoom-out" : "cursor-grab active:cursor-grabbing"}
+                    className={`relative ${home ? "cursor-zoom-out" : "cursor-grab active:cursor-grabbing"}`}
                     aria-label="Globe showing the signal path from your location to Kolkata, India. Drag to spin it, hover to explore, click to ping Kolkata, double-click to see your own city from orbit"
                     role="img"
                     onPointerDown={onPointerDown}
@@ -899,14 +929,14 @@ export const SignalGlobe = () => {
                         <motion.div
                             key="hover"
                             data-globe-hover
-                            className="pointer-events-none absolute z-10 w-max max-w-[240px] rounded-lg border border-white/15 bg-black/85 px-2.5 py-1.5 font-mono backdrop-blur-sm"
+                            className="pointer-events-none absolute z-10 w-max max-w-[240px] rounded-lg border border-white/15 bg-black/85 px-3 py-2"
                             style={{ left: Math.min(Math.max(hover.x, 110), SIZE - 110), top: hover.y + 14, translateX: "-50%" }}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0, transition: { duration: 0.1 } }}
                         >
-                            <p className="text-[11px] text-neutral-100">{hover.title}</p>
-                            <p className="mt-0.5 text-[11px] sm:text-[9.5px] leading-snug text-neutral-400">{hover.sub}</p>
+                            <p className="text-[13px] font-medium text-neutral-50">{hover.title}</p>
+                            <p className="mt-0.5 text-xs leading-snug text-neutral-300">{hover.sub}</p>
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -932,57 +962,52 @@ export const SignalGlobe = () => {
             </div>
 
             {origin && distance !== null && (
-                <div className="space-y-1 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                    <p>
-                        uplink &middot;{" "}
+                <div data-sky-avoid className="w-[328px] max-w-full text-center sm:w-[440px] text-sm leading-relaxed text-neutral-300">
+                    <p className="font-display text-lg font-bold leading-snug text-white">
                         {yourPlace ? (
-                            <button
-                                type="button"
-                                onClick={() => goHome(true, "you")}
-                                title="See your own sky from orbit"
-                                className="uppercase text-violet-300/90 underline decoration-dotted underline-offset-2 hover:text-violet-200"
-                            >
-                                {origin.city}
-                            </button>
+                            <>
+                                <button type="button" onClick={() => goHome(true, "you")} title="See your own sky from orbit" className="text-violet-300 underline decoration-violet-300/40 underline-offset-4 hover:decoration-violet-300">
+                                    {origin.city}
+                                </button>{" "}
+                                to Kolkata
+                            </>
                         ) : (
-                            <span className="text-violet-300/90">{origin.city}</span>
-                        )}{" "}
-                        →{" "}
-                        <span className="text-teal-300/90">kolkata station</span>
-                    </p>
-                    <p className="flex items-center justify-center gap-2">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400 motion-reduce:animate-none" />
-                        {distance.toLocaleString()} km &middot; rtt {rttMs} ms at lightspeed
-                        {ping && (
-                            <span className="text-amber-200/90" title="Timed in your browser, to this site's nearest server">
-                                &middot; {ping.ms === null ? "pinging…" : `${ping.ms} ms for real`}
-                            </span>
+                            "You're in Kolkata too"
                         )}
                     </p>
-                    {following && issRef.current && (
-                        <p className="text-amber-200/80">
-                            tracking the iss &middot; click it to let go &middot;{" "}
-                            <button type="button" onClick={() => setIssLive(true)} className="uppercase underline decoration-dotted underline-offset-2 hover:text-amber-100">
-                                watch it live
+                    <p className="mt-0.5">
+                        {Math.max(1, distance).toLocaleString()} km, {rttMs} ms there and back at lightspeed
+                    </p>
+                    {ping && (
+                        <p className="text-amber-200" title="Timed in your browser, to this site's nearest server">
+                            {ping.ms === null ? "Pinging…" : `And ${ping.ms} ms for real, just now`}
+                        </p>
+                    )}
+                    {following && issRef.current ? (
+                        <p className="mt-2 text-amber-200">
+                            Following the ISS.{" "}
+                            <button type="button" onClick={() => setIssLive(true)} className="underline decoration-amber-200/50 underline-offset-4 hover:decoration-amber-200">
+                                Watch it live
                             </button>
                         </p>
+                    ) : (
+                        clock && (
+                            <p className="mt-2 inline-flex flex-wrap items-center justify-center gap-x-2 rounded-2xl border border-white/15 bg-neutral-950 px-4 py-1.5 text-neutral-200">
+                                {kolkataNow(clock).time} in Kolkata
+                                <span style={{ color: kolkataNow(clock).mood.color }}>{kolkataNow(clock).mood.reply}</span>
+                            </p>
+                        )
                     )}
-                    {clock && !following && (
-                        <p>
-                            kolkata {kolkataNow(clock).time} &middot;{" "}
-                            <span style={{ color: kolkataNow(clock).mood.color }}>{kolkataNow(clock).mood.reply}</span>
-                        </p>
-                    )}
-                    <p className="pt-1 text-[11px] normal-case tracking-[0.12em] text-neutral-400">
-                        <span className="hidden md:inline">drag to spin · click to ping · double-click for {yourPlace ? "your sky" : "home"}</span>
-                        <span className="md:hidden">drag to spin · tap to ping · double-tap for {yourPlace ? "your sky" : "home"}</span>
+                    <p className="mt-3 text-[13px] text-neutral-400">
+                        <span className="hidden md:inline">Drag to spin, click to ping me, double-click for {yourPlace ? "your sky" : "our sky"}</span>
+                        <span className="md:hidden">Drag to spin, tap to ping me, double-tap for {yourPlace ? "your sky" : "our sky"}</span>
                     </p>
-                    <p className="text-[11px] sm:text-[8.5px] normal-case tracking-[0.1em] text-neutral-700">
-                        cities{" "}
-                        <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer" className="underline decoration-dotted underline-offset-2 hover:text-neutral-500">
+                    <p className="mt-1 text-[11px] text-neutral-500">
+                        Earth: NASA. Cities:{" "}
+                        <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer" className="underline decoration-dotted underline-offset-2 hover:text-neutral-300">
                             GeoNames
-                        </a>{" "}
-                        · CC BY 4.0
+                        </a>
+                        , CC BY 4.0
                     </p>
                 </div>
             )}

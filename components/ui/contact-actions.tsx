@@ -317,6 +317,9 @@ async function drawPass(callsign: string, origin: string, boarded: Date, photo?:
 const actionClass =
     "inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-300 transition-colors hover:border-amber-300/50 hover:bg-amber-400/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300";
 
+// (the two under the card; the ones round the pass keep the class above)
+const mainClass = "inline-flex min-h-[42px] items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
+
 export const ContactActions = () => {
     // So "Save contact" can include the photo without a wait
     useEffect(() => {
@@ -457,12 +460,12 @@ export const ContactActions = () => {
     return (
         <>
             <div className="flex flex-wrap items-center justify-center gap-3">
-                <button type="button" onClick={saveContact} className={actionClass}>
-                    <IconAddressBook className="h-4 w-4" stroke={1.6} />
+                <button data-sky-avoid type="button" onClick={saveContact} className={`${mainClass} bg-teal-300 text-neutral-950 hover:bg-teal-200`}>
+                    <IconAddressBook className="h-[18px] w-[18px]" stroke={1.8} />
                     Save contact
                 </button>
-                <button type="button" onClick={issuePass} disabled={busy} className={actionClass}>
-                    <IconTicket className="h-4 w-4" stroke={1.6} />
+                <button data-sky-avoid type="button" onClick={issuePass} disabled={busy} className={`${mainClass} border border-white/25 bg-neutral-950 text-neutral-100 hover:border-white/50`}>
+                    <IconTicket className="h-[18px] w-[18px]" stroke={1.8} />
                     {busy ? "Printing..." : "Get your visitor pass"}
                 </button>
             </div>

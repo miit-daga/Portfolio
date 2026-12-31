@@ -15,7 +15,7 @@ const PROBES = [
     { path: "/api/iss-pass?lat=22.57&lon=88.36", name: "ISS pass", what: "the ISS card" },
     { path: "/api/space-today", name: "Today in space", what: "the arcade's daily games" },
     { path: "/api/github-repos", name: "Projects", what: "the Projects section" },
-    { path: "/api/guestbook?limit=1", name: "Guestbook", what: "the radar's signatures" },
+    { path: "/api/guestbook?limit=1", name: "Guestbook", what: "the ground station's messages" },
 ];
 
 const dot = (ok: boolean | null) => (ok === null ? "bg-neutral-600" : ok ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" : "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]");

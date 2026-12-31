@@ -4,10 +4,9 @@ import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { Ufo } from "./ufo";
 
-// "Send a message" as an errand for the contact scene's saucer: it swoops from
-// its orbit to hover over the button, beams the message up as an envelope,
-// and zooms off as the mail app opens. The scene's own saucer hides meanwhile
-// (window event "ufo-courier"), so there is only ever one.
+// "Send a message" as an errand for a passing saucer: it swoops in
+// to hover over the button, beams the message up as an envelope, and zooms off
+// as the mail app opens.
 //
 // Reduced motion, or a modified click (new tab, etc.), skips straight to the
 // normal link.
@@ -31,15 +30,9 @@ export function useMailCourier(href: string) {
 
             const btn = e.currentTarget.getBoundingClientRect();
             const button = { x: btn.left + btn.width / 2, y: btn.top + btn.height / 2 };
-            // Start from the scene's saucer if it is on screen, else from the top right
-            const src = document.querySelector("[data-signal-ufo]")?.getBoundingClientRect();
-            const from =
-                src && src.bottom > 0 && src.top < window.innerHeight
-                    ? { x: src.left + src.width / 2, y: src.top + src.height / 2 }
-                    : { x: window.innerWidth + 80, y: -60 };
+            const from = { x: window.innerWidth + 80, y: -60 };
             const hover = { x: button.x, y: Math.max(40, btn.top - 78) };
 
-            window.dispatchEvent(new CustomEvent("ufo-courier", { detail: { active: true } }));
             setRun({ from, hover, button, key: Date.now() });
 
             // The mail app opens as the envelope reaches the saucer
@@ -48,7 +41,6 @@ export function useMailCourier(href: string) {
             }, (FLY_IN + BEAM * 0.8) * 1000);
             window.setTimeout(() => {
                 setRun(null);
-                window.dispatchEvent(new CustomEvent("ufo-courier", { detail: { active: false } }));
             }, (FLY_IN + BEAM + FLY_OUT + 0.1) * 1000);
         },
         [href, run],

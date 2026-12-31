@@ -1,8 +1,7 @@
 "use client";
 import { CalmLoop } from "./calm-loop";
 
-// The contact scene's little alien crew member (signal-rings.tsx), also the
-// back-to-top rocket's hitchhiker (BackToTop.tsx). Own module so the rocket,
+// A little alien: the back-to-top rocket's hitchhiker (BackToTop.tsx). Own module so the rocket,
 // which ships with the page, does not pull in the whole contact scene.
 
 // ---- Alien (SVG, muted sage, soft key light) ------------------------------

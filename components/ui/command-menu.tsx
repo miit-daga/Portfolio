@@ -38,7 +38,7 @@ import {
     IconDiamond,
     IconHandGrab,
     IconMoodHappy,
-    IconUfo,
+    IconRadar2,
     IconSatellite,
     IconMeteor,
     IconDeviceGamepad2,
@@ -334,7 +334,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                     Get your visitor pass
                                                 </Item>
                                                 <Item
-                                                    value="sign the guestbook leave a signal message radar"
+                                                    value="sign the guestbook leave a signal message radar ground station"
                                                     icon={<IconSignature />}
                                                     onSelect={() =>
                                                         runCommand(() => {
@@ -464,8 +464,8 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 <Item value="tickle the hologram avatar photo quotes" icon={<IconMoodHappy />} onSelect={() => runCommand(() => jumpThen("#", "[data-hologram]", (el) => el.click()))}>
                                                     Tickle the hologram
                                                 </Item>
-                                                <Item value="poke the saucer ufo ship contact" icon={<IconUfo />} hint="the crew will not like it" onSelect={() => runCommand(() => jumpThen("#contact", "[data-signal-ufo]", (el) => el.click()))}>
-                                                    Poke the saucer
+                                                <Item value="turn the dish ground station antenna radar track contact" icon={<IconRadar2 />} hint="to the next thing over Kolkata" onSelect={() => runCommand(() => jumpThen("#contact", "[data-station-dish]", (el) => el.click()))}>
+                                                    Turn the ground station&apos;s dish
                                                 </Item>
                                                 <Item value="view the solar system planets sun orbits today" icon={<IconSun />} hint="where every planet is today" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("solar-system-view")))}>
                                                     View the solar system

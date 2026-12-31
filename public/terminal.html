@@ -6355,7 +6355,7 @@
             await typeRaw(`<span class="highlight-dim">USB drive mounted at</span> <span class="highlight-value">/Volumes/${escapeHtml(label)}</span>`);
             await typeRaw(vol.files.map((f) => `  ${escapeHtml(f)}`).join('\n'));
             if (label === 'SIGNME') {
-                await typeRaw('This drive is for you. Sign the guestbook with <span class="highlight-value">sign &lt;your name&gt;: &lt;message&gt;</span>, and it joins the radar on the main page.');
+                await typeRaw('This drive is for you. Sign the guestbook with <span class="highlight-value">sign &lt;your name&gt;: &lt;message&gt;</span>, and it joins the signals over the ground station on the main page.');
                 endTurn();
                 inputLine.value = 'sign ';
                 return;

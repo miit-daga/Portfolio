@@ -1,8 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 
-// The flying saucer, shared by the contact scene (signal-rings.tsx), the idle
-// alien's ride home (idle-alien.tsx) and the "Send a message" courier
+// The flying saucer, shared by the idle alien's ride home (idle-alien.tsx) and the "Send a message" courier
 // (mail-courier.tsx). In its own module so the courier, which ships with the
 // page, does not drag the whole contact scene into the first download.
 

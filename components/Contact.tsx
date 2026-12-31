@@ -14,21 +14,21 @@ import { CopiedSwap } from "./ui/copied-swap";
 import { MoreToExplore } from "./ui/more-to-explore";
 import { BigCrunchKeys, MissionStatus, VisitLog } from "./ui/footer-console";
 
-// The scenes at the foot of the page (UFO, crew card with its QR library,
+// The scenes at the foot of the page (ground station, crew card with its QR library,
 // globe, pass printer) load in their own chunks, and only once the visitor
 // reaches Projects (or lands on Contact itself): until then neither their code
-// nor their data (the globe's location, the radar's guestbook) is fetched.
+// nor their data (the globe's location, the station's guestbook) is fetched.
 // The placeholders hold their space so nothing shifts when they arrive.
-const CrewCardSpace = () => <div className="h-[237px] w-[336px] sm:h-[253px] sm:w-[362px]" />;
-const GlobeSpace = () => <div style={{ width: 280, height: 350 }} />;
-const ActionsSpace = () => <div className="h-[38px]" />;
-const SignalRings = dynamic(() => import("./ui/signal-rings").then((m) => m.SignalRings), { ssr: false });
+const CrewCardSpace = () => <div className="h-[247px] w-[336px] min-[390px]:h-[260px] min-[390px]:w-[357px] sm:h-[300px] sm:w-[420px]" />;
+const GlobeSpace = () => <div style={{ width: 328, height: 476 }} />;
+const ActionsSpace = () => <div className="h-[42px]" />;
+const GroundStation = dynamic(() => import("./ui/ground-station").then((m) => m.GroundStation), { ssr: false });
 const CrewCard = dynamic(() => import("./ui/crew-card").then((m) => m.CrewCard), { ssr: false, loading: CrewCardSpace });
 const SignalGlobe = dynamic(() => import("./ui/signal-globe").then((m) => m.SignalGlobe), { ssr: false, loading: GlobeSpace });
 const ContactActions = dynamic(() => import("./ui/contact-actions").then((m) => m.ContactActions), { ssr: false, loading: ActionsSpace });
 const ExplorersLine = dynamic(() => import("./ui/explorers").then((m) => m.ExplorersLine), { ssr: false });
 const LiveFromSpace = dynamic(() => import("./ui/live-from-space").then((m) => m.LiveFromSpace), { ssr: false });
-const GuestbookSignal = dynamic(() => import("./ui/radar-guestbook").then((m) => m.GuestbookSignal), { ssr: false });
+const GuestbookSignal = dynamic(() => import("./ui/station-guestbook").then((m) => m.GuestbookSignal), { ssr: false });
 import { accentVars, getSection } from "@/constants/sections";
 
 type ContactType = "email" | "phone" | null;
@@ -38,7 +38,7 @@ const CONTACT = getSection("contact");
 const MAILTO = "mailto:miitcodes27@gmail.com?subject=Hello%20from%20miitdaga.in";
 
 export function Contact() {
-    // "Send a message" is delivered by the scene's saucer (mail-courier.tsx)
+    // "Send a message" is delivered by a passing saucer (mail-courier.tsx)
     const courier = useMailCourier(MAILTO);
     const [emailCopied, setEmailCopied] = useState(false);
     const [phoneCopied, setPhoneCopied] = useState(false);
@@ -216,14 +216,11 @@ export function Contact() {
                     </div>
                 </div>
 
-                {/* Right Side: SIGNAL BEACON */}
-                <div className="relative h-[360px] lg:h-[440px] w-full flex items-center justify-center order-1 lg:order-2 overflow-visible">
-                    <div className="absolute inset-0 bg-gradient-to-r from-teal-500/5 to-blue-500/5 blur-3xl opacity-20 rounded-full" />
-                    {near && <SignalRings />}
-                    {/* The radar's guestbook: sign it here, read it on the blips */}
-                    <div className="absolute inset-x-0 bottom-0 z-30 flex justify-center px-2">
-                        {near && <GuestbookSignal />}
-                    </div>
+                {/* Right Side: the ground station */}
+                <div className="relative order-1 flex min-h-[500px] w-full flex-col items-center gap-5 sm:min-h-[590px] lg:order-2">
+                    {near && <GroundStation />}
+                    {/* The station's guestbook: sign it here, read it in the sky above */}
+                    {near && <GuestbookSignal />}
                 </div>
             </div>
 
