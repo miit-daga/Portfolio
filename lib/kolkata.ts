@@ -13,7 +13,7 @@ export type KolkataMood = {
 // "probably asleep" is also what the astronaut and the idle alien check for
 // night, so keep that label on the small hours
 const HOURS: ({ until: number } & KolkataMood)[] = [
-  { until: 6, label: "probably asleep", color: "#818cf8", reply: "expect a reply by morning" },
+  { until: 6, label: "probably asleep", color: "#7fa8d9", reply: "expect a reply by morning" },
   { until: 8, label: "waking up slowly", color: "#fcd34d", reply: "replies after the first coffee" },
   { until: 10, label: "morning coffee", color: "#fbbf24", reply: "replies after the first coffee" },
   { until: 13, label: "deep in code", color: "#34d399", reply: "replies usually within a few hours" },
@@ -22,11 +22,11 @@ const HOURS: ({ until: number } & KolkataMood)[] = [
   { until: 18, label: "evening chai", color: "#f59e0b", reply: "replies usually within a few hours" },
   { until: 20, label: "wrapping up the day", color: "#38bdf8", reply: "replies likely tonight" },
   { until: 23, label: "on a side project", color: "#2dd4bf", reply: "replies likely tonight" },
-  { until: 24, label: "late-night commits", color: "#a78bfa", reply: "expect a reply by morning" },
+  { until: 24, label: "late-night commits", color: "#8fb6cc", reply: "expect a reply by morning" },
 ];
 
 // Saturdays and Sundays, through the day
-const WEEKEND: KolkataMood = { label: "weekend mode", color: "#f472b6", reply: "replies may take a little longer" };
+const WEEKEND: KolkataMood = { label: "weekend mode", color: "#f2a08c", reply: "replies may take a little longer" };
 
 /** ?kolkata=<0-23> previews an hour in Kolkata (the sleeping astronaut, the alien's torch). */
 function previewHour(): number | null {

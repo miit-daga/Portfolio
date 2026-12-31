@@ -30,7 +30,7 @@ const Points = ({ points }: { points: string[] }) => (
 );
 
 export function HowIShip() {
-    const [on, setOn] = useState(1);
+    const [on, setOn] = useState(0);
     const reduce = useReducedMotion();
     const step = STEPS[on];
     const rgb = SECTION.rgb.join(",");

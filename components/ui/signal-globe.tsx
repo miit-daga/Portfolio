@@ -577,8 +577,8 @@ export const SignalGlobe = () => {
             const pFrom = project(rot(vFrom));
             const pTo = project(rot(vTo));
             if (far && pFrom.z > 0) {
-                ctx.fillStyle = "#c4b5fd";
-                ctx.shadowColor = "rgba(167,139,250,0.9)";
+                ctx.fillStyle = "#a5d6f0";
+                ctx.shadowColor = "rgba(125,196,232,0.9)";
                 ctx.shadowBlur = 6;
                 ctx.beginPath();
                 ctx.arc(pFrom.x, pFrom.y, 2.5, 0, Math.PI * 2);
@@ -966,7 +966,7 @@ export const SignalGlobe = () => {
                     <p className="font-display text-lg font-bold leading-snug text-white">
                         {yourPlace ? (
                             <>
-                                <button type="button" onClick={() => goHome(true, "you")} title="See your own sky from orbit" className="text-violet-300 underline decoration-violet-300/40 underline-offset-4 hover:decoration-violet-300">
+                                <button type="button" onClick={() => goHome(true, "you")} title="See your own sky from orbit" className="text-sky-200 underline decoration-sky-200/40 underline-offset-4 hover:decoration-sky-200">
                                     {origin.city}
                                 </button>{" "}
                                 to Kolkata
@@ -1621,8 +1621,8 @@ function HomeCard({
                     )}
                     {tab === "today" && failed && <p className="absolute inset-0 flex items-center justify-center text-[11px] text-neutral-500">no clear pass lately</p>}
                     {/* Kolkata in amber; the visitor in violet, as on the globe */}
-                    <span className={cn("absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full", place.kolkata ? "bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,1)]" : "bg-violet-300 shadow-[0_0_8px_rgba(196,181,253,1)]")} />
-                    <span className={cn("absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border motion-reduce:animate-none", place.kolkata ? "border-amber-300/70" : "border-violet-300/70")} />
+                    <span className={cn("absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full", place.kolkata ? "bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,1)]" : "bg-sky-200 shadow-[0_0_8px_rgba(165,214,240,1)]")} />
+                    <span className={cn("absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border motion-reduce:animate-none", place.kolkata ? "border-amber-300/70" : "border-sky-200/70")} />
                     {tab === "today" && (
                         <span className="absolute bottom-1.5 left-2 rounded bg-black/60 px-1.5 py-0.5 text-[11px] sm:text-[8.5px] tracking-wide text-neutral-300">
                             from orbit · NASA · {pretty}

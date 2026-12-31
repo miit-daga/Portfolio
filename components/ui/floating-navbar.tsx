@@ -706,7 +706,7 @@ export const FloatingNav = ({
                 }}
                 className="fixed bottom-0 left-0 top-0 z-[5000] flex w-[84%] max-w-[340px] flex-col overflow-y-auto overscroll-contain border-r border-white/10 bg-[#05070d]/95 backdrop-blur-xl"
                 style={{
-                  backgroundImage: `radial-gradient(120% 45% at 0% 0%, ${rgba(activeAccent.rgb, 0.16)}, transparent 70%), radial-gradient(90% 30% at 100% 100%, rgba(129,140,248,0.08), transparent 70%)`,
+                  backgroundImage: `radial-gradient(120% 45% at 0% 0%, ${rgba(activeAccent.rgb, 0.16)}, transparent 70%), radial-gradient(90% 30% at 100% 100%, rgba(96,150,190,0.08), transparent 70%)`,
                 }}
               >
                 {/* Who, and the hour at home */}

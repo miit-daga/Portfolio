@@ -29,7 +29,7 @@ export const Galaxy = () => {
                     distance: radius,
                     size: Math.random() * 3 + 1,
                     opacity: 0.8 + (Math.random() * 0.2),
-                    color: i % 2 === 0 ? "#2dd4bf" : "#a78bfa",
+                    color: i % 2 === 0 ? "#2dd4bf" : "#f0b27a",
                     delay: Math.random() * 2,
                     spreadX,
                     spreadY

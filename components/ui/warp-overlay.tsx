@@ -7,7 +7,7 @@ import { useReducedMotion } from "framer-motion";
 // self-contained canvas burst for its duration - zero cost while idle.
 type WarpStar = { x: number; y: number; z: number; pz: number; color: string };
 
-const COLORS = ["#ffffff", "#ffffff", "#99f6e4", "#a5b4fc"];
+const COLORS = ["#ffffff", "#ffffff", "#99f6e4", "#bfe3f5"];
 
 // Page sections in order; "" is the hero (top of page)
 const SECTION_IDS = ["", "about-me", "workex", "education", "skills-achievements", "projects", "publications", "contact"];

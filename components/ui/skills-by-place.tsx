@@ -22,7 +22,7 @@ function Skill({ name, on, look, keep }: Pick & { name: string }) {
             onFocus={() => look(name)}
             onBlur={() => look(null)}
             onClick={() => keep(name)}
-            className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-md px-2 text-[13.5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 ${lit ? "bg-violet-400/25 text-white" : on ? "text-neutral-500" : "text-neutral-200 hover:text-white"}`}
+            className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-md px-2 text-[13.5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b1d8b5] ${lit ? "bg-[#86bb8d]/25 text-white" : on ? "text-neutral-500" : "text-neutral-200 hover:text-white"}`}
         >
             {Icon && <Icon className={`h-[15px] w-[15px] shrink-0 transition-opacity duration-200 ${on && !lit ? "opacity-40" : ""}`} style={{ color: it.color }} />}
             {name}
@@ -43,7 +43,7 @@ function Row({ place, ...pick }: Pick & { place: Place }) {
                 )}
                 <div className="min-w-0">
                     {place.href ? (
-                        <a href={place.href} {...(place.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="underline decoration-white/0 underline-offset-4 transition-colors hover:decoration-violet-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300">
+                        <a href={place.href} {...(place.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="underline decoration-white/0 underline-offset-4 transition-colors hover:decoration-[#b1d8b5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b1d8b5]">
                             {name}
                         </a>
                     ) : (
@@ -72,7 +72,7 @@ export function SkillsByPlace({ skills }: { skills: string[] }) {
     const rest = skills.filter((s) => !placesOf(s).length);
     const list = (title: string, places: Place[]) => (
         <section>
-            <h3 data-sky-avoid className="font-display border-b border-violet-300/40 pb-2.5 text-xl font-bold text-violet-200">{title}</h3>
+            <h3 data-sky-avoid className="font-display border-b border-[#86bb8d]/50 pb-2.5 text-xl font-bold text-[#b1d8b5]">{title}</h3>
             <ul>
                 {places.map((p) => (
                     <Row key={p.label} place={p} {...pick} />
@@ -98,7 +98,7 @@ export function SkillsByPlace({ skills }: { skills: string[] }) {
             <p aria-live="polite" className="mt-5 min-h-[40px] text-sm leading-snug text-neutral-400 sm:min-h-[20px]">
                 {on ? (
                     <>
-                        <span className="font-medium text-violet-200">{on}</span>
+                        <span className="font-medium text-[#b1d8b5]">{on}</span>
                         {where.length ? `: ${count(where.length)}. ${where.map((p) => p.label).join(", ")}` : ": here and there, rather than for any one of these"}
                     </>
                 ) : (

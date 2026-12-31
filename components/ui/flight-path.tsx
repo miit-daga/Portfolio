@@ -227,9 +227,9 @@ export const FlightPath = () => {
                             className="group/aboard absolute -left-3 flex -translate-y-1/2 items-center gap-0.5"
                             style={{ top: `${fracs[i] * 100}%` }}
                         >
-                            <CalmLoop className="block h-[5px] w-[5px] rounded-full bg-violet-300 shadow-[0_0_6px_rgba(196,181,253,0.9)]" />
-                            {here.length > 1 && <span className="font-mono text-[9px] leading-none text-violet-200/80">{here.length}</span>}
-                            <span className="pointer-events-none absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap rounded-full border border-violet-300/30 bg-black/75 px-2 py-0.5 font-mono text-[10px] tracking-wide text-violet-100 opacity-0 backdrop-blur-sm transition-opacity group-hover/aboard:opacity-100">
+                            <CalmLoop className="block h-[5px] w-[5px] rounded-full bg-sky-200 shadow-[0_0_6px_rgba(165,214,240,0.9)]" />
+                            {here.length > 1 && <span className="font-mono text-[9px] leading-none text-sky-200/80">{here.length}</span>}
+                            <span className="pointer-events-none absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap rounded-full border border-sky-200/30 bg-black/75 px-2 py-0.5 font-mono text-[10px] tracking-wide text-sky-100 opacity-0 backdrop-blur-sm transition-opacity group-hover/aboard:opacity-100">
                                 {here.length === 1 ? "An explorer" : `${here.length} explorers`} here · {[...new Set(here.map(placeOf))].slice(0, 3).join(", ")}
                             </span>
                         </span>

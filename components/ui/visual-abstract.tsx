@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
 import { calm } from "./calm-motion";
+import { BLUE, BLUE_TOO, GREEN, GREY, INK, OCHRE, PAPER, RULE } from "./ink";
 import { PAPER_PLAY, PlayArea } from "./paper-play";
 
 // Small animated diagrams that sit on the publication cards, so a visitor gets
@@ -18,14 +19,6 @@ import { PAPER_PLAY, PlayArea } from "./paper-play";
 // state.
 
 export type VisualAbstractKind = "verix" | "audit" | "aquaselect" | "patent" | "hemocline";
-
-const VIOLET = "#a78bfa";
-const INDIGO = "#818cf8";
-const LAVENDER = "#c4b5fd";
-const EMERALD = "#34d399";
-const AMBER = "#fbbf24";
-const MUTED = "#71717a";
-const FAINT = "rgba(255,255,255,0.08)";
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
@@ -46,7 +39,7 @@ export const VisualAbstract = ({ kind }: { kind: VisualAbstractKind }) => {
   };
   return (
     // data-no-tilt: the card holds still under the pointer while this is used
-    <div ref={ref} data-no-tilt={trying || undefined} className={`mt-5 rounded-xl border bg-black/40 px-2 pb-2 pt-1.5 ${trying ? "pointer-events-auto relative z-20 cursor-default border-violet-300/30" : "border-white/[0.07]"}`}>
+    <div ref={ref} data-no-tilt={trying || undefined} className={`mt-5 border border-[#28221629] bg-[#f7f3ea] px-2 pb-2.5 pt-2 ${trying ? "pointer-events-auto relative z-20 cursor-default" : ""}`}>
       {trying ? (
         <PlayArea kind={kind} />
       ) : (
@@ -54,7 +47,7 @@ export const VisualAbstract = ({ kind }: { kind: VisualAbstractKind }) => {
           <svg viewBox="0 0 300 120" className="block h-auto w-full" style={{ fontFamily: MONO }}>
             <Figure.Svg play={play} />
           </svg>
-          <p className="mt-1 text-center font-mono text-[11px] leading-snug tracking-tight text-violet-200/80">
+          <p className="mt-1.5 border-t border-[#28221629] px-1 pt-1.5 text-center text-[13px] leading-snug text-[#3a362c]">
             {Figure.caption}
           </p>
         </div>
@@ -66,9 +59,9 @@ export const VisualAbstract = ({ kind }: { kind: VisualAbstractKind }) => {
             data-no-tilt
             onClick={toggle}
             aria-expanded={trying}
-            className="pointer-events-auto relative z-20 min-h-9 rounded-full border border-violet-300/40 bg-violet-500/15 px-4 py-1 text-xs font-semibold text-violet-100 transition-colors hover:border-violet-200/70 hover:bg-violet-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+            className="pointer-events-auto relative z-20 min-h-9 rounded-[3px] border border-[#1d1b17] px-4 py-1 text-[13px] font-semibold text-[#1d1b17] transition-colors hover:bg-[#1d1b17] hover:text-[#f7f3ea] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82]"
           >
-            {trying ? "Back to the diagram" : `▶ ${demo.cta}`}
+            {trying ? "Back to the figure" : demo.cta}
           </button>
         </div>
       )}
@@ -76,7 +69,7 @@ export const VisualAbstract = ({ kind }: { kind: VisualAbstractKind }) => {
   );
 };
 
-const Label = ({ x, y, children, anchor = "middle", fill = MUTED }: {
+const Label = ({ x, y, children, anchor = "middle", fill = GREY }: {
   x: number; y: number; children: React.ReactNode; anchor?: "start" | "middle" | "end"; fill?: string;
 }) => (
   <text x={x} y={y} textAnchor={anchor} fontSize="7.5" letterSpacing="0.4" fill={fill}>
@@ -104,42 +97,42 @@ const VerixSvg = ({ play }: Props) => {
   return (
     <g>
       {/* Panel labels */}
-      <Label x={49} y={12} fill={LAVENDER}>HASH TREE</Label>
-      <Label x={150} y={12} fill={LAVENDER}>TRAP ROWS</Label>
-      <Label x={252} y={12} fill={LAVENDER}>XAI FINGERPRINT</Label>
-      <line x1={100} y1={20} x2={100} y2={110} stroke={FAINT} />
-      <line x1={202} y1={20} x2={202} y2={110} stroke={FAINT} />
+      <Label x={49} y={12} fill={BLUE}>HASH TREE</Label>
+      <Label x={150} y={12} fill={BLUE}>TRAP ROWS</Label>
+      <Label x={252} y={12} fill={BLUE}>XAI FINGERPRINT</Label>
+      <line x1={100} y1={20} x2={100} y2={110} stroke={RULE} />
+      <line x1={202} y1={20} x2={202} y2={110} stroke={RULE} />
 
       {/* 1. Merkle-style tree: hashes climb, the root verifies */}
       {LEAVES.map((lx, i) => (
-        <line key={`l${i}`} x1={lx} y1={92} x2={MIDS[i < 2 ? 0 : 1]} y2={62} stroke="rgba(167,139,250,0.35)" />
+        <line key={`l${i}`} x1={lx} y1={92} x2={MIDS[i < 2 ? 0 : 1]} y2={62} stroke="rgba(31,79,130,0.35)" />
       ))}
       {MIDS.map((mx, i) => (
-        <line key={`m${i}`} x1={mx} y1={62} x2={ROOT} y2={32} stroke="rgba(167,139,250,0.35)" />
+        <line key={`m${i}`} x1={mx} y1={62} x2={ROOT} y2={32} stroke="rgba(31,79,130,0.35)" />
       ))}
       {LEAVES.map((lx) => (
-        <rect key={`lr${lx}`} x={lx - 5} y={89} width={10} height={6} rx={1.5} fill="rgba(167,139,250,0.25)" stroke={VIOLET} strokeWidth={0.6} />
+        <rect key={`lr${lx}`} x={lx - 5} y={89} width={10} height={6} rx={1.5} fill="rgba(31,79,130,0.25)" stroke={BLUE} strokeWidth={0.6} />
       ))}
       {MIDS.map((mx) => (
-        <rect key={`mr${mx}`} x={mx - 5} y={59} width={10} height={6} rx={1.5} fill="rgba(129,140,248,0.25)" stroke={INDIGO} strokeWidth={0.6} />
+        <rect key={`mr${mx}`} x={mx - 5} y={59} width={10} height={6} rx={1.5} fill="rgba(59,108,159,0.25)" stroke={BLUE_TOO} strokeWidth={0.6} />
       ))}
       <calm.circle
         cx={ROOT}
         cy={32}
         r={6}
-        stroke={EMERALD}
+        stroke={GREEN}
         strokeWidth={1}
         initial={false}
-        animate={{ fill: play ? ["rgba(52,211,153,0)", "rgba(52,211,153,0)", "rgba(52,211,153,0.35)", "rgba(52,211,153,0.35)"] : "rgba(52,211,153,0.35)" }}
+        animate={{ fill: play ? ["rgba(29,122,76,0)", "rgba(29,122,76,0)", "rgba(29,122,76,0.35)", "rgba(29,122,76,0.35)"] : "rgba(29,122,76,0.35)" }}
         transition={play ? { duration: 3.2, times: [0, 0.55, 0.65, 1], repeat: Infinity, repeatDelay: 0.6 } : { duration: 0 }}
       />
-      <path d="M46.2 32.2 l2 2 l3.8 -4" fill="none" stroke={EMERALD} strokeWidth={1.2} strokeLinecap="round" />
+      <path d="M46.2 32.2 l2 2 l3.8 -4" fill="none" stroke={GREEN} strokeWidth={1.2} strokeLinecap="round" />
       {play &&
         climbs.map((c, i) => (
           <calm.circle
             key={`p${i}`}
             r={1.8}
-            fill={LAVENDER}
+            fill={BLUE}
             initial={{ cx: c.xs[0], cy: c.ys[0], opacity: 0 }}
             animate={{ cx: c.xs, cy: c.ys, opacity: [0, 1, 0] }}
             transition={{ duration: 1.4, delay: c.delay, repeat: Infinity, repeatDelay: 1.8, ease: "easeInOut" }}
@@ -159,15 +152,15 @@ const VerixSvg = ({ play }: Props) => {
               width={70}
               height={6}
               rx={1.5}
-              fill={trap ? "rgba(251,191,36,0.14)" : "rgba(255,255,255,0.07)"}
-              stroke={trap ? AMBER : "none"}
+              fill={trap ? "rgba(181,96,12,0.14)" : "rgba(40,34,22,0.11)"}
+              stroke={trap ? OCHRE : "none"}
               strokeWidth={0.6}
             />
             {trap && (
               <calm.path
                 d={`M186 ${y + 3} l1.6 1.6 l3 -3.4`}
                 fill="none"
-                stroke={EMERALD}
+                stroke={GREEN}
                 strokeWidth={1.1}
                 strokeLinecap="round"
                 initial={false}
@@ -187,7 +180,7 @@ const VerixSvg = ({ play }: Props) => {
           x={108}
           width={78}
           height={1.2}
-          fill={LAVENDER}
+          fill={BLUE}
           initial={{ y: 22, opacity: 0 }}
           animate={{ y: [22, 102], opacity: [0, 0.9, 0.9, 0] }}
           transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 0.4, ease: "linear" }}
@@ -196,11 +189,11 @@ const VerixSvg = ({ play }: Props) => {
       <Label x={150} y={110}>SENTINELS · TWINS</Label>
 
       {/* 3. SHAP distributions before and after: near-identical means faithful */}
-      <line x1={212} y1={96} x2={294} y2={96} stroke="rgba(255,255,255,0.15)" />
+      <line x1={212} y1={96} x2={294} y2={96} stroke="rgba(40,34,22,0.22)" />
       <calm.path
         d="M212 96 C 230 96, 238 40, 252 40 S 274 96, 294 96"
         fill="none"
-        stroke={VIOLET}
+        stroke={BLUE}
         strokeWidth={1.4}
         initial={false}
         animate={{ pathLength: play ? [0, 1, 1] : 1 }}
@@ -209,7 +202,7 @@ const VerixSvg = ({ play }: Props) => {
       <calm.path
         d="M212 96 C 231 96, 240 44, 254 44 S 276 96, 294 96"
         fill="none"
-        stroke={INDIGO}
+        stroke={BLUE_TOO}
         strokeWidth={1.2}
         strokeDasharray="3 2"
         initial={false}
@@ -217,8 +210,8 @@ const VerixSvg = ({ play }: Props) => {
         animate={{ opacity: play ? [0, 0, 1, 1] : 1 }}
         transition={play ? { duration: 3, times: [0, 0.2, 0.7, 1], repeat: Infinity, repeatDelay: 0.6 } : { duration: 0 }}
       />
-      <Label x={222} y={34} anchor="start" fill={VIOLET}>before</Label>
-      <Label x={276} y={52} anchor="start" fill={INDIGO}>after</Label>
+      <Label x={222} y={34} anchor="start" fill={BLUE}>before</Label>
+      <Label x={276} y={52} anchor="start" fill={BLUE_TOO}>after</Label>
       <Label x={252} y={108}>WASSERSTEIN</Label>
     </g>
   );
@@ -258,21 +251,21 @@ const AuditSvg = ({ play }: Props) => {
   const still = { duration: 0 };
   return (
     <g>
-      <Label x={50} y={12} fill={LAVENDER}>TARGET</Label>
-      <Label x={150} y={12} fill={LAVENDER}>PROVENANCE</Label>
-      <Label x={252} y={12} fill={LAVENDER}>CLOCK SCREEN</Label>
-      <line x1={100} y1={20} x2={100} y2={110} stroke={FAINT} />
-      <line x1={202} y1={20} x2={202} y2={110} stroke={FAINT} />
+      <Label x={50} y={12} fill={BLUE}>TARGET</Label>
+      <Label x={150} y={12} fill={BLUE}>PROVENANCE</Label>
+      <Label x={252} y={12} fill={BLUE}>CLOCK SCREEN</Label>
+      <line x1={100} y1={20} x2={100} y2={110} stroke={RULE} />
+      <line x1={202} y1={20} x2={202} y2={110} stroke={RULE} />
 
       {/* 1. Released lifetime against row count: almost every run on the line */}
-      <line x1={T_X0} y1={T_Y0} x2={T_X0 + T_SPAN + 4} y2={T_Y0} stroke="rgba(255,255,255,0.18)" />
-      <line x1={T_X0} y1={T_Y0} x2={T_X0} y2={T_Y0 - T_SPAN - 4} stroke="rgba(255,255,255,0.18)" />
+      <line x1={T_X0} y1={T_Y0} x2={T_X0 + T_SPAN + 4} y2={T_Y0} stroke="rgba(40,34,22,0.27)" />
+      <line x1={T_X0} y1={T_Y0} x2={T_X0} y2={T_Y0 - T_SPAN - 4} stroke="rgba(40,34,22,0.27)" />
       <calm.line
         x1={T_X0}
         y1={T_Y0}
         x2={T_X0 + T_SPAN}
         y2={T_Y0 - T_SPAN}
-        stroke={AMBER}
+        stroke={OCHRE}
         strokeWidth={0.8}
         strokeDasharray="2 1.5"
         initial={false}
@@ -291,27 +284,27 @@ const AuditSvg = ({ play }: Props) => {
             initial={false}
             animate={
               play
-                ? { opacity: [0, 0, 1, 1, 1, 0], fill: r.on ? [LAVENDER, LAVENDER, LAVENDER, LAVENDER, AMBER, AMBER] : LAVENDER }
-                : { opacity: 1, fill: r.on ? AMBER : LAVENDER }
+                ? { opacity: [0, 0, 1, 1, 1, 0], fill: r.on ? [BLUE, BLUE, BLUE, BLUE, OCHRE, OCHRE] : BLUE }
+                : { opacity: 1, fill: r.on ? OCHRE : BLUE }
             }
             transition={play ? run([0, t0, t0 + 0.04, 0.48, 0.54, 0.97]) : still}
           />
         );
       })}
-      <text x={T_X0 + T_SPAN + 4} y={T_Y0 + 7} textAnchor="end" fontSize="5.6" fill={MUTED}>rows →</text>
-      <text x={T_X0 + 3} y={T_Y0 - T_SPAN - 1} fontSize="5.6" fill={MUTED}>life</text>
+      <text x={T_X0 + T_SPAN + 4} y={T_Y0 + 7} textAnchor="end" fontSize="5.6" fill={GREY}>rows →</text>
+      <text x={T_X0 + 3} y={T_Y0 - T_SPAN - 1} fontSize="5.6" fill={GREY}>life</text>
       <Label x={50} y={114}>LIFE = ROWS</Label>
 
       {/* 2. The release against its documentation, swept row by row */}
-      <text x={128} y={22} textAnchor="middle" fontSize="5.2" fill={MUTED}>release</text>
-      <text x={172} y={22} textAnchor="middle" fontSize="5.2" fill={MUTED}>docs</text>
+      <text x={128} y={22} textAnchor="middle" fontSize="5.2" fill={GREY}>release</text>
+      <text x={172} y={22} textAnchor="middle" fontSize="5.2" fill={GREY}>docs</text>
       {FACTS.map((r) => {
         const y = factY(r);
         const off = DISAGREE.has(r);
         const at = 0.08 + (r / FACTS.length) * 0.5;
         return (
           <g key={r}>
-            <rect x={110} y={y} width={36} height={5} rx={1.5} fill="rgba(255,255,255,0.08)" />
+            <rect x={110} y={y} width={36} height={5} rx={1.5} fill="rgba(40,34,22,0.12)" />
             <calm.rect
               x={154}
               y={y}
@@ -323,9 +316,9 @@ const AuditSvg = ({ play }: Props) => {
               animate={
                 off
                   ? play
-                    ? { fill: ["rgba(255,255,255,0.08)", "rgba(255,255,255,0.08)", "rgba(251,191,36,0.18)", "rgba(251,191,36,0.18)", "rgba(255,255,255,0.08)"], stroke: ["rgba(251,191,36,0)", "rgba(251,191,36,0)", AMBER, AMBER, "rgba(251,191,36,0)"] }
-                    : { fill: "rgba(251,191,36,0.18)", stroke: AMBER }
-                  : { fill: "rgba(255,255,255,0.08)", stroke: "rgba(0,0,0,0)" }
+                    ? { fill: ["rgba(40,34,22,0.12)", "rgba(40,34,22,0.12)", "rgba(181,96,12,0.18)", "rgba(181,96,12,0.18)", "rgba(40,34,22,0.12)"], stroke: ["rgba(181,96,12,0)", "rgba(181,96,12,0)", OCHRE, OCHRE, "rgba(181,96,12,0)"] }
+                    : { fill: "rgba(181,96,12,0.18)", stroke: OCHRE }
+                  : { fill: "rgba(40,34,22,0.12)", stroke: "rgba(0,0,0,0)" }
               }
               transition={play && off ? run([0, at, at + 0.04, 0.9, 1]) : still}
             />
@@ -334,7 +327,7 @@ const AuditSvg = ({ play }: Props) => {
               y={y + 4.2}
               textAnchor="middle"
               fontSize="6"
-              fill={off ? AMBER : MUTED}
+              fill={off ? OCHRE : GREY}
               initial={false}
               animate={{ opacity: off ? (play ? [0, 0, 1, 1, 0] : 1) : 0.6 }}
               transition={play && off ? run([0, at, at + 0.04, 0.9, 1]) : still}
@@ -349,7 +342,7 @@ const AuditSvg = ({ play }: Props) => {
           x={106}
           width={88}
           height={1.2}
-          fill={LAVENDER}
+          fill={BLUE}
           initial={{ y: 25, opacity: 0 }}
           animate={{ y: [25, 25, 96, 96], opacity: [0, 0.9, 0.9, 0] }}
           transition={run([0, 0.06, 0.6, 0.66])}
@@ -359,14 +352,14 @@ const AuditSvg = ({ play }: Props) => {
 
       {/* 3. Excursion against lifetime: a clock-like channel rides the null
           line and is screened out; one that passes does not */}
-      <line x1={C_X0} y1={C_Y0} x2={292} y2={C_Y0} stroke="rgba(255,255,255,0.18)" />
-      <line x1={C_X0} y1={C_Y0} x2={C_X0} y2={C_Y0 - 72} stroke="rgba(255,255,255,0.18)" />
+      <line x1={C_X0} y1={C_Y0} x2={292} y2={C_Y0} stroke="rgba(40,34,22,0.27)" />
+      <line x1={C_X0} y1={C_Y0} x2={C_X0} y2={C_Y0 - 72} stroke="rgba(40,34,22,0.27)" />
       <calm.line
         x1={C_X0}
         y1={C_Y0}
         x2={C_X0 + 84}
         y2={C_Y0 - 69}
-        stroke={AMBER}
+        stroke={OCHRE}
         strokeOpacity={0.7}
         strokeWidth={0.7}
         strokeDasharray="2 1.5"
@@ -383,7 +376,7 @@ const AuditSvg = ({ play }: Props) => {
             cy={d.y}
             r={1.9}
             initial={false}
-            animate={play ? { opacity: [0, 0, 1, 1, 0.45, 0.45, 0], fill: [LAVENDER, LAVENDER, LAVENDER, LAVENDER, AMBER, AMBER, AMBER] } : { opacity: 0.45, fill: AMBER }}
+            animate={play ? { opacity: [0, 0, 1, 1, 0.45, 0.45, 0], fill: [BLUE, BLUE, BLUE, BLUE, OCHRE, OCHRE, OCHRE] } : { opacity: 0.45, fill: OCHRE }}
             transition={play ? run([0, t0, t0 + 0.04, 0.46, 0.52, 0.9, 1]) : still}
           />
         );
@@ -397,13 +390,13 @@ const AuditSvg = ({ play }: Props) => {
             cy={d.y}
             r={2.1}
             initial={false}
-            animate={play ? { opacity: [0, 0, 1, 1, 1, 0], fill: [LAVENDER, LAVENDER, LAVENDER, LAVENDER, EMERALD, EMERALD] } : { opacity: 1, fill: EMERALD }}
+            animate={play ? { opacity: [0, 0, 1, 1, 1, 0], fill: [BLUE, BLUE, BLUE, BLUE, GREEN, GREEN] } : { opacity: 1, fill: GREEN }}
             transition={play ? run([0, t0, t0 + 0.04, 0.52, 0.58, 0.97]) : still}
           />
         );
       })}
       {/* (named once the screen has sorted them) */}
-      {([[C_X0 + 70, C_Y0 - 68, AMBER, "clock-like"], [292, C_Y0 - 44, EMERALD, "passes"]] as const).map(([x, y, fill, word]) => (
+      {([[C_X0 + 70, C_Y0 - 68, OCHRE, "clock-like"], [292, C_Y0 - 44, GREEN, "passes"]] as const).map(([x, y, fill, word]) => (
         <calm.text
           key={word}
           x={x}
@@ -418,7 +411,7 @@ const AuditSvg = ({ play }: Props) => {
           {word}
         </calm.text>
       ))}
-      <text x={292} y={C_Y0 + 7} textAnchor="end" fontSize="5.6" fill={MUTED}>life →</text>
+      <text x={292} y={C_Y0 + 7} textAnchor="end" fontSize="5.6" fill={GREY}>life →</text>
       <Label x={252} y={114}>CLOCK NULL</Label>
     </g>
   );
@@ -437,7 +430,7 @@ const Fish = ({ color }: { color: string }) => (
   <g>
     <ellipse cx={0} cy={0} rx={4.2} ry={2.4} fill={color} />
     <path d="M-3.6 0 l-3 -2.4 v4.8 z" fill={color} />
-    <circle cx={2} cy={-0.5} r={0.5} fill="#0a0a0a" />
+    <circle cx={2} cy={-0.5} r={0.5} fill={PAPER} />
   </g>
 );
 
@@ -449,17 +442,17 @@ const AquaSvg = ({ play }: Props) => {
 
   return (
     <g>
-      <Label x={75} y={10} fill={LAVENDER}>SELECTION HEAD</Label>
-      <Label x={229} y={10} fill={LAVENDER}>ACCURACY</Label>
+      <Label x={75} y={10} fill={BLUE}>SELECTION HEAD</Label>
+      <Label x={229} y={10} fill={BLUE}>ACCURACY</Label>
 
       {/* Stream and gate */}
-      <line x1={6} y1={52} x2={150} y2={52} stroke={FAINT} strokeDasharray="2 3" />
-      <line x1={GATE_X} y1={28} x2={GATE_X} y2={76} stroke={VIOLET} strokeWidth={1} strokeDasharray="3 2" />
-      <rect x={GATE_X - 5} y={46} width={10} height={12} rx={2} fill="rgba(167,139,250,0.2)" stroke={VIOLET} strokeWidth={0.6} />
+      <line x1={6} y1={52} x2={150} y2={52} stroke={RULE} strokeDasharray="2 3" />
+      <line x1={GATE_X} y1={28} x2={GATE_X} y2={76} stroke={BLUE} strokeWidth={1} strokeDasharray="3 2" />
+      <rect x={GATE_X - 5} y={46} width={10} height={12} rx={2} fill="rgba(31,79,130,0.2)" stroke={BLUE} strokeWidth={0.6} />
       {/* Abstain bin */}
-      <rect x={GATE_X + 14} y={92} width={40} height={14} rx={3} fill="rgba(113,113,122,0.12)" stroke={MUTED} strokeWidth={0.6} strokeDasharray="2 2" />
+      <rect x={GATE_X + 14} y={92} width={40} height={14} rx={3} fill="rgba(113,113,122,0.12)" stroke={GREY} strokeWidth={0.6} strokeDasharray="2 2" />
       <Label x={GATE_X + 34} y={101.5}>ABSTAIN</Label>
-      <Label x={146} y={46} anchor="end" fill={EMERALD}>PREDICT</Label>
+      <Label x={146} y={46} anchor="end" fill={GREEN}>PREDICT</Label>
 
       {play
         ? FISH.map((f) => (
@@ -473,28 +466,28 @@ const AquaSvg = ({ play }: Props) => {
               }
               transition={{ duration: 2.4, delay: f.i * 0.45, repeat: Infinity, repeatDelay: 10 * 0.45 - 2.4 + 1.2, ease: "linear" }}
             >
-              <Fish color={f.abstain ? MUTED : EMERALD} />
+              <Fish color={f.abstain ? GREY : GREEN} />
             </calm.g>
           ))
         : [20, 50, 118, 136].map((x, k) => (
             <g key={k} transform={`translate(${x} 52)`}>
-              <Fish color={EMERALD} />
+              <Fish color={GREEN} />
             </g>
           ))}
 
       {/* Accuracy bars: every prediction vs. 80% coverage */}
-      <line x1={x0} y1={30} x2={x0} y2={90} stroke="rgba(255,255,255,0.2)" />
+      <line x1={x0} y1={30} x2={x0} y2={90} stroke="rgba(40,34,22,0.3)" />
       <Label x={x0} y={100} anchor="middle">80%</Label>
       <Label x={x0 + w} y={100} anchor="middle">100%</Label>
-      <line x1={x0 + w} y1={30} x2={x0 + w} y2={90} stroke={FAINT} strokeDasharray="2 2" />
+      <line x1={x0 + w} y1={30} x2={x0 + w} y2={90} stroke={RULE} strokeDasharray="2 2" />
 
-      <text x={x0 + 2} y={36} fontSize="6" fill={MUTED}>all predictions</text>
+      <text x={x0 + 2} y={36} fontSize="6" fill={GREY}>all predictions</text>
       <calm.rect
         x={x0}
         y={39}
         height={9}
         rx={2}
-        fill="rgba(167,139,250,0.55)"
+        fill="rgba(31,79,130,0.55)"
         initial={false}
         animate={{ width: play ? [0, toX(87.3) - x0, toX(87.3) - x0] : toX(87.3) - x0 }}
         transition={play ? { duration: 4, times: [0, 0.3, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
@@ -504,7 +497,7 @@ const AquaSvg = ({ play }: Props) => {
         x={toX(87.3) + 3}
         y={46}
         fontSize="7"
-        fill="#e4e4e7"
+        fill={INK}
         initial={false}
         animate={{ opacity: play ? [0, 0, 1, 1] : 1 }}
         transition={play ? { duration: 4, times: [0, 0.28, 0.33, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
@@ -512,13 +505,13 @@ const AquaSvg = ({ play }: Props) => {
         87.3%
       </calm.text>
 
-      <text x={x0 + 2} y={64} fontSize="6" fill={MUTED}>at 80% coverage</text>
+      <text x={x0 + 2} y={64} fontSize="6" fill={GREY}>at 80% coverage</text>
       <calm.rect
         x={x0}
         y={67}
         height={9}
         rx={2}
-        fill={EMERALD}
+        fill={GREEN}
         fillOpacity={0.75}
         initial={false}
         animate={{ width: play ? [0, 0, toX(94.8) - x0, toX(94.8) - x0] : toX(94.8) - x0 }}
@@ -528,7 +521,7 @@ const AquaSvg = ({ play }: Props) => {
         x={toX(94.8) + 3}
         y={74}
         fontSize="7"
-        fill={EMERALD}
+        fill={GREEN}
         initial={false}
         animate={{ opacity: play ? [0, 0, 1, 1] : 1 }}
         transition={play ? { duration: 4, times: [0, 0.58, 0.63, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
@@ -553,22 +546,22 @@ const PatentSvg = ({ play }: Props) => {
   ];
   return (
     <g>
-      <Label x={75} y={10} fill={LAVENDER}>LEAF SCAN</Label>
-      <Label x={225} y={10} fill={LAVENDER}>FIVE CROPS</Label>
+      <Label x={75} y={10} fill={BLUE}>LEAF SCAN</Label>
+      <Label x={225} y={10} fill={BLUE}>FIVE CROPS</Label>
 
       {/* Leaf */}
       <path
         d="M30 100 C 30 55, 70 22, 124 20 C 122 70, 90 102, 30 100 Z"
-        fill="rgba(52,211,153,0.16)"
-        stroke={EMERALD}
+        fill="rgba(29,122,76,0.16)"
+        stroke={GREEN}
         strokeWidth={0.9}
       />
-      <path d="M30 100 C 60 76, 90 50, 124 20" fill="none" stroke={EMERALD} strokeWidth={0.7} opacity={0.6} />
+      <path d="M30 100 C 60 76, 90 50, 124 20" fill="none" stroke={GREEN} strokeWidth={0.7} opacity={0.6} />
       {[0.3, 0.5, 0.7].map((t) => {
         const x = 30 + (124 - 30) * t;
         const y = 100 - (100 - 20) * t;
         return (
-          <path key={t} d={`M${x} ${y} q 10 4 18 2 M${x} ${y} q -4 -10 -2 -18`} fill="none" stroke={EMERALD} strokeWidth={0.5} opacity={0.45} />
+          <path key={t} d={`M${x} ${y} q 10 4 18 2 M${x} ${y} q -4 -10 -2 -18`} fill="none" stroke={GREEN} strokeWidth={0.5} opacity={0.45} />
         );
       })}
 
@@ -583,7 +576,7 @@ const PatentSvg = ({ play }: Props) => {
             height={(s.r + 3) * 2}
             rx={1}
             fill="none"
-            stroke={AMBER}
+            stroke={OCHRE}
             strokeWidth={0.8}
             initial={false}
             animate={{ opacity: play ? [0, 0, 1, 1, 0] : 1 }}
@@ -596,7 +589,7 @@ const PatentSvg = ({ play }: Props) => {
           y={16}
           width={1.4}
           height={90}
-          fill={LAVENDER}
+          fill={BLUE}
           initial={{ x: 26, opacity: 0 }}
           animate={{ x: [26, 128], opacity: [0, 0.9, 0.9, 0] }}
           transition={{ duration: 3, repeat: Infinity, repeatDelay: 0.3, ease: "linear" }}
@@ -611,9 +604,9 @@ const PatentSvg = ({ play }: Props) => {
           animate={{ opacity: play ? [0.35, 1, 0.35] : 1 }}
           transition={play ? { duration: 2.5, delay: k * 0.5, repeat: Infinity, repeatDelay: 0 } : { duration: 0 }}
         >
-          <rect x={172} y={22 + k * 17} width={106} height={13} rx={6.5} fill="rgba(251,191,36,0.1)" stroke="rgba(251,191,36,0.5)" strokeWidth={0.6} />
-          <circle cx={181} cy={28.5 + k * 17} r={2} fill={AMBER} />
-          <text x={188} y={31 + k * 17} fontSize="7" fill="#e4e4e7">{c}</text>
+          <rect x={172} y={22 + k * 17} width={106} height={13} rx={6.5} fill="rgba(181,96,12,0.1)" stroke="rgba(181,96,12,0.5)" strokeWidth={0.6} />
+          <circle cx={181} cy={28.5 + k * 17} r={2} fill={OCHRE} />
+          <text x={188} y={31 + k * 17} fontSize="7" fill={INK}>{c}</text>
         </calm.g>
       ))}
     </g>
@@ -668,13 +661,13 @@ const PILE = [
 ];
 const SEG_TIMES = [0.02, 0.06, 0.1, 0.17, 0.21, 0.28, 0.57, 0.61, 0.68, 0.72, 0.79, 0.86];
 const HEMO_DOTS: Dot[] = [
-  ...SEG_TIMES.map((t0, i) => ({ t0, ...PILE[i], color: AMBER })),
+  ...SEG_TIMES.map((t0, i) => ({ t0, ...PILE[i], color: OCHRE })),
   // Gap 1.0: heading for their own stage, taken by the neighbour
-  { t0: 0.13, x: 130, y: 94, color: EMERALD, to: { x: 94, color: LAVENDER } },
-  { t0: 0.24, x: 170, y: 94, color: EMERALD, to: { x: 206, color: AMBER } },
+  { t0: 0.13, x: 130, y: 94, color: GREEN, to: { x: 94, color: BLUE } },
+  { t0: 0.24, x: 170, y: 94, color: GREEN, to: { x: 206, color: OCHRE } },
   // Gap 2.0: they land
-  { t0: 0.64, x: 110, y: 93.5, color: EMERALD },
-  { t0: 0.75, x: 190, y: 93.5, color: EMERALD },
+  { t0: 0.64, x: 110, y: 93.5, color: GREEN },
+  { t0: 0.75, x: 190, y: 93.5, color: GREEN },
 ];
 
 const HemoDot = ({ d, play }: { d: Dot; play: boolean }) => {
@@ -683,7 +676,7 @@ const HemoDot = ({ d, play }: { d: Dot; play: boolean }) => {
   if (!play) {
     // The finished state: the pile, and the two that landed
     if (d.to) return null;
-    return <circle cx={d.x} cy={d.y} r={d.color === EMERALD ? 2.6 : 2.2} fill={d.color} />;
+    return <circle cx={d.x} cy={d.y} r={d.color === GREEN ? 2.6 : 2.2} fill={d.color} />;
   }
   const loop = { duration: HEMO_T, repeat: Infinity, ease: "linear" as const };
   if (d.to) {
@@ -706,7 +699,7 @@ const HemoDot = ({ d, play }: { d: Dot; play: boolean }) => {
   return (
     <calm.circle
       cx={d.x}
-      r={d.color === EMERALD ? 2.6 : 2.2}
+      r={d.color === GREEN ? 2.6 : 2.2}
       fill={d.color}
       initial={{ cy: top, opacity: 0 }}
       animate={{
@@ -724,14 +717,14 @@ const arc = (r: number, from: number, to: number) => {
   return `M${p(from)} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${p(to)}`;
 };
 const NUCLEI = [
-  { name: "MYELOCYTE", x: 40, draw: <circle cx={-0.8} cy={0.4} r={4.4} fill={VIOLET} /> },
-  { name: "METAMYELOCYTE", x: 110, draw: <path d={arc(2.6, 5, 175)} stroke={VIOLET} strokeWidth={4.4} strokeLinecap="round" fill="none" /> },
-  { name: "BAND", x: 190, draw: <path d={arc(4, -40, 220)} stroke={VIOLET} strokeWidth={2.3} strokeLinecap="round" fill="none" /> },
+  { name: "MYELOCYTE", x: 40, draw: <circle cx={-0.8} cy={0.4} r={4.4} fill={BLUE} /> },
+  { name: "METAMYELOCYTE", x: 110, draw: <path d={arc(2.6, 5, 175)} stroke={BLUE} strokeWidth={4.4} strokeLinecap="round" fill="none" /> },
+  { name: "BAND", x: 190, draw: <path d={arc(4, -40, 220)} stroke={BLUE} strokeWidth={2.3} strokeLinecap="round" fill="none" /> },
   {
     name: "SEGMENTED",
     x: 260,
     draw: (
-      <g fill={VIOLET} stroke={VIOLET}>
+      <g fill={BLUE} stroke={BLUE}>
         <path d="M-3.6 -1.4 L0 2.2 L3.6 -1.4" strokeWidth={0.7} fill="none" />
         <circle cx={-3.6} cy={-1.4} r={2.3} />
         <circle cx={0} cy={2.2} r={2.3} />
@@ -763,17 +756,17 @@ const HemoSvg = ({ play }: Props) => {
             transition={interior ? cell.transition : { duration: 0 }}
           >
             <g transform={`translate(${n.x} 14)`}>
-              <circle r={9} fill="rgba(196,181,253,0.07)" stroke={LAVENDER} strokeOpacity={0.55} strokeWidth={0.6} />
+              <circle r={9} fill="rgba(31,79,130,0.07)" stroke={BLUE} strokeOpacity={0.55} strokeWidth={0.6} />
               {n.draw}
             </g>
-            <text x={n.x} y={31} textAnchor="middle" fontSize="5.6" letterSpacing="0.3" fill={interior ? EMERALD : MUTED}>
+            <text x={n.x} y={31} textAnchor="middle" fontSize="5.6" letterSpacing="0.3" fill={interior ? GREEN : GREY}>
               {n.name}
             </text>
           </calm.g>
         );
       })}
       {[75, 150, 225].map((x) => (
-        <path key={x} d={`M${x - 2} 11.5 L${x + 1} 14 L${x - 2} 16.5`} stroke={MUTED} strokeWidth={0.7} fill="none" />
+        <path key={x} d={`M${x - 2} 11.5 L${x + 1} 14 L${x - 2} 16.5`} stroke={GREY} strokeWidth={0.7} fill="none" />
       ))}
 
       {/* The interior stages' probability, capped by the gap. Its tails run
@@ -793,8 +786,8 @@ const HemoSvg = ({ play }: Props) => {
       {HILLS.map(([from, to], i) => (
         <calm.path
           key={i}
-          fill="rgba(167,139,250,0.16)"
-          stroke={VIOLET}
+          fill="rgba(31,79,130,0.16)"
+          stroke={BLUE}
           strokeWidth={0.8}
           initial={false}
           animate={{ d: play ? [from, from, to, to, from] : to }}
@@ -804,7 +797,7 @@ const HemoSvg = ({ play }: Props) => {
       </g>
       <calm.line
         x1={36}
-        stroke={LAVENDER}
+        stroke={BLUE}
         strokeOpacity={0.6}
         strokeWidth={0.5}
         strokeDasharray="1.5 1.5"
@@ -817,7 +810,7 @@ const HemoSvg = ({ play }: Props) => {
         textAnchor="end"
         fontSize="5"
         letterSpacing="0.3"
-        fill={LAVENDER}
+        fill={BLUE}
         initial={false}
         animate={{ y: typeof ceilY.animate === "number" ? ceilY.animate + 1.8 : ceilY.animate.map((y) => y + 1.8) }}
         transition={ceilY.transition}
@@ -826,14 +819,14 @@ const HemoSvg = ({ play }: Props) => {
       </calm.text>
 
       {/* The latent score and its thresholds */}
-      <line x1={8} y1={HEMO_BASE} x2={292} y2={HEMO_BASE} stroke="rgba(255,255,255,0.22)" />
-      <text x={292} y={105} textAnchor="end" fontSize="5.6" fill={MUTED}>score →</text>
+      <line x1={8} y1={HEMO_BASE} x2={292} y2={HEMO_BASE} stroke="rgba(40,34,22,0.33)" />
+      <text x={292} y={105} textAnchor="end" fontSize="5.6" fill={GREY}>score →</text>
       {HEMO_THETA.map((t) => {
         const move = widen(t.at[0], t.at[1]);
         return (
           <calm.g key={t.label} initial={false} animate={{ x: move.animate }} transition={move.transition}>
-            <line x1={0} y1={44} x2={0} y2={HEMO_BASE + 2} stroke={LAVENDER} strokeOpacity={0.55} strokeWidth={0.6} strokeDasharray="2 2" />
-            <text x={0} y={105} textAnchor="middle" fontSize="6" fill={LAVENDER}>{t.label}</text>
+            <line x1={0} y1={44} x2={0} y2={HEMO_BASE + 2} stroke={BLUE} strokeOpacity={0.55} strokeWidth={0.6} strokeDasharray="2 2" />
+            <text x={0} y={105} textAnchor="middle" fontSize="6" fill={BLUE}>{t.label}</text>
           </calm.g>
         );
       })}
@@ -842,7 +835,7 @@ const HemoSvg = ({ play }: Props) => {
         <HemoDot key={i} d={d} play={play} />
       ))}
 
-      <text x={8} y={116} fontSize="6.2" letterSpacing="0.3" fill="#e4e4e7">
+      <text x={8} y={116} fontSize="6.2" letterSpacing="0.3" fill={INK}>
         gap 1.0 → 2.0 · ceiling 0.24 → 0.46
       </text>
     </g>

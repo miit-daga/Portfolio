@@ -46,7 +46,7 @@ export const BlackHoleOverlay = () => (
                 width: 280,
                 height: 280,
                 background:
-                    "conic-gradient(from 0deg, transparent 5%, rgba(94,234,212,0.85) 30%, rgba(167,139,250,0.65) 52%, rgba(45,212,191,0.35) 68%, transparent 80%)",
+                    "conic-gradient(from 0deg, transparent 5%, rgba(94,234,212,0.85) 30%, rgba(255,178,110,0.65) 52%, rgba(45,212,191,0.35) 68%, transparent 80%)",
                 filter: "blur(6px)",
             }}
             initial={{ scale: 0, opacity: 0, rotate: 0 }}
@@ -65,7 +65,7 @@ export const BlackHoleOverlay = () => (
             style={{
                 width: 130,
                 height: 130,
-                boxShadow: "0 0 50px 12px rgba(45,212,191,0.3), 0 0 110px 40px rgba(167,139,250,0.12), inset 0 0 24px rgba(0,0,0,1)",
+                boxShadow: "0 0 50px 12px rgba(45,212,191,0.3), 0 0 110px 40px rgba(255,178,110,0.12), inset 0 0 24px rgba(0,0,0,1)",
                 border: "1px solid rgba(94,234,212,0.35)",
             }}
             initial={{ scale: 0 }}

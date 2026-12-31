@@ -16,7 +16,7 @@ const CIRC = 2 * Math.PI * R;
 
 export type GaugeAccent = { hex: string; light: string; rgb: [number, number, number] };
 
-export const TEAL_GAUGE: GaugeAccent = { hex: "#2dd4bf", light: "#818cf8", rgb: [45, 212, 191] };
+export const TEAL_GAUGE: GaugeAccent = { hex: "#2dd4bf", light: "#7dd3fc", rgb: [45, 212, 191] };
 
 /** One eased 0 to 1, started when the gauge scrolls into view; gauges light up in sequence, left to right. */
 export function useGaugeProgress(index: number, duration = 1.5) {

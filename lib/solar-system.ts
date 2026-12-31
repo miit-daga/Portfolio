@@ -625,7 +625,7 @@ export function createSolarSystem() {
                 const x = sun.x + a * Math.cos(phi);
                 const y = sun.y + a * squash * Math.sin(phi);
                 const hidden = inView(x, y, Math.sin(phi), 3, w, h, sun) ? null : Math.sin(phi) < 0 && Math.hypot(x - sun.x, y - sun.y) < sun.r + 2 ? "sun" : "off";
-                dots.push({ spec: dotSpec(c.name), sprite: sprites.get("Moon")!, x, y, r: 2.8, depth: Math.sin(phi), fromEarthAu: null, hidden, dot: { colour: "#f9a8d4", hover: () => {
+                dots.push({ spec: dotSpec(c.name), sprite: sprites.get("Moon")!, x, y, r: 2.8, depth: Math.sin(phi), fromEarthAu: null, hidden, dot: { colour: "#f3c9a0", hover: () => {
                             const p = craftNow(c);
                             return `${p.au.toFixed(3)} AU from the Sun right now${p.speed ? `, moving at ${Math.round(p.speed)} km/s` : ""}; at its closest it passes within 0.05`;
                         } } });
@@ -791,7 +791,7 @@ export function createSolarSystem() {
             c.stroke();
         });
         if (plutoPath) {
-            c.strokeStyle = plutoInside ? (half === "back" ? "rgba(196,181,253,0.22)" : "rgba(196,181,253,0.4)") : half === "back" ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.08)";
+            c.strokeStyle = plutoInside ? (half === "back" ? "rgba(190,205,220,0.22)" : "rgba(190,205,220,0.4)") : half === "back" ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.08)";
             c.beginPath();
             const path = plutoPath;
             path.forEach((q, n) => {

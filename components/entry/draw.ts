@@ -8,13 +8,13 @@ type Star = { x: number; y: number; z: number; pz: number; color: string }
 /** What there is to draw on, its size and its stars. */
 export type Scene = { ctx: CanvasRenderingContext2D; w: number; h: number; stars: Star[] }
 
-const STAR_COLORS = ["#ffffff", "#ffffff", "#ffffff", "#99f6e4", "#a5b4fc"]
+const STAR_COLORS = ["#ffffff", "#ffffff", "#ffffff", "#99f6e4", "#bfe3f5"]
 const IDLE_SPEED = 0.0035
 const FULL = Math.PI * 2
 
 const SPARKS = Array.from({ length: 34 }, (_, i) => {
     const a = (i / 34) * Math.PI * 2 + ((i * 37) % 10) / 20
-    return { a, d: 0.35 + ((i * 53) % 40) / 100, r: (2 + ((i * 29) % 4)) / 2, c: i % 3 === 0 ? "#a5b4fc" : i % 3 === 1 ? "#99f6e4" : "#ffffff", delay: ((i * 17) % 10) * 10 }
+    return { a, d: 0.35 + ((i * 53) % 40) / 100, r: (2 + ((i * 29) % 4)) / 2, c: i % 3 === 0 ? "#bfe3f5" : i % 3 === 1 ? "#99f6e4" : "#ffffff", delay: ((i * 17) % 10) * 10 }
 })
 
 /** The curve CSS calls cubic-bezier(x1, y1, x2, y2). */

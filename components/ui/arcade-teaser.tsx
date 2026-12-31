@@ -7,7 +7,7 @@ import { trackEvent } from "@/lib/track";
 // only as it nears view; `sizes` allows for the crop and the hover's zoom.
 
 const GAMES = [
-    { id: "assist", title: "Gravity Assist", hue: "167,139,250" },
+    { id: "assist", title: "Gravity Assist", hue: "226,146,92" },
     { id: "run", title: "Asteroid Run", hue: "45,212,191" },
     { id: "stack", title: "Stack the Station", hue: "251,191,36" },
 ];

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState, useRef, useId, useEffect } from "react";
 import { VisualAbstract, type VisualAbstractKind } from "./visual-abstract";
 import { PopCheck, SwapText } from "./copied-swap";
-import { CardBackdrop } from "./card-backdrop";
+import { PAPER } from "./ink";
 
 type PublicationItem = {
   title: string;
@@ -55,7 +55,7 @@ const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
     }
   };
   const chip =
-    "pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 font-mono text-[11px] tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400";
+    "pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-[3px] border px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82]";
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <button
@@ -66,7 +66,7 @@ const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
           setOpen((v) => !v);
         }}
         aria-expanded={open}
-        className={cn(chip, open ? "border-violet-300/60 bg-violet-500/20 text-white" : "border-white/15 bg-white/5 text-neutral-300 hover:border-violet-300/50 hover:text-white")}
+        className={cn(chip, open ? "border-[#1d1b17] bg-[#1d1b17] text-[#f7f3ea]" : "border-[#28221652] text-[#1d1b17] hover:border-[#1d1b17]")}
       >
         Cite
       </button>
@@ -81,7 +81,7 @@ const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
               animate={{ opacity: 1, x: 0, transition: { delay: i * 0.05 } }}
               exit={{ opacity: 0, x: -6 }}
               title={`Copy the ${k === "bibtex" ? "BibTeX entry" : "APA reference"}`}
-              className={cn(chip, copied === k ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" : "border-violet-400/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20")}
+              className={cn(chip, copied === k ? "border-[#1d7a4c] text-[#1d7a4c]" : "border-[#28221652] text-[#1f4f82] hover:border-[#1f4f82]")}
             >
               <SwapText id={copied === k ? "copied" : "label"} className="inline-flex items-center gap-1">
                 {copied === k ? (
@@ -101,75 +101,22 @@ const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
   );
 };
 
-// The venue is the single strongest credibility signal on the card, and it used
-// to render as 11px grey mono, the least important-looking text in the block.
-// Each publisher now gets a proper badge in its own colour family.
-//
-// Text only, deliberately: publisher logos are trademarked and self-hosting
-// them on a personal site is a licensing question worth avoiding.
-type VenueStyle = { border: string; bg: string; text: string; dot: string };
-
-const VENUE_STYLES: { match: RegExp; style: VenueStyle }[] = [
-  {
-    // Nature Portfolio's house colour is a deep green with warm sand type.
-    match: /nature|scientific reports/i,
-    style: {
-      border: "rgba(52, 168, 121, 0.45)",
-      bg: "rgba(52, 168, 121, 0.12)",
-      text: "#6ee7b7",
-      dot: "#34a879",
-    },
-  },
-  {
-    match: /elsevier|array/i,
-    style: {
-      border: "rgba(255, 111, 0, 0.45)",
-      bg: "rgba(255, 111, 0, 0.12)",
-      text: "#fdba74",
-      dot: "#ff6f00",
-    },
-  },
-  {
-    match: /ieee/i,
-    style: {
-      border: "rgba(0, 98, 155, 0.55)",
-      bg: "rgba(0, 98, 155, 0.18)",
-      text: "#7dd3fc",
-      dot: "#00629b",
-    },
-  },
-  {
-    match: /patent/i,
-    style: {
-      border: "rgba(245, 158, 11, 0.45)",
-      bg: "rgba(245, 158, 11, 0.12)",
-      text: "#fcd34d",
-      dot: "#f59e0b",
-    },
-  },
+// The journal's name across the top, as on a paper's first page, over a rule in its
+// publisher's colour. Its name only: publishers' logos are theirs.
+const PUBLISHER: [RegExp, string][] = [
+  [/elsevier/i, "#d9660b"],
+  [/nature/i, "#1d7a4c"],
+  [/ieee/i, "#00629b"],
+  [/patent/i, "#1f4f82"],
 ];
 
-const NEUTRAL_VENUE: VenueStyle = {
-  border: "rgba(255,255,255,0.15)",
-  bg: "rgba(255,255,255,0.05)",
-  text: "#a3a3a3",
-  dot: "#737373",
-};
-
-function venueStyle(venue: string): VenueStyle {
-  return VENUE_STYLES.find((v) => v.match.test(venue))?.style ?? NEUTRAL_VENUE;
-}
-
-const VenueBadge = ({ venue }: { venue: string }) => {
-  const s = venueStyle(venue);
+const Masthead = ({ venue, kind }: { venue: string; kind: string }) => {
+  const [journal, publisher] = venue.split(" · ");
   return (
-    <span
-      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide"
-      style={{ borderColor: s.border, background: s.bg, color: s.text }}
-    >
-      <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: s.dot }} />
-      {venue}
-    </span>
+    <div className="border-b-2 pb-2.5 pr-[68px]" style={{ borderColor: PUBLISHER.find(([name]) => name.test(venue))?.[1] ?? "#1d1b17" }}>
+      <p className="font-display text-[17px] font-bold leading-tight tracking-tight text-[#1d1b17]">{journal}</p>
+      <p className="mt-0.5 text-[13px] text-[#6a6457]">{publisher ? `${publisher}, ${kind}` : kind}</p>
+    </div>
   );
 };
 
@@ -204,14 +151,14 @@ export const HoverEffectPublications = ({
 };
 
 // Rubber-stamp style venue seal: double ring, circular caption, star core.
-// Violet ink for journals, amber for patents; "inks in" on hover.
+// Red ink for journals, blue for patents; firmer under the pointer.
 const VenueSeal = ({ isPatent, isHovered }: { isPatent: boolean; isHovered: boolean }) => {
   const arcId = `seal-arc-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute right-5 top-5 z-30 h-16 w-16 -rotate-12 transition-opacity duration-300"
-      style={{ opacity: isHovered ? 0.9 : 0.45, color: isPatent ? "#fcd34d" : "#a78bfa" }}
+      className="pointer-events-none absolute right-5 top-4 z-30 h-[70px] w-[70px] -rotate-12 mix-blend-multiply transition-opacity duration-300"
+      style={{ opacity: isHovered ? 0.95 : 0.72, color: isPatent ? "#1f4f82" : "#b3372b" }}
     >
       <svg viewBox="0 0 64 64" className="h-full w-full">
         <defs>
@@ -273,7 +220,7 @@ const TiltCard = ({
   // Specular glare that follows the cursor across the glass
   const sheenX = useTransform(mouseXSpring, [-0.5, 0.5], ["0%", "100%"]);
   const sheenY = useTransform(mouseYSpring, [-0.5, 0.5], ["0%", "100%"]);
-  const sheen = useMotionTemplate`radial-gradient(260px circle at ${sheenX} ${sheenY}, rgba(255, 255, 255, 0.10), rgba(167, 139, 250, 0.05) 45%, transparent 70%)`;
+  const sheen = useMotionTemplate`radial-gradient(260px circle at ${sheenX} ${sheenY}, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.12) 45%, transparent 70%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!ref.current) return;
@@ -302,55 +249,23 @@ const TiltCard = ({
 
   const Content = (
     <>
-      <AnimatePresence>
-        {hoveredIndex === idx && (
-          <motion.span
-            // Decorative only. It is a sibling of the DOI overlay rather than
-            // inside it, so it must not take the click
-            className="pointer-events-none absolute inset-0 h-full w-full bg-gradient-to-br from-violet-500/20 via-indigo-500/15 to-fuchsia-500/10 block rounded-3xl"
-            layoutId="hoverBackgroundPublications"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            style={{ transform: "translateZ(-10px)" }}
-          />
-        )}
-      </AnimatePresence>
-
       {/* Lifted 20px in 3D, which puts it in front of the DOI overlay no matter
           the z-index, so it must pass clicks through as well */}
       <div style={{ transform: "translateZ(20px)" }} className={cn("h-full", hasValidLink && "pointer-events-none")}>
         {/* With a DOI the whole card is covered by a link (rendered below), so
             the card itself lets clicks fall through to it; only the abstract
             toggle opts back in. */}
-        <Card className={cn("w-full h-full", hasValidLink && "pointer-events-none")} isHovered={hoveredIndex === idx} variant="log">
+        <Card className={cn("w-full h-full", hasValidLink && "pointer-events-none")} isHovered={hoveredIndex === idx} variant="paper">
           {/* For the command palette's search (command-menu.tsx): the full
               abstract and summary, whichever is on screen */}
           <span hidden data-search={`${item.venue ?? ""} ${item.description} ${item.tldr ?? ""} ${isPatent ? "patent published filed" : "peer reviewed scopus indexed journal paper research"}`} />
-          {/* Log index + type badge + venue */}
-          <div className="flex flex-wrap items-center gap-2 pr-14">
-            <span className="font-mono text-[11px] tracking-[0.25em] text-violet-300/60">
-              LOG·0{idx + 1}
-            </span>
-            <span
-              className={cn(
-                "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider",
-                isPatent
-                  ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                  : "border-violet-500/30 bg-violet-500/10 text-violet-300"
-              )}
-            >
-              {isPatent ? "Patent" : "Journal"}
-            </span>
-            {item.venue && <VenueBadge venue={item.venue} />}
-          </div>
+          <Masthead venue={item.venue ?? "Paper"} kind={isPatent ? "patent" : "journal article"} />
 
-          <CardTitle className="pr-12">{item.title}</CardTitle>
+          <CardTitle className="mt-5 text-[19px] leading-snug tracking-tight text-[#1d1b17] group-hover:text-[#1d1b17]">{item.title}</CardTitle>
           {item.visual && <VisualAbstract kind={item.visual} />}
           {item.tldr && (
-            <div className="pointer-events-auto mt-4 inline-flex w-fit rounded-full border border-white/10 bg-white/[0.03] p-0.5 font-mono text-[11px] tracking-wide">
-              {([["plain", "in 20 seconds"], ["abstract", "abstract"]] as const).map(([k, label]) => (
+            <div className="pointer-events-auto mt-5 inline-flex w-fit gap-5 text-sm">
+              {([["plain", "In 20 seconds"], ["abstract", "Abstract"]] as const).map(([k, label]) => (
                 <button
                   key={k}
                   type="button"
@@ -361,16 +276,16 @@ const TiltCard = ({
                     setPlain(k === "plain");
                   }}
                   className={cn(
-                    "relative isolate rounded-full px-3 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400",
-                    (k === "plain") === plain ? "text-violet-100" : "text-neutral-400 hover:text-neutral-200"
+                    "relative min-h-8 pb-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82]",
+                    (k === "plain") === plain ? "text-[#1d1b17]" : "text-[#6a6457] hover:text-[#1d1b17]"
                   )}
                 >
-                  {/* the pill glides to the chosen side (a "lead" spring) */}
+                  {/* the line under it glides to the chosen side (a "lead" spring) */}
                   {(k === "plain") === plain && (
                     <motion.span
                       layoutId={`pub-view-${pillId}`}
                       aria-hidden
-                      className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-violet-500/20"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[#1d1b17]"
                       transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 620, damping: 36 }}
                     />
                   )}
@@ -381,7 +296,7 @@ const TiltCard = ({
           )}
           {item.tldr && plain ? (
             <>
-              <CardDescription className={cn("mt-3 text-zinc-300", !allTldr && "max-md:line-clamp-4")}>{item.tldr}</CardDescription>
+              <CardDescription className={cn("mt-2.5 text-[15px] tracking-normal text-[#2f2b22] group-hover:text-[#2f2b22]", !allTldr && "max-md:line-clamp-4")}>{item.tldr}</CardDescription>
               <button
                 type="button"
                 onClick={(e) => {
@@ -389,7 +304,7 @@ const TiltCard = ({
                   setAllTldr((v) => !v);
                 }}
                 aria-expanded={allTldr}
-                className="pointer-events-auto relative z-20 -ml-1 mt-1 inline-flex min-h-9 w-fit items-center gap-1.5 rounded-full px-1 font-mono text-xs tracking-wide text-violet-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 md:hidden"
+                className="pointer-events-auto relative z-20 -ml-1 mt-1 inline-flex min-h-9 w-fit items-center gap-1.5 px-1 text-sm font-semibold text-[#1f4f82] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82] md:hidden"
               >
                 {allTldr ? "Show less" : "Read more"}
                 <span aria-hidden className={cn("transition-transform duration-300", allTldr && "rotate-180")}>↓</span>
@@ -403,7 +318,7 @@ const TiltCard = ({
               onClick={() => !expanded && setExpanded(true)}
               className={cn("pointer-events-auto relative", !expanded && "cursor-pointer")}
             >
-              <CardDescription className={cn("mt-4", !expanded && "line-clamp-3")}>
+              <CardDescription className={cn("mt-2.5 text-[15px] tracking-normal text-[#2f2b22] group-hover:text-[#2f2b22]", !expanded && "line-clamp-3")}>
                 {item.description}
               </CardDescription>
               <button
@@ -413,7 +328,7 @@ const TiltCard = ({
                   setExpanded((v) => !v);
                 }}
                 aria-expanded={expanded}
-                className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/10 px-3.5 py-1.5 font-mono text-xs tracking-wide text-violet-200 transition-colors hover:border-violet-300/60 hover:bg-violet-500/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 md:min-h-8"
+                className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-[#1f4f82] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82] md:min-h-8"
               >
                 {expanded ? "Show less" : "Read abstract"}
                 <span aria-hidden className={cn("transition-transform duration-300", expanded && "rotate-180")}>↓</span>
@@ -427,13 +342,13 @@ const TiltCard = ({
           <div className="mt-auto pt-6">
             {hasValidLink ? (
               <span className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-violet-300 transition-colors group-hover:text-violet-200">
-                  View DOI <IconArrowUpRight className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#1f4f82] underline-offset-4 group-hover:underline">
+                  Read the paper <IconArrowUpRight className="h-3.5 w-3.5" />
                 </span>
                 {item.cite && <CiteRow cite={item.cite} />}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-300">
+              <span className="text-sm font-semibold text-[#1f4f82]">
                 {item.status ?? "Published"}
               </span>
             )}
@@ -443,7 +358,7 @@ const TiltCard = ({
         <VenueSeal isPatent={isPatent} isHovered={hoveredIndex === idx} />
         {/* Cursor-tracked specular sheen */}
         <motion.div
-          className="pointer-events-none absolute inset-0 z-30 rounded-2xl"
+          className="pointer-events-none absolute inset-0 z-30 rounded-[4px] mix-blend-soft-light"
           style={{ background: sheen }}
           animate={{ opacity: hoveredIndex === idx ? 1 : 0 }}
           transition={{ duration: 0.3 }}
@@ -463,7 +378,6 @@ const TiltCard = ({
       className={wrapperClass}
       style={{ perspective: 1000 }}
     >
-      <CardBackdrop tilt={reduceTilt ? undefined : { rotateX, rotateY }} />
       <motion.div
         ref={ref}
         onMouseMove={handleMouseMove}
@@ -480,7 +394,7 @@ const TiltCard = ({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${item.title} (opens the DOI)`}
-              className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+              className="absolute inset-0 z-10 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e3cfa4] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             />
           </div>
         ) : (
@@ -493,6 +407,11 @@ const TiltCard = ({
   );
 };
 
+const SHEET = {
+  background: `linear-gradient(160deg, rgba(255,255,255,0.34), rgba(255,255,255,0) 40%, rgba(90,70,30,0.09)), ${PAPER}`,
+  boxShadow: "0 1px 0 #cfc6b2, 0 3px 0 -1px #ddd5c4, 0 4px 0 -1px #bdb39d, 0 6px 0 -2px #d6cdba, 0 7px 0 -2px #b3a992, 0 26px 44px -14px rgba(0,0,0,0.75)",
+};
+
 export const Card = ({
   className,
   children,
@@ -502,23 +421,20 @@ export const Card = ({
   className?: string;
   children: React.ReactNode;
   isHovered?: boolean;
-  // "default": teal meteor-border (Achievements). "log": the Publications
-  // identity - quiet border + violet accent rail, no spinning conic.
-  variant?: "default" | "log";
+  // "default": the spinning border (Achievements). "paper": a printed sheet, with
+  // the pages under it showing at the foot (Publications)
+  variant?: "default" | "paper";
 }) => {
   return (
     <motion.div
       className={cn(
-        "rounded-2xl h-full p-4 overflow-hidden relative z-20",
+        "h-full p-4 overflow-hidden relative z-20",
+        variant === "default" ? "rounded-2xl" : "rounded-[4px] text-[#1d1b17]",
         variant === "default" && "meteor-border",
         variant === "default" && isHovered && "meteor-active",
-        variant === "log" && "border transition-colors duration-300",
-        variant === "log" && (isHovered ? "border-violet-400/40" : "border-white/10"),
         className
       )}
-      style={{
-        background: "rgba(0, 0, 0, 0.6)",
-      }}
+      style={variant === "default" ? { background: "rgba(0, 0, 0, 0.6)" } : SHEET}
       animate={{
         scale: isHovered ? 1.02 : 1,
       }}
@@ -527,16 +443,6 @@ export const Card = ({
         ease: [0.25, 0.46, 0.45, 0.94],
       }}
     >
-      {variant === "log" && (
-        <span
-          aria-hidden
-          className="absolute bottom-5 left-0 top-5 w-[2px] rounded-full bg-gradient-to-b from-violet-400/80 via-indigo-400/40 to-transparent transition-opacity duration-300"
-          style={{
-            opacity: isHovered ? 1 : 0.55,
-            boxShadow: isHovered ? "0 0 8px rgba(167,139,250,0.45)" : "none",
-          }}
-        />
-      )}
       {/* A full-height column, so a card's foot (mt-auto) lines up with its neighbour's */}
       <div className="relative z-50 h-full">
         <div className="flex h-full flex-col p-4">{children}</div>

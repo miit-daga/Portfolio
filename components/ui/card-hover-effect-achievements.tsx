@@ -135,7 +135,7 @@ const TiltCard = ({
                         <Card className="w-full h-full" isHovered={hoveredIndex === idx}>
                             <div className="flex flex-col items-center text-center p-4">
                                 <AwardPicture award={item.award} isHovered={hoveredIndex === idx} pointerX={mouseXSpring} pointerY={mouseYSpring} />
-                                <p className="mb-1 mt-4 text-sm font-medium" style={{ color: "rgb(var(--accent-rgb, 167, 139, 250))" }}>
+                                <p className="mb-1 mt-4 text-sm font-medium" style={{ color: "rgb(var(--accent-rgb, 134, 187, 141))" }}>
                                     {item.eyebrow}
                                 </p>
                                 <CardTitle className="mt-0">{item.title}</CardTitle>
