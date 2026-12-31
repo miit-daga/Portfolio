@@ -221,6 +221,7 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean, onFirst?
     const rest = onBeat(step, () => compiled && moving());
     beam.visible = true; // (so that it's got ready with the rest)
     renderer.compileAsync(scene, camera).then(begin, begin);
+    const late = window.setTimeout(begin, 3000); // (and without waiting any longer, if it never says)
 
     return {
         resize(w: number, h: number) {
@@ -263,6 +264,7 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean, onFirst?
         },
         dispose() {
             over = true;
+            window.clearTimeout(late);
             rest();
             dish.dispose();
             yard.dispose();

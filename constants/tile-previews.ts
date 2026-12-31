@@ -1,0 +1,23 @@
+// A 20 by 12 picture of each tile above the footer (components/ui/more-to-explore.tsx),
+// shown blurred until the real one (public/pages) is in. Made from those pictures.
+export const TILE_PREVIEWS: Record<string, string> = {
+    "/arcade": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADwAwCdASoUAAwAPu1iqU2ppaQiMAgBMB2JZwAAUckZgklojAL6IhUQAP7xhOomeuVCdOekoLsFNKCVu22Zqc2cbcEYCUGuN6uwrAAA",
+    "/birthday": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAACQAwCdASoUAAwAPu1iqU2ppaQiMAgBMB2JaQAD4AEZxGp7H6IAAP6tnEY4XC4YJ4XIRP86Ph7uyMAqppnUld36Lvs6lHyhtE7tRFFxh9NSk4B/Je2ZAkKd66x5Lpo6ZpIIJ3lumntT9yX5F03TaJvjDnPx76/LCHZd0mapnAAAAA==",
+    "/break": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAABQAwCdASoUAAwAPu1iqk2ppaQiMAgBMB2JZwDCgC0HcjlywAD+8AbQx9L0gcsviQL2ohROjrlCGUSAAAA=",
+    "/bugs": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAADwAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JaQAD5Vket0sY23efISAAAOIvSYKrzLi5U4o6qmkplwdwTkM0Ll7i2pDEbCgdSeo/gWndkpnufW9mvGuocKYGdjr889vUwPo7bqppqywr3w3PXfjsbNqgAAA=",
+    "/dig": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAACQAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JZhwACxNE/BhWRI3gAP7r/xWRs1ofdOMDywPkXBkAiOKq/AuWfGIBrEpWTXMFzNIph7YCoYz3JxXgTTQEPc5rpPNjAAAA",
+    "/dot": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAADQAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JQBOgA0RqV2Y4+/zJcAAA/vK0IuFsKKrqcSTmvwcIx9F2UkaDFLRgV9WeuipsLf6156H78PjYfbx9sHonx0UETbG7cEAA",
+    "/drawing": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADwAgCdASoUAAwAPu1iqU2ppaOiMAgBMB2JZ2eeAD3wAAD+74/7djKvG5suvvU7KJt1IyapnhsDfpMSigAAAA==",
+    "/eclipse": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAADwAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JZQDCgBkRAzWwwQiuoUdQAP6tMiKoq4GfbCpaAfDnnewlqGF/PLtyG0oNb5LvAPVvbbQDdi+fexAp8ylx9Rhs+uYIFzwJKkLlSQByX9Mcn3AA",
+    "/future": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAAAQBACdASoUAAwAPu1iqU2ppaOiMAgBMB2JbACdMoRwAB27XLdJOWeiAAD6Ab+5vAOf9+J+FEO8uVuN5C6xdCyQUghq53TNPceVVnFbfL4pNc2HWHLcaLF2V/6uw2hjOwUusDbS3p9j2+QRuVEUGnD0SRIAAA==",
+    "/isro": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAACwAwCdASoUAAwAPu1iqU2ppaQiMAgBMB2JZwAAW4cNUoN21BBYAAD+9CTtE0uztFXPAC1eMT2OqceRhEu36k1UI7RX4q+iHz4VFjEy5whwAA==",
+    "/journey": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAABwAwCdASoUAAwAPu1iqU2ppaQiMAgBMB2JZwDGfB6H0AyRpAAA/vM1tyMy4w//RgUXUxDzhUWf7orSW2W6zUqqAAA=",
+    "/lightspeed": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAACwAwCdASoUAAwAPu1kqk4ppaQiMAgBMB2JZwAAW+yMsNh379SkAAD+9CJYmyKhMMZmo5a4oUXkUonS7/GDL/tUSzZAAMb1hzv0CwGBuIqAAAAA",
+    "/neighbourhood": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAgCdASoUAAwAPu1iqU2ppaOiMAgBMB2JZwAAg8MQAAD+7zeAG+aA0eAL/69qoQoOdggT68vTxnwnNN9ssGjZdThIIsfgAAA=",
+    "/password": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAABwAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JaQAAW4QGhOV29oAA/uzIu22ZBQ5AMzJLtEQbBc9Oz5/pE3rKKyAA",
+    "/quakes": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAADQAwCdASoUAAwAPu1iqU2ppaOiMAgBMB2JZQDImBKjB9v0by1vBKAA/ubN8dLRhSPpVYEKoNq0tL7FHoJP33nqU1lrx17NMOQpAkvYUoGT6uKBtYd15kvIhQzUMpb4ZNQ4AAAA",
+    "/record": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAADwAwCdASoUAAwAPu1iqk2ppaQiMAgBMB2JYwDG9CIfU5B0FX/AAkWAAP7p5DbpmK1IXO7HDf5o61arrXR1T7i3UdJD7tucn3uijyjwRnuuISldPwAW8y7tgPf/cB52KSCEuxAv25MbFewAAAA=",
+    "/star": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAQBACdASoUAAwAPu1iqU2ppaOiMAgBMB2JZgCdMoAC8QaUVRhFsG+Z4AD+70t+xSuN846H19OitUcmJckcT/YXBONKfC66OdvLso39UW93gBvXkAAAAA==",
+    "/time-machine": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADwAwCdASoUAAwAPu1mqk4ppaOiMAgBMB2JZQAAW+ZRyxhRFmY3P24AAP7zKH40IMuMtC12Jiv50507ALB6RIx5R+fTXuCPvcO76b806kXUIjYBdUAhr3gAAAA=",
+    "/up": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAACwAwCdASoUAAwAPu1iqk2ppaQiMAgBMB2JZwC7ACHPpNh/B7HGAAD+5GvI+XVfqnJz7Pwlfjq0K6E9nEeBA4AdY/18ZlFRFq4zFhOz39DPIFWHAshhBcAA",
+};

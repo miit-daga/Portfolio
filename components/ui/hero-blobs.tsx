@@ -131,7 +131,15 @@ function build(canvas: HTMLCanvasElement) {
             gl.uniform4f(at.part, e / W, e / H, 1 - (2 * e) / W, 1 - (2 * e) / H);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         },
-        dispose: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
+        // (the canvas may be drawn on again, set up anew: its context is kept)
+        dispose() {
+            for (const { map, into } of steps) {
+                gl.deleteTexture(map);
+                gl.deleteFramebuffer(into);
+            }
+            gl.deleteProgram(colours);
+            gl.deleteProgram(blur);
+        },
     };
 }
 

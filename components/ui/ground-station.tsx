@@ -165,9 +165,10 @@ function Caption({ doing, current, home, there }: { doing: string | null; curren
 export function GroundStation() {
     const reduce = !!useReducedMotion();
     const box = useRef<HTMLDivElement>(null);
-    const canvas = useRef<HTMLCanvasElement>(null);
+    const slot = useRef<HTMLDivElement>(null); // the live picture's place
     const station = useRef<Station | null>(null);
     const [ready, setReady] = useState(false);
+    const [losses, setLosses] = useState(0);
     const inView = useInView(box, { margin: "120px" });
     // built a screen or so before it's reached, and kept until it's well behind
     const close = useInView(box, { margin: "1100px" });
@@ -197,20 +198,27 @@ export function GroundStation() {
 
     // the picture, while it's near the screen
     useEffect(() => {
-        if (!close || !canvas.current || !box.current) return;
+        if (!close || !slot.current || !box.current) return;
+        // (a canvas of its own each time: one that has been given up can't be drawn on again)
+        const canvas = document.createElement("canvas");
+        canvas.className = "h-full w-full";
+        slot.current.append(canvas);
+        const lost = () => setLosses((n) => Math.min(3, n + 1)); // the graphics card has let go of it: built again, a few times at most
         let gone = false;
         let undo: (() => void) | undefined;
         import("./dish-scene")
             .then(({ buildStation }) => {
-                if (gone || !canvas.current || !box.current) return;
+                if (gone || !box.current) return;
                 const el = box.current;
-                const s = buildStation(canvas.current, reduce, () => !gone && setReady(true));
+                const s = buildStation(canvas, reduce, () => !gone && setReady(true));
+                canvas.addEventListener("webglcontextlost", lost);
                 const size = () => s.resize(el.clientWidth, el.clientHeight);
                 size();
                 const ro = new ResizeObserver(size);
                 ro.observe(el);
                 station.current = s;
                 undo = () => {
+                    canvas.removeEventListener("webglcontextlost", lost);
                     ro.disconnect();
                     s.dispose();
                     station.current = null;
@@ -221,8 +229,9 @@ export function GroundStation() {
         return () => {
             gone = true;
             undo?.();
+            canvas.remove();
         };
-    }, [close, reduce]);
+    }, [close, reduce, losses]);
 
     // "Send a message" (mail-courier.tsx): it goes out from here
     const [sending, setSending] = useState(false);
@@ -305,7 +314,7 @@ export function GroundStation() {
                 {/* the same view, as a picture: there at once, until the real one takes over */}
                 {/* eslint-disable-next-line @next/next/no-img-element -- already its exact size */}
                 <img src="/globe/ground-station.webp" alt="" aria-hidden draggable={false} loading="lazy" className={`pointer-events-none absolute left-1/2 top-1/2 h-[min(100%,84.75cqw)] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 transition-opacity duration-500 [mask-image:linear-gradient(180deg,transparent,#000_7%,#000_84%,transparent)] ${ready ? "opacity-0 delay-300" : "opacity-100"}`} />
-                <canvas ref={canvas} className={`absolute inset-0 h-full w-full transition-opacity duration-300 [mask-image:linear-gradient(180deg,transparent,#000_7%,#000_84%,transparent)] ${ready ? "opacity-100" : "opacity-0"}`} role="img" aria-label="A ground station at night: a large white dish antenna under floodlights" />
+                <div ref={slot} className={`absolute inset-0 h-full w-full transition-opacity duration-300 [mask-image:linear-gradient(180deg,transparent,#000_7%,#000_84%,transparent)] ${ready ? "opacity-100" : "opacity-0"}`} role="img" aria-label="A ground station at night: a large white dish antenna under floodlights" />
                 {/* the dish itself: a press turns it to the next thing overhead */}
                 <button type="button" data-station-dish onClick={next} aria-label="Turn the dish to the next thing overhead" className="absolute left-[27%] top-[14%] h-[66%] w-[46%] cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-teal-300" />
                 {signals.map((s, i) => (

@@ -240,7 +240,7 @@ export function Contact() {
             {near && <LiveFromSpace />}
 
             {/* The site's other pages */}
-            <MoreToExplore />
+            <MoreToExplore near={near} />
 
             {/* Footer. On phones it ends well below the Big Crunch keys, so the
                 back-to-top rocket (fixed, bottom right) does not sit on them */}
