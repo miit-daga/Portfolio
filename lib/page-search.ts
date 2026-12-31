@@ -30,12 +30,14 @@ export function indexPage(): Hit[] {
         const name = text(el);
         if (name) add({ label: name, section: "Education", keywords: [text(el.parentElement)], el: el.parentElement ?? el });
     });
-    document.querySelectorAll("#skills-achievements li").forEach((li) => {
-        const skill = text(li);
-        if (!skill) return;
+    const skills = new Set<string>();
+    document.querySelectorAll<HTMLElement>("#skills-achievements [data-skill]").forEach((el) => {
+        const skill = el.dataset.skill ?? "";
+        if (!skill || skills.has(skill)) return; // (once each, however many places it's listed at)
+        skills.add(skill);
         const trail = (SKILL_USAGE[skill] ?? FALLBACK_USAGE).map((u) => u.label).join(" · ");
-        // Selecting shows its trail in the panel readout
-        add({ label: skill, section: "Skills", hint: trail, keywords: [trail], el: li, after: (el) => (el as HTMLElement).click() });
+        // Selecting lights up everywhere it was used
+        add({ label: skill, section: "Skills", hint: trail, keywords: [trail], el, after: (it) => (it as HTMLElement).click() });
     });
     document.querySelectorAll("#skills-achievements h4").forEach((h) => {
         const card = h.closest("a") ?? h;

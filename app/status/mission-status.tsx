@@ -1,6 +1,6 @@
 "use client";
+import { PageHead } from "@/components/ui/page-head";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import type { Status } from "@/app/api/status/route";
 
 // Mission status: the machinery behind the site, live (app/api/status). The
@@ -98,14 +98,9 @@ export function MissionStatus() {
 
     return (
         <div className="mx-auto max-w-5xl px-4 pb-16 pt-8 md:px-8">
-            <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
-                ← miitdaga.in
-            </Link>
-            <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Mission status</p>
-            <h1 className="font-display mt-2 text-3xl font-bold md:text-4xl">The machinery behind this site</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-400 md:text-base">
+            <PageHead title="The machinery behind this site">
                 Live: the AI models behind Mission Control, the database, and the NASA and space feeds the live cards use. It refreshes every 30 seconds.
-            </p>
+            </PageHead>
 
             {/* the summary */}
             <div className={`mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border px-5 py-4 ${!s ? "border-white/10" : allGood ? "border-emerald-400/30 bg-emerald-400/[0.04]" : "border-amber-300/30 bg-amber-300/[0.04]"}`}>

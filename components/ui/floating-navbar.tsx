@@ -30,7 +30,7 @@ import { getSection, type SectionId } from "@/constants/sections";
 // One line on what each part of the page holds, for the hover previews
 const TEASERS: Record<string, string> = {
   "#about-me": "the short version, and a hidden constellation",
-  "#workex": "5 missions · full-time since June 2026",
+  "#workex": "5 jobs, full-time since June 2026",
   "#education": "B.Tech IT at VIT · CGPA 9.22",
   "#skills-achievements": "9 languages · 2 hackathon wins",
   "#projects": "my own repos, and fixes in other people's",
@@ -53,7 +53,7 @@ const accentOf = (link: string) => {
   if (!link.startsWith("#")) return TEAL;
   try {
     const s = getSection(link.slice(1) as SectionId);
-    return { rgb: s.rgb, light: s.light, eyebrow: s.eyebrow, index: s.index };
+    return { rgb: s.rgb, light: s.light };
   } catch {
     return TEAL;
   }
@@ -374,7 +374,6 @@ export const FloatingNav = ({
   const renderItem = (navItem: { name: string; link: string }, tool = false) => {
     const isActive = activeSection === navItem.link;
     const acc = accentOf(navItem.link);
-    const meta = "eyebrow" in acc ? acc : null;
     const isTerminal = navItem.name === "Terminal";
     const isArcade = navItem.name === "Arcade";
     const isIsro = navItem.name === "ISRO";
@@ -474,11 +473,7 @@ export const FloatingNav = ({
                   className="block rounded-xl bg-slate-950/95 px-3 py-2 text-left shadow-lg backdrop-blur-md"
                   style={{ border: `1px solid ${rgba(acc.rgb, 0.35)}`, boxShadow: `0 8px 24px rgba(0,0,0,0.4), 0 0 18px ${rgba(acc.rgb, 0.15)}` }}
                 >
-                  <span className="block font-mono text-[11px] uppercase tracking-[0.25em]" style={{ color: acc.light }}>
-                    {meta?.index ? `${String(meta.index).padStart(2, "0")} · ` : ""}
-                    {meta?.eyebrow ?? (newTab ? "new tab" : "about")}
-                  </span>
-                  <span className="mt-0.5 block text-xs font-medium leading-snug text-neutral-200">
+                  <span className="block text-xs font-medium leading-snug text-neutral-200">
                     {isTerminal ? "a real shell, with an arcade" : isArcade ? "three 3D space games, made for this site" : isIsro ? "India's satellites live, and ISRO's journeys to scale" : TEASERS[navItem.link] ?? navItem.name}
                   </span>
                 </span>
@@ -725,7 +720,6 @@ export const FloatingNav = ({
                     if ((item as any).isDesktopOnly) return null;
                     const isActive = activeSection === item.link;
                     const acc = accentOf(item.link);
-                    const meta = "eyebrow" in acc ? acc : null;
                     return (
                       <motion.div
                         key={`link=${idx}`}
@@ -755,10 +749,6 @@ export const FloatingNav = ({
                             {React.cloneElement(item.icon as any, { className: "h-[18px] w-[18px]", style: { color: acc.light } })}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block font-mono text-[11px] uppercase tracking-[0.22em]" style={{ color: rgba(acc.rgb, isActive ? 0.95 : 0.6) }}>
-                              {meta?.index ? `${String(meta.index).padStart(2, "0")} · ` : ""}
-                              {meta?.eyebrow ?? (item.name === "Arcade" ? "3 space games · new tab" : "about")}
-                            </span>
                             <span className="block truncate text-[15px] font-semibold leading-snug" style={{ color: isActive ? acc.light : "#f5f5f5" }}>
                               {item.name}
                             </span>

@@ -4,6 +4,7 @@ import { motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion,
 import { QRCodeSVG } from "qrcode.react";
 import Image from "next/image";
 import { code128 } from "@/lib/code128";
+import { rosette, waves } from "@/lib/engraving";
 import { RESUME_PAGE_ABSOLUTE } from "@/lib/resume";
 
 // The crew ID, as a card you could hold: engraved like a passport page, a photo with
@@ -19,22 +20,12 @@ const [W, H] = [420, 265];
 export const CARD_BOX = "h-[212px] w-[336px] min-[390px]:h-[225px] min-[390px]:w-[357px] sm:h-[265px] sm:w-[420px]";
 const CARD_SCALE = "scale-[0.8] min-[390px]:scale-[0.85] sm:scale-100";
 
-/** The fine lines of a security print: one curve, turned a little further each time. */
+/** The fine lines of a security print (lib/engraving.ts). */
 function Engraving() {
-    const rosette = (cx: number, cy: number, r: number, waves: number, deep: number) =>
-        Array.from({ length: 14 }, (_, k) => {
-            const turn = (k / 14) * ((Math.PI * 2) / waves);
-            return `M${Array.from({ length: 121 }, (_, i) => {
-                const a = (i / 120) * Math.PI * 2;
-                const at = r * (1 + deep * Math.sin(waves * a + turn * waves));
-                return `${(cx + Math.cos(a) * at).toFixed(1)} ${(cy + Math.sin(a) * at).toFixed(1)}`;
-            }).join("L")}Z`;
-        });
-    const waves = Array.from({ length: 22 }, (_, k) => `M${Array.from({ length: 43 }, (_, i) => `${i * 10} ${(k * 12.6 + Math.sin(i * 0.42 + k * 0.33) * 7 + Math.sin(i * 0.17) * 9).toFixed(1)}`).join("L")}`);
     return (
         <svg aria-hidden viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" fill="none">
             <g stroke="#5eead4" strokeWidth="0.5" opacity="0.13">
-                {waves.map((d) => (
+                {waves(W, H).map((d) => (
                     <path key={d.slice(0, 24)} d={d} />
                 ))}
             </g>
@@ -78,7 +69,7 @@ function Barcode() {
 }
 
 // The hologram's picture: a ringed planet, a star and an orbit, cut out of shifting colour
-const EMBLEM = `url("data:image/svg+xml,${encodeURIComponent(
+export const EMBLEM = `url("data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><g fill='none' stroke='#fff' stroke-width='1.6'><circle cx='30' cy='30' r='27.5'/><circle cx='30' cy='30' r='24.5' stroke-width='.7' stroke-dasharray='1.6 1.8'/><path d='M13.5 36.5C7 43 12 44.500 25 39.500S49.500 24 47 19.500c-1-2-5-1.500-9.500.2' stroke-width='2.200'/></g><circle cx='30' cy='30' r='10.500' fill='#fff'/><path d='M44 40l1.400 3.600L49 45l-3.600 1.400L44 50l-1.400-3.600L39 45l3.600-1.400z' fill='#fff'/></svg>`,
 )}")`;
 function Hologram({ x, y }: { x: MotionValue<number>; y: MotionValue<number> }) {

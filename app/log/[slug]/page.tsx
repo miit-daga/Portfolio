@@ -1,3 +1,4 @@
+import { PageHead } from "@/components/ui/page-head";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -36,14 +37,12 @@ export default async function LogPost({ params }: { params: Promise<{ slug: stri
         <main className="min-h-dvh bg-black text-white">
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articlePage(post)) }} />
             <article className="mx-auto max-w-2xl px-4 pb-20 pt-8 md:px-8">
-                <Link href="/log" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
-                    ← Engineering log
-                </Link>
-                <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.2em] text-teal-300/80">
-                    {date(post.date)} · {post.minutes} min read
+                <PageHead title={post.title} back={{ href: "/log", name: "Engineering log" }}>
+                    {post.summary}
+                </PageHead>
+                <p className="mt-4 text-sm text-neutral-400">
+                    {date(post.date)}, {post.minutes} min read
                 </p>
-                <h1 className="font-display mt-2 text-3xl font-bold leading-tight md:text-4xl">{post.title}</h1>
-                <p className="mt-3 text-base leading-relaxed text-neutral-400">{post.summary}</p>
                 <div className="mt-6 border-t border-white/10 pt-2 text-[15px] md:text-base">{post.body}</div>
                 <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
                     <p className="text-sm text-neutral-400">

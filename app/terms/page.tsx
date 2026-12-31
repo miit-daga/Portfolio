@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 export default function TermsPage() {
     return (
         <LegalPage
-            eyebrow="Terms"
             title="Terms of use"
             intro={<p>These terms apply to your use of miitdaga.in, a personal portfolio run by Miit Daga, Kolkata, India. By using the site you agree to them. If you don&apos;t agree, please don&apos;t use the site.</p>}
         >

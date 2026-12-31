@@ -71,10 +71,10 @@ export default function ArcadePage() {
             </div>
             <header data-arrive="header" className="relative z-10 mx-auto flex w-full max-w-5xl flex-wrap lg:max-w-6xl items-center justify-between gap-4 px-4 pb-6 pt-6 md:px-6">
                 <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Crew arcade</p>
-                    <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-                        <Link href="/" className="transition-colors hover:text-teal-200">Miit Daga</Link> · Arcade
-                    </h1>
+                    <Link href="/" className="text-sm text-neutral-300 transition-colors hover:text-white">
+                        ← Miit Daga
+                    </Link>
+                    <h1 className="font-display mt-4 text-4xl font-bold leading-[1.05] tracking-tight md:text-6xl">Crew arcade</h1>
                 </div>
                 <div className="flex items-center gap-2">
                     <MusicButton className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm text-neutral-200 transition-colors hover:border-white/30 hover:text-white" />

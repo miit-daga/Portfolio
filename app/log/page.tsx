@@ -1,3 +1,4 @@
+import { PageHead } from "@/components/ui/page-head";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { POSTS } from "./posts";
@@ -21,12 +22,7 @@ export default function LogPage() {
     return (
         <main className="min-h-dvh bg-black text-white">
             <div className="mx-auto max-w-3xl px-4 pb-20 pt-8 md:px-8">
-                <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
-                    ← miitdaga.in
-                </Link>
-                <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Engineering log</p>
-                <h1 className="font-display mt-2 text-3xl font-bold md:text-4xl">How this site is built</h1>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-400 md:text-base">Short write-ups of the interesting problems behind the things you can play with here.</p>
+                <PageHead title="How this site is built">Short write-ups of the interesting problems behind the things you can play with here.</PageHead>
                 <ul className="mt-10 space-y-4">
                     {posts.map((p) => (
                         <li key={p.slug}>

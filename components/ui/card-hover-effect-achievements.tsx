@@ -5,7 +5,7 @@ import { CardBackdrop } from "./card-backdrop";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Card, CardTitle, CardDescription } from "./card-hover-effect-publications";
-import { CertBadge, Medal } from "./medal";
+import { AwardPicture, type Award } from "./medal";
 
 type AchievementItem = {
     title: string;
@@ -13,8 +13,7 @@ type AchievementItem = {
     eyebrow: string;
     description: string;
     link: string;
-    /** Podium place, for a medal. Without one the card carries the certificate badge. */
-    place?: number;
+    award: Award;
 };
 
 export const HoverEffectAchievements = ({
@@ -135,12 +134,8 @@ const TiltCard = ({
                     <div style={{ transform: "translateZ(20px)" }} className="h-full">
                         <Card className="w-full h-full" isHovered={hoveredIndex === idx}>
                             <div className="flex flex-col items-center text-center p-4">
-                                {item.place ? (
-                                    <Medal place={item.place} isHovered={hoveredIndex === idx} pointerX={mouseXSpring} pointerY={mouseYSpring} />
-                                ) : (
-                                    <CertBadge isHovered={hoveredIndex === idx} />
-                                )}
-                                <p className="mb-1.5 whitespace-nowrap font-mono text-[11px] tracking-tight" style={{ color: "rgb(var(--accent-rgb, 167, 139, 250))" }}>
+                                <AwardPicture award={item.award} isHovered={hoveredIndex === idx} pointerX={mouseXSpring} pointerY={mouseYSpring} />
+                                <p className="mb-1 mt-4 text-sm font-medium" style={{ color: "rgb(var(--accent-rgb, 167, 139, 250))" }}>
                                     {item.eyebrow}
                                 </p>
                                 <CardTitle className="mt-0">{item.title}</CardTitle>

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
-// Single source of truth for per-section identity: the heading label, its
-// mission-log eyebrow, and the accent colour that section paints with.
+// Single source of truth for per-section identity: the heading label, the
+// line under it, and the accent colour that section paints with.
 //
 // Before this file the palette existed twice and disagreed with itself:
 // AmbientGlow had one ramp, FlightPath had another. Both now read from here.
@@ -23,9 +23,9 @@ export type SectionMeta = {
   id: SectionId;
   /** Heading text. */
   label: string;
-  /** Mono eyebrow above the heading. Null for sections without a heading. */
-  eyebrow: string | null;
-  /** Display index, e.g. 1 renders as "01". Null for About, which has no heading. */
+  /** A plain line under the heading, where there's something to say. */
+  line?: string;
+  /** Its place in the page's order. Null for About, which has no heading. */
   index: number | null;
   /** Primary accent. */
   rgb: [number, number, number];
@@ -42,7 +42,6 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "about-me",
     label: "About",
-    eyebrow: null,
     index: null,
     rgb: [56, 189, 248],
     rgb2: [45, 212, 191],
@@ -53,7 +52,7 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "workex",
     label: "Work Experience",
-    eyebrow: "MISSION LOG",
+    line: "Since September 2024, newest first.",
     index: 1,
     rgb: [251, 146, 60],
     rgb2: [251, 191, 36],
@@ -64,7 +63,6 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "education",
     label: "Education",
-    eyebrow: "ORIGIN",
     index: 2,
     rgb: [96, 165, 250],
     rgb2: [56, 189, 248],
@@ -75,7 +73,7 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "skills-achievements",
     label: "Skills & Achievements",
-    eyebrow: "SYSTEMS",
+    line: "Each skill, next to the work I used it for.",
     index: 3,
     rgb: [167, 139, 250],
     rgb2: [129, 140, 248],
@@ -86,7 +84,7 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "projects",
     label: "Projects",
-    eyebrow: "PAYLOAD",
+    line: "All open source, on GitHub.",
     index: 4,
     rgb: [244, 114, 182],
     rgb2: [167, 139, 250],
@@ -97,7 +95,6 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "publications",
     label: "Publications & Patents",
-    eyebrow: "RESEARCH LOG",
     index: 5,
     rgb: [129, 140, 248],
     rgb2: [167, 139, 250],
@@ -108,7 +105,6 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "contact",
     label: "Let's Connect",
-    eyebrow: "OPEN CHANNEL",
     index: 6,
     rgb: [251, 191, 36],
     rgb2: [251, 146, 60],

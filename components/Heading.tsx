@@ -8,15 +8,19 @@ const DEFAULT_ACCENT = { hex: '#2dd4bf', light: '#5eead4' };
 const Heading = ({
   section,
   text,
+  left = false,
 }: {
-  /** Pulls the label, eyebrow, index and accent from constants/sections.ts. */
+  /** Pulls the label, its line and accent from constants/sections.ts. */
   section?: SectionId;
   /** Overrides the section's label. Required when no section is given. */
   text?: string;
+  /** Set against the left edge, where what's below it is a grid of cards. */
+  left?: boolean;
 }) => {
   const meta: SectionMeta | null = section ? getSection(section) : null;
   const title = text ?? meta?.label ?? 'Projects';
   const accent = meta ?? DEFAULT_ACCENT;
+  const line = meta?.line;
 
   // For "X & Y" titles, keep "X &" and "Y" on separate lines below lg so the
   // cipher animation doesn't wrap at a shifting point on smaller screens.
@@ -25,44 +29,10 @@ const Heading = ({
   const second = ampIndex !== -1 ? title.slice(ampIndex + 3) : null; // e.g. "Achievements"
 
   return (
-    <div className='py-10 text-center overflow-x-clip'>
-      {/* Mission-log eyebrow: gives the page a spine and lets each section
-          announce its own colour before the title arrives. */}
-      {meta?.eyebrow && meta.index !== null && (
-        <div className="mb-3 flex items-center justify-center gap-3">
-          <span
-            aria-hidden
-            className="h-px w-8 md:w-14"
-            style={{ background: `linear-gradient(90deg, transparent, ${meta.hex})` }}
-          />
-          <span
-            data-sky-avoid
-            className="font-mono text-[11px] uppercase tracking-[0.35em]"
-            style={{ color: meta.light }}
-          >
-            {String(meta.index).padStart(2, '0')} &middot; {meta.eyebrow}
-          </span>
-          <span
-            aria-hidden
-            className="h-px w-8 md:w-14"
-            style={{ background: `linear-gradient(90deg, ${meta.hex}, transparent)` }}
-          />
-        </div>
-      )}
-
+    <header className={`overflow-x-clip pb-8 pt-10 ${left ? 'text-left' : 'text-center'}`}>
       {/* CipherText sizes each character slot to its final glyph, so the
-          display face stays width-stable during the scramble.
-          The title flows white -> section accent -> white (clipped to text).
-          leading + padding keep descenders (j, g, p) from being clipped by bg-clip-text. */}
-      <h2
-        data-offscreen-pause
-        data-sky-avoid
-        className='font-display font-bold text-4xl md:text-6xl lg:text-7xl tracking-tight leading-[1.2] pb-1 bg-clip-text text-transparent bg-[length:200%_100%] animate-shimmer motion-reduce:animate-none'
-        style={{
-          backgroundImage:
-            `linear-gradient(90deg, #e2e8f0, ${accent.light}, ${accent.hex}, ${accent.light}, #e2e8f0)`,
-        }}
-      >
+          display face stays width-stable during the scramble. */}
+      <h2 data-sky-avoid className={`w-fit max-w-full font-display text-4xl font-bold leading-[1.08] tracking-tight text-neutral-50 md:text-6xl lg:text-7xl ${left ? '' : 'mx-auto'}`}>
         {second ? (
           <>
             <CipherText text={first} />
@@ -74,18 +44,12 @@ const Heading = ({
           <CipherText text={title} />
         )}
       </h2>
-      {/* Flowing gradient underline, same accent */}
-      <div className="relative mx-auto mt-4 h-1 w-24 overflow-hidden rounded-full opacity-90">
-        <div
-          data-offscreen-pause
-          className="h-full w-full animate-shimmer rounded-full bg-[length:200%_100%] motion-reduce:animate-none"
-          style={{
-            backgroundImage:
-              `linear-gradient(90deg, ${accent.hex}, ${accent.light}, #e2e8f0, ${accent.light}, ${accent.hex})`,
-          }}
-        />
-      </div>
-    </div>
+      {line && (
+        <p data-sky-avoid className={`mt-3.5 w-fit max-w-xl text-base md:text-lg ${left ? '' : 'mx-auto'}`} style={{ color: accent.light }}>
+          {line}
+        </p>
+      )}
+    </header>
   );
 };
 

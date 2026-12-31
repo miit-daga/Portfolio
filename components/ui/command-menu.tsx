@@ -273,7 +273,7 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                                 {SECTIONS.map((s) => (
                                                     <Item
                                                         key={s.id}
-                                                        value={`section ${s.label} ${s.eyebrow ?? ""}`}
+                                                        value={`section ${s.label}`}
                                                         icon={<span className="block h-2.5 w-2.5 rounded-full" style={{ background: s.hex, boxShadow: `0 0 8px ${s.hex}` }} />}
                                                         tag={here === s.id ? "you are here" : undefined}
                                                         onSelect={() => runCommand(() => navTo(`#${s.id}`))}

@@ -56,6 +56,8 @@ export const SKILL_USAGE: Record<string, Usage[]> = {
   MongoDB: [DISMAN],
   MySQL: [QUICK_SEED],
   PostgreSQL: [TATA, QUICK_SEED],
+  // Leaderboards, the shared drawing and the rest are kept in it (lib/store.ts and its kin)
+  Redis: [THIS_SITE],
   Firebase: [TECHWIRE],
 
   Git: [EVERYWHERE],
@@ -66,3 +68,31 @@ export const SKILL_USAGE: Record<string, Usage[]> = {
   "VS Code": [DAILY],
   Vercel: [THIS_SITE],
 };
+
+// ---- The same, by place: the Skills section lists each place with what it took ----
+
+export type Place = { label: string; line: string; patch?: string; href?: string };
+const repo = (name: string) => `https://github.com/miit-daga/${name}`;
+
+export const AT_WORK: Place[] = [
+  { label: TALENDY.label, line: "Leading a team on multiple client projects", patch: "/patches/talendy.svg" },
+  { label: AKATSUKI.label, line: "Research and full-stack features for the CAIO's unit", patch: "/patches/akatsuki.svg" },
+  { label: TATA.label, line: "Three plants' data, from six minutes to under thirty seconds", patch: "/patches/tata-power.svg" },
+  { label: TECHWIRE.label, line: "Inventory and ordering, over 1,000 actions a month", patch: "/patches/techwire.svg" },
+  { label: SECULINX.label, line: "A smart home startup's site and its API", patch: "/patches/seculinx.svg" },
+];
+export const ON_MY_OWN: Place[] = [
+  { label: QUICK_SEED.label, line: "Fills a database with realistic test data", href: repo("quick-seed") },
+  { label: FLOWSQUIRE.label, line: "Sorts your files by rules you write", href: repo("flowsquire") },
+  { label: ENV_GUARD.label, line: "Checks a Node app's settings before it starts", href: repo("env-guard") },
+  { label: FITAI.label, line: "Turns wearable data into health advice", href: repo("FitAI-backend") },
+  { label: DISMAN.label, line: "Sorts emergency calls and sends the nearest team", href: repo("DisMan") },
+  { label: DRIFTGUARD.label, line: "Retrains itself when network traffic changes", href: repo("DriftGuard-ETC") },
+  { label: RESEARCH.label, line: "Every experiment behind them", href: "#publications" },
+  { label: THIS_SITE.label, line: "All of what you're looking at", href: "/log" },
+];
+
+/** The skills used at a place, in the order they're listed above. */
+export const usedAt = (label: string) => Object.keys(SKILL_USAGE).filter((s) => SKILL_USAGE[s].some((u) => u.label === label));
+/** The places a skill was used at, of those listed. */
+export const placesOf = (skill: string) => [...AT_WORK, ...ON_MY_OWN].filter((p) => SKILL_USAGE[skill]?.some((u) => u.label === p.label));

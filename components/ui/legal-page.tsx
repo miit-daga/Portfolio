@@ -1,21 +1,18 @@
 import type React from "react";
 import Link from "next/link";
+import { PageHead } from "./page-head";
 
 // The layout of the site's privacy policy and terms (app/privacy, app/terms):
 // the engineering log's plain page, with headed sections.
 
 export const LEGAL_UPDATED = "31 December 2026";
 
-export function LegalPage({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro: React.ReactNode; children: React.ReactNode }) {
+export function LegalPage({ title, intro, children }: { title: string; intro: React.ReactNode; children: React.ReactNode }) {
     return (
         <main className="min-h-dvh bg-black text-white">
             <div className="mx-auto max-w-3xl px-4 pb-20 pt-8 md:px-8">
-                <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
-                    ← miitdaga.in
-                </Link>
-                <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">{eyebrow}</p>
-                <h1 className="font-display mt-2 text-3xl font-bold md:text-4xl">{title}</h1>
-                <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">Last updated {LEGAL_UPDATED}</p>
+                <PageHead title={title} />
+                <p className="mt-4 text-sm text-neutral-400">Last updated {LEGAL_UPDATED}</p>
                 <div className="mt-6 text-sm leading-relaxed text-neutral-300 md:text-base">{intro}</div>
                 <div className="mt-10 space-y-10">{children}</div>
                 <p className="mt-14 border-t border-white/10 pt-6 text-sm text-neutral-500">

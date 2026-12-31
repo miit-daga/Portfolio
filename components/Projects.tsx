@@ -65,7 +65,7 @@ const Projects = () => {
 
   return (
     <div className="max-w-5xl mx-auto px-8 py-16" id="projects" style={accentVars(SECTION)}>
-      <Heading section="projects" />
+      <Heading section="projects" left />
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 py-10 gap-4">

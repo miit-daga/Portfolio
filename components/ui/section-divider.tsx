@@ -14,7 +14,7 @@ type DividerVariant = "constellation" | "comet" | "planet" | "nova" | "galaxy" |
 const TEAL: SectionMeta = {
   id: "about-me",
   label: "",
-  eyebrow: null,
+  
   index: null,
   rgb: [45, 212, 191],
   rgb2: [59, 130, 246],

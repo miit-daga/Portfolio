@@ -1,4 +1,5 @@
 "use client";
+import { PageHead } from "@/components/ui/page-head";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { TimeFlight } from "./time-flight";
@@ -214,14 +215,9 @@ export function TimeMachine() {
             {/* to the version before or after: arrows in the margins */}
             <Neighbour side="left" v={VERSIONS[at - 1]} onGo={() => setAt(at - 1)} />
             <Neighbour side="right" v={VERSIONS[at + 1]} onGo={() => setAt(at + 1)} />
-            <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500 transition-colors hover:text-teal-300">
-                ← miitdaga.in
-            </Link>
-            <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.3em] text-teal-300/80">Time machine</p>
-            <h1 className="font-display mt-2 text-3xl font-bold md:text-4xl">How this site grew</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-400 md:text-base">
+            <PageHead title="How this site grew">
                 From its first launch in March 2025 to today, one version at a time. Drag through the months: each one runs live below, so scroll it, click around, play with it.
-            </p>
+            </PageHead>
 
         </div>
 
