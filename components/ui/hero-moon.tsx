@@ -1,5 +1,5 @@
 "use client";
-import { pageResting } from "@/lib/calm";
+import { onBeat } from "@/lib/calm";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { nextFact } from "@/lib/space-facts";
@@ -225,10 +225,9 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         const N = Math.round(SIZE * dpr);
         canvas.width = N;
         canvas.height = N;
-        let timer = 0;
+        let rest: (() => void) | undefined; // off the beat
         let alive = true;
         let visible = true;
-        let running = false;
         let io: IntersectionObserver | null = null;
 
         // Both maps' pixels, read once (they are the same size and layout)
@@ -363,21 +362,19 @@ export function HeroMoon({ className = "" }: { className?: string }) {
                 }
             };
 
-            // ~30 frames a second is plenty; nothing while off screen, and under
-            // reduced motion only while the wipe is still moving
-            const loop = (now: number) => {
-                if (!alive) return void (running = false);
-                // (out of sight, in the solar system view: looked in on now and then)
-                if (pageResting()) return void (timer = window.setTimeout(() => requestAnimationFrame(loop), 200));
+            // on the page's shared beat; nothing while off screen (or out of sight, in the
+            // solar system view), and under reduced motion only while the wipe is still moving
+            const step = (now: number) => {
                 draw(now);
                 const moving = Math.abs(wipeTarget.current - wipe.current) > 0.002 || Math.abs(turn.current.lon) > 0.05 || Math.abs(turn.current.lat) > 0.05;
-                if (visible && (!reduce || moving)) timer = window.setTimeout(() => requestAnimationFrame(loop), 33);
-                else running = false;
+                if (!visible || (reduce && !moving)) stop();
+            };
+            const stop = () => {
+                rest?.();
+                rest = undefined;
             };
             const start = () => {
-                if (running || !alive) return;
-                running = true;
-                requestAnimationFrame(loop);
+                if (alive) rest ??= onBeat(step);
             };
             kick.current = start;
             io = new IntersectionObserver(([en]) => {
@@ -389,7 +386,7 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         }).catch(() => {});
         return () => {
             alive = false;
-            window.clearTimeout(timer);
+            rest?.();
             io?.disconnect();
             kick.current = () => {};
         };

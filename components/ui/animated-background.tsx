@@ -1402,14 +1402,32 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       drawSpace()
       solar.fadeIn()
     }, 1800)
+    // At the very top of the page the hero, black from edge to edge, has the whole sky
+    // behind it: there's nothing to draw until the page moves, or fades for the view
+    const settledAt = performance.now() + 6000 // (the page arrives through the sky)
+    const hidden = () => {
+      if (window.scrollY > 0 || eager() || performance.now() < settledAt) return false
+      const hero = document.querySelector<HTMLElement>("[data-hero]")
+      const b = hero?.getBoundingClientRect()
+      return !!hero && !!b && b.top <= 0 && b.bottom >= window.innerHeight && Number(hero.style.opacity || 1) === 1
+    }
+    let unseen = false
+    const uncover = () => {
+      if (!unseen) return
+      unseen = false
+      drawSpace()
+      drawLights(performance.now())
+    }
+    window.addEventListener("scroll", uncover, { passive: true })
     stopSky = onBeat(
       (now, beat) => {
+        if ((unseen = hidden())) return
         const all = beat || eager()
         if (all) drawSpace()
         // (no oftener than 60 times a second)
         if (all || now - lightsAt > 12) drawLights(now)
       },
-      () => eager() || shootingStars.length > 0,
+      () => eager() || (!unseen && shootingStars.length > 0),
       true,
     )
     twinkleIntervalHandle = window.setInterval(manageTwinkling, TWINKLE_INTERVAL)
@@ -1434,6 +1452,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       window.removeEventListener("scroll", handleHeroScroll)
       document.removeEventListener("visibilitychange", handleVisibility)
       stopSky?.()
+      window.removeEventListener("scroll", uncover)
       window.clearTimeout(warmTimer)
       if (twinkleIntervalHandle) clearInterval(twinkleIntervalHandle)
       window.clearInterval(keepClearTimer)

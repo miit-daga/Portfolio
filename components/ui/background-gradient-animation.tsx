@@ -1,6 +1,8 @@
 "use client";
 import { cn } from "@/utils/cn";
 import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+import { HeroBlobs } from "./hero-blobs";
 
 const useIsMobile = (breakpoint = 768) => {
   const [isMobile, setIsMobile] = useState(false);
@@ -56,6 +58,7 @@ export const BackgroundGradientAnimation = ({
   const interactiveRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const gradientsRef = useRef<HTMLDivElement>(null);
+  const [boxes, setBoxes] = useState(false);
   // The pointer blob's position, eased toward the pointer a twentieth of the
   // way per move. Kept in a ref and written straight to its transform: it
   // moves exactly as it did through state, without re-rendering on every move
@@ -104,12 +107,16 @@ export const BackgroundGradientAnimation = ({
     });
     io.observe(box);
     return () => io.disconnect();
-  }, []);
+  }, [boxes]);
 
   const [isSafari, setIsSafari] = useState(false);
   useEffect(() => {
     setIsSafari(/^((?!chrome|android).)*safari/i.test(navigator.userAgent));
   }, []);
+
+  // Drawn small and laid over (hero-blobs.tsx); the boxes below only where that can't be
+  const reduce = !!useReducedMotion();
+  const goo = !isSafari && !isMobile;
 
   return (
     <div
@@ -139,7 +146,14 @@ export const BackgroundGradientAnimation = ({
         </defs>
       </svg>
       <div className={cn("", className)}>{children}</div>
-      <div
+      {!boxes && (
+        <>
+          <HeroBlobs pace={baseSpeed} cursor={isInteractive ? cur : null} goo={goo} still={reduce} onFail={() => setBoxes(true)} />
+          {/* (the pointer's own colour follows it from here) */}
+          {isInteractive && <div ref={interactiveRef} onMouseMove={handleMouseMove} aria-hidden className="absolute -left-1/2 -top-1/2 h-full w-full" />}
+        </>
+      )}
+      {boxes && <div
         ref={gradientsRef}
         className={cn(
           "gradients-container h-full w-full blur-lg",
@@ -208,7 +222,7 @@ export const BackgroundGradientAnimation = ({
             )}
           ></div>
         )}
-      </div>
+      </div>}
     </div>
   );
 };

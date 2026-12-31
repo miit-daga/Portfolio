@@ -280,7 +280,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             if (!leave) {
                 last = performance.now();
                 // (drifting at his post he moves slowly; thrown, dragged or flying back, at every frame)
-                leave = onBeat(step, () => mode !== "idle" || waveAt >= 0 || puffs.some((p) => p.life < p.max && p.vx !== 0));
+                leave = onBeat(step, () => mode !== "idle" || puffs.some((p) => p.life < p.max && p.vx !== 0));
             }
         };
 

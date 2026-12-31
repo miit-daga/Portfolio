@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { paceAnimations } from "./paced";
 
 // Some decorations animate in CSS forever: the meteor borders round the cards
 // (.meteor-border, a spinning conic gradient), the headings' flowing gradients
@@ -7,9 +8,11 @@ import { useEffect } from "react";
 // every frame they run, seen or not. This marks each one that is well out of view with
 // data-offscreen, and globals.css pauses it there; on screen nothing changes.
 // Elements that mount later (sections load as the page is used) are picked up.
-const SELECTOR = ".meteor-border, .pulse-border, .nebula-layer, .holo-beam, .animate-pulse, .animate-ping, [data-offscreen-pause]";
+const SELECTOR = ".meteor-border, .pulse-border, .nebula-layer, .holo-beam, .animate-pulse, .animate-ping, .caret, [data-offscreen-pause]";
 
 export function OffscreenPause() {
+    // the slow ones that are on the screen move on the page's beat
+    useEffect(() => (typeof document.getAnimations === "function" ? paceAnimations() : undefined), []);
     useEffect(() => {
         if (typeof IntersectionObserver === "undefined") return;
         const io = new IntersectionObserver(

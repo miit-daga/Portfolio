@@ -58,23 +58,24 @@ export function MiniDesk() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Open the terminal: a desk in orbit"
-            className="group relative flex items-end rounded-xl pt-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+            className="group relative -mr-4 flex items-end rounded-xl pt-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
         >
             {/* a caption, on hover */}
             <span className="pointer-events-none absolute -top-3 right-0 whitespace-nowrap rounded-full border border-teal-400/30 bg-black/80 px-2 py-0.5 font-mono text-[10px] text-teal-200 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
                 a desk in orbit · step in
             </span>
+            {/* (as wide as the space beside the portrait's arm, which ends 208px past three quarters of the window) */}
             {/* the desk, modelled and path traced once; its display is live, laid over the glass */}
-            <span ref={ref} className="relative block h-[82px] w-[150px]">
+            <span ref={ref} className="relative block aspect-[426/232] w-[clamp(84px,calc(25vw-242px),150px)] [container-type:inline-size]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 11 KB, already its exact size */}
                 <img src="/hero/desk.webp" alt="" draggable={false} className="absolute inset-0 h-full w-full" />
                 <span
-                    className="absolute flex items-start overflow-hidden bg-[#020607] px-1.5 py-1 font-mono text-[7.5px] font-normal leading-[10px] text-teal-300 transition-shadow duration-300 group-hover:shadow-[0_0_26px_rgba(45,212,191,0.55)]"
+                    className="absolute flex items-start overflow-hidden bg-[#020607] px-[4cqw] py-[2.6cqw] font-mono text-[5cqw] font-normal leading-[6.7cqw] text-teal-300 transition-shadow duration-300 group-hover:shadow-[0_0_26px_rgba(45,212,191,0.55)]"
                     style={{ left: "10.9%", top: "16.8%", width: "49%", height: "52.4%", backgroundImage: "radial-gradient(ellipse at 40% 30%, rgba(45,212,191,0.16), transparent 70%)" }}
                 >
                     <span className="text-teal-500">$</span>
-                    <span className="ml-1 break-all">{text}</span>
-                    <span className="ml-px inline-block h-[9px] w-[5px] animate-pulse bg-teal-300 motion-reduce:animate-none" />
+                    <span className="ml-1 whitespace-nowrap">{text}</span>
+                    <span className="ml-px inline-block h-[6cqw] w-[3.3cqw] animate-pulse bg-teal-300 motion-reduce:animate-none" />
                     {/* the room's light across the glass */}
                     <span className="absolute inset-0" style={{ background: "linear-gradient(118deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02) 32%, transparent 33%)" }} />
                 </span>
