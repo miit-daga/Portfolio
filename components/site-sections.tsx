@@ -3,7 +3,7 @@ import { memo, type ReactNode } from "react";
 import { aboutme } from "@/constants/about";
 import Paragraph from "@/components/Paragraph";
 import { Stats } from "@/components/Stats";
-import { ConstellationPuzzle } from "@/components/ui/constellation-puzzle";
+import { LastShipped } from "@/components/ui/last-shipped";
 import { WorkExp } from "@/components/WorkExp";
 import { Education } from "@/components/Education";
 import { SkillsAndAchievements } from "@/components/SkillsAndAchievements";
@@ -24,7 +24,7 @@ const PARTS: ReactNode[] = [
         <div id="about-me" className="flex flex-col items-center justify-center gap-12 md:gap-16 mx-10 md:mx-20 my-10 md:my-20">
             <Paragraph para={aboutme} />
             <Stats />
-            <ConstellationPuzzle />
+            <LastShipped />
         </div>
     </Reveal>,
     <div key="workex">

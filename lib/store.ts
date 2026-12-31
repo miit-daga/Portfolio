@@ -1,5 +1,5 @@
-// Where the site keeps what visitors leave: the guestbook, the constellation
-// counts, the leaderboards and the arcade's tally. Upstash Redis (set up
+// Where the site keeps what visitors leave: the guestbook, the
+// leaderboards and the arcade's tally. Upstash Redis (set up
 // through Vercel's marketplace, which adds KV_REST_API_URL and
 // KV_REST_API_TOKEN) when it's there; otherwise the GitHub gist these lived
 // in before (GUESTBOOK_GIST_ID), which GitHub lets be edited only 100 times

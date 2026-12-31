@@ -1,0 +1,20 @@
+import { unstable_cache } from "next/cache";
+import { Octokit } from "@octokit/core";
+import { newestShipped, type Shipped } from "./shipped";
+
+// The newest change to this site worth telling (lib/shipped.ts), from its own
+// commits on GitHub. Asked for at most once in ten minutes. (A failure throws, and
+// isn't kept.)
+async function fetchShipped(): Promise<Shipped | null> {
+    const octokit = new Octokit({ auth: process.env.GITHUB_API_TOKEN });
+    const { data } = await octokit.request("GET /repos/{owner}/{repo}/commits", {
+        owner: "miit-daga",
+        repo: "Portfolio",
+        sha: "main",
+        per_page: 20,
+        headers: { "X-GitHub-Api-Version": "2022-11-28" },
+    });
+    return newestShipped(data.map((c) => ({ message: c.commit.message, at: c.commit.committer?.date ?? "", url: c.html_url })));
+}
+
+export const getLastShipped = unstable_cache(fetchShipped, ["last-shipped"], { revalidate: 600 });

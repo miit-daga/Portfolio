@@ -29,7 +29,7 @@ import { getSection, type SectionId } from "@/constants/sections";
 
 // One line on what each part of the page holds, for the hover previews
 const TEASERS: Record<string, string> = {
-  "#about-me": "the short version, and a hidden constellation",
+  "#about-me": "the short version, and what I shipped last",
   "#workex": "5 jobs, full-time since June 2026",
   "#education": "B.Tech IT at VIT · CGPA 9.22",
   "#skills-achievements": "9 languages · 2 hackathon wins",

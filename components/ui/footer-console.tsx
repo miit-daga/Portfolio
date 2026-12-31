@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { IconDownload, IconRefresh, IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { SECTIONS } from "@/constants/sections";
-import { CONSTELLATION_STORAGE_KEY } from "./constellation-key";
 
 // The footer's console (Contact.tsx):
 //   Clocks        the visitor's time beside Miit's, and how far apart they are
@@ -126,7 +125,6 @@ type Log = {
     minutes: number;
     visited: string[];
     fragments: number;
-    constellation: boolean;
     alienCaught: boolean;
     alienSeen: number;
     signed: boolean;
@@ -146,7 +144,6 @@ function readLog(): Log {
         minutes: Math.max(0, Math.floor((Date.now() - since) / 60000)),
         visited: parse<string[]>(store.get("session", VISITED_KEY), []),
         fragments: parse<string[]>(store.get("session", "cosmic-fragments"), []).length,
-        constellation: !!store.get("session", CONSTELLATION_STORAGE_KEY),
         alienCaught: (Number(store.get("local", "alien-caught")) || 0) > 0,
         alienSeen: Number(store.get("local", "alien-sightings")) || 0,
         signed: parse<string[]>(store.get("local", "guestbook-mine"), []).length > 0,
@@ -154,7 +151,7 @@ function readLog(): Log {
     };
 }
 
-const finds = (l: Log) => (l.fragments ? 1 : 0) + (l.constellation ? 1 : 0) + (l.alienCaught ? 1 : 0) + (l.signed ? 1 : 0);
+const finds = (l: Log) => (l.fragments ? 1 : 0) + (l.alienCaught ? 1 : 0) + (l.signed ? 1 : 0);
 
 // The report as an image, drawn on a canvas in the visitor's browser
 function saveReport(l: Log) {
@@ -186,7 +183,6 @@ function saveReport(l: Log) {
         ["Time aboard", `${l.minutes} min`],
         ["Sections visited", `${l.visited.length} of ${SECTIONS.length}`],
         ["Cosmic fragments", `${l.fragments} of 5`],
-        ["Constellation", l.constellation ? "charted" : "not yet"],
         ["The alien", l.alienCaught ? "caught" : l.alienSeen ? `seen ${l.alienSeen}×, not caught` : "never saw him"],
         ["Guestbook", l.signed ? "signed" : "not signed"],
     ];
@@ -286,7 +282,6 @@ export function VisitLog() {
                             {[
                                 ["time aboard", `${log.minutes} min`],
                                 ["fragments", `${log.fragments}/5`],
-                                ["constellation", log.constellation ? "charted ✓" : "not yet"],
                                 ["the alien", log.alienCaught ? "caught ✓" : log.alienSeen ? `seen ${log.alienSeen}×` : "not seen"],
                                 ["guestbook", log.signed ? "signed ✓" : "not signed"],
                             ].map(([k, v]) => (

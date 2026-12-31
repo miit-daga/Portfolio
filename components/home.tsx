@@ -17,7 +17,6 @@ import {
 import { EnterScreen } from "@/components/EnterScreen";
 import { CollectiblesProvider, CollectibleHUD, FRAGMENTS_STORAGE_KEY } from "@/components/ui/collectibles";
 import { BlackHoleOverlay } from "@/components/ui/black-hole";
-import { CONSTELLATION_STORAGE_KEY } from "@/components/ui/constellation-key";
 import { arriveAtSection } from "@/lib/scroll-to-section";
 import { setAsleep } from "@/lib/calm";
 import { OffscreenPause } from "@/components/ui/offscreen-pause";
@@ -229,7 +228,6 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
       // 2. Clear Session Logic
       sessionStorage.removeItem("hasEnteredCosmos");
       sessionStorage.removeItem(FRAGMENTS_STORAGE_KEY);
-      sessionStorage.removeItem(CONSTELLATION_STORAGE_KEY);
       sessionStorage.removeItem("visitor-callsign");
 
       // 3. Scroll to top instantly
