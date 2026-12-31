@@ -7,6 +7,7 @@ import { useState, useRef, useId, useEffect } from "react";
 import { VisualAbstract, type VisualAbstractKind } from "./visual-abstract";
 import { PopCheck, SwapText } from "./copied-swap";
 import { PAPER } from "./ink";
+import { StarChart } from "./star-chart";
 
 type PublicationItem = {
   title: string;
@@ -55,7 +56,7 @@ const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
     }
   };
   const chip =
-    "pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-[3px] border px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82]";
+    "pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-[3px] border px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9cc4e4]";
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <button
@@ -66,7 +67,7 @@ const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
           setOpen((v) => !v);
         }}
         aria-expanded={open}
-        className={cn(chip, open ? "border-[#1d1b17] bg-[#1d1b17] text-[#f7f3ea]" : "border-[#28221652] text-[#1d1b17] hover:border-[#1d1b17]")}
+        className={cn(chip, open ? "border-[#ece3cd] bg-[#ece3cd] text-[#101c2b]" : "border-[#ece3cd52] text-[#ece3cd] hover:border-[#ece3cd]")}
       >
         Cite
       </button>
@@ -81,7 +82,7 @@ const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
               animate={{ opacity: 1, x: 0, transition: { delay: i * 0.05 } }}
               exit={{ opacity: 0, x: -6 }}
               title={`Copy the ${k === "bibtex" ? "BibTeX entry" : "APA reference"}`}
-              className={cn(chip, copied === k ? "border-[#1d7a4c] text-[#1d7a4c]" : "border-[#28221652] text-[#1f4f82] hover:border-[#1f4f82]")}
+              className={cn(chip, copied === k ? "border-[#7fcf9f] text-[#7fcf9f]" : "border-[#ece3cd52] text-[#9cc4e4] hover:border-[#9cc4e4]")}
             >
               <SwapText id={copied === k ? "copied" : "label"} className="inline-flex items-center gap-1">
                 {copied === k ? (
@@ -104,18 +105,18 @@ const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
 // The journal's name across the top, as on a paper's first page, over a rule in its
 // publisher's colour. Its name only: publishers' logos are theirs.
 const PUBLISHER: [RegExp, string][] = [
-  [/elsevier/i, "#d9660b"],
-  [/nature/i, "#1d7a4c"],
-  [/ieee/i, "#00629b"],
-  [/patent/i, "#1f4f82"],
+  [/elsevier/i, "#e8833a"],
+  [/nature/i, "#7fcf9f"],
+  [/ieee/i, "#3f9bd4"],
+  [/patent/i, "#9cc4e4"],
 ];
 
 const Masthead = ({ venue, kind }: { venue: string; kind: string }) => {
   const [journal, publisher] = venue.split(" · ");
   return (
-    <div className="border-b-2 pb-2.5 pr-[68px]" style={{ borderColor: PUBLISHER.find(([name]) => name.test(venue))?.[1] ?? "#1d1b17" }}>
-      <p className="font-display text-[17px] font-bold leading-tight tracking-tight text-[#1d1b17]">{journal}</p>
-      <p className="mt-0.5 text-[13px] text-[#6a6457]">{publisher ? `${publisher}, ${kind}` : kind}</p>
+    <div className="border-b-2 pb-2.5 pr-[68px]" style={{ borderColor: PUBLISHER.find(([name]) => name.test(venue))?.[1] ?? "#ece3cd" }}>
+      <p className="font-display text-[17px] font-bold leading-tight tracking-tight text-[#ece3cd]">{journal}</p>
+      <p className="mt-0.5 text-[13px] text-[#93a1ad]">{publisher ? `${publisher}, ${kind}` : kind}</p>
     </div>
   );
 };
@@ -151,14 +152,14 @@ export const HoverEffectPublications = ({
 };
 
 // Rubber-stamp style venue seal: double ring, circular caption, star core.
-// Red ink for journals, blue for patents; firmer under the pointer.
+// Gold foil for journals, silver-blue for patents; brighter under the pointer.
 const VenueSeal = ({ isPatent, isHovered }: { isPatent: boolean; isHovered: boolean }) => {
   const arcId = `seal-arc-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute right-5 top-4 z-30 h-[70px] w-[70px] -rotate-12 mix-blend-multiply transition-opacity duration-300"
-      style={{ opacity: isHovered ? 0.95 : 0.72, color: isPatent ? "#1f4f82" : "#b3372b" }}
+      className="pointer-events-none absolute right-5 top-4 z-30 h-[70px] w-[70px] -rotate-12 transition-opacity duration-300"
+      style={{ opacity: isHovered ? 0.95 : 0.72, color: isPatent ? "#9cc4e4" : "#e2b04a" }}
     >
       <svg viewBox="0 0 64 64" className="h-full w-full">
         <defs>
@@ -220,7 +221,7 @@ const TiltCard = ({
   // Specular glare that follows the cursor across the glass
   const sheenX = useTransform(mouseXSpring, [-0.5, 0.5], ["0%", "100%"]);
   const sheenY = useTransform(mouseYSpring, [-0.5, 0.5], ["0%", "100%"]);
-  const sheen = useMotionTemplate`radial-gradient(260px circle at ${sheenX} ${sheenY}, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.12) 45%, transparent 70%)`;
+  const sheen = useMotionTemplate`radial-gradient(260px circle at ${sheenX} ${sheenY}, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.14) 45%, transparent 70%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!ref.current) return;
@@ -249,19 +250,19 @@ const TiltCard = ({
 
   const Content = (
     <>
-      {/* Lifted 20px in 3D, which puts it in front of the DOI overlay no matter
-          the z-index, so it must pass clicks through as well */}
-      <div style={{ transform: "translateZ(20px)" }} className={cn("h-full", hasValidLink && "pointer-events-none")}>
+      {/* Over the DOI link that covers the card, but passing presses through to it:
+          only its own buttons take them */}
+      <div style={{ transform: "translateZ(20px)" }} className={cn("relative z-20 h-full", hasValidLink && "pointer-events-none")}>
         {/* With a DOI the whole card is covered by a link (rendered below), so
             the card itself lets clicks fall through to it; only the abstract
             toggle opts back in. */}
-        <Card className={cn("w-full h-full", hasValidLink && "pointer-events-none")} isHovered={hoveredIndex === idx} variant="paper">
+        <Card className={cn("w-full h-full", hasValidLink && "pointer-events-none")} isHovered={hoveredIndex === idx} variant="paper" chart={item.title}>
           {/* For the command palette's search (command-menu.tsx): the full
               abstract and summary, whichever is on screen */}
           <span hidden data-search={`${item.venue ?? ""} ${item.description} ${item.tldr ?? ""} ${isPatent ? "patent published filed" : "peer reviewed scopus indexed journal paper research"}`} />
           <Masthead venue={item.venue ?? "Paper"} kind={isPatent ? "patent" : "journal article"} />
 
-          <CardTitle className="mt-5 text-[19px] leading-snug tracking-tight text-[#1d1b17] group-hover:text-[#1d1b17]">{item.title}</CardTitle>
+          <CardTitle className="mt-5 text-[19px] leading-snug tracking-tight text-[#ece3cd] group-hover:text-[#ece3cd]">{item.title}</CardTitle>
           {item.visual && <VisualAbstract kind={item.visual} />}
           {item.tldr && (
             <div className="pointer-events-auto mt-5 inline-flex w-fit gap-5 text-sm">
@@ -276,8 +277,8 @@ const TiltCard = ({
                     setPlain(k === "plain");
                   }}
                   className={cn(
-                    "relative min-h-8 pb-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82]",
-                    (k === "plain") === plain ? "text-[#1d1b17]" : "text-[#6a6457] hover:text-[#1d1b17]"
+                    "relative min-h-8 pb-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9cc4e4]",
+                    (k === "plain") === plain ? "text-[#ece3cd]" : "text-[#93a1ad] hover:text-[#ece3cd]"
                   )}
                 >
                   {/* the line under it glides to the chosen side (a "lead" spring) */}
@@ -285,7 +286,7 @@ const TiltCard = ({
                     <motion.span
                       layoutId={`pub-view-${pillId}`}
                       aria-hidden
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[#1d1b17]"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[#ece3cd]"
                       transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 620, damping: 36 }}
                     />
                   )}
@@ -296,7 +297,7 @@ const TiltCard = ({
           )}
           {item.tldr && plain ? (
             <>
-              <CardDescription className={cn("mt-2.5 text-[15px] tracking-normal text-[#2f2b22] group-hover:text-[#2f2b22]", !allTldr && "max-md:line-clamp-4")}>{item.tldr}</CardDescription>
+              <CardDescription className={cn("mt-2.5 text-[15px] tracking-normal text-[#d5dade] group-hover:text-[#d5dade]", !allTldr && "max-md:line-clamp-4")}>{item.tldr}</CardDescription>
               <button
                 type="button"
                 onClick={(e) => {
@@ -304,7 +305,7 @@ const TiltCard = ({
                   setAllTldr((v) => !v);
                 }}
                 aria-expanded={allTldr}
-                className="pointer-events-auto relative z-20 -ml-1 mt-1 inline-flex min-h-9 w-fit items-center gap-1.5 px-1 text-sm font-semibold text-[#1f4f82] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82] md:hidden"
+                className="pointer-events-auto relative z-20 -ml-1 mt-1 inline-flex min-h-9 w-fit items-center gap-1.5 px-1 text-sm font-semibold text-[#9cc4e4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9cc4e4] md:hidden"
               >
                 {allTldr ? "Show less" : "Read more"}
                 <span aria-hidden className={cn("transition-transform duration-300", allTldr && "rotate-180")}>↓</span>
@@ -318,7 +319,7 @@ const TiltCard = ({
               onClick={() => !expanded && setExpanded(true)}
               className={cn("pointer-events-auto relative", !expanded && "cursor-pointer")}
             >
-              <CardDescription className={cn("mt-2.5 text-[15px] tracking-normal text-[#2f2b22] group-hover:text-[#2f2b22]", !expanded && "line-clamp-3")}>
+              <CardDescription className={cn("mt-2.5 text-[15px] tracking-normal text-[#d5dade] group-hover:text-[#d5dade]", !expanded && "line-clamp-3")}>
                 {item.description}
               </CardDescription>
               <button
@@ -328,7 +329,7 @@ const TiltCard = ({
                   setExpanded((v) => !v);
                 }}
                 aria-expanded={expanded}
-                className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-[#1f4f82] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82] md:min-h-8"
+                className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-[#9cc4e4] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9cc4e4] md:min-h-8"
               >
                 {expanded ? "Show less" : "Read abstract"}
                 <span aria-hidden className={cn("transition-transform duration-300", expanded && "rotate-180")}>↓</span>
@@ -342,13 +343,13 @@ const TiltCard = ({
           <div className="mt-auto pt-6">
             {hasValidLink ? (
               <span className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#1f4f82] underline-offset-4 group-hover:underline">
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#9cc4e4] underline-offset-4 group-hover:underline">
                   Read the paper <IconArrowUpRight className="h-3.5 w-3.5" />
                 </span>
                 {item.cite && <CiteRow cite={item.cite} />}
               </span>
             ) : (
-              <span className="text-sm font-semibold text-[#1f4f82]">
+              <span className="text-sm font-semibold text-[#9cc4e4]">
                 {item.status ?? "Published"}
               </span>
             )}
@@ -408,8 +409,8 @@ const TiltCard = ({
 };
 
 const SHEET = {
-  background: `linear-gradient(160deg, rgba(255,255,255,0.34), rgba(255,255,255,0) 40%, rgba(90,70,30,0.09)), ${PAPER}`,
-  boxShadow: "0 1px 0 #cfc6b2, 0 3px 0 -1px #ddd5c4, 0 4px 0 -1px #bdb39d, 0 6px 0 -2px #d6cdba, 0 7px 0 -2px #b3a992, 0 26px 44px -14px rgba(0,0,0,0.75)",
+  background: `linear-gradient(160deg, rgba(156,196,228,0.11), rgba(156,196,228,0) 45%, rgba(0,0,0,0.2)), ${PAPER}`,
+  boxShadow: "inset 0 0 0 1px rgba(236,227,205,0.16), 0 1px 0 #2c3f54, 0 3px 0 -1px #14222f, 0 4px 0 -1px #2a3c50, 0 6px 0 -2px #111d29, 0 7px 0 -2px #263749, 0 26px 44px -14px rgba(0,0,0,0.8)",
 };
 
 export const Card = ({
@@ -417,19 +418,22 @@ export const Card = ({
   children,
   isHovered = false,
   variant = "default",
+  chart,
 }: {
   className?: string;
   children: React.ReactNode;
   isHovered?: boolean;
-  // "default": the spinning border (Achievements). "paper": a printed sheet, with
+  // "default": the spinning border (Achievements). "paper": a page of a star atlas, with
   // the pages under it showing at the foot (Publications)
   variant?: "default" | "paper";
+  /** Whose corner of the sky is printed on the sheet. */
+  chart?: string;
 }) => {
   return (
     <motion.div
       className={cn(
         "h-full p-4 overflow-hidden relative z-20",
-        variant === "default" ? "rounded-2xl" : "rounded-[4px] text-[#1d1b17]",
+        variant === "default" ? "rounded-2xl" : "rounded-[4px] text-[#ece3cd]",
         variant === "default" && "meteor-border",
         variant === "default" && isHovered && "meteor-active",
         className
@@ -443,6 +447,7 @@ export const Card = ({
         ease: [0.25, 0.46, 0.45, 0.94],
       }}
     >
+      {chart && <StarChart seed={chart} />}
       {/* A full-height column, so a card's foot (mt-auto) lines up with its neighbour's */}
       <div className="relative z-50 h-full">
         <div className="flex h-full flex-col p-4">{children}</div>

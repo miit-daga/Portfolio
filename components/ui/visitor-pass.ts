@@ -1,5 +1,6 @@
 import { code128 } from "@/lib/code128";
 import { rosette, waves } from "@/lib/engraving";
+import { seeded } from "@/lib/seeded";
 import { EMBLEM } from "./crew-card";
 
 // The visitor's pass (contact-actions.tsx), drawn to a canvas so it can be saved as a
@@ -13,18 +14,6 @@ const SHARP = 2; // drawn at twice that, for the download
 const PHOTO = { x: 57, y: 168, w: 238, h: 298 };
 const BARCODE = "MIITDAGA.IN";
 type G = CanvasRenderingContext2D;
-
-// The same visitor always gets the same pass number and the same ink
-function seeded(text: string) {
-    let a = 0;
-    for (const ch of text) a = (a * 31 + ch.charCodeAt(0)) >>> 0;
-    return () => {
-        a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
 
 const picture = (src: string) =>
     new Promise<HTMLImageElement | null>((done) => {
@@ -209,7 +198,7 @@ export async function drawPass(callsign: string, origin: string, boarded: Date, 
     await document.fonts.ready;
     const probe = document.querySelector(".font-display");
     const font = probe ? getComputedStyle(probe).fontFamily : "system-ui, sans-serif";
-    const rand = seeded(callsign);
+    const rand = seeded(callsign); // (the same visitor always gets the same number, and the same ink)
     const no = Math.floor(rand() * 0xffffff).toString(16).toUpperCase().padStart(6, "0");
 
     g.save();

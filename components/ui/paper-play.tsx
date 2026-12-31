@@ -9,18 +9,18 @@ import type { VisualAbstractKind } from "./visual-abstract";
 // needs made-up readings or leaves, it says so.
 
 const Say = ({ children }: { children: ReactNode }) => (
-    <p aria-live="polite" className="mt-2 min-h-[2.6rem] text-center text-[13px] leading-snug text-[#2b2820]">
+    <p aria-live="polite" className="mt-2 min-h-[2.6rem] text-center text-[13px] leading-snug text-[#dfe3e4]">
         {children}
     </p>
 );
-const Note = ({ children }: { children: ReactNode }) => <p className="mt-1.5 text-center text-[11px] leading-snug text-[#6a6457]">{children}</p>;
+const Note = ({ children }: { children: ReactNode }) => <p className="mt-1.5 text-center text-[11px] leading-snug text-[#93a1ad]">{children}</p>;
 const Choice = ({ on, tone, children, ...rest }: { on?: boolean; tone?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button
         type="button"
         {...rest}
         className={cn(
-            "min-h-9 rounded-[3px] border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82] disabled:cursor-default",
-            on ? "border-[#1f4f82] bg-[#1f4f82] text-[#f7f3ea]" : "border-[#28221652] text-[#2b2820] enabled:hover:border-[#1f4f82] enabled:hover:text-[#1f4f82]",
+            "min-h-9 rounded-[3px] border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9cc4e4] disabled:cursor-default",
+            on ? "border-[#9cc4e4] bg-[#9cc4e4] text-[#101c2b]" : "border-[#ece3cd52] text-[#dfe3e4] enabled:hover:border-[#9cc4e4] enabled:hover:text-[#9cc4e4]",
             tone,
         )}
     >
@@ -58,12 +58,12 @@ function HemoPlay() {
         <>
             <svg viewBox="0 0 300 116" className="block h-auto w-full" aria-hidden>
                 {t.map((x, i) => (
-                    <line key={i} x1={x} y1={30} x2={x} y2={BASE} stroke="rgba(31,79,130,0.35)" strokeWidth={0.7} strokeDasharray="2 2" />
+                    <line key={i} x1={x} y1={30} x2={x} y2={BASE} stroke="rgba(156,196,228,0.35)" strokeWidth={0.7} strokeDasharray="2 2" />
                 ))}
                 <path d={line(P[0])} fill="none" stroke={GREY} strokeWidth={1.1} />
                 <path d={line(P[3])} fill="none" stroke={GREY} strokeWidth={1.1} />
                 <path d={line(P[2])} fill="none" stroke={BLUE} strokeOpacity={0.45} strokeWidth={1.1} />
-                <path d={`${line(P[1])} L294 ${BASE} L6 ${BASE} Z`} fill={wins ? "rgba(29,122,76,0.16)" : "rgba(181,96,12,0.12)"} stroke={wins ? GREEN : OCHRE} strokeWidth={1.6} />
+                <path d={`${line(P[1])} L294 ${BASE} L6 ${BASE} Z`} fill={wins ? "rgba(127,207,159,0.16)" : "rgba(226,176,74,0.12)"} stroke={wins ? GREEN : OCHRE} strokeWidth={1.6} />
                 <line x1={6} y1={BASE} x2={294} y2={BASE} stroke={RULE} />
                 {/* the cell, and what the model makes of it */}
                 <line x1={cell} y1={22} x2={cell} y2={BASE} stroke={INK} strokeOpacity={0.5} strokeWidth={0.7} />
@@ -73,9 +73,9 @@ function HemoPlay() {
                 <text x={292} y={110} textAnchor="end" fontSize="7" fill={GREY}>mature stage</text>
                 <text x={cell} y={110} textAnchor="middle" fontSize="7" fill={wins ? GREEN : OCHRE}>its own stage</text>
             </svg>
-            <label htmlFor={id} className="mt-2 flex items-center gap-3 text-xs text-[#2b2820]">
+            <label htmlFor={id} className="mt-2 flex items-center gap-3 text-xs text-[#dfe3e4]">
                 <span className="whitespace-nowrap">Gap {g.toFixed(1)}</span>
-                <input id={id} type="range" min={0.5} max={3} step={0.1} value={g} onChange={(e) => setG(+e.target.value)} aria-valuetext={`Gap ${g.toFixed(1)}: at most ${max}% likely`} className="h-6 w-full cursor-pointer accent-[#1f4f82]" />
+                <input id={id} type="range" min={0.5} max={3} step={0.1} value={g} onChange={(e) => setG(+e.target.value)} aria-valuetext={`Gap ${g.toFixed(1)}: at most ${max}% likely`} className="h-6 w-full cursor-pointer accent-[#9cc4e4]" />
                 <span className="whitespace-nowrap tabular-nums">at most {max}%</span>
             </label>
             <Say>{wins ? "Now the model can get it right: the rare stage is the likeliest answer for its own cell." : "The gap is too narrow. Even sitting right in its own stage, the cell gets called the one before."}</Say>
@@ -108,7 +108,7 @@ function AuditPlay() {
     };
     return (
         <>
-            <p className="px-1 pb-1 pt-1.5 text-center text-[13px] text-[#2b2820]">Each dot is one machine. Which sensor is only a clock?</p>
+            <p className="px-1 pb-1 pt-1.5 text-center text-[13px] text-[#dfe3e4]">Each dot is one machine. Which sensor is only a clock?</p>
             <div className="grid grid-cols-2 gap-2">
                 {pair.pts.map((pts, i) => {
                     const told = pick !== null;
@@ -121,7 +121,7 @@ function AuditPlay() {
                             type="button"
                             disabled={told}
                             onClick={() => choose(i)}
-                            className={cn("rounded-[3px] border bg-[#f1ecdf] p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4f82]", told ? (isClock ? "border-[#b5600c]" : "border-[#1d7a4c]") : "border-[#28221629] hover:border-[#1f4f82]")}
+                            className={cn("rounded-[3px] border bg-[#132233] p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9cc4e4]", told ? (isClock ? "border-[#e2b04a]" : "border-[#7fcf9f]") : "border-[#ece3cd29] hover:border-[#9cc4e4]")}
                         >
                             <svg viewBox="0 0 130 82" className="block h-auto w-full" aria-hidden>
                                 <path d="M10 6 V72 H124" fill="none" stroke={RULE} />
@@ -131,7 +131,7 @@ function AuditPlay() {
                                 ))}
                                 <text x={124} y={80} textAnchor="end" fontSize="7.5" fill={GREY}>time it ran</text>
                             </svg>
-                            <span className="block pt-0.5 text-xs font-medium text-[#1d1b17]">Sensor {i ? "B" : "A"}</span>
+                            <span className="block pt-0.5 text-xs font-medium text-[#ece3cd]">Sensor {i ? "B" : "A"}</span>
                         </button>
                     );
                 })}
@@ -145,7 +145,7 @@ function AuditPlay() {
                 <Choice disabled={pick === null} className="disabled:opacity-40" onClick={() => (setPair(newPair()), setPick(null))}>
                     Another pair
                 </Choice>
-                {score.of > 0 && <span className="text-xs tabular-nums text-[#4a4538]">{score.right} of {score.of} right</span>}
+                {score.of > 0 && <span className="text-xs tabular-nums text-[#b7c2ca]">{score.right} of {score.of} right</span>}
             </div>
             <Note>The test is the paper&apos;s; these readings are made up.</Note>
         </>
@@ -171,7 +171,7 @@ function VerixPlay() {
     const c = i === null ? null : CLOUDS[i];
     return (
         <>
-            <p className="px-1 pb-2 pt-1.5 text-center text-[13px] text-[#2b2820]">You are the cloud, paid to anonymise the data. What do you do?</p>
+            <p className="px-1 pb-2 pt-1.5 text-center text-[13px] text-[#dfe3e4]">You are the cloud, paid to anonymise the data. What do you do?</p>
             <div className="flex flex-wrap justify-center gap-1.5">
                 {CLOUDS.map((x, k) => (
                     <Choice key={x.id} on={i === k} aria-pressed={i === k} onClick={() => setI(k)}>
@@ -184,12 +184,12 @@ function VerixPlay() {
                     const n = c?.caught[k] ?? 0;
                     const [found, said, colour] = !c ? ["?", "waiting", GREY] : c.id === "honest" ? ["pass", "nothing wrong", GREEN] : caught(n);
                     return (
-                        <div key={name} className="rounded-[3px] border bg-[#f1ecdf] px-1.5 py-2 text-center transition-colors" style={{ borderColor: colour === GREY ? "rgba(40,34,22,0.15)" : colour }}>
-                            <p className="text-[11px] text-[#4a4538]">{name}</p>
+                        <div key={name} className="rounded-[3px] border bg-[#132233] px-1.5 py-2 text-center transition-colors" style={{ borderColor: colour === GREY ? "rgba(236,227,205,0.15)" : colour }}>
+                            <p className="text-[11px] text-[#b7c2ca]">{name}</p>
                             <p className="font-display mt-0.5 text-lg font-bold tabular-nums" style={{ color: colour }}>
                                 {found}
                             </p>
-                            <p className="text-[11px] text-[#6a6457]">{said}</p>
+                            <p className="text-[11px] text-[#93a1ad]">{said}</p>
                         </div>
                     );
                 })}
@@ -231,7 +231,7 @@ function PatentPlay() {
     return (
         <>
             <svg viewBox="0 0 300 116" className="block h-auto w-full touch-manipulation" role="group" aria-label="A leaf">
-                <path d={LEAF} fill="rgba(29,122,76,0.2)" stroke={GREEN} strokeWidth={1} />
+                <path d={LEAF} fill="rgba(127,207,159,0.2)" stroke={GREEN} strokeWidth={1} />
                 <path d="M62 100 C 110 84, 170 52, 236 12" fill="none" stroke={GREEN} strokeWidth={0.8} opacity={0.6} />
                 {[0.25, 0.42, 0.59, 0.76].map((t) => {
                     const x = 62 + 174 * t;
@@ -243,9 +243,9 @@ function PatentPlay() {
                     const got = found.includes(i);
                     return (
                         <g key={i}>
-                            <circle cx={x} cy={y} r={3.2} fill="rgb(122,66,14)" opacity={got ? 1 : 0.62} />
+                            <circle cx={x} cy={y} r={3.2} fill="rgb(176,104,44)" opacity={got ? 1 : 0.62} />
                             {got && <rect x={x - 8} y={y - 8} width={16} height={16} rx={2} fill="none" stroke={OCHRE} strokeWidth={1.2} />}
-                            <circle cx={x} cy={y} r={12} fill="transparent" role="button" tabIndex={running && !got ? 0 : -1} aria-label="Diseased spot" className="cursor-pointer outline-none focus-visible:stroke-[#1d1b17]" onPointerDown={() => hit(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), hit(i))} />
+                            <circle cx={x} cy={y} r={12} fill="transparent" role="button" tabIndex={running && !got ? 0 : -1} aria-label="Diseased spot" className="cursor-pointer outline-none focus-visible:stroke-[#ece3cd]" onPointerDown={() => hit(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), hit(i))} />
                         </g>
                     );
                 })}
