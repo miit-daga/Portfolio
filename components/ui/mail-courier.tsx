@@ -1,122 +1,90 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { Ufo } from "./ufo";
 
-// "Send a message" as an errand for a passing saucer: it swoops in
-// to hover over the button, beams the message up as an envelope, and zooms off
-// as the mail app opens.
+// "Send a message", sent by the ground station (ground-station.tsx): the message
+// leaves the button as a point of light, the dish picks it up and beams it out,
+// and the mail app opens as it goes. Where the dish isn't on the screen (a phone,
+// scrolled past it), the light just goes up.
 //
 // Reduced motion, or a modified click (new tab, etc.), skips straight to the
 // normal link.
 
 type Pt = { x: number; y: number };
-type Run = { from: Pt; hover: Pt; button: Pt; key: number };
+type Run = { from: Pt; to: Pt; dish: boolean; key: number };
 
-const FLY_IN = 0.6;
-const BEAM = 0.75;
-const FLY_OUT = 0.5;
+const FLIGHT = 0.6; // seconds from the button to the dish
+const BEAM = 0.75; // and how much of the beam is seen before the mail app comes up
+
+/** The dish's small mirror on the screen, if the live dish is on it. */
+function dishAt(): Pt | null {
+    const el = document.querySelector<HTMLElement>("[data-ground-station][data-ready]");
+    const r = el?.getBoundingClientRect();
+    if (!r || r.top < -r.height * 0.2 || r.top + r.height * 0.5 > window.innerHeight) return null;
+    return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.24 };
+}
 
 export function useMailCourier(href: string) {
     const [run, setRun] = useState<Run | null>(null);
+    const busy = useRef(false);
 
     const launch = useCallback(
         (e: React.MouseEvent<HTMLAnchorElement>) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            if ([e.metaKey, e.ctrlKey, e.shiftKey, e.altKey, e.button !== 0].some(Boolean)) return;
             if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
             e.preventDefault();
-            if (run) return;
+            if (busy.current) return;
+            busy.current = true;
 
             const btn = e.currentTarget.getBoundingClientRect();
-            const button = { x: btn.left + btn.width / 2, y: btn.top + btn.height / 2 };
-            const from = { x: window.innerWidth + 80, y: -60 };
-            const hover = { x: button.x, y: Math.max(40, btn.top - 78) };
+            const from = { x: btn.left + btn.width / 2, y: btn.top + btn.height / 2 };
+            const dish = dishAt();
+            setRun({ from, to: dish ?? { x: from.x + 60, y: -40 }, dish: !!dish, key: Date.now() });
 
-            setRun({ from, hover, button, key: Date.now() });
-
-            // The mail app opens as the envelope reaches the saucer
-            window.setTimeout(() => {
-                window.location.href = href;
-            }, (FLY_IN + BEAM * 0.8) * 1000);
             window.setTimeout(() => {
                 setRun(null);
-            }, (FLY_IN + BEAM + FLY_OUT + 0.1) * 1000);
+                if (dish) window.dispatchEvent(new CustomEvent("station-send"));
+            }, FLIGHT * 1000);
+            window.setTimeout(
+                () => {
+                    busy.current = false;
+                    window.location.href = href;
+                },
+                (FLIGHT + (dish ? BEAM : 0)) * 1000,
+            );
         },
-        [href, run],
+        [href],
     );
 
-    const node =
-        run && typeof document !== "undefined"
-            ? createPortal(<Courier run={run} />, document.body)
-            : null;
-
+    const node = run && typeof document !== "undefined" ? createPortal(<Message {...run} />, document.body) : null;
     return { launch, node };
 }
 
-const Courier = ({ run }: { run: Run }) => {
-    const { from, hover, button } = run;
-    const exit = { x: window.innerWidth + 120, y: -120 };
-    const total = FLY_IN + BEAM + FLY_OUT;
-    const tIn = FLY_IN / total;
-    const tBeam = (FLY_IN + BEAM) / total;
-    const beamH = Math.max(20, button.y - hover.y - 14);
-
+// The message on its way: a point of light and what it leaves behind
+const Message = ({ from, to, dish }: Run) => {
+    const lift = Math.min(from.y, to.y) - (dish ? 70 : 0);
+    const mid = { x: (from.x + to.x) / 2, y: lift };
+    // (a curve through the middle point, in even steps)
+    const path = Array.from({ length: 13 }, (_, i) => {
+        const t = i / 12;
+        const at = (a: number, b: number, c: number) => (1 - t) * (1 - t) * a + 2 * t * (1 - t) * b + t * t * c;
+        return { x: at(from.x, mid.x, to.x), y: at(from.y, mid.y, to.y) };
+    });
+    const x = path.map((p) => p.x);
+    const y = path.map((p) => p.y);
     return (
         <div aria-hidden className="pointer-events-none fixed inset-0 z-[99990]">
-            {/* The saucer: in, hover, out */}
-            <motion.div
-                className="absolute left-0 top-0"
-                style={{ width: 58, height: 24, marginLeft: -29, marginTop: -12 }}
-                initial={{ x: from.x, y: from.y, scale: 1, rotate: 0 }}
-                animate={{
-                    x: [from.x, hover.x, hover.x, exit.x],
-                    y: [from.y, hover.y, hover.y, exit.y],
-                    scale: [1, 1.5, 1.5, 0.8],
-                    rotate: [0, -8, 0, 14],
-                }}
-                transition={{ duration: total, times: [0, tIn, tBeam, 1], ease: ["easeOut", "linear", "easeIn"] }}
-            >
-                <Ufo reduce={false} hatchOpen thrust={false} />
-            </motion.div>
-
-            {/* Tractor beam, down to the button */}
-            <motion.div
-                className="absolute left-0 top-0"
-                style={{
-                    x: hover.x - 40,
-                    y: hover.y + 10,
-                    width: 80,
-                    height: beamH,
-                    clipPath: "polygon(38% 0, 62% 0, 100% 100%, 0 100%)",
-                    background: "linear-gradient(to bottom, rgba(253,230,138,0.6), rgba(251,191,36,0.15))",
-                }}
-                initial={{ opacity: 0 }}
-                // Held on until the envelope is aboard, then off
-                animate={{ opacity: [0, 0, 1, 1, 0] }}
-                transition={{ duration: total, times: [0, tIn, tIn + 0.04, tBeam + 0.02, tBeam + 0.06] }}
-            />
-
-            {/* The message, rising up the beam */}
-            <motion.div
-                className="absolute left-0 top-0"
-                style={{ marginLeft: -11, marginTop: -8 }}
-                initial={{ x: button.x, y: button.y, opacity: 0, scale: 1 }}
-                // Appears once the beam is on, and is aboard just before it goes off
-                animate={{
-                    x: [button.x, button.x, button.x, hover.x, hover.x],
-                    y: [button.y, button.y, button.y - 8, hover.y + 8, hover.y + 8],
-                    opacity: [0, 0, 1, 0.9, 0],
-                    scale: [1, 1, 1.1, 0.35, 0.3],
-                    rotate: [0, 0, -6, 8, 8],
-                }}
-                transition={{ duration: total, times: [0, tIn + 0.03, tIn + 0.08, tBeam - 0.01, tBeam + 0.02], ease: "easeIn" }}
-            >
-                <svg width="22" height="16" viewBox="0 0 22 16">
-                    <rect x="0.75" y="0.75" width="20.5" height="14.5" rx="2.5" fill="#fef3c7" stroke="#f59e0b" strokeWidth="1.5" />
-                    <path d="M1.5 2 L11 9 L20.5 2" fill="none" stroke="#f59e0b" strokeWidth="1.5" strokeLinejoin="round" />
-                </svg>
-            </motion.div>
+            {[0, 1, 2, 3, 4].map((i) => (
+                <motion.span
+                    key={i}
+                    className="absolute left-0 top-0 block h-5 w-5 rounded-full"
+                    style={{ marginLeft: -10, marginTop: -10, background: i ? "radial-gradient(rgba(159,245,230,0.7), transparent 65%)" : "radial-gradient(#fff 18%, rgba(159,245,230,0.9) 34%, transparent 70%)" }}
+                    initial={{ x: from.x, y: from.y, opacity: 0, scale: 0.6 }}
+                    animate={{ x, y, opacity: [0, 1 - i * 0.18, 1 - i * 0.18, dish ? 0.9 - i * 0.18 : 0], scale: 1.1 - i * 0.16 }}
+                    transition={{ duration: FLIGHT - 0.12, delay: i * 0.028, ease: [0.45, 0, 0.6, 1] }}
+                />
+            ))}
         </div>
     );
 };

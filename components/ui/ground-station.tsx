@@ -144,6 +144,24 @@ async function homeOf(): Promise<Home | null> {
     return km > 60 ? { spot, city: String(d.city || "your city"), aim: { az, el: 14 } } : null;
 }
 
+/** What it's up to, or what it's pointing at: how far, and where that is in Kolkata's sky and the visitor's own. */
+function Caption({ doing, current, home, there }: { doing: string | null; current: Up | null; home: Home | null; there: Look | null }) {
+    if (doing || !current) return <>{doing ?? "Listening"}</>;
+    return (
+        <>
+            Pointing at <span className="font-medium text-teal-200">{current.name}</span>, {farOff(current.at.km)} away
+            <span className="block text-[13px] text-neutral-400">
+                {Math.round(current.at.el)}° up in Kolkata&apos;s {wind(current.at.az)} right now
+            </span>
+            {home && there && (
+                <span className="block text-[13px] text-neutral-300">
+                    {there.el > 0 ? `Over ${home.city} too, ${Math.max(1, Math.round(there.el))}° up in the ${wind(there.az)}` : `Below the horizon in ${home.city}`}
+                </span>
+            )}
+        </>
+    );
+}
+
 export function GroundStation() {
     const reduce = !!useReducedMotion();
     const box = useRef<HTMLDivElement>(null);
@@ -151,6 +169,8 @@ export function GroundStation() {
     const station = useRef<Station | null>(null);
     const [ready, setReady] = useState(false);
     const inView = useInView(box, { margin: "120px" });
+    // built a screen or so before it's reached, and kept until it's well behind
+    const close = useInView(box, { margin: "1100px" });
     const { up, current, pick, iss } = useSky(inView);
     const [home, setHome] = useState<Home | null>(null);
     const asked = useRef(false);
@@ -169,22 +189,27 @@ export function GroundStation() {
     const [hearing, setHearing] = useState<string | null>(null); // what it's doing instead of tracking
     useEffect(() => setMine(readMine()), [book.entries]);
 
+    // its code, as soon as the page has a moment (this comes in with Projects)
+    useEffect(() => {
+        const id = window.setTimeout(() => void import("./dish-scene").catch(() => {}), 300);
+        return () => window.clearTimeout(id);
+    }, []);
+
     // the picture, while it's near the screen
     useEffect(() => {
-        if (!inView || !canvas.current || !box.current) return;
+        if (!close || !canvas.current || !box.current) return;
         let gone = false;
         let undo: (() => void) | undefined;
         import("./dish-scene")
             .then(({ buildStation }) => {
                 if (gone || !canvas.current || !box.current) return;
                 const el = box.current;
-                const s = buildStation(canvas.current, reduce);
+                const s = buildStation(canvas.current, reduce, () => !gone && setReady(true));
                 const size = () => s.resize(el.clientWidth, el.clientHeight);
                 size();
                 const ro = new ResizeObserver(size);
                 ro.observe(el);
                 station.current = s;
-                setReady(true);
                 undo = () => {
                     ro.disconnect();
                     s.dispose();
@@ -197,7 +222,24 @@ export function GroundStation() {
             gone = true;
             undo?.();
         };
-    }, [inView, reduce]);
+    }, [close, reduce]);
+
+    // "Send a message" (mail-courier.tsx): it goes out from here
+    const [sending, setSending] = useState(false);
+    useEffect(() => {
+        let id = 0;
+        const send = () => {
+            station.current?.send();
+            setSending(true);
+            window.clearTimeout(id);
+            id = window.setTimeout(() => setSending(false), 2600);
+        };
+        window.addEventListener("station-send", send);
+        return () => {
+            window.clearTimeout(id);
+            window.removeEventListener("station-send", send);
+        };
+    }, []);
 
     // the dish on what it's tracking, when it isn't hearing somebody
     const [az, el] = current ? [current.at.az, current.at.el] : [205, 40];
@@ -254,10 +296,16 @@ export function GroundStation() {
         if (up.length > 1 && current) pick(up[(up.findIndex((t) => t.id === current.id) + 1) % up.length].id);
     };
 
+    let doing: string | null = hearing && (open ? `Heard from ${hearing}` : `Turning to ${hearing}…`);
+    if (sending) doing = "Sending your message…";
+
     return (
         <div className="flex w-full flex-col items-center">
-            <div ref={box} data-ground-station data-sky-avoid className="relative h-[330px] w-full max-w-[600px] sm:h-[420px]">
-                <canvas ref={canvas} className={`absolute inset-0 h-full w-full transition-opacity duration-700 [mask-image:linear-gradient(180deg,#000_84%,transparent)] ${ready ? "opacity-100" : "opacity-0"}`} role="img" aria-label="A ground station at night: a large white dish antenna under floodlights" />
+            <div ref={box} data-ground-station data-ready={ready || undefined} data-sky-avoid className="relative [container-type:inline-size] h-[330px] w-full max-w-[600px] sm:h-[420px]">
+                {/* the same view, as a picture: there at once, until the real one takes over */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- already its exact size */}
+                <img src="/globe/ground-station.webp" alt="" aria-hidden draggable={false} loading="lazy" className={`pointer-events-none absolute left-1/2 top-1/2 h-[min(100%,84.75cqw)] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 transition-opacity duration-500 [mask-image:linear-gradient(180deg,transparent,#000_7%,#000_84%,transparent)] ${ready ? "opacity-0 delay-300" : "opacity-100"}`} />
+                <canvas ref={canvas} className={`absolute inset-0 h-full w-full transition-opacity duration-300 [mask-image:linear-gradient(180deg,transparent,#000_7%,#000_84%,transparent)] ${ready ? "opacity-100" : "opacity-0"}`} role="img" aria-label="A ground station at night: a large white dish antenna under floodlights" />
                 {/* the dish itself: a press turns it to the next thing overhead */}
                 <button type="button" data-station-dish onClick={next} aria-label="Turn the dish to the next thing overhead" className="absolute left-[27%] top-[14%] h-[66%] w-[46%] cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-teal-300" />
                 {signals.map((s, i) => (
@@ -267,23 +315,7 @@ export function GroundStation() {
             <div data-sky-avoid className="mt-1 text-center">
                 {/* (as tall whatever it says, so nothing below it moves as it changes) */}
                 <p className={`text-sm text-neutral-200 ${home ? "min-h-[62px]" : "min-h-[42px]"}`} aria-live="polite">
-                    {hearing ? (
-                        open ? `Heard from ${hearing}` : `Turning to ${hearing}…`
-                    ) : current ? (
-                        <>
-                            Pointing at <span className="font-medium text-teal-200">{current.name}</span>, {farOff(current.at.km)} away
-                            <span className="block text-[13px] text-neutral-400">
-                                {Math.round(current.at.el)}° up in Kolkata&apos;s {wind(current.at.az)} right now
-                            </span>
-                            {home && there && (
-                                <span className="block text-[13px] text-neutral-300">
-                                    {there.el > 0 ? `Over ${home.city} too, ${Math.max(1, Math.round(there.el))}° up in the ${wind(there.az)}` : `Below the horizon in ${home.city}`}
-                                </span>
-                            )}
-                        </>
-                    ) : (
-                        "Listening"
-                    )}
+                    <Caption doing={doing} current={current} home={home} there={there} />
                 </p>
                 {up.length > 1 && (
                     <div className="mt-2.5 flex flex-wrap justify-center gap-1.5" role="group" aria-label="Turn the dish to">
@@ -300,6 +332,7 @@ export function GroundStation() {
                         ))}
                     </div>
                 )}
+                {signals.length > 0 && <p className="mt-3 text-[13px] text-neutral-400">The lights in the sky are messages from visitors. Press one and the dish turns to hear it.</p>}
             </div>
         </div>
     );

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CalmLoop } from "./calm-loop";
 import { RocketIcon } from "./rocket";
-import { Rider, RIDER_SPOT, type RiderKind } from "./rocket-rider";
+import { Rider, RiderOn, RIDER_SPOT, type RiderKind } from "./rocket-rider";
 
 // Where the back-to-top rocket (BackToTop.tsx) parks while the visitor is at
 // the top of the page. It is one rocket: when the corner button hides, it is
@@ -19,7 +19,12 @@ import { Rider, RIDER_SPOT, type RiderKind } from "./rocket-rider";
 // astronaut floats back to the hero's own astronaut, who waves.
 
 export const THRESHOLD = 500;
-export const DOCK_ROCKET = { w: 34, h: 40 };
+export const DOCK_ROCKET = { w: 58, h: 70 };
+/** Riders are drawn for a rocket 34 wide. */
+export const RIDER_SCALE = DOCK_ROCKET.w / 34;
+
+// The picture leaves room for the flame under the rocket: this stands its feet on the pad
+const LEGS_DOWN = -5;
 
 type State = "parked" | "away" | "landing" | "takeoff";
 
@@ -86,37 +91,29 @@ export const RocketDock = ({ className }: { className?: string }) => {
                 : { duration: 0 };
 
     return (
-        <div aria-hidden className={`pointer-events-none absolute z-[54] ${className ?? ""}`} style={{ width: 64, height: 64 }}>
-            {/* The pad: a small lit platform */}
-            <div
-                className="absolute bottom-0 left-1/2 h-3.5 w-14 -translate-x-1/2 rounded-[50%] border border-teal-300/40"
-                style={{ background: "radial-gradient(ellipse at center, rgba(15,23,42,0.95), rgba(15,23,42,0.4) 70%, transparent)", boxShadow: "0 0 14px rgba(45,212,191,0.25)" }}
+        <div aria-hidden className={`pointer-events-none absolute z-[54] ${className ?? ""}`} style={{ width: 92, height: 82 }}>
+            {/* The pad, its lights bright while it waits for the rocket to come home */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- 3 KB, already its exact size */}
+            <img src="/hero/pad.webp" alt="" className="absolute bottom-0 left-0 h-[35px] w-[92px] max-w-none" />
+            <CalmLoop
+                key={String(state === "away")}
+                className="absolute bottom-0 left-1/2 block h-7 w-24 -ml-12 rounded-[50%]"
+                style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(45,212,191,0.34) 62%, transparent 72%)" }}
+                on={!reduce}
+                frames={{ opacity: state === "away" ? [0.15, 1, 0.15] : [0.3, 0.6, 0.3] }}
+                duration={state === "away" ? 0.9 : 2.4}
+                ease={[0, 0, 0.58, 1]}
             />
-            {[-20, 20].map((dx) => (
-                <CalmLoop
-                    key={`${dx} ${state === "away"}`}
-                    className="absolute bottom-[5px] h-1 w-1 rounded-full bg-teal-300"
-                    style={{ left: `calc(50% + ${dx}px)`, boxShadow: "0 0 5px rgba(45,212,191,0.9)" }}
-                    on={!reduce}
-                    frames={{ opacity: state === "away" ? [0.2, 1, 0.2] : [0.5, 0.9, 0.5] }}
-                    duration={state === "away" ? 0.9 : 2.4}
-                    ease={[0, 0, 0.58, 1]}
-                />
-            ))}
 
             {/* The rocket's parking slot; the ride flies onto this exact spot */}
             <div
                 data-rocket-dock
                 className="absolute left-1/2"
-                style={{ width: DOCK_ROCKET.w, height: DOCK_ROCKET.h, marginLeft: -DOCK_ROCKET.w / 2, bottom: 5 }}
+                style={{ width: DOCK_ROCKET.w, height: DOCK_ROCKET.h, marginLeft: -DOCK_ROCKET.w / 2, bottom: LEGS_DOWN }}
             >
                 <motion.div className="relative h-full w-full" initial={false} animate={rocketAnimate} transition={rocketTransition}>
                     <RocketIcon className="h-full w-full" isIgnited={flying} />
-                    {rider && !rider.off && (
-                        <div className="absolute" style={{ left: RIDER_SPOT[rider.kind].left, top: RIDER_SPOT[rider.kind].top, transform: `rotate(${RIDER_SPOT[rider.kind].rotate}deg)` }}>
-                            <Rider kind={rider.kind} />
-                        </div>
-                    )}
+                    {rider && !rider.off && <RiderOn kind={rider.kind} scale={RIDER_SCALE} />}
                 </motion.div>
             </div>
 
@@ -127,16 +124,16 @@ export const RocketDock = ({ className }: { className?: string }) => {
                         key={rider.key}
                         className="absolute"
                         style={{ left: "50%", bottom: 12 }}
-                        initial={{ x: RIDER_SPOT[rider.kind].left - DOCK_ROCKET.w / 2, y: 0, opacity: 1 }}
+                        initial={{ x: RIDER_SPOT[rider.kind].left * RIDER_SCALE - DOCK_ROCKET.w / 2, y: 0, opacity: 1 }}
                         animate={
                             rider.kind === "alien"
-                                ? { x: [RIDER_SPOT.alien.left - 14, 30, 34], y: [0, -16, 0], opacity: 1 }
-                                : { x: [-23, -40, -70], y: [0, -60, -140], opacity: [1, 1, 0] }
+                                ? { x: [8, 40, 46], y: [0, -20, 0], opacity: 1 }
+                                : { x: [-34, -50, -80], y: [0, -60, -140], opacity: [1, 1, 0] }
                         }
                         exit={{ opacity: 0, transition: { duration: 0.4 } }}
                         transition={{ duration: rider.kind === "alien" ? 0.6 : 2.6, ease: "easeOut" }}
                     >
-                        <Rider kind={rider.kind} />
+                        <Rider kind={rider.kind} scale={RIDER_SCALE} />
                         {/* Centred by a static wrapper: the rise animation below would
                             overwrite a centring translate on the same element */}
                         <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2">

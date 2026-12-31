@@ -13,8 +13,8 @@ import {
 } from "framer-motion";
 import { RocketIcon } from "@/components/ui/rocket";
 import { CalmLoop } from "./ui/calm-loop";
-import { Rider, RIDER_SPOT, type RiderKind } from "@/components/ui/rocket-rider";
-import { DOCK_ROCKET, THRESHOLD } from "@/components/ui/rocket-dock";
+import { RiderOn, type RiderKind } from "@/components/ui/rocket-rider";
+import { DOCK_ROCKET, RIDER_SCALE, THRESHOLD } from "@/components/ui/rocket-dock";
 
 // The back-to-top rocket.
 //
@@ -359,15 +359,11 @@ export const BackToTop = () => {
                             </svg>
 
                             {/* Rocket (+ hitchhiker), riding the throttle */}
-                            <motion.div ref={rocketRef} className="relative h-7 w-7 overflow-visible" style={{ y: rocketY }}>
+                            <motion.div ref={rocketRef} className="relative top-1.5 h-[41px] w-[34px] overflow-visible" style={{ y: rocketY }}>
                                 <CalmLoop className="block h-full w-full" frames={BOB} duration={3} ease={[0.42, 0, 0.58, 1]} on={!reduce && !dragging}>
                                     <motion.div className="relative h-full w-full" animate={{ rotate: nose === "down" ? 180 : 0 }} transition={{ type: "spring", stiffness: 260, damping: 20 }}>
                                         <RocketIcon className="h-full w-full" isIgnited={thrusting} />
-                                        {rider && (
-                                            <div className="absolute" style={{ left: RIDER_SPOT[rider].left, top: RIDER_SPOT[rider].top, transform: `rotate(${RIDER_SPOT[rider].rotate}deg)` }}>
-                                                <Rider kind={rider} />
-                                            </div>
-                                        )}
+                                        {rider && <RiderOn kind={rider} />}
                                     </motion.div>
                                 </CalmLoop>
                             </motion.div>
@@ -390,11 +386,7 @@ export const BackToTop = () => {
                     >
                         <div className="relative h-full w-full" style={{ filter: "drop-shadow(0 0 10px rgba(45,212,191,0.6))" }}>
                             <RocketIcon className="h-full w-full" isIgnited />
-                            {rider && (
-                                <div className="absolute" style={{ left: RIDER_SPOT[rider].left, top: RIDER_SPOT[rider].top, transform: `rotate(${RIDER_SPOT[rider].rotate}deg)` }}>
-                                    <Rider kind={rider} />
-                                </div>
-                            )}
+                            {rider && <RiderOn kind={rider} scale={RIDER_SCALE} />}
                         </div>
                     </motion.div>,
                     document.body,

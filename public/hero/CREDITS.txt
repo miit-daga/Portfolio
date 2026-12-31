@@ -1,0 +1,5 @@
+astronaut*.webp   made from NASA's 3D model of the Extravehicular Mobility Unit
+                  (github.com/nasa/NASA-3D-Resources, free and without copyright).
+                  Posed, lit and rendered for this site; the flag is India's.
+                  NASA doesn't endorse this site.
+Everything else   modelled and rendered for this site.

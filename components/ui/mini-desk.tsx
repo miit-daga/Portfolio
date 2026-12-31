@@ -4,7 +4,7 @@ import { useInView, useReducedMotion } from "framer-motion";
 import { useCalmLoop } from "./calm-loop";
 
 // A small computer in the hero's corner (Hero.tsx): the terminal desk's
-// display and tower in miniature, typing commands on its screen. It opens the
+// display and tower, typing commands on its screen. It opens the
 // terminal, which on a large screen is the desk (app/terminal/desk.tsx)
 
 const FLOAT = { frames: { y: [0, -4, 0] }, duration: 5 };
@@ -58,34 +58,25 @@ export function MiniDesk() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Open the terminal: a desk in orbit"
-            className="group relative flex items-end gap-1.5 rounded-xl px-1 pt-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+            className="group relative flex items-end rounded-xl pt-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
         >
             {/* a caption, on hover */}
             <span className="pointer-events-none absolute -top-3 right-0 whitespace-nowrap rounded-full border border-teal-400/30 bg-black/80 px-2 py-0.5 font-mono text-[10px] text-teal-200 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
                 a desk in orbit · step in
             </span>
-            <span ref={ref} className="flex items-end gap-1.5">
-                {/* the display, on its stand */}
-                <span className="flex flex-col items-center">
-                    <span
-                        className="block rounded-[5px] p-[2px] transition-shadow duration-300 group-hover:shadow-[0_0_24px_rgba(45,212,191,0.45)]"
-                        style={{ background: "linear-gradient(180deg, #eef0f3, #b3b8c0)" }}
-                    >
-                        <span className="flex h-[44px] w-[72px] items-start rounded-[3px] border-[3px] border-[#0a0a0b] bg-black px-1 py-0.5 font-mono text-[7px] leading-[9px] text-teal-300">
-                            <span className="text-teal-500">$</span>
-                            <span className="ml-0.5 break-all">{text}</span>
-                            <span className="ml-px inline-block h-[8px] w-[4px] animate-pulse bg-teal-300 motion-reduce:animate-none" />
-                        </span>
-                    </span>
-                    <span className="block h-[8px] w-[12px]" style={{ background: "linear-gradient(90deg, #a9aeb6, #f2f3f5, #c4c8ce)", clipPath: "polygon(20% 0, 80% 0, 100% 100%, 0 100%)" }} />
-                    <span className="block h-[3px] w-[30px] rounded-full bg-[#cfd3d9]" />
-                </span>
-                {/* the tower, its lattice glowing on hover */}
-                <span className="relative mb-[1px] block h-[40px] w-[18px] rounded-[3px] p-[2px]" style={{ background: "linear-gradient(90deg, #a9aeb6, #f2f3f5 55%, #c4c8ce)" }}>
-                    <span
-                        className="block h-full w-full rounded-[2px] transition-colors duration-300 group-hover:bg-teal-400/60"
-                        style={{ backgroundColor: "#8b9099", backgroundImage: "radial-gradient(circle, #1f2937 0.9px, transparent 1.2px)", backgroundSize: "3px 3px" }}
-                    />
+            {/* the desk, modelled and path traced once; its display is live, laid over the glass */}
+            <span ref={ref} className="relative block h-[82px] w-[150px]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 11 KB, already its exact size */}
+                <img src="/hero/desk.webp" alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+                <span
+                    className="absolute flex items-start overflow-hidden bg-[#020607] px-1.5 py-1 font-mono text-[7.5px] font-normal leading-[10px] text-teal-300 transition-shadow duration-300 group-hover:shadow-[0_0_26px_rgba(45,212,191,0.55)]"
+                    style={{ left: "10.9%", top: "16.8%", width: "49%", height: "52.4%", backgroundImage: "radial-gradient(ellipse at 40% 30%, rgba(45,212,191,0.16), transparent 70%)" }}
+                >
+                    <span className="text-teal-500">$</span>
+                    <span className="ml-1 break-all">{text}</span>
+                    <span className="ml-px inline-block h-[9px] w-[5px] animate-pulse bg-teal-300 motion-reduce:animate-none" />
+                    {/* the room's light across the glass */}
+                    <span className="absolute inset-0" style={{ background: "linear-gradient(118deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02) 32%, transparent 33%)" }} />
                 </span>
             </span>
         </a>

@@ -38,7 +38,7 @@ const CONTACT = getSection("contact");
 const MAILTO = "mailto:miitcodes27@gmail.com?subject=Hello%20from%20miitdaga.in";
 
 export function Contact() {
-    // "Send a message" is delivered by a passing saucer (mail-courier.tsx)
+    // "Send a message" goes out from the ground station's dish (mail-courier.tsx)
     const courier = useMailCourier(MAILTO);
     const [emailCopied, setEmailCopied] = useState(false);
     const [phoneCopied, setPhoneCopied] = useState(false);

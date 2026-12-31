@@ -1,15 +1,16 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCollectibles, FRAGMENT_IDS, playPickup } from "./collectibles";
 import { kolkataNow } from "@/lib/kolkata";
-import { Ufo } from "./ufo";
-import { AlienFront, AlienProfile, frontPose, stridePose, type FrontMood } from "./alien-rig";
+import { ALIEN_LINES, NIGHT_LINES, RETURN_LINES, SECTION_LINES, drawLine } from "./alien-lines";
+import { createAlien, loadAlien, type AlienPlayer } from "./alien-player";
+import { AlienBubble, AlienRide, AlienShard, type Shard } from "./alien-extras";
 
-// After 10s of inactivity an alien walks in from the right edge (in profile,
-// legs actually stepping), strolls to the centre of the screen, turns to face
-// you and browses around - head turning this way and that. Any activity:
-// a startled beat, then he turns sideways and sprints back out.
+// After 10s of inactivity an alien walks in from the right edge, strolls towards
+// the middle of the screen, turns to face you and browses around: he breathes,
+// shifts his weight, looks this way and that, blinks. Any activity: a startled
+// beat, then he turns and bolts back out.
 //
 //   He reads the room: most of his mutters are about whichever section is on
 //   screen.
@@ -21,137 +22,21 @@ import { AlienFront, AlienProfile, frontPose, stridePose, type FrontMood } from 
 //   At night (lib/kolkata.ts) he tiptoes in slowly with a torch.
 //   He remembers you across visits ("You again?"), and the terminal's stats
 //   command counts sightings and catches (localStorage).
-//   Left alone long enough, the UFO from the contact section beams him up.
+//   Left alone long enough, his ride comes and beams him up.
 //
-// Artwork: public/alien-front.svg / alien-profile.svg, rigged at the joints in
-// alien-rig.tsx, which also works out the walk, the wave and the expressions.
+// He is a 3D creature, path traced once, a picture for every moment of every
+// movement; alien-player.ts plays them and moves him. His lines: alien-lines.ts.
 const IDLE_MS = 10000;
+// His pictures are fetched this long before he's due
+const FETCH_MS = 4000;
 // Browsing untouched this long, and his ride comes
 const BEAM_AFTER_MS = 40000;
 // Summoned from the command palette: he stays this long, ignoring the mouse
 const SUMMONED_STAY_MS = 20000;
 const SIGHTINGS_KEY = "alien-sightings";
 const CAUGHT_KEY = "alien-caught";
-
-// Muttered while he browses the page, thinking nobody's watching
-const ALIEN_LINES = [
-    "Hello? Anyone home?",
-    "Hmm. Nice portfolio. For a human.",
-    "Don't mind me. Just browsing.",
-    "The human seems to be away...",
-    "I was told there would be snacks.",
-    "Interesting species. Writes TypeScript.",
-    "Earth UI has gotten better, honestly.",
-    "The dish down there takes messages. Should I send one?",
-    "Our pilots could learn from this one.",
-    "No bugs spotted. Suspicious.",
-    "I could abduct this website. Hypothetically.",
-    "Dark mode. A civilized planet after all.",
-    "Wait till the mothership sees this.",
-    "Smells like caffeine in here.",
-    "Definitely stealing this idea for my homeworld.",
-];
-
-// About whichever section is on screen
-const SECTION_LINES: Record<string, string[]> = {
-    hero: [
-        "So this is the famous hologram.",
-        "The little astronaut seems nice.",
-        "That face is everywhere on this site.",
-        "Gold hologram. Fancy.",
-        "He's the tall one on the right, right?",
-    ],
-    "about-me": ["Four human languages. Show-off.", "A quick learner, it says. We'll see."],
-    workex: ["Five missions already. Does he sleep?", "Tata Power. Could they spare some for my ship?", "Remote work. Like us. From very remote."],
-    education: ["9.22 out of 10. We grade in light-years.", "Twelve years at one school. Commitment."],
-    "skills-achievements": [
-        "Two second places. Where's first, Earthling?",
-        "He knows Git. Respect.",
-        "FastAPI. Fast? We have warp.",
-        "Medals! We give ours for surviving hyperspace.",
-        "Hover a skill. It tells you where he used it. Fancy.",
-        "Nine languages. I speak forty, but still.",
-    ],
-    projects: ["A seeding tool. We seed whole planets.", "These little terminals type by themselves. Spooky.", "flowsquire sorts files. Mine are in a black hole."],
-    publications: ["Lifetime equals row count? Even I can count rows.", "Peer reviewed. My peers review by probing.", "Caught 27 of 28. I'd have been the 28th."],
-    contact: [
-        "Ooh, a visitor pass. Do they let aliens aboard?",
-        "That UFO down there is my cousin's.",
-        "Send a message. The saucer does deliveries now.",
-        "The globe knows where I'm from. Rude.",
-        "That crew card is shinier than mine.",
-        "Every blip on that radar is a visitor. Hover one.",
-        "Leave a signal. I left three. They filtered two.",
-        "Kolkata station, reachable at light speed. Handy.",
-    ],
-};
-
-// Kolkata's night: he creeps
-const NIGHT_LINES = ["Shh. He's asleep.", "*yawn* Night shift again.", "Tiptoe. Tiptoe.", "Torch on. Snacks: none.", "Even the astronaut's out cold."];
-
-// A visitor he has seen on an earlier visit
-const RETURN_LINES = ["You again?", "Oh. It's you. Hi again.", "Back already? I haven't finished browsing."];
-
-// What he has left to say, per pool, for the whole visit: every line of a pool
-// is said once before any comes round again. Kept outside the component (he
-// leaves and comes back) and in sessionStorage (reloads), and a fresh shuffle
-// never opens on the line just said
-const BAGS_KEY = "alien-line-bags";
-const bags: Record<string, string[]> = (() => {
-    try {
-        return JSON.parse(sessionStorage.getItem(BAGS_KEY) || "{}") as Record<string, string[]>;
-    } catch {
-        return {};
-    }
-})();
-function drawLine(name: string, pool: string[], avoid: string | null) {
-    // only lines still in the pool (a line edited since the bag was saved is dropped)
-    let bag = (bags[name] ?? []).filter((l) => pool.includes(l));
-    if (!bag.length) {
-        bag = [...pool];
-        for (let i = bag.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [bag[i], bag[j]] = [bag[j], bag[i]];
-        }
-        // drawn from the end: keep the last line said away from it
-        if (avoid && bag.length > 1 && bag[bag.length - 1] === avoid) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
-    }
-    const line = bag.pop() as string;
-    bags[name] = bag;
-    try {
-        sessionStorage.setItem(BAGS_KEY, JSON.stringify(bags));
-    } catch {
-        /* ignore */
-    }
-    return line;
-}
-
-// Kolkata's night: the torch in his left hand, drawn in that hand's
-// coordinates so it moves with it. Drawn large: at 54px wide the alien
-// shrinks it 5x
-const TORCH = (
-    <g>
-        <defs>
-            <linearGradient id="ia-torchBeam" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#fef08a" stopOpacity="0.5" />
-                <stop offset="1" stopColor="#fde68a" stopOpacity="0.03" />
-            </linearGradient>
-            <radialGradient id="ia-torchPool" cx="0.5" cy="0.5" r="0.5">
-                <stop offset="0" stopColor="#fef08a" stopOpacity="0.32" />
-                <stop offset="1" stopColor="#fde68a" stopOpacity="0" />
-            </radialGradient>
-        </defs>
-        {/* a soft cone and a faint pool; bright enough to read, not a spotlight */}
-        <path d="M 70 450 L 90 450 L 150 512 L 10 512 Z" fill="url(#ia-torchBeam)" />
-        <ellipse cx="80" cy="506" rx="72" ry="9" fill="url(#ia-torchPool)" />
-        {/* the torch, held upright, sticking out below the fingers */}
-        <rect x="70" y="402" width="20" height="48" rx="6" fill="#94a3b8" />
-        <rect x="70" y="402" width="20" height="9" rx="4" fill="#cbd5e1" />
-        <rect x="68" y="440" width="24" height="11" rx="4" fill="#64748b" />
-        <ellipse cx="80" cy="451" rx="11" ry="4" fill="#fefce8" />
-        <ellipse cx="80" cy="453" rx="17" ry="6" fill="#fef08a" opacity="0.45" />
-    </g>
-);
+// Where he waits, off the right edge
+const OFF = 90;
 
 const SECTION_IDS = ["about-me", "workex", "education", "skills-achievements", "projects", "publications", "contact"];
 
@@ -203,10 +88,10 @@ export const IdleAlien = () => {
     // Seen on an earlier visit, and not yet greeted this session
     const returning = useRef(false);
     const [night, setNight] = useState(false);
-    // The wave playing, in seconds, or null
-    const [waving, setWaving] = useState<number | null>(null);
+    const player = useRef<AlienPlayer | null>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
     const [beamStep, setBeamStep] = useState(0);
-    const [shard, setShard] = useState<{ from: { x: number; y: number }; to: { x: number; y: number }; key: number } | null>(null);
+    const [shard, setShard] = useState<Shard | null>(null);
 
     useEffect(() => {
         try {
@@ -226,25 +111,34 @@ export const IdleAlien = () => {
                 setPhase("startled");
             }
         };
+        let coming = false;
         const events: (keyof WindowEventMap)[] = ["pointermove", "pointerdown", "keydown", "scroll", "touchstart"];
         events.forEach((ev) => window.addEventListener(ev, onActivity, { passive: true }));
 
-        const beginVisit = () => {
-            setNight(kolkataNow().mood.label === "probably asleep");
+        const isNight = () => kolkataNow().mood.label === "probably asleep";
+        const beginVisit = async () => {
+            const dark = isNight();
+            if (coming || !(await ((coming = true), loadAlien(dark)))) return void (coming = false);
+            coming = false;
+            // (gone back to work while his pictures were on their way)
+            if (phaseRef.current !== "hidden" || (!summoned.current && Date.now() - lastActivity.current < IDLE_MS)) return;
+            setNight(dark);
             caughtThisVisit.current = false;
             greetedAstronaut.current = false;
             bumpCount(SIGHTINGS_KEY);
-            // A little left of centre: dead centre put him on the hero's
+            // To one side of the middle: dead centre put him on the hero's
             // scroll cue
-            setCenterX(-(window.innerWidth * 0.58));
+            setCenterX(-Math.round(window.innerWidth * (window.innerWidth < 768 ? 0.5 : 0.42)));
             setPhase("walkin");
         };
 
         const interval = window.setInterval(() => {
             const p = phaseRef.current;
-            if (p === "hidden") summoned.current = false;
-            if (p === "hidden" && Date.now() - lastActivity.current >= IDLE_MS && !document.hidden) {
-                beginVisit();
+            if (p === "hidden" && !coming) summoned.current = false;
+            const quiet = Date.now() - lastActivity.current;
+            if (p === "hidden" && quiet >= FETCH_MS && quiet < IDLE_MS && !document.hidden) void loadAlien(isNight());
+            if (p === "hidden" && quiet >= IDLE_MS && !document.hidden) {
+                void beginVisit();
             } else if (p === "idle" && Date.now() - idleSince.current >= (summoned.current ? SUMMONED_STAY_MS : BEAM_AFTER_MS)) {
                 setPhase("beam");
             }
@@ -253,7 +147,7 @@ export const IdleAlien = () => {
         const onSummon = () => {
             if (phaseRef.current !== "hidden") return;
             summoned.current = true;
-            beginVisit();
+            void beginVisit();
         };
         window.addEventListener("alien-summon", onSummon);
 
@@ -275,9 +169,42 @@ export const IdleAlien = () => {
         return () => clearTimeout(t);
     }, [phase]);
 
-    const wave = useCallback((ms = 1600) => {
-        setWaving(ms / 1000);
-        window.setTimeout(() => setWaving(null), ms);
+    // ---- What he's doing, played out (alien-player.ts) ----
+    const out = phase !== "hidden";
+    useEffect(() => {
+        if (!out || !canvasRef.current || !containerRef.current) return;
+        const el = containerRef.current;
+        const it = createAlien(canvasRef.current, (x) => (el.style.transform = `translateX(${x}px)`), OFF, night);
+        player.current = it;
+        return () => {
+            it.dispose();
+            player.current = null;
+        };
+    }, [out, night]);
+    useEffect(() => {
+        const it = player.current;
+        if (!it) return;
+        const leave = () => {
+            lastActivity.current = Date.now();
+            setPhase("hidden");
+        };
+        if (phase === "walkin") it.walkTo(centerX, () => setPhase("turnF"));
+        else if (phase === "turnF") it.play("turn", () => setPhase("idle"));
+        else if (phase === "idle") it.loop("idle");
+        else if (phase === "startled") it.play("scare");
+        else if (phase === "turnS") it.play(afterTurn.current === "flee" ? "away" : "back", () => setPhase(afterTurn.current));
+        else if (phase === "flee") it.runTo(OFF, leave);
+        else if (phase === "leave") it.strollTo(OFF, leave);
+        else if (phase === "caught") it.loop("idle");
+        // (centerX is set with the phase that uses it)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [phase]);
+    useEffect(() => {
+        if (beamStep === 3) player.current?.play("lift", () => player.current?.loop("hang"));
+    }, [beamStep]);
+
+    const wave = useCallback(() => {
+        player.current?.play("wave", () => player.current?.loop("idle"));
     }, []);
 
     // Muttering while browsing: show a line, pause, show the next (shuffle
@@ -373,12 +300,7 @@ export const IdleAlien = () => {
             e.stopPropagation();
             e.preventDefault();
             caughtThisVisit.current = true;
-            const el = containerRef.current;
-            if (el) {
-                // Freeze where he stands, mid-escape or not
-                const r = el.getBoundingClientRect();
-                setCenterX(r.left - (window.innerWidth - r.width));
-            }
+            // (he stops where he stands, mid-escape or not)
             bumpCount(CAUGHT_KEY);
             setPhase("caught");
         },
@@ -388,7 +310,7 @@ export const IdleAlien = () => {
     useEffect(() => {
         if (phase !== "caught") return;
         setBubble("Okay, okay. You got me.");
-        wave(1800);
+        wave();
         const timers: number[] = [];
         timers.push(
             window.setTimeout(() => {
@@ -424,7 +346,7 @@ export const IdleAlien = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [phase, collect, wave]);
 
-    // Beam-up: the UFO drops in, lights him up, lifts him, leaves
+    // Beam-up: the saucer drops in, lights him up, lifts him, leaves
     useEffect(() => {
         if (phase !== "beam") {
             setBeamStep(0);
@@ -432,221 +354,61 @@ export const IdleAlien = () => {
         }
         setBubble("Oh. That's my ride.");
         const steps = [
-            [0, 1], // UFO descends
+            [0, 1], // the saucer comes down
             [1300, 2], // beam on
             [1900, 3], // he rises
-            [3900, 4], // beam off, UFO leaves
+            [4300, 4], // beam off, the saucer leaves
         ] as const;
         const timers = steps.map(([ms, step]) => window.setTimeout(() => { setBeamStep(step); if (step === 3) setBubble(null); }, ms));
         timers.push(
             window.setTimeout(() => {
                 lastActivity.current = Date.now();
                 setPhase("hidden");
-            }, 4900),
+            }, 5400),
         );
         return () => timers.forEach(clearTimeout);
     }, [phase]);
 
-    const walking = phase === "walkin";
-    // Leaving after a catch walks the same way out, just not in a panic
-    const fleeing = phase === "flee" || phase === "leave";
-    const profileVisible = phase === "walkin" || phase === "turnF" || phase === "turnS" || fleeing;
-    const frontVisible = phase === "turnF" || phase === "idle" || phase === "startled" || phase === "turnS" || phase === "caught" || phase === "beam";
-    const legDur = phase === "flee" ? 0.28 : night ? 0.8 : 0.6;
-    const striding = walking || fleeing;
-    const gait = phase === "flee" ? "sprint" : night ? "tiptoe" : "walk";
-    const mood: FrontMood = phase === "idle" || phase === "startled" || phase === "caught" || phase === "beam" ? phase : "still";
-
-    const profilePose = useMemo(() => (striding ? stridePose(legDur, gait) : {}), [striding, legDur, gait]);
-    const facePose = useMemo(() => frontPose(mood, waving), [mood, waving]);
-
     if (reduce) return null;
 
-    const containerAnimate =
-        phase === "walkin"
-            ? { x: centerX, scaleX: 1 }
-            : phase === "turnF" || phase === "turnS"
-                ? { x: centerX, scaleX: [1, 0.14, 1] }
-                : phase === "flee" || phase === "leave"
-                    ? { x: 90, scaleX: 1 }
-                    : { x: centerX, scaleX: 1 };
-    const containerTransition =
-        phase === "walkin"
-            // Tiptoes in slowly at night
-            ? { x: { duration: night ? 5.2 : 3.4, ease: "linear" as const }, scaleX: { duration: 0.1 } }
-            : phase === "turnF" || phase === "turnS"
-                ? { duration: 0.34, times: [0, 0.5, 1] }
-                : phase === "flee"
-                    ? { x: { duration: 1.1, ease: "easeIn" as const }, scaleX: { duration: 0.1 } }
-                    : phase === "leave"
-                        ? { x: { duration: 3.6, ease: "linear" as const }, scaleX: { duration: 0.1 } }
-                        : phase === "caught"
-                            ? { duration: 0.05 }
-                            : { duration: 0.2 };
-
-    const turnFade = (visibleNow: boolean, appearing: boolean) =>
-        visibleNow ? (phase === "turnF" || phase === "turnS" ? (appearing ? [0, 0, 1] : [1, 1, 0]) : 1) : 0;
-    const turnFadeT = phase === "turnF" || phase === "turnS" ? { duration: 0.34, times: [0, 0.5, 1] } : { duration: 0.1 };
-
+    const talking = phase === "idle" || phase === "caught" || phase === "beam";
     return (
         <>
-        {/* The fragment he hands over, flying from his hand to the counter */}
-        <AnimatePresence>
-            {shard && (
-                <motion.span
-                    key={shard.key}
-                    aria-hidden
-                    className="pointer-events-none fixed left-0 top-0 z-[5001] block h-3.5 w-3.5 rounded-[3px] bg-gradient-to-br from-teal-100 to-teal-500 shadow-[0_0_14px_rgba(45,212,191,0.9)]"
-                    // rotate here, not rotate-45: the animated transform replaces the class's
-                    initial={{ x: shard.from.x, y: shard.from.y, scale: 0.4, opacity: 0, rotate: 45 }}
-                    animate={{
-                        x: [shard.from.x, (shard.from.x + shard.to.x) / 2, shard.to.x],
-                        y: [shard.from.y, Math.min(shard.from.y, shard.to.y) - 160, shard.to.y],
-                        scale: [0.4, 1.5, 0.8],
-                        opacity: [0, 1, 1],
-                        rotate: [45, 225, 405],
-                    }}
-                    exit={{ scale: 2.2, opacity: 0, transition: { duration: 0.25 } }}
-                    transition={{ duration: 0.95, ease: "easeInOut" }}
-                />
-            )}
-        </AnimatePresence>
-        <div className="pointer-events-none fixed bottom-[8%] right-0 z-[80]" aria-hidden>
-            <AnimatePresence>
-                {phase !== "hidden" && (
-                    <motion.div
-                        initial={{ x: 80, scaleX: 1 }}
-                        animate={containerAnimate}
-                        transition={containerTransition}
-                        exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                        onAnimationComplete={() => {
-                            const p = phaseRef.current;
-                            if (p === "walkin") setPhase("turnF");
-                            else if (p === "turnF") setPhase("idle");
-                            else if (p === "turnS") {
-                                setPhase(afterTurn.current);
-                                afterTurn.current = "flee";
-                            } else if (p === "flee" || p === "leave") {
-                                lastActivity.current = Date.now();
-                                setPhase("hidden");
-                            }
-                        }}
-                        ref={containerRef}
-                        // The hero's name leans away from him (hero-name.tsx)
-                        data-idle-alien
-                        onPointerDown={onCatch}
-                        // Catchable until he is gone; a click on him is not
-                        // "activity", so it cannot startle him first
-                        className={phase === "beam" || phase === "leave" ? "relative" : "pointer-events-auto relative cursor-pointer"}
-                        style={{ width: 54, height: 108 }}
-                    >
-                        {/* His ride: a saucer, and its beam */}
-                        {phase === "beam" && (
-                            <>
-                                <motion.div
-                                    className="pointer-events-none absolute left-1/2 z-0"
-                                    style={{ top: -318, marginLeft: -46, width: 92 }}
-                                    initial={{ y: -420, opacity: 0 }}
-                                    animate={beamStep >= 4 ? { y: -520, opacity: 0 } : { y: 0, opacity: 1 }}
-                                    transition={beamStep >= 4 ? { duration: 0.9, ease: "easeIn" } : { duration: 1.2, ease: "easeOut" }}
-                                >
-                                    <div style={{ transform: "scale(1.6)", transformOrigin: "50% 0%", width: 58, marginLeft: 17 }}>
-                                        <Ufo reduce={false} hatchOpen={beamStep >= 2 && beamStep < 4} thrust={beamStep === 1 || beamStep >= 4} />
-                                    </div>
-                                </motion.div>
-                                <motion.div
-                                    className="pointer-events-none absolute left-1/2 z-0"
-                                    style={{
-                                        top: -290,
-                                        bottom: -6,
-                                        width: 130,
-                                        marginLeft: -65,
-                                        clipPath: "polygon(43% 0, 57% 0, 100% 100%, 0 100%)",
-                                        background: "linear-gradient(to bottom, rgba(186,230,253,0.55), rgba(125,211,252,0.18))",
-                                    }}
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: beamStep === 2 || beamStep === 3 ? [0.75, 1, 0.8] : 0 }}
-                                    transition={beamStep === 2 || beamStep === 3 ? { duration: 0.6, repeat: Infinity, repeatType: "mirror" } : { duration: 0.35 }}
+            <AlienShard shard={shard} />
+            <div className="pointer-events-none fixed bottom-[7%] right-0 z-[80]" aria-hidden>
+                <AnimatePresence>
+                    {out && (
+                        <motion.div key="alien" exit={{ opacity: 0, transition: { duration: 0.2 } }}>
+                            <div
+                                ref={containerRef}
+                                // The hero's name leans away from him (hero-name.tsx)
+                                data-idle-alien
+                                onPointerDown={onCatch}
+                                // Catchable until he is gone; a click on him is not
+                                // "activity", so it cannot startle him first
+                                className={phase === "beam" || phase === "leave" ? "relative" : "pointer-events-auto relative cursor-pointer"}
+                                style={{ width: 60, height: 140, transform: `translateX(${OFF}px)` }}
+                            >
+                                {phase === "beam" && <AlienRide step={beamStep} />}
+                                <AlienBubble text={talking ? bubble : null} startled={phase === "startled"} />
+                                {/* where he stands: his shadow, gone once he's off the ground */}
+                                <span
+                                    className="absolute -bottom-[3px] left-1/2 h-[9px] w-[62px] -translate-x-1/2 rounded-[50%] transition-opacity duration-500"
+                                    style={{ background: "radial-gradient(ellipse, rgba(0,0,0,0.6), rgba(0,0,0,0.28) 45%, transparent 70%)", opacity: beamStep >= 3 ? 0 : 1 }}
                                 />
-                            </>
-                        )}
-                        {/* Browsing mutters: anchored above the head, grows upward */}
-                        <div className="pointer-events-none absolute bottom-full left-0 right-0 z-10 mb-1.5 flex items-end justify-center">
-                            <AnimatePresence>
-                                {(phase === "idle" || phase === "caught" || phase === "beam") && bubble && (
-                                    <motion.div
-                                        key={bubble}
-                                        initial={{ opacity: 0, y: 6, scale: 0.9 }}
-                                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                                        exit={{ opacity: 0, y: 4, scale: 0.9 }}
-                                        transition={{ duration: 0.25, ease: "easeOut" }}
-                                        className="relative w-max max-w-[280px] shrink-0 rounded-xl border border-teal-400/40 bg-black/85 px-3.5 py-1.5 text-center font-mono text-[11px] leading-snug text-teal-100 shadow-[0_0_14px_rgba(45,212,191,0.25)]"
-                                        style={{ transformOrigin: "bottom center" }}
-                                    >
-                                        {bubble}
-                                        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r border-teal-400/40 bg-black/85" />
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                        </div>
-
-                        {/* Caught! */}
-                        <div className="pointer-events-none absolute bottom-full left-0 right-0 z-20 mb-1.5 flex justify-center">
-                            <AnimatePresence>
-                                {phase === "startled" && (
-                                    <motion.div
-                                        initial={{ scale: 0, opacity: 0 }}
-                                        animate={{ scale: 1, opacity: 1 }}
-                                        exit={{ scale: 0.6, opacity: 0 }}
-                                        transition={{ type: "spring", stiffness: 500, damping: 18 }}
-                                        className="rounded-full border border-teal-400/50 bg-black/85 px-2 py-0.5 font-mono text-base font-bold text-teal-300"
-                                    >
-                                        !
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                        </div>
-
-                        {/* Lifted up the beam, shrinking into the distance */}
-                        <motion.div
-                            className="absolute inset-0"
-                            animate={beamStep >= 3 ? { y: -300, scale: 0.3, opacity: 0 } : { y: 0, scale: 1, opacity: 1 }}
-                            transition={beamStep >= 3 ? { duration: 1.9, ease: "easeIn" } : { duration: 0 }}
-                        >
-                        {/* Step-bounce while striding, calm bob while browsing */}
-                        <motion.div
-                            className="absolute inset-0"
-                            animate={striding ? { y: [0, -2, 0] } : { y: [0, -1.5, 0] }}
-                            transition={
-                                striding
-                                    ? { duration: legDur / 2, repeat: Infinity, ease: "easeInOut" }
-                                    : { duration: 2.6, repeat: Infinity, ease: "easeInOut" }
-                            }
-                        >
-                            <svg viewBox="0 0 256 512" width="54" height="108" style={{ overflow: "visible", display: "block" }}>
-                                {/* ground shadow */}
-                                <ellipse cx="128" cy="503" rx="58" ry="9" fill="rgba(0,0,0,0.4)" />
-
-                                {/* In profile: walking in, fleeing, strolling off */}
-                                <motion.g
-                                    animate={{ opacity: turnFade(profileVisible, phase === "turnS") }}
-                                    transition={turnFadeT}
-                                    style={fleeing || phase === "turnS" ? { transform: "scaleX(-1)", transformOrigin: "128px 256px" } : undefined}
+                                {/* Lifted up the beam, shrinking into the distance */}
+                                <motion.div
+                                    className="absolute inset-0"
+                                    animate={beamStep >= 3 ? { y: -330, scale: 0.28, opacity: [1, 1, 0] } : { y: 0, scale: 1, opacity: 1 }}
+                                    transition={beamStep >= 3 ? { duration: 2.3, ease: [0.5, 0, 0.75, 0.6] } : { duration: 0 }}
                                 >
-                                    <AlienProfile pose={profilePose} />
-                                </motion.g>
-
-                                {/* Facing you: browsing, startled, caught, beamed up */}
-                                <motion.g animate={{ opacity: turnFade(frontVisible, phase === "turnF") }} transition={turnFadeT}>
-                                    <AlienFront pose={facePose} handL={night ? TORCH : undefined} />
-                                </motion.g>
-                            </svg>
+                                    <canvas ref={canvasRef} className="pointer-events-none absolute left-1/2 max-w-none -translate-x-1/2" style={{ bottom: -8 }} />
+                                </motion.div>
+                            </div>
                         </motion.div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </div>
+                    )}
+                </AnimatePresence>
+            </div>
         </>
     );
 };

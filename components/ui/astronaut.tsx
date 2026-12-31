@@ -1,9 +1,9 @@
 "use client";
-import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
 import { onBeat } from "@/lib/calm";
 import { kolkataNow } from "@/lib/kolkata";
-import { ASTRONAUT_SVG } from "./astronaut-art";
+import { ATTACH, FRAME, NOZZLES, SHEET_STYLE, VISOR, WAVE, turnFrame, type Pt, type Sheet } from "./astronaut-frames";
 
 // A little astronaut floating in the hero, on a tether.
 //
@@ -20,32 +20,9 @@ import { ASTRONAUT_SVG } from "./astronaut-art";
 // writing transforms directly, and it only runs while the hero is on screen.
 // Reduced motion gets a still astronaut on a slack cable.
 //
-// The artwork (astronaut-art.ts) is behind a small rig: the waving arm, the
-// visor glint, the nozzles and the cable attachment are all it exposes.
-
-type Pt = { x: number; y: number };
-
-type Rig = {
-    w: number;
-    h: number;
-    /** Where the cable meets the backpack, in art px. */
-    attach: Pt;
-    /** Jetpack nozzle openings, in art px. */
-    nozzles: [Pt, Pt];
-};
-
-// Drawn at half the SVG's 120 x 150 viewBox. The cable leaves the jetpack's
-// top corner on the anchor's side; nozzles are the SVG's #astro-nozzle-*
-const ART_SCALE = 0.5;
-const RIG: Rig = {
-    w: 120 * ART_SCALE,
-    h: 150 * ART_SCALE,
-    attach: { x: 34 * ART_SCALE, y: 62 * ART_SCALE },
-    nozzles: [
-        { x: 38 * ART_SCALE, y: 107 * ART_SCALE },
-        { x: 82 * ART_SCALE, y: 107 * ART_SCALE },
-    ],
-};
+// He's NASA's own model of its spacewalking suit, photographed once by a path
+// tracer: at rest, through a wave and through a full turn, so that thrown he
+// really tumbles (astronaut-frames.ts). The page only shows the pictures.
 
 // Cable: anchored off to the upper left, long enough to hang slack at rest
 const ANCHOR: Pt = { x: -130, y: -90 };
@@ -61,11 +38,24 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
     const reduce = useReducedMotion();
     const rootRef = useRef<HTMLDivElement>(null);
     const bodyRef = useRef<HTMLDivElement>(null);
-    const artRef = useRef<HTMLDivElement>(null);
-    const cableRef = useRef<SVGPathElement>(null);
+    const sheetRef = useRef<HTMLDivElement>(null);
+    const stillRef = useRef<HTMLImageElement>(null);
+    const glintRef = useRef<HTMLSpanElement>(null);
+    const cableRef = useRef<SVGGElement>(null);
     const exhaustRef = useRef<HTMLDivElement>(null);
     const [asleep, setAsleep] = useState(false);
     const [startled, setStartled] = useState(false);
+    // The sheet he moves by comes once the page has settled; the still is there from the start
+    const [moves, setMoves] = useState(false);
+    useEffect(() => {
+        if (reduce) return;
+        const id = window.setTimeout(() => {
+            const sheet = new Image();
+            sheet.onload = () => setMoves(true);
+            sheet.src = "/hero/astronaut-moves.webp";
+        }, 2500);
+        return () => window.clearTimeout(id);
+    }, [reduce]);
     const sleepRef = useRef(false);
     const wakeUntil = useRef(0);
 
@@ -88,7 +78,25 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
         const cable = cableRef.current;
         const exhaustLayer = exhaustRef.current;
         if (!root || !body || !cable || !exhaustLayer) return;
-        const rig = RIG;
+        const size = { w: root.offsetWidth, h: root.offsetHeight };
+        const measure = () => Object.assign(size, { w: root.offsetWidth, h: root.offsetHeight });
+        const on = (p: Pt): Pt => ({ x: p.x * size.w, y: p.y * size.h });
+
+        // --- Which picture of him is up ---
+        const sheet = sheetRef.current;
+        let shown: Sheet = "rest";
+        const show = (f: Sheet) => {
+            if (f === shown || !sheet?.style.backgroundImage) return; // (the sheet isn't here yet)
+            shown = f;
+            const { x, y } = FRAME[f];
+            sheet.style.backgroundPosition = `${x}% ${y}%`;
+            // At rest it's the still underneath, sharp from the first paint
+            sheet.style.opacity = f === "rest" ? "0" : "1";
+            if (stillRef.current) stillRef.current.style.opacity = f === "rest" ? "1" : "0";
+        };
+        let waveAt = -1; // when the wave playing began
+        let turn = 0; // how far round he has turned, in 24ths
+        let turnV = 0;
 
         const pos: Pt = { x: 0, y: 0 };
         const vel: Pt = { x: 0, y: 0 };
@@ -122,8 +130,8 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
 
         // A point on the art, rotated with the body, in root coordinates
         const onArt = (pt: Pt, bob: number): Pt => {
-            const cx = rig.w / 2;
-            const cy = rig.h / 2;
+            const cx = size.w / 2;
+            const cy = size.h / 2;
             const dx = pt.x - cx;
             const dy = pt.y - cy;
             const c = Math.cos(angle);
@@ -150,8 +158,9 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                 vel.y *= damp;
                 if (mode === "free") {
                     // Cable: once taut, it hauls him back and eats the outward speed
-                    const bx = pos.x + rig.attach.x - ANCHOR.x;
-                    const by = pos.y + rig.attach.y - ANCHOR.y;
+                    const at = on(ATTACH);
+                    const bx = pos.x + at.x - ANCHOR.x;
+                    const by = pos.y + at.y - ANCHOR.y;
                     const dist = Math.hypot(bx, by);
                     if (dist > CABLE_LEN) {
                         const nx = bx / dist;
@@ -161,6 +170,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                             vel.x -= out * nx * 1.4;
                             vel.y -= out * ny * 1.4;
                             spin += out * 0.004 * (Math.random() > 0.5 ? 1 : -1);
+                            turnV += out * 0.02;
                         }
                         pos.x -= nx * (dist - CABLE_LEN) * 0.5;
                         pos.y -= ny * (dist - CABLE_LEN) * 0.5;
@@ -195,8 +205,8 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                 pos.y = py;
                 angle += (Math.max(-0.5, Math.min(0.5, mvx * 0.0008)) - angle) * 6 * dt;
                 // Jetpack: two plumes, opposite the direction of travel
-                for (const n of rig.nozzles) {
-                    const p = onArt(n, 0);
+                for (const n of NOZZLES) {
+                    const p = onArt(on(n), 0);
                     const sp = Math.hypot(mvx, mvy) || 1;
                     puff(p.x, p.y, (-mvx / sp) * 90 + (Math.random() - 0.5) * 30, (-mvy / sp) * 90 + 40 + Math.random() * 30);
                 }
@@ -209,6 +219,21 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                 }
             }
 
+            // Turning: he keeps what the throw gave him, then comes round to face the page again
+            if (mode === "free" || mode === "snapped") {
+                turn += turnV * dt;
+                turnV *= Math.pow(0.5, dt);
+            }
+            if (mode === "return" || mode === "idle" || (mode === "free" && now - releasedAt > 900)) {
+                turnV *= Math.pow(0.02, dt);
+                turn += turnV * dt + (Math.round(turn / 24) * 24 - turn) * Math.min(1, 2.6 * dt);
+                if (Math.abs(turn - Math.round(turn / 24) * 24) < 0.4) turn = turnV = 0;
+            }
+            const waved = waveAt < 0 ? -1 : Math.floor((now - waveAt) / WAVE.ms);
+            if (waved >= WAVE.frames.length) waveAt = -1;
+            show(turn ? turnFrame(turn) : waved >= 0 && waved < WAVE.frames.length ? WAVE.frames[waved] : "rest");
+            if (glintRef.current) glintRef.current.style.opacity = turn ? "0" : sleeping ? "0.2" : "1";
+
             // Cable fades out on a snap, back in once he is home
             cableAlpha += ((tethered ? 1 : 0) - cableAlpha) * Math.min(1, dt * (tethered ? 3 : 14));
 
@@ -220,13 +245,14 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             body.style.transform = `translate(${pos.x}px, ${pos.y + bob}px) rotate(${angle + rest}rad)`;
 
             // Cable: slack droops, taut is straight
-            const b = onArt(rig.attach, bob);
+            const b = onArt(on(ATTACH), bob);
             const dist = Math.hypot(b.x - ANCHOR.x, b.y - ANCHOR.y);
             const slack = Math.max(0, CABLE_LEN - dist) / CABLE_LEN;
             const mx = (ANCHOR.x + b.x) / 2;
             const my = (ANCHOR.y + b.y) / 2 + slack * 110;
-            cable.setAttribute("d", `M ${ANCHOR.x} ${ANCHOR.y} Q ${mx} ${my} ${b.x} ${b.y}`);
-            cable.style.opacity = String(cableAlpha * 0.75);
+            const line = `M ${ANCHOR.x} ${ANCHOR.y} Q ${mx} ${my} ${b.x} ${b.y}`;
+            for (const strand of cable.children) strand.setAttribute("d", line);
+            cable.style.opacity = String(cableAlpha * 0.85);
 
             // Exhaust
             for (const p of puffs) {
@@ -238,9 +264,9 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                 p.x += p.vx * dt;
                 p.y += p.vy * dt;
                 const k = 1 - p.life / p.max;
-                p.el.style.opacity = String(k * 0.9);
-                p.el.style.background = p.gold ? "#fde68a" : k > 0.6 ? "#fef3c7" : "#fb923c";
-                p.el.style.transform = `translate(${p.x - 3}px, ${p.y - 3}px) scale(${0.5 + (1 - k) * 1.3})`;
+                p.el.style.opacity = String(p.gold ? k : k * 0.6);
+                p.el.style.background = p.gold ? "radial-gradient(#fff, #fde68a 45%, transparent 70%)" : "radial-gradient(rgba(255,255,255,0.75), rgba(203,225,255,0.28) 45%, transparent 70%)";
+                p.el.style.transform = `translate(${p.x - 3}px, ${p.y - 3}px) scale(${p.gold ? 0.8 + (1 - k) : 0.8 + (1 - k) * 3.6})`;
             }
 
             if (!onScreen) letGo();
@@ -254,7 +280,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             if (!leave) {
                 last = performance.now();
                 // (drifting at his post he moves slowly; thrown, dragged or flying back, at every frame)
-                leave = onBeat(step, () => mode !== "idle" || puffs.some((p) => p.life < p.max && p.vx !== 0));
+                leave = onBeat(step, () => mode !== "idle" || waveAt >= 0 || puffs.some((p) => p.life < p.max && p.vx !== 0));
             }
         };
 
@@ -299,7 +325,8 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                 vel.x = (z.x - a.x) / dtS;
                 vel.y = (z.y - a.y) / dtS;
             }
-            spin = vel.x * 0.006;
+            spin = vel.x * 0.0035;
+            turnV = Math.max(-40, Math.min(40, vel.x * 0.022));
             releasedAt = now;
             const speed = Math.hypot(vel.x, vel.y);
             if (speed > SNAP_SPEED && tethered) {
@@ -307,7 +334,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                 tethered = false;
                 mode = "snapped";
                 snappedAt = now;
-                const b = onArt(rig.attach, 0);
+                const b = onArt(on(ATTACH), 0);
                 for (let i = 0; i < 8; i++) {
                     const a = (i / 8) * Math.PI * 2;
                     puff(b.x, b.y, Math.cos(a) * 160, Math.sin(a) * 160, true);
@@ -334,33 +361,10 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             }
         };
 
-        // Wave: the right arm swings up and back a few times
-        // Parts are looked up when used, never cached: the inlined SVG can be
-        // re-created under us, and a cached node would be a detached copy.
-        // That is exactly how the wave once silently animated nothing.
-        const part = (id: string) => body.querySelector<SVGElement>(`#${id}`);
-
+        // One wave at a time: the timed wave could land mid-click-wave
         const wave = () => {
-            const arm = part("astro-arm-wave");
-            // One wave at a time: the timed wave could land mid-click-wave
-            if (!arm || sleepRef.current || arm.getAnimations().length) return;
-            // At rest the arm hangs at his side (the art's own style: rotate 130
-            // about the shoulder). The wave raises it to the drawn pose (0),
-            // swings wide enough to read at 60px tall, and lowers it again;
-            // when it ends the resting style takes over.
-            arm.animate(
-                [
-                    { transform: "rotate(130deg)", offset: 0 },
-                    { transform: "rotate(0deg)", offset: 0.18 },
-                    { transform: "rotate(-40deg)", offset: 0.3 },
-                    { transform: "rotate(22deg)", offset: 0.44 },
-                    { transform: "rotate(-40deg)", offset: 0.58 },
-                    { transform: "rotate(22deg)", offset: 0.72 },
-                    { transform: "rotate(0deg)", offset: 0.84 },
-                    { transform: "rotate(130deg)", offset: 1 },
-                ],
-                { duration: 2300, easing: "ease-in-out" },
-            );
+            if (sleepRef.current || waveAt >= 0 || mode === "snapped") return;
+            waveAt = performance.now();
         };
 
         // Awake, he waves every so often
@@ -372,18 +376,15 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             }, 11000 + Math.random() * 9000);
         };
 
-        // Visor glint leans toward the cursor
+        // The light in his visor leans toward the cursor
         const onPointer = (e: PointerEvent) => {
-            const g = part("astro-glint");
+            const g = glintRef.current;
             if (!g || !onScreen) return;
-            g.style.transition = "transform 0.3s ease-out, opacity 0.6s";
             const r = body.getBoundingClientRect();
-            const dx = e.clientX - (r.left + r.width / 2);
-            const dy = e.clientY - (r.top + r.height * 0.25);
+            const dx = e.clientX - (r.left + r.width * VISOR.x);
+            const dy = e.clientY - (r.top + r.height * VISOR.y);
             const d = Math.hypot(dx, dy) || 1;
-            // In viewBox units. The visor spans x 42-78 and the glint rests left
-            // of centre at 52, so it travels further right than left to stay on it
-            g.setAttribute("transform", `translate(${5 + (dx / d) * 11} ${(dy / d) * 7})`);
+            g.style.transform = `translate(${(dx / d) * size.w * 0.045}px, ${(dy / d) * size.h * 0.03}px)`;
         };
 
         const io = new IntersectionObserver(([entry]) => {
@@ -408,6 +409,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             helloTimer = setTimeout(() => onClickBody(), 600);
         };
         window.addEventListener("alien-hello", onHello);
+        window.addEventListener("resize", measure);
 
         body.addEventListener("pointerdown", onDown);
         window.addEventListener("pointermove", onMove);
@@ -421,6 +423,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             clearTimeout(waveTimer);
             clearTimeout(helloTimer);
             window.removeEventListener("alien-hello", onHello);
+            window.removeEventListener("resize", measure);
             io.disconnect();
             body.removeEventListener("pointerdown", onDown);
             window.removeEventListener("pointermove", onMove);
@@ -431,10 +434,14 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
     }, [reduce]);
 
     return (
-        <div ref={rootRef} className={`pointer-events-none absolute z-[55] ${className ?? ""}`} style={{ width: RIG.w, height: RIG.h }}>
-            {/* Cable, drawn behind him in the same coordinates */}
+        <div ref={rootRef} className={`pointer-events-none absolute z-[55] h-[112px] w-[90px] lg:h-[146px] lg:w-[117px] ${className ?? ""}`}>
+            {/* Cable, drawn behind him in the same coordinates: braided steel in a white sheath */}
             <svg aria-hidden className="pointer-events-none absolute left-0 top-0 overflow-visible" width="1" height="1">
-                <path ref={cableRef} fill="none" stroke="#cbd5e1" strokeWidth="1.4" strokeLinecap="round" strokeDasharray="1 0" />
+                <g ref={cableRef} fill="none" strokeLinecap="round">
+                    <path stroke="#64748b" strokeWidth="2.6" />
+                    <path stroke="#e2e8f0" strokeWidth="1.5" />
+                    <path stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="1.2 3.2" />
+                </g>
             </svg>
             <div ref={exhaustRef} aria-hidden className="pointer-events-none absolute left-0 top-0" />
 
@@ -442,18 +449,24 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                 ref={bodyRef}
                 role="img"
                 aria-label={asleep ? "A sleeping astronaut on a tether. Click to wake him." : "A floating astronaut on a tether. Drag to toss him; throw hard to snap the cable."}
-                className="pointer-events-auto absolute left-0 top-0 cursor-grab touch-none select-none active:cursor-grabbing"
-                style={{ width: RIG.w, height: RIG.h, transformOrigin: "50% 50%" }}
+                className="pointer-events-auto absolute left-0 top-0 h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
+                style={{ transformOrigin: "50% 50%" }}
             >
-                <div ref={artRef} className="relative h-full w-full" style={{ filter: "drop-shadow(0 0 8px rgba(251,191,36,0.16))" }}>
-                    <SvgArt asleep={asleep} />
+                <div className="relative h-full w-full transition-[filter] duration-700" style={{ filter: asleep ? "brightness(0.72) saturate(0.85)" : undefined }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 6 KB, already its exact size */}
+                    <img ref={stillRef} src="/hero/astronaut.webp" alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+                    <div ref={sheetRef} aria-hidden className="absolute inset-0 opacity-0" style={moves ? SHEET_STYLE : undefined} />
+                    <span
+                        ref={glintRef}
+                        aria-hidden
+                        className="absolute h-[7%] w-[9%] rounded-full mix-blend-screen transition-[transform,opacity] duration-300 ease-out"
+                        style={{ left: `${(VISOR.x - 0.045) * 100}%`, top: `${(VISOR.y - 0.035) * 100}%`, background: "radial-gradient(rgba(255,244,214,0.85), rgba(255,214,130,0.3) 45%, transparent 70%)" }}
+                    />
                 </div>
 
-                {/* Sleep: a slow drift of z's */}
+                {/* Sleep: a slow drift of z's, just off the helmet's upper right */}
                 {asleep && !reduce && (
-                    // Just off the helmet's upper right (the helmet is centred at 30, 20 in
-                    // this 60 x 75 box, radius 12.5); the SVG's empty margin put them adrift
-                    <div aria-hidden className="pointer-events-none absolute" style={{ left: 38, top: 6 }}>
+                    <div aria-hidden className="pointer-events-none absolute" style={{ left: "68%", top: "8%" }}>
                         {[0, 1, 2].map((i) => (
                             <span
                                 key={i}
@@ -468,7 +481,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                     </div>
                 )}
                 {startled && (
-                    <span aria-hidden className="pointer-events-none absolute -right-2 -top-5 font-mono text-base font-bold text-amber-300">
+                    <span aria-hidden className="pointer-events-none absolute right-[14%] top-0 font-mono text-base font-bold text-amber-300">
                         !
                     </span>
                 )}
@@ -476,30 +489,3 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
         </div>
     );
 };
-
-// Built once. A fresh { __html } object on every render made React rewrite the
-// markup whenever the hero re-rendered (its glitch and typewriter do, often),
-// replacing the arm mid-wave with a new one at rest. The same thing, with
-// cached parts, once made the wave animate nothing at all.
-const SVG_HTML = { __html: ASTRONAUT_SVG };
-
-// The SVG artwork. Its parts are found by id when needed (see part() above).
-// Memoised on asleep, so a parent re-render never reaches the markup.
-const SvgArt = memo(function SvgArt({ asleep }: { asleep: boolean }) {
-    const hostRef = useRef<HTMLDivElement>(null);
-
-    // Asleep: chest lights off, visor glint dimmed
-    useEffect(() => {
-        const host = hostRef.current;
-        if (!host) return;
-        host.querySelectorAll<SVGCircleElement>('circle[r="2.2"]').forEach((c) => {
-            if (!c.dataset.on) c.dataset.on = c.getAttribute("fill") ?? "";
-            c.setAttribute("fill", asleep ? "#475569" : c.dataset.on);
-        });
-        const glint = host.querySelector<SVGElement>("#astro-glint");
-        if (glint) glint.style.opacity = asleep ? "0.25" : "1";
-    }, [asleep]);
-
-    // Our own static file, never user input
-    return <div ref={hostRef} className="h-full w-full" dangerouslySetInnerHTML={SVG_HTML} />;
-});

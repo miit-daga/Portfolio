@@ -62,7 +62,39 @@ function buildLights(scene: THREE.Scene, lamps: THREE.Vector3[], dot: THREE.Text
     return { floods, sprite };
 }
 
-export function buildStation(canvas: HTMLCanvasElement, still: boolean) {
+/** What it sends goes out of the bowl as a beam: waves of light, one after another, soft at its sides and gone a little way up. */
+function buildBeam(scene: THREE.Scene) {
+    const shape = new THREE.CylinderGeometry(11.5, 8.6, BEAM, 64, 1, true).translate(0, BEAM / 2, 0);
+    const light = new THREE.ShaderMaterial({
+        uniforms: { t: { value: 0 }, much: { value: 0 } },
+        vertexShader: `varying float up; varying float side;
+            void main() {
+                up = uv.y;
+                vec4 at = modelViewMatrix * vec4(position, 1.0);
+                side = abs(dot(normalize(normalMatrix * normal), normalize(-at.xyz)));
+                gl_Position = projectionMatrix * at;
+            }`,
+        fragmentShader: `varying float up; varying float side; uniform float t; uniform float much;
+            void main() {
+                float wave = pow(0.5 + 0.5 * cos(6.2832 * (up * 2.6 - t * 3.2)), 5.0);
+                float a = pow(1.0 - up, 1.35) * pow(side, 1.5) * (0.2 + 0.6 * wave) * much;
+                gl_FragColor = vec4(0.55, 1.0, 0.92, a);
+            }`,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+    });
+    const beam = new THREE.Mesh(shape, light);
+    beam.visible = false;
+    scene.add(beam);
+    return { beam, light };
+}
+const BEAM = 28; // metres of it drawn
+/** The way it points before it's told: ground-station.webp, shown until it's here, is this very view. */
+export const PARKED: Aim = { az: 205, el: 38 };
+
+export function buildStation(canvas: HTMLCanvasElement, still: boolean, onFirst?: () => void) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -82,11 +114,20 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean) {
     const heard = sprite(new THREE.Vector3(), 0x9ff5e6, 1);
     spark.visible = heard.visible = false;
 
-    let now: Aim = { az: 205, el: 38 };
+    const { beam, light } = buildBeam(scene);
+
+    // the graphics card gets it ready on its own time; the page isn't held up for it
+    let compiled = false;
+    let over = false;
+    const begin = () => {
+        if (over) return;
+        compiled = dirty = true;
+    };
+    let now: Aim = { ...PARKED };
     let want: Aim = { ...now };
     let speed = { az: 0, el: 0 };
     let dirty = true;
-    let signals: { from: THREE.Vector3; at: number; done?: () => void }[] = [];
+    let signals: { from: THREE.Vector3; at: number; done?: () => void; out?: boolean }[] = [];
     let onArrive: { go: () => void } | null = null;
     const v = new THREE.Vector3();
 
@@ -115,10 +156,11 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean) {
             return false;
         });
         const s = signals[0];
-        spark.visible = heard.visible = false;
+        spark.visible = heard.visible = beam.visible = false;
         if (!s) return;
         const f = (t - s.at) / 1000 / CROSSING;
         dish.focus(v);
+        if (s.out) return showSending(f);
         if (f < 1) {
             spark.visible = f > 0;
             // (out of the dark, to the bowl, and back to the small mirror)
@@ -137,18 +179,37 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean) {
         heard.scale.setScalar(4 + 16 * k);
         heard.material.opacity = 1 - k;
     };
+    /** From the small mirror down into the bowl, and away the way it's pointing. */
+    const showSending = (f: number) => {
+        const from = dish.middle(new THREE.Vector3());
+        const away = direction(now);
+        spark.visible = f < 1.25;
+        spark.position.copy(f < 0.16 ? v.clone().lerp(from, f / 0.16) : from.clone().addScaledVector(away, AWAY * Math.pow((f - 0.16) / 1.1, 1.9)));
+        spark.scale.setScalar(5.5);
+        beam.visible = f > 0.1;
+        beam.position.copy(from);
+        beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), away);
+        light.uniforms.t.value = f;
+        light.uniforms.much.value = Math.max(0, Math.sin(Math.PI * Math.min(1, (f - 0.1) / 1.5)));
+    };
+    let painted = false;
     const paint = () => {
         dish.point(now.az, now.el);
         dish.group.updateMatrixWorld(true);
         beacon.position.copy(dish.focus(v)).addScaledVector(direction(now), 3.1);
         renderer.shadowMap.needsUpdate = true;
         renderer.render(scene, camera);
+        if (!painted) {
+            painted = true;
+            onFirst?.();
+        }
     };
     let last = performance.now();
     const moving = () => !settled() || signals.length > 0;
     const step = (t: number) => {
         const dt = Math.min(0.05, (t - last) / 1000);
         last = t;
+        if (!compiled) return;
         if (!dirty && !moving()) return;
         const was = settled();
         turn(dt);
@@ -157,7 +218,9 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean) {
         dirty = moving();
         paint();
     };
-    const rest = onBeat(step, moving);
+    const rest = onBeat(step, () => compiled && moving());
+    beam.visible = true; // (so that it's got ready with the rest)
+    renderer.compileAsync(scene, camera).then(begin, begin);
 
     return {
         resize(w: number, h: number) {
@@ -186,6 +249,12 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean) {
             signals.push({ from: start, at: performance.now(), done });
             dirty = true;
         },
+        /** Sends something out, the way it's pointing. */
+        send() {
+            if (still) return;
+            signals = [{ from: new THREE.Vector3(), at: performance.now(), out: true }];
+            dirty = true;
+        },
         /** Something at a spot on the picture (0 to 1 across and down): where that is, a little nearer than the dish so its bowl shows, and which way to look for it. */
         spot(x: number, y: number) {
             const at = new THREE.Vector3(x * 2 - 1, 1 - y * 2, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(camera.position.length() * 0.78).add(camera.position);
@@ -193,6 +262,7 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean) {
             return { at, aim: { az: (Math.atan2(d.x, -d.z) / RAD + 360) % 360, el: Math.asin(d.y) / RAD } };
         },
         dispose() {
+            over = true;
             rest();
             dish.dispose();
             yard.dispose();
