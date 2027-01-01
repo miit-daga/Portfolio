@@ -10,7 +10,7 @@ import {
     useReducedMotion,
     type MotionValue,
 } from "framer-motion";
-import { RocketIcon } from "./ui/rocket"; // Reusing your existing icon
+import { RocketIcon } from "./ui/rocket";
 import { CalmLoop } from "./ui/calm-loop";
 import { useMedia } from "@/lib/use-media";
 

@@ -1,6 +1,6 @@
 'use client';
 import React from 'react';
-import { HoverEffectPublications } from "@/components/ui/card-hover-effect-publications"; // New import
+import { HoverEffectPublications } from "@/components/ui/card-hover-effect-publications";
 import Heading from "@/components/Heading";
 import { accentVars, getSection } from "@/constants/sections";
 import { OrcidIcon } from "@/components/ui/orcid-icon";
