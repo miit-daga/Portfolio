@@ -666,7 +666,8 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
                     <input
                         value={text}
                         onChange={(e) => setText(e.target.value.slice(0, 200))}
-                        onKeyDown={(e) => e.key === "Enter" && send()}
+                        // (not the Enter that only confirms what an input method is composing)
+                        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && send()}
                         placeholder="Message"
                         aria-label="Message"
                         className="min-w-0 flex-1 rounded-full bg-white/10 px-1.5 py-[2px] text-[6.5px] text-white outline-none placeholder:text-neutral-500 focus:bg-white/15"
