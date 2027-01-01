@@ -101,6 +101,12 @@ export const HeroTypewriterEffect = ({
         if (!el || !cursor.current) return
         const blinker = cursor.current
         const letters = [...el.querySelectorAll<HTMLElement>("[data-letter]")]
+        // Less motion: the line is simply there
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            for (const l of letters) Object.assign(l.style, { display: "inline-block", opacity: "1" })
+            blinker.style.display = "none"
+            return
+        }
         let live = false
         let stop: (() => void) | null = null
         const io = new IntersectionObserver(
