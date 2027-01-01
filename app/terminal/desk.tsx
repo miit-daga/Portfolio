@@ -841,7 +841,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                 />
 
                 <Halo {...light} />
-                <Display asleep={asleep} glow={glow} />
+                <Display glow={glow} />
                 <Webcam live={camLive} onClick={selfie} />
                 <Tower ref={portRef} level={level} tint={tint} on={on} asleep={asleep} plugged={plugged} unmounted={unmounted} onPower={power} onPull={pull} hdd={hdd} />
                 <Duck quack={quack} onClick={askDuck} />

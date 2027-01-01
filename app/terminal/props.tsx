@@ -20,7 +20,7 @@ const BEZEL = 14;
 /** Where the terminal shows, in design units */
 export const SCREEN = { x: DISPLAY.x + RIM + BEZEL, y: DISPLAY.y + RIM + BEZEL, w: DISPLAY.w - 2 * (RIM + BEZEL), h: DISPLAY.h - 2 * (RIM + BEZEL) };
 
-export function Display({ asleep, glow }: { asleep: boolean; glow: string }) {
+export function Display({ glow }: { glow: string }) {
     return (
         <>
             {/* the stand: an aluminium arm, and its foot */}
@@ -33,8 +33,7 @@ export function Display({ asleep, glow }: { asleep: boolean; glow: string }) {
             >
                 <div className="h-full w-full rounded-[12px] bg-[#0a0a0b]" style={{ padding: BEZEL }}>
                     <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-black">
-                        {/* the terminal is laid over this hole (desk.tsx); asleep, the panel goes dark */}
-                        {asleep && <div className="absolute inset-0 bg-black" />}
+                        {/* the terminal is laid over this hole (desk.tsx) */}
                     </div>
                 </div>
             </div>
