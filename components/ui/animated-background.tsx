@@ -13,6 +13,7 @@ import { subscribeIss } from "@/lib/iss"
 import { isAsleep, onBeat, setPageResting } from "@/lib/calm"
 import { FlightAgain, SolarFlight, fetchFlight } from "@/components/ui/solar-flight"
 import { makeAudio } from "@/lib/audio"
+import { resolveSkyHour } from "@/lib/sky"
 
 // (asked for when it's opened: it brings its animation library with it)
 const YearRing = dynamic(() => import("@/components/ui/year-ring").then((m) => m.YearRing), { ssr: false })
@@ -508,7 +509,7 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
     // Preview any state with ?sky=<0-23> in the URL (e.g. /?sky=2)
     const skyParam = new URLSearchParams(window.location.search).get("sky")
     const skyOverride = skyParam !== null && !Number.isNaN(Number(skyParam))
-    const hour = skyOverride ? ((Number(skyParam) % 24) + 24) % 24 : new Date().getHours()
+    const hour = Math.floor(resolveSkyHour())
     const isNight = hour >= 20 || hour < 5
     const isDay = hour >= 7 && hour < 17
     const AREA_PER_STAR = isNight ? 1800 : isDay ? 2800 : 2250
@@ -817,7 +818,7 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
       // the solar system round it: the far side, then the Sun, then the near side
       implode = isImploding ? implode * 0.96 : 1
       // (the Sun where the view's camera puts it, zoomed in)
-      const sunSeen = solar.layout(canvas.width, canvas.height, lastSun, mouseRef.current, implode, { e: skyE, left: sunLeft(canvas.width, canvas.height), centre: sunCentre(canvas.width, canvas.height) })
+      const sunSeen = solar.layout(canvas.width, canvas.height, lastSun, implode, { e: skyE, left: sunLeft(canvas.width, canvas.height), centre: sunCentre(canvas.width, canvas.height) })
       const tNow = performance.now()
       solar.drawBack(bgCtx, tNow)
       if (sunNow) drawSun(bgCtx, { ...sunNow, x: sunSeen.x, y: sunSeen.y, r: sunSeen.r })

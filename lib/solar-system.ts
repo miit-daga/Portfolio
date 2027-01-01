@@ -329,7 +329,7 @@ export function createSolarSystem() {
         g.fill();
         return c;
     });
-    let view = { mouse: { x: 0, y: 0 }, implode: 1, cx: 0, cy: 0, size: 1 };
+    let view = { implode: 1, cx: 0, cy: 0, size: 1 };
     // the view's camera: on the screen, x·z + ox (and y·z + oy); eased toward its targets.
     // `follow`, flown in to the Earth, keeps it in the middle as it goes round
     const cam = { z: 1, ox: 0, oy: 0, tz: 1, tox: 0, toy: 0, follow: false, w: 1, h: 1 };
@@ -522,7 +522,7 @@ export function createSolarSystem() {
      * Where everything is this frame; call before drawBack. `implode` (1 down to 0) pulls it all into (cx, cy).
      * `sky`: how far into the solar system view (0 to 1, eased), and where the Sun is in each view.
      */
-    const layout = (w: number, h: number, sun: SunPlace, mouse: { x: number; y: number }, implode: number, sky: { e: number; left: SunPlace; centre: SunPlace }): SunPlace => {
+    const layout = (w: number, h: number, sun: SunPlace, implode: number, sky: { e: number; left: SunPlace; centre: SunPlace }): SunPlace => {
         sunAt = sun;
         placed = [];
         dots = [];
@@ -548,7 +548,7 @@ export function createSolarSystem() {
         const cx = w / 2;
         const cy = h / 2;
         lastImplode = implode;
-        view = { mouse, implode, cx, cy, size };
+        view = { implode, cx, cy, size };
         // the framing, for each view, worked out again only when the day's positions or the
         // screen change; between the two, the view turns from one to the other
         const key = `${now.at}|${w}|${h}`;
