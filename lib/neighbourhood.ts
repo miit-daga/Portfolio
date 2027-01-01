@@ -6,7 +6,7 @@ import { VOYAGER, voyagerAu } from "@/lib/voyager";
 // The solar system laid out over a town (app/neighbourhood): the Sun made as small as a
 // football, say, and everything else as far off and as small as that makes it.
 
-export const SUN_KM = 1_392_700;
+const SUN_KM = 1_392_700;
 export type Size = { id: string; name: string; metres: number };
 /** What the Sun can be made. */
 export const SIZES: Size[] = [

@@ -4,7 +4,7 @@
 // poll runs at the fastest pace anyone currently wants, and everyone is told
 // what it brings, instead of each polling on its own timer.
 
-export type IssFix = {
+type IssFix = {
     latitude: number;
     longitude: number;
     altitude: number;

@@ -4,7 +4,7 @@ import { hasKv, kv } from "@/lib/store";
 // (app/api/iss-pass). Fetched at most every 12 hours and kept in Redis, so CelesTrak is
 // asked rarely.
 
-export type Tle = [string, string];
+type Tle = [string, string];
 const TLE_URL = "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE";
 const TLE_KEY = "iss:tle";
 const TLE_MAX_AGE = 12 * 3600_000;

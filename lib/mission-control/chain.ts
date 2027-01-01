@@ -21,7 +21,7 @@
 import { hasKv, kv, kvPipeline } from "@/lib/store";
 
 type Provider = "gemini" | "groq" | "nvidia";
-export type Route = {
+type Route = {
     id: string;
     label: string;
     provider: Provider;
@@ -35,7 +35,7 @@ export type Route = {
     extra?: Record<string, unknown>;
 };
 
-export const ROUTES: Route[] = [
+const ROUTES: Route[] = [
     { id: "g-35-lite", label: "Gemini 3.5 Flash Lite", provider: "gemini", model: "gemini-3.5-flash-lite", daily: 480, hedge: true, timeout: 8000 },
     { id: "groq-oss", label: "gpt-oss-120b on Groq", provider: "groq", model: "openai/gpt-oss-120b", daily: 950, hedge: true, timeout: 8000, extra: { reasoning_effort: "low" } },
     { id: "nv-ultra", label: "Nemotron 3 Ultra on NVIDIA", provider: "nvidia", model: "nvidia/nemotron-3-ultra-550b-a55b", daily: 2000, hedge: true, timeout: 10000, extra: { chat_template_kwargs: { thinking: false, enable_thinking: false } } },
@@ -247,7 +247,7 @@ async function call(r: Route, system: string, user: string, signal: AbortSignal)
 const HEDGE_AFTER = 3000;
 const DEADLINE = 24000;
 
-export type Answered = { text: string; route: Route; ms: number; tried: string[] };
+type Answered = { text: string; route: Route; ms: number; tried: string[] };
 
 /** An answer from the first route that gives one, or null if none did in time. */
 export async function ask(system: string, user: string): Promise<Answered | null> {

@@ -8,7 +8,7 @@ import { SplitText } from "gsap/SplitText";
 
 if (typeof window !== "undefined") gsap.registerPlugin(SplitText);
 gsap.config({ nullTargetWarn: false }); // (a page without a title, or with nothing in its list, is fine)
-export { gsap, SplitText };
+export { gsap };
 
 export const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
