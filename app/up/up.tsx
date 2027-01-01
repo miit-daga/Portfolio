@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
 import { TownField } from "@/components/ui/town-field";
@@ -117,8 +118,7 @@ export function Up() {
                 <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.85),rgba(0,0,0,0.5)_32%,transparent_55%,transparent_74%,rgba(0,0,0,0.6))] lg:bg-[linear-gradient(90deg,rgba(0,0,0,0.68),rgba(0,0,0,0.5)_18%,rgba(0,0,0,0.2)_36%,rgba(0,0,0,0.05)_48%,transparent_56%,transparent_66%,rgba(0,0,0,0.12)_78%,rgba(0,0,0,0.42))]" />
                 <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-[96rem] flex-col justify-between px-5 py-6 [text-shadow:0_1px_12px_rgba(0,0,0,0.75)] pb-12 md:px-8 lg:flex-row lg:items-stretch lg:py-9">
                     <div className="contents lg:relative lg:block lg:w-[28rem]">
-                        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                        <a href="/" className="pointer-events-auto self-start text-sm text-neutral-100 transition-colors hover:text-white">← Miit Daga</a>
+                        <HomeLink className="pointer-events-auto self-start text-sm text-neutral-100 transition-colors hover:text-white" />
                         <ol ref={list} aria-live="polite" className="relative min-h-[15rem] lg:absolute lg:inset-0 lg:min-h-0">
                             <Card first>
                                 <h1 data-enter="title" className="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[0.96] tracking-tight">Go straight up</h1>

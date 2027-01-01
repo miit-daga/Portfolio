@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TownField, type Town } from "@/components/ui/town-field";
 import type { SolarNow } from "@/app/api/solar-system/route";
@@ -113,10 +114,7 @@ export function Neighbourhood() {
             </div>
             {/* (beside the map the words scroll by themselves, and nothing done to them reaches it) */}
             <div data-words className="pointer-events-none relative max-w-[27rem] px-5 pb-16 pt-6 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin] md:px-8 lg:pointer-events-auto lg:h-dvh lg:overflow-y-auto lg:overscroll-contain lg:pb-10 lg:pt-9 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto">
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                    ← Miit Daga
-                </a>
+                <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-teal-200" />
                 <h1 data-enter="title" className="mt-4 font-display text-[clamp(2rem,3.7vw,3rem)] font-bold leading-[1] tracking-tight [text-shadow:0_1px_14px_#0a0d12]">
                     The solar system in your neighbourhood
                 </h1>

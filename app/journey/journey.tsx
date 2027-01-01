@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { onBeat } from "@/lib/calm";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
@@ -158,10 +159,7 @@ export function Journey() {
                 </div>
             </div>
             <div className="pointer-events-none relative max-w-lg px-5 pb-20 pt-6 md:px-8 lg:min-h-dvh lg:pt-9 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                    ← Miit Daga
-                </a>
+                <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-teal-200" />
                 <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.2rem,4.6vw,3.7rem)] font-bold leading-[0.98] tracking-tight [text-shadow:0_1px_14px_#000]">
                     How this page reached you
                 </h1>

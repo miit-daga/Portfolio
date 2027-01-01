@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
 import { TownField } from "@/components/ui/town-field";
@@ -196,8 +197,7 @@ export function Dig() {
                 <Finds ref={finds} found={found} onFind={find} />
                 <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-[96rem] flex-col justify-between px-5 py-6 [text-shadow:0_1px_12px_rgba(0,0,0,0.9)] md:px-8 lg:flex-row lg:items-stretch lg:py-9">
                     <div className="contents lg:relative lg:block lg:w-[28rem]">
-                        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                        <a href="/" className="pointer-events-auto self-start text-sm text-neutral-200 transition-colors hover:text-white">← Miit Daga</a>
+                        <HomeLink className="pointer-events-auto self-start text-sm text-neutral-200 transition-colors hover:text-white" />
                         <ol ref={list} aria-live="polite" className="relative min-h-[15rem] lg:absolute lg:inset-0 lg:min-h-0">
                             <Card first>
                                 <h1 data-enter="title" className="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[0.96] tracking-tight">Dig straight down</h1>

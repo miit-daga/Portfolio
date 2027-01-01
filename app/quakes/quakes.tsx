@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { secondsTo } from "@/lib/earth-waves";
 import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
@@ -114,8 +115,7 @@ export function Quakes() {
                 <div className="absolute inset-x-0 top-[15.5rem] h-[100vw] max-h-[56dvh] lg:fixed lg:inset-0 lg:h-auto lg:max-h-none"><Shaken quakes={quakes ?? []} day={day} picked={picked} home={home} onPick={choose} /></div>
                 <div aria-hidden className="pointer-events-none fixed inset-0 hidden bg-[linear-gradient(90deg,#000_10%,rgba(0,0,0,0.6)_30%,transparent_44%)] lg:block" />
                 <div className="pointer-events-none relative max-w-[27rem] px-5 pb-16 pt-6 md:px-8 lg:pt-9 [&>*]:pointer-events-auto">
-                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-white">← Miit Daga</a>
+                    <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-white" />
                     <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.3rem,4.2vw,3.4rem)] font-bold leading-[0.98] tracking-tight">The Earth shook today</h1>
                     <div data-enter className="mt-3 min-h-[5.2rem]">
                         {failed ? <p className="text-base leading-snug text-neutral-200">The list of earthquakes isn&apos;t answering. <button type="button" onClick={() => void load()} className="font-medium underline underline-offset-4">Try again</button></p> : (

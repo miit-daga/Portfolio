@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
 import { onBeat } from "@/lib/calm";
@@ -111,8 +112,7 @@ export function InsideADot() {
                 <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.92),rgba(0,0,0,0.72)_36%,transparent_60%)] lg:bg-[linear-gradient(90deg,rgba(0,0,0,0.9),rgba(0,0,0,0.7)_30%,transparent_50%)]" />
                 {on === 0 && <TheDot />}
                 <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-[96rem] flex-col justify-between px-5 py-6 md:px-8 lg:py-9">
-                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a href="/" className="pointer-events-auto self-start rounded-md bg-black/70 px-2 py-1 text-sm text-neutral-100 transition-colors hover:text-white">← Miit Daga</a>
+                    <HomeLink className="pointer-events-auto self-start rounded-md bg-black/70 px-2 py-1 text-sm text-neutral-100 transition-colors hover:text-white" />
                     <ol ref={list} aria-live="polite" className="relative min-h-[17rem] lg:absolute lg:inset-y-0 lg:w-[27rem]">
                         <Card first>
                             <h1 data-enter="title" className="font-display text-[clamp(2.3rem,4.8vw,4rem)] font-bold leading-[0.97] tracking-tight">Inside one dot of your screen</h1>

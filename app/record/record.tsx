@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { compose, decode, encode, mostly, toSteps, type Visit } from "@/lib/visit-record";
 import { visitSoFar } from "@/lib/visit-tape";
@@ -208,10 +209,7 @@ export function VisitRecord() {
     };
     return (
         <div ref={page} className="mx-auto flex min-h-dvh max-w-7xl flex-col px-5 pb-12 pt-7 md:px-8 lg:pt-9">
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/" className="w-fit text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                ← Miit Daga
-            </a>
+            <HomeLink className="w-fit text-sm text-neutral-300 transition-colors hover:text-teal-200" />
             <div className="grid flex-1 items-center gap-10 pt-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-14">
                 <Cover shown={shown} on={on} sleeve={sleeve} disc={disc} needle={needle} />
                 <div>

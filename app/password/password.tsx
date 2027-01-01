@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { onBeat } from "@/lib/calm";
 import { gsap, isCalm, useEntrance, useMotion } from "@/lib/motion";
@@ -114,8 +115,7 @@ export function Password() {
         <div ref={page} className="relative min-h-dvh overflow-x-clip bg-[#0a0a0c] text-white">
             <Wall list={list} on={value} />
             <div className="relative mx-auto max-w-[70rem] px-5 pb-16 pt-6 md:px-8 lg:pt-9">
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-white">← Miit Daga</a>
+                <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-white" />
                 <h1 data-enter="title" className="mt-8 max-w-3xl font-display text-[clamp(2.4rem,6vw,4.6rem)] font-bold leading-[0.96] tracking-tight">How long would your password last?</h1>
                 <div data-enter className="mt-7 max-w-2xl">
                     <label className="block text-[15px] text-neutral-200" htmlFor="password-to-try">Type one like yours</label>
