@@ -659,14 +659,17 @@
         try { commandHistory = JSON.parse(localStorage.getItem('term-history') || '[]'); } catch (e) {}
         let historyIndex = commandHistory.length;
 
+        // The folders of the pretend home directory
+        const HOME_DIRS = ['documents', 'downloads', 'music', 'pictures', 'videos'];
+
         // Argument autocomplete targets for commands that take one
         const ARG_TARGETS = {
             __proto__: null,
             git: ['log', 'log --oneline', 'show typescript-eslint', 'show mongoose', 'show django', 'show nestjs', 'show scipy', 'show haystack', 'show mingo', 'status'],
             cat: ['secret_plans.txt'],
-            cd: ['documents', 'downloads', 'music', 'pictures', 'videos'],
-            ls: ['documents', 'downloads', 'music', 'pictures', 'videos', 'secret_plans.txt'],
-            rm: ['documents', 'downloads', 'music', 'pictures', 'videos', 'secret_plans.txt'],
+            cd: HOME_DIRS,
+            ls: [...HOME_DIRS, 'secret_plans.txt'],
+            rm: [...HOME_DIRS, 'secret_plans.txt'],
             theme: Object.keys(THEMES),
             play: ['snake', 'invaders', 'dodge', 'tetris', 'typing', 'flappy'],
             ssh: ['miit@mothership'],
@@ -5463,9 +5466,8 @@
                     await typeRaw(`<span class="error-text">This incident has been reported to the Council of Cats. 🐱</span>`);
                 } else {
                     const filename = command.substring(4).trim();
-                    const knownDirs = ['documents', 'downloads', 'music', 'pictures', 'videos'];
                     SoundFX.error();
-                    if (knownDirs.includes(filename.toLowerCase())) {
+                    if (HOME_DIRS.includes(filename.toLowerCase())) {
                         const catDirJokes = [
                             `The cat tried to read '${filename}', knocked it off the table, and walked away. 🐱`,
                             `'${filename}' is a folder. The cat is already sitting in it and refuses to move. 📦🐱`,
@@ -5524,7 +5526,6 @@
 
             // Handle rm commands before the switch
             if (cmd === 'rm' || cmd.startsWith('rm ')) {
-                const knownDirs = ['documents', 'downloads', 'music', 'pictures', 'videos'];
                 const rmFileTaunts = [
                     "That file has a family. Think about what you've done. 👨‍👩‍👧",
                     "File is currently in witness protection. Nice try, Fed. 🕵️",
@@ -5582,7 +5583,7 @@
                     const flags = args.filter(a => a.startsWith('-'));
                     const target = args.filter(a => !a.startsWith('-')).join(' ') || args[args.length - 1];
                     const hasRecursive = flags.some(f => f.includes('r'));
-                    const isDir = knownDirs.includes(target.toLowerCase());
+                    const isDir = HOME_DIRS.includes(target.toLowerCase());
                     const knownFiles = ['secret_plans.txt'];
                     const exists = isDir || knownFiles.includes(target.toLowerCase());
 
