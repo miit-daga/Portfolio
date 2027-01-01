@@ -8,7 +8,7 @@ import { buildAditya, buildMangalyaan, buildModule } from "./crafts";
 import { buildLanding, buildSun } from "./landing-scene";
 import { MOON_DIST, RADIUS, type Mission, type Scene, type Step } from "./missions";
 import { buildMoon } from "./moon";
-import { CROSSING, earlier, EARTH_OUT, MARS_OUT, middleOf, tallness, wayOf, type Now, type P3, type Way } from "./replay-ways";
+import { BIG_SUN, BIG_WORLD, CROSSING, earlier, EARTH_OUT, MARS_OUT, middleOf, tallness, wayOf, type Now, type P3, type Way } from "./replay-ways";
 import { buildTrail, type Trail } from "./trail";
 
 // The replay's pictures (./journeys.tsx), two of them on one canvas: the whole orbit
@@ -20,9 +20,6 @@ const V = (p: P3) => new THREE.Vector3(...p);
 const STANDS: Scene[] = ["moon"]; // (orbits over the poles, so seen standing up; the rest lie flat)
 const onto = (scene: Scene, [x, y, z]: P3): P3 => (STANDS.includes(scene) ? [x, y, z] : [x, z, -y]);
 const SUNS: Record<Scene, P3> = { earth: [-0.62, 0.34, 0.7], moon: [-0.78, 0.1, 0.62], mars: [-0.6, 0.3, 0.74], sun: [0, 0.3, 1], l1: [-1, 0.08, 0.16] };
-// (they'd be specks otherwise, and it says so)
-const [BIG_SUN, BIG_WORLD] = [20, 900];
-
 // The far view's layout: how much of its width the orbit takes, where its middle is
 // across it, and how much lower it sits, clear of the smaller view in the corner
 const LAYOUT: Record<Scene, [wide: number, middle: number, lower: number]> = { earth: [0.6, 0.33, -0.26], moon: [0.4, 0.37, -0.05], mars: [0.46, 0.42, -0.3], sun: [0.46, 0.5, -0.12], l1: [0.62, 0.74, -0.24] };

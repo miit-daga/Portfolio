@@ -89,6 +89,8 @@ function landing(st: Step): Way {
     };
 }
 
+// (the planets would be specks, and it says how much bigger they are drawn)
+export const [BIG_SUN, BIG_WORLD] = [20, 900];
 export const CROSSING = 297; // days, from the last burn to Mars
 export const [EARTH_OUT, MARS_OUT] = [AU, 1.524 * AU];
 /** Half an orbit round the Sun: out from the Earth's (right) to Mars's (left). */

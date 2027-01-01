@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { MISSIONS, type Mission, type Scene } from "./missions";
-import { LOW_LIFT } from "./replay-ways";
+import { BIG_SUN, BIG_WORLD, CROSSING, LOW_LIFT } from "./replay-ways";
 import type { Label, Rect } from "./replay-scene";
 
 // ISRO's journeys, replayed to scale (for app/isro): Chandrayaan-3 to the
@@ -66,9 +66,9 @@ function write(g: CanvasRenderingContext2D, L: Live, r: Rect, { names, px, now, 
     if (small) return g.restore();
     const lines: string[] = [];
     if (L.scene === "sun") {
-        const days = Math.round((now.done ?? 0) * 297);
+        const days = Math.round((now.done ?? 0) * CROSSING);
         const date = new Date(Date.UTC(2013, 11, 1) + days * 86_400_000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-        lines.push(days < 297 ? `Day ${days} of 297 since the last burn · ${date}` : `Day 297 · ${date}: arrived at Mars`, "The Sun is drawn 20 times its size, the planets 900");
+        lines.push(days < CROSSING ? `Day ${days} of ${CROSSING} since the last burn · ${date}` : `Day ${CROSSING} · ${date}: arrived at Mars`, `The Sun is drawn ${BIG_SUN} times its size, the planets ${BIG_WORLD}`);
     }
     if (L.scene === "l1") lines.push(st.kind === "halo" ? "Once round every 178 days (the loop is schematic)" : `Day ${Math.round((now.done ?? 0) * 109)} of the crossing`, "The Sun is 150 million km to the left; the ring is the Moon's orbit");
     if (L.scene === "earth") lines.push(`The low point is drawn ${LOW_LIFT} times higher, so the orbit clears the Earth`);
