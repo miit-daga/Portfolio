@@ -112,7 +112,7 @@ export function FKeyBar({ keys, phosphor }: { keys: FKey[]; phosphor: Phosphor }
                     key={k.n}
                     type="button"
                     onClick={k.run}
-                    title={`${k.label} (${k.key})`}
+                    title={k.key ? `${k.label} (${k.key})` : k.label}
                     className="flex min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap text-left transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-1"
                 >
                     {/* The numbers are keys to press, so phones, with none to press, go without */}
