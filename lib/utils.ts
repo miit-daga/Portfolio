@@ -13,3 +13,6 @@ export function smooth(from: number, to: number, v: number) {
 
 /** A date as YYYY-MM-DD, in UTC: what the day's things are kept under. */
 export const dayKey = (d: Date | number = Date.now()) => new Date(d).toISOString().slice(0, 10)
+
+/** "a", "a and b", "a, b and c". */
+export const listSaid = (names: string[]) => new Intl.ListFormat("en-GB").format(names)
