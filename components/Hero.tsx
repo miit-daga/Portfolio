@@ -196,8 +196,7 @@ const Hero = () => {
     >
       <BackgroundGradientAnimation>
         {/* Painted below the gradient orbs (later DOM order wins at z-0),
-            so the orbs' hard-light blend glazes over the cloud structure.
-            Must never be a live canvas - see the note in hero-nebula.tsx */}
+            so the orbs glaze over the cloud structure */}
         <HeroNebula />
         <ShootingStar disabled={!!shouldReduceMotion} />
         <AstronautBuddy className="left-[6%] top-24 lg:left-[8%] lg:top-auto lg:bottom-[22%]" />
