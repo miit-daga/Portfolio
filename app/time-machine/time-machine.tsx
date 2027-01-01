@@ -194,6 +194,7 @@ export function TimeMachine() {
 
     // the neighbours' stills load ahead, so moving along shows something at once
     useEffect(() => {
+        if (window.innerWidth < 734) return; // (the frame is too narrow to show one)
         [at - 1, at + 1].forEach((i) => {
             if (VERSIONS[i]) new Image().src = `/time-machine/${VERSIONS[i].id}.jpg`;
         });
