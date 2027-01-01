@@ -87,8 +87,12 @@ export function Contact() {
         return () => io.disconnect();
     }, []);
 
-    const copyEmail = () => {
-        navigator.clipboard.writeText("miitcodes27@gmail.com");
+    const copyEmail = async () => {
+        try {
+            await navigator.clipboard.writeText("miitcodes27@gmail.com");
+        } catch {
+            return; // (refused, or no clipboard here: nothing to claim)
+        }
         setEmailCopied(true);
         setTimeout(() => setEmailCopied(false), 2000);
     };
@@ -107,8 +111,12 @@ export function Contact() {
         trackEvent("email_click", { from: "copy" });
     };
 
-    const copyPhone = () => {
-        navigator.clipboard.writeText("+917003816564");
+    const copyPhone = async () => {
+        try {
+            await navigator.clipboard.writeText("+917003816564");
+        } catch {
+            return;
+        }
         setPhoneCopied(true);
         setTimeout(() => setPhoneCopied(false), 2000);
     };
