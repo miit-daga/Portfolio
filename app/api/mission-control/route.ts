@@ -42,7 +42,7 @@ NOTES (each line starts with its section tag):
 ${KNOWLEDGE}`;
 
 type Turn = { q: string; a: string };
-type Reply = { answer: string; sections: { id: SectionId; label: string; href: string }[]; via: string };
+type Reply = { answer: string; sections: { id: SectionId; label: string; href: string }[] };
 
 const clean = (s: unknown, n: number) =>
     typeof s === "string"
@@ -132,7 +132,6 @@ function search(question: string): Reply {
         return {
             answer: "Mission Control's AI is resting for a moment. Try again in a minute, or have a look around: the work, the projects and the research are all below.",
             sections: places(["workex", "projects"]),
-            via: "Site search",
         };
     }
     const f = FACTS[best];
@@ -147,7 +146,7 @@ function search(question: string): Reply {
         .map((p) => p.t)
         .join(" ")
         .slice(0, 600);
-    return { answer: `Mission Control's AI is resting for a moment, but here's what the site says: ${text}`, sections: places([f.section]), via: "Site search" };
+    return { answer: `Mission Control's AI is resting for a moment, but here's what the site says: ${text}`, sections: places([f.section]) };
 }
 
 // ---- the route --------------------------------------------------------------------
@@ -208,7 +207,7 @@ export async function POST(req: Request) {
     }
     const { answer, sections } = parse(got.text);
     if (!answer) return NextResponse.json(search(question));
-    const reply: Reply = { answer, sections: places(sections), via: got.route.label };
+    const reply: Reply = { answer, sections: places(sections) };
     // (for the status page: when this model last answered; after the reply, like the cache)
     after(() => markAnswered(got.route.id));
     console.info(`mission-control: ${got.route.id} in ${got.ms} ms (tried ${got.tried.join(", ")})`);

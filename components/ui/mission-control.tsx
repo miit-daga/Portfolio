@@ -14,7 +14,7 @@ import { CalmLoop } from "./calm-loop";
 // exchanges go with each question, so follow-ups make sense.
 
 type Place = { id: string; label: string; href: string };
-type Msg = { role: "you" | "mc"; text: string; sections?: Place[]; via?: string; error?: boolean };
+type Msg = { role: "you" | "mc"; text: string; sections?: Place[]; error?: boolean };
 
 const LOG_KEY = "mission-control-log";
 const SEEN_KEY = "mission-control-seen";
@@ -80,9 +80,9 @@ export function MissionControl() {
         trackEvent("mission_control_ask");
         try {
             const r = await fetch("/api/mission-control", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, history: pairs.slice(-2) }) });
-            const d = (await r.json().catch(() => ({}))) as { answer?: string; sections?: Place[]; via?: string; error?: string };
+            const d = (await r.json().catch(() => ({}))) as { answer?: string; sections?: Place[]; error?: string };
             if (!r.ok || !d.answer) setLog((l) => [...l, { role: "mc", text: d.error ?? "Mission Control lost the signal. Try again in a moment.", error: true }]);
-            else setLog((l) => [...l, { role: "mc", text: d.answer!, sections: d.sections, via: d.via }]);
+            else setLog((l) => [...l, { role: "mc", text: d.answer!, sections: d.sections }]);
         } catch {
             setLog((l) => [...l, { role: "mc", text: "Mission Control lost the signal. Check your connection and try again.", error: true }]);
         } finally {
