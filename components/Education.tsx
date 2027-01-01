@@ -302,7 +302,6 @@ export function Education() {
                                         scrollToSection(w.to);
                                     }}
                                     className="group rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 transition-colors hover:bg-white/[0.05]"
-                                    style={{ ["--edu-hover" as string]: `rgba(${rgb},0.45)` }}
                                 >
                                     <span className="font-display block text-3xl font-bold text-white transition-colors group-hover:text-[color:var(--edu-light)]" style={{ ["--edu-light" as string]: section.light }}>
                                         {w.value}
