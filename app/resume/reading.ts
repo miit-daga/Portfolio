@@ -146,11 +146,11 @@ export function readingOf(lines: Line[], pageWidth: number): Reading {
     return { name: lines[title].text, contact, blocks: blocksOf(lines.slice(first), bold, pageWidth), lines };
 }
 
-/** Where a pattern falls on the lines: which line, and from where to where along it (0 to 1 of each span it touches). */
-type Hit = { line: number; page: number; y: number; h: number; x: number; w: number };
+type Hit = { page: number; y: number; h: number; x: number; w: number };
+/** Where a pattern falls on the lines: which page, how far up, and from where to where across it (the PDF's own units). */
 export function hitsOf(lines: Line[], mark: RegExp, measure: (s: string) => number): Hit[] {
     const out: Hit[] = [];
-    lines.forEach((l, line) => {
+    lines.forEach((l) => {
         for (const { from, to } of spotsOf(l.text, mark)) {
             for (const s of l.spans) {
                 const a = Math.max(from, s.from);
@@ -160,7 +160,7 @@ export function hitsOf(lines: Line[], mark: RegExp, measure: (s: string) => numb
                 const all = measure(s.str) || 1;
                 const x0 = measure(s.str.slice(0, a - s.from)) / all;
                 const x1 = measure(s.str.slice(0, b - s.from)) / all;
-                out.push({ line, page: l.page, y: l.y, h: s.h, x: s.x + x0 * s.w, w: (x1 - x0) * s.w });
+                out.push({ page: l.page, y: l.y, h: s.h, x: s.x + x0 * s.w, w: (x1 - x0) * s.w });
             }
         }
     });

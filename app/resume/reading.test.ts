@@ -97,7 +97,7 @@ describe("finding words", () => {
     });
     test("hitsOf places a word along its piece", () => {
         const lines = linesOf(2, [at(100, 50, "Uses Redis daily")], []);
-        assert.deepEqual(hitsOf(lines, /redis/gi, width), [{ line: 0, page: 2, y: 50, h: 10, x: 125, w: 25 }]);
+        assert.deepEqual(hitsOf(lines, /redis/gi, width), [{ page: 2, y: 50, h: 10, x: 125, w: 25 }]);
     });
     test("hitsOf marks both pieces of something set in two", () => {
         const lines = linesOf(0, [at(0, 50, "Big"), at(100, 50, "Query")], []);
