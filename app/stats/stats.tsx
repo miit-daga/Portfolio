@@ -9,6 +9,7 @@ type Tally = { days: Record<string, Record<string, number>> };
 type Problems = { days: Record<string, Record<string, number>>; latest: { at: string; game: string; kind: string; message: string; browser: string }[] };
 const GAME_NAME: Record<string, string> = {
     assist: "Gravity Assist",
+    flight: "Free flight",
     run: "Asteroid Run",
     stack: "Stack the Station",
     arcade: "Arcade page",
