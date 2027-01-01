@@ -190,7 +190,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         setDailyState("loading");
         let level: Level;
         try {
-            const r = await fetch(`/api/assist-daily?day=${today}`);
+            // (a stalled request falls back too)
+            const r = await fetch(`/api/assist-daily?day=${today}`, { signal: AbortSignal.timeout?.(8000) });
             level = (await r.json()).level;
             if (!level?.bodies) throw new Error("no level");
         } catch {
@@ -1038,6 +1039,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             next,
             menu: () => open(levelIndex < 0 ? lastMission : levelIndex),
             daily: (l: Level) => {
+                // (not if another mission has been started while it loaded)
+                if (phase !== "menu") return;
                 open(DAILY, l);
                 begin();
             },
