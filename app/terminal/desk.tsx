@@ -225,13 +225,14 @@ export function Desk() {
         input()?.focus({ preventScroll: true });
     }, []);
     // Start the terminal if it is not yet, then run fn once its prompt is ready
-    const whenReady = useCallback((fn: () => void) => {
+    // `wait`: for a drive or a file already shown as there, which has to arrive however long a game lasts
+    const whenReady = useCallback((fn: () => void, wait = false) => {
         if (!isStarted()) (doc()?.getElementById("start-overlay") as HTMLElement | null)?.click();
         const t0 = Date.now();
         const poll = () => {
             const i = input();
             if (isStarted() && i && !i.disabled) fn();
-            else if (Date.now() - t0 < 25000) window.setTimeout(poll, 200);
+            else if (Date.now() - t0 < 25000 || (wait && isStarted())) window.setTimeout(poll, 200);
         };
         poll();
     }, []);
@@ -290,7 +291,7 @@ export function Desk() {
                 whenReady(() => {
                     term()?.deskAirdrop?.(item.id);
                     refocus();
-                });
+                }, true);
             }, 900);
         },
         [screenRect, whenReady, refocus],
@@ -545,19 +546,19 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         whenReady(() => {
             term()?.deskMount?.(stick.term);
             refocus();
-        });
+        }, true);
     };
     const pull = (stick: Stick) => whenReady(() => {
         term()?.deskEject?.(stick.term);
         refocus();
-    });
+    }, true);
     // The hard drive: on its cable already, so a click connects or disconnects it
     const toggleHdd = () => {
         if (hdd) {
             whenReady(() => {
                 term()?.deskEject?.("TIMECAPSULE");
                 refocus();
-            });
+            }, true);
             return;
         }
         playUsbIn();
@@ -567,7 +568,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         whenReady(() => {
             term()?.deskMount?.("TIMECAPSULE");
             refocus();
-        });
+        }, true);
     };
     const overPort = (x: number, y: number) => {
         const r = portRef.current?.getBoundingClientRect();
