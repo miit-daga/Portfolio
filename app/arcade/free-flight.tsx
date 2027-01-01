@@ -67,7 +67,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
     const reticle = useRef<HTMLDivElement>(null);
     const ringMark = useRef<HTMLDivElement>(null);
     const [hud, setHud] = useState<Hud>({ score: 0, best: 0, shields: SHIELDS, speed: 0, rings: 0, phase: "ready", hitAt: 0, newBest: false, shieldAt: 0, daily: false, dodged: [], hitBy: null, course: null, time: 0, gate: 0, finished: false, lead: null, beatGhost: false, signal: false });
-    const [muted, setMutedState] = useState(false);
+    const [muted, setMutedState] = useState(isMuted);
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
     const start = useRef<(daily?: boolean, course?: number | null) => void>(() => {});

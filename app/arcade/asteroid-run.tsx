@@ -83,7 +83,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
     // where the ship is steering while the pointer is locked (there's no pointer then)
     const sight = useRef<HTMLDivElement>(null);
     const [hud, setHud] = useState<Hud>({ dodged: [], hitBy: null, coming: null, daily: false, score: 0, shields: SHIELDS, speed: 0, best: 0, phase: "ready", hitAt: 0, newBest: false, shieldAt: 0, power: null, powerLeft: 0, leg: -1, style: 0, bestStyle: 0, close: 0, chain: 0, chainLeft: 0, bestChain: 0, riding: false, lead: null, beatGhost: false, goals: [], goalsLeft: GOALS.length });
-    const [muted, setMutedState] = useState(false);
+    const [muted, setMutedState] = useState(isMuted);
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
     const start = useRef<(daily?: boolean) => void>(() => {});

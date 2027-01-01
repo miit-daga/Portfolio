@@ -212,7 +212,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     // a challenge link that no longer flies true (the mission has changed), or has closed
     const [challengeNote, setChallengeNote] = useState<string | null>(null);
     const [shared, setShared] = useState<"idle" | "copied" | "failed">("idle");
-    const [muted, setMutedState] = useState(false);
+    const [muted, setMutedState] = useState(isMuted);
     const [loaded, setLoaded] = useState(false);
     // whether the open mission's planets are in (on a slow line, one opened
     // before the rest of the pictures have arrived waits for its own)
