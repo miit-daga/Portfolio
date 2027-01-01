@@ -1,5 +1,5 @@
 "use client";
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { kolkataNow } from "@/lib/kolkata";
@@ -896,6 +896,17 @@ export function Mug({ level, hot }: { level: number; hot: boolean }) {
  * keeps count), and droops if nobody has been by for a week. */
 export function Plant({ stage, droop, watered }: { stage: number; droop: boolean; watered: number }) {
     const reduce = useReducedMotion();
+    // The leaves sway in a drawing of their own, turned by CSS, so nothing on the
+    // desk is drawn again for it (moving a group inside one drawing redrew the
+    // whole window at every frame). The pivot is measured from the leaves as
+    // they are, and is the one they have always turned about
+    const swaying = !reduce && !watered;
+    const leavesRef = useRef<SVGGElement>(null);
+    const [pivot, setPivot] = useState<string>();
+    useLayoutEffect(() => {
+        const box = leavesRef.current?.getBBox();
+        if (box?.width) setPivot(`${box.x + 60}px ${box.y + 122}px`);
+    }, [stage, droop, watered]);
     const n = Math.min(9, 3 + Math.floor(stage / 1.5));
     const grow = 0.55 + Math.min(9, stage) * 0.075;
     // Fanned out from the middle; tall in the middle, shorter to the sides
@@ -923,10 +934,20 @@ export function Plant({ stage, droop, watered }: { stage: number; droop: boolean
                 {/* the rim seen a little from above, and the soil inside */}
                 <ellipse cx="60" cy="124" rx="36" ry="7" fill="#9a3412" />
                 <ellipse cx="60" cy="124.5" rx="31" ry="5" fill="#3b2415" />
+            </svg>
+            <svg
+                width="120"
+                height="170"
+                viewBox="0 0 120 170"
+                aria-hidden
+                className={`absolute inset-0 overflow-visible ${swaying && pivot ? "plant-sway" : ""}`}
+                style={{ transformOrigin: pivot }}
+            >
                 <motion.g
+                    ref={leavesRef}
                     style={{ originX: "60px", originY: "122px" }}
-                    animate={reduce ? undefined : watered ? { scaleY: [1, 1.06, 1] } : { rotate: [-1.5, 1.5, -1.5] }}
-                    transition={watered ? { duration: 0.8 } : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                    animate={reduce || !watered ? undefined : { scaleY: [1, 1.06, 1] }}
+                    transition={{ duration: 0.8 }}
                     key={watered}
                 >
                     {leaves.map((l, i) => (
@@ -941,6 +962,8 @@ export function Plant({ stage, droop, watered }: { stage: number; droop: boolean
                         />
                     ))}
                 </motion.g>
+            </svg>
+            <svg width="120" height="170" viewBox="0 0 120 170" aria-hidden className="absolute inset-0 overflow-visible">
                 {/* the pot's front, and the near half of its rim, in front of the leaves */}
                 <path d="M 24 124 L 34 166 C 34 169, 86 169, 86 166 L 96 124 C 96 132, 24 132, 24 124 Z" fill="url(#pot)" />
                 <path d="M 24 124 C 24 132, 96 132, 96 124" fill="none" stroke="#b45309" strokeWidth="2.5" />
