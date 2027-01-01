@@ -183,6 +183,8 @@ export async function POST(request: Request) {
         }
     }
     if (!counted) return NextResponse.json({ ok: false }, { status: 400 });
+    // (local development shares the live site's Redis: its clicks aren't the site's)
+    if (process.env.NODE_ENV !== "production" && !MEMORY) return NextResponse.json({ ok: true });
     if (Date.now() - lastSave < SAVE_EVERY_MS) return NextResponse.json({ ok: true, held: true });
     lastSave = Date.now();
     try {
