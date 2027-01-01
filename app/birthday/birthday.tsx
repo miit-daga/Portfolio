@@ -70,12 +70,15 @@ export function Birthday() {
     const page = useRef<HTMLDivElement>(null);
     const { sky, birth, busy, says, year, ask, again } = useBirth();
     useEntrance(page);
+    // (the entrance is made once: coming back from a sky, the form is simply there)
+    const been = useRef(false);
+    if (birth) been.current = true;
     // (the stars drift by behind the dials as the years are turned)
     const stars = useRef<HTMLDivElement>(null);
     const drift = useCallback((y: number) => void gsap.to(stars.current, { xPercent: Math.min(0, y - 2026) * 0.22, duration: isCalm() ? 0 : 1.4, ease: "power2.out", overwrite: true }), []);
     const find = (az: number, alt: number) => sky.aim.goTo(az, alt);
     return (
-        <div ref={page} className="relative min-h-dvh bg-[#04070a] text-white">
+        <div ref={page} data-in={been.current ? "" : undefined} className="relative min-h-dvh bg-[#04070a] text-white">
             {/* (on a phone it has the top of the screen to itself once there's a sky to see) */}
             <div className={`fixed inset-x-0 top-0 overflow-hidden lg:h-dvh ${busy || birth ? "h-[56dvh]" : "h-dvh"}`}>
                 <div ref={stars} aria-hidden className="absolute inset-y-0 left-0 w-[140%] bg-[url(/arcade/sky.webp)] bg-[length:max(230vw,2600px)_auto] bg-[position:46%_38%] opacity-60" />
