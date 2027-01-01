@@ -79,7 +79,8 @@ export const GuestbookSignal = () => {
 
     // Opened from the command palette's "Sign the guestbook"
     useEffect(() => {
-        const onOpen = () => {
+        const onOpen = (e: Event) => {
+            e.preventDefault(); // (heard: it needn't ask again)
             setEditing(true);
             setStatus(null);
         };

@@ -244,7 +244,10 @@ export const ContactActions = () => {
 
     // The command palette asks for the pass by event (command-menu.tsx)
     useEffect(() => {
-        const onOpen = () => issuePass();
+        const onOpen = (e: Event) => {
+            e.preventDefault(); // (heard: it needn't ask again)
+            issuePass();
+        };
         window.addEventListener("open-visitor-pass", onOpen);
         return () => window.removeEventListener("open-visitor-pass", onOpen);
     }, [issuePass]);

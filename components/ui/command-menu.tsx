@@ -113,6 +113,17 @@ function globeThen(event: string) {
     window.setTimeout(look, 900);
 }
 
+// Jump to Contact, then ask for something there until whatever opens it has
+// loaded and says so (by cancelling the event)
+function contactThen(event: string) {
+    navTo("#contact");
+    const started = Date.now();
+    const ask = () => {
+        if (window.dispatchEvent(new CustomEvent(event, { cancelable: true })) && Date.now() - started < 8000) window.setTimeout(ask, 250);
+    };
+    window.setTimeout(ask, 900);
+}
+
 // Glide to something once the jump to its section has landed, then poke it
 function jumpThen(hash: string, selector: string, then?: (el: HTMLElement) => void) {
     navTo(hash);
@@ -329,10 +340,7 @@ export function CommandMenu() {
                                                             value="visitor pass boarding ticket"
                                                             icon={<IconTicket />}
                                                             onSelect={() =>
-                                                                runCommand(() => {
-                                                                    navTo("#contact");
-                                                                    window.setTimeout(() => window.dispatchEvent(new CustomEvent("open-visitor-pass")), 900);
-                                                                })
+                                                                runCommand(() => contactThen("open-visitor-pass"))
                                                             }
                                                         >
                                                             Get your visitor pass
@@ -341,10 +349,7 @@ export function CommandMenu() {
                                                             value="sign the guestbook leave a signal message radar ground station"
                                                             icon={<IconSignature />}
                                                             onSelect={() =>
-                                                                runCommand(() => {
-                                                                    navTo("#contact");
-                                                                    window.setTimeout(() => window.dispatchEvent(new CustomEvent("open-guestbook")), 900);
-                                                                })
+                                                                runCommand(() => contactThen("open-guestbook"))
                                                             }
                                                         >
                                                             Sign the guestbook
