@@ -16,14 +16,18 @@ const WIDE = 1024;
 
 const placeIn = (w: number, h: number): Place => (w >= WIDE ? { x: w * 0.66, y: h * 0.47, unit: Math.min(w * 0.66, h * 1.12), roll: -0.22 } : { x: w * 0.5, y: h * 0.27, unit: w * 1.12, roll: -0.22 });
 
-/** What was typed, as it was typed, and no longer than there's room for. */
-function typedOf(path: string) {
-    let typed = path.replace(/^\/+/, "");
+/** What was typed, as it was typed. */
+function wholeOf(path: string) {
+    const typed = path.replace(/^\/+/, "");
     try {
-        typed = decodeURIComponent(typed);
+        return decodeURIComponent(typed);
     } catch {
-        /* as it is, then */
+        return typed; // (as it is, then)
     }
+}
+/** The same, no longer than there's room for. */
+function typedOf(path: string) {
+    const typed = wholeOf(path);
     const letters = [...typed];
     return letters.length > LONGEST ? [...letters.slice(0, LONGEST - 1), "…"] : letters;
 }
@@ -140,7 +144,7 @@ export default function NotFoundPage() {
                 <p data-enter className="mt-4 max-w-md text-base leading-relaxed text-neutral-300 lg:text-lg">
                     It has moved, or there&apos;s a slip in the address. Either way, it isn&apos;t coming back out of there.
                 </p>
-                <Suggestions typed={typed.join("")} />
+                <Suggestions typed={typed.length ? wholeOf(path) : ""} />
                 <p data-enter className="mt-6">
                     <a href="/" className="rounded-sm text-[15px] text-neutral-300 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                         Go to the home page
