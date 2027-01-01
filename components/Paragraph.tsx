@@ -1,9 +1,8 @@
 "use client";
 import React, { useMemo, useRef, useState } from "react";
 import { motion, useScroll, useTransform, useReducedMotion, useMotionValueEvent, type MotionValue } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { cn, escapeRegExp } from "@/lib/utils";
 import { glideTo } from "@/lib/glide";
-import { escapeRegExp } from "@/lib/utils";
 
 interface ParagraphProps {
   para: string;
@@ -75,7 +74,6 @@ const LANGUAGES: Record<string, { hello: string; say: string }> = {
 
 type Group = { kind: "keyword" | "lang"; key: string };
 type WordToken = { text: string; tail: string; group: number | null };
-
 
 // Split the paragraph into words, grouping the ones inside a keyword or a
 // language so each group hovers as one. Punctuation right after a word rides
