@@ -3682,16 +3682,10 @@
             const base = expandAlias(whole).split(/\s+/)[0].toLowerCase();
             if (RAW_TAIL.has(base)) return whole ? [{ text: whole, sep: null }] : [];
 
+            // split keeps the separators: text at even places, the one before it is its sep
+            const parts = String(input || '').split(/(&&|;)/);
             const out = [];
-            let rest = String(input || '');
-            let sep = null;
-            for (let guard = 0; guard < 64; guard++) {
-                const m = rest.match(/(&&|;)/);
-                if (!m) { out.push({ text: rest.trim(), sep }); break; }
-                out.push({ text: rest.slice(0, m.index).trim(), sep });
-                sep = m[1];
-                rest = rest.slice(m.index + m[1].length);
-            }
+            for (let i = 0; i < parts.length; i += 2) out.push({ text: parts[i].trim(), sep: parts[i - 1] || null });
             return out.filter((seg) => seg.text).slice(0, CHAIN_LIMIT);
         }
 
