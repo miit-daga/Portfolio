@@ -627,12 +627,12 @@ export function createSolarSystem() {
         // Parker Solar Probe, on its real orbit; the Voyagers, the way they've gone
         arrows = [];
         for (const c of now.craft ?? []) {
+            // (Parker's track and the Voyagers' directions are today's only: left out back in time)
+            if (sim.days < -1) continue;
             // (where it is at this moment, along NASA's track)
             const live = craftNow(c);
             const phi = earthAt - (live.lon - earthLon) * RAD;
             if (c.name === "Parker Solar Probe") {
-                // (known for today only: left out back in time)
-                if (sim.days < -1) continue;
                 const a = auToA(live.au, sun.r);
                 const x = sun.x + a * Math.cos(phi);
                 const y = sun.y + a * squash * Math.sin(phi);
@@ -643,8 +643,6 @@ export function createSolarSystem() {
                         } } });
                 continue;
             }
-            // (the Voyagers' directions are today's: shown only now)
-            if (sim.days < -1) continue;
             const km = (live.au * AU_KM) / 1e9;
             // (just its name on a narrow screen, where the whole line would cross the view)
             const label = w < 640 ? c.name : `${c.name} · ${km.toFixed(1)} billion km that way`;
