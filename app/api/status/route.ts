@@ -27,7 +27,7 @@ const HISTORY_EVERY = 5 * 60_000;
 let cached: { at: number; v: Status } | null = null;
 
 /** How long a request takes, and whether it worked. */
-async function timed(url: string, init: RequestInit = {}, ok: (r: Response) => Promise<string> | string = () => "ok"): Promise<Check> {
+async function timed(url: string, init: RequestInit, ok: (r: Response) => Promise<string> | string): Promise<Check> {
     const t0 = performance.now();
     try {
         const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000), ...init });
