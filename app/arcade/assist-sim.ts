@@ -579,7 +579,7 @@ export function step(level: Level, p: Probe) {
     if (Math.abs(p.x) > BOUNDS.x || Math.abs(p.y) > BOUNDS.y || p.flight > MAX_TIME) p.state = "lost";
 }
 
-/** Flies a probe to the end; for the checking script. */
+/** Flies a probe to the end: the game, the links and the server's check. */
 export function fly(level: Level, angle: number, power: number, t: number) {
     const p = launch(level, angle, power, t);
     while (p.state === "flying") step(level, p);
