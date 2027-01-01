@@ -115,7 +115,6 @@ const unlocked = (stars: number[], i: number) => {
 };
 /** "Mars", "Jupiter and Saturn": the flybys named. */
 const listNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "");
-const bare = (k: Kind) => NAMES[k].replace(/^the /, "");
 /** A body's name without "the", for short labels ("Flyby captured giant"). */
 const bareOf = (b: Body) => (b.name ?? NAMES[b.kind]).replace(/^the /, "");
 /** What a body is called: its own name out in deep space, else its planet's. */
@@ -1588,7 +1587,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         <p className="mt-2 text-sm tracking-normal text-white">{hud.speed.toFixed(1)} km/s</p>
                         {L.arrive && (
                             <p className="mt-1">
-                                vs {bare(L.bodies[L.target].kind)}{" "}
+                                vs {bareOf(L.bodies[L.target])}{" "}
                                 <span className={hud.phase === "flying" && hud.against > L.arrive.under * KMS ? "text-rose-300" : "text-emerald-300"}>
                                     {hud.phase === "flying" ? hud.against.toFixed(1) : "–"}
                                 </span>{" "}
@@ -1929,7 +1928,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                         gentler, and let gravity do the work.
                                     </p>
                                 )}
-                                {hud.result.rings && <p className="mt-2 text-sm text-amber-200">Saturn&apos;s rings are ice and rock: go round them, not through.</p>}
+                                {hud.result.rings && <p className="mt-2 text-sm text-amber-200">{hud.result.body?.replace(/^t/, "T")} are ice and rock: go round them, not through.</p>}
                                 {hud.result.skipped && (
                                     <p className="mt-2 text-sm text-amber-200">
                                         It reached {called(L.bodies[L.target])}, but this mission needs a flyby of {hud.result.skipped} first: pass through the amber ring.
