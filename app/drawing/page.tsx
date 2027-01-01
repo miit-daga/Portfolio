@@ -1,16 +1,10 @@
-import type { Metadata } from "next";
+import { experimentMetadata } from "@/lib/experiment-metadata";
 import "../experiments.css";
 import { Drawing } from "./drawing";
 
 const description = "One picture, drawn by everyone who visits: one line each, once a day. When the month ends it's framed, and a blank sheet goes up.";
 
-export const metadata: Metadata = {
-    title: "One picture, drawn by everyone",
-    description,
-    alternates: { canonical: "/drawing" },
-    openGraph: { type: "website", url: "/drawing", siteName: "Miit Daga", title: "One picture, drawn by everyone · Miit Daga", description },
-    twitter: { card: "summary_large_image", creator: "@miit_daga", title: "One picture, drawn by everyone · Miit Daga", description },
-};
+export const metadata = experimentMetadata("/drawing", "One picture, drawn by everyone", description);
 
 export default function DrawingPage() {
     return (

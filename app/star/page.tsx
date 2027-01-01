@@ -1,16 +1,10 @@
-import type { Metadata } from "next";
+import { experimentMetadata } from "@/lib/experiment-metadata";
 import "../experiments.css";
 import { VisitorsStar } from "./star";
 
 const description = "Everyone who visits this site feeds one star. It grows with every visitor, and if nobody comes for three days, it dies, and the next visitor lights another.";
 
-export const metadata: Metadata = {
-    title: "Kept alive by visitors",
-    description,
-    alternates: { canonical: "/star" },
-    openGraph: { type: "website", url: "/star", siteName: "Miit Daga", title: "A star kept alive by visitors · Miit Daga", description },
-    twitter: { card: "summary_large_image", creator: "@miit_daga", title: "A star kept alive by visitors · Miit Daga", description },
-};
+export const metadata = experimentMetadata("/star", "Kept alive by visitors", description, "A star kept alive by visitors");
 
 export default function StarPage() {
     return (
