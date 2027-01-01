@@ -286,12 +286,11 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
     const drawClose = (v: View, now: Now, r: Rect, large: boolean) => {
         place(v, now, true);
         root.updateMatrixWorld(true);
-        const middle = v.scene === "sun" ? new THREE.Vector3() : V(onto(v.scene, [0, 0, 0]));
         const local = V(onto(v.scene, now.at));
         const on = V(onto(v.scene, now.next)).sub(local).normalize();
-        const out = local.clone().sub(middle).normalize();
+        const out = local.clone().normalize(); // (from the middle of what it goes round)
         const R = RADIUS[middleOf(v.scene)] / 1000;
-        const high = Math.max(0.05, local.distanceTo(middle) - R);
+        const high = Math.max(0.05, local.length() - R);
         const low = Math.exp(-high / (0.5 * R));
         const up = new THREE.Vector3(0, 1, 0);
         // far out, the world it left behind it, to one side; low down, its horizon under it
