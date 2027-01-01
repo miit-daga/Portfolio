@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { startBackend } from "./backend";
-import { ON_CALL, RUSH, SHIFT_S, allFine, mend, planShift, sayDown, strike, verdict } from "./on-call";
+import { ON_CALL, RUSH, SHIFT_S, mend, planShift, sayDown, strike, verdict } from "./on-call";
+import { broken } from "./chaos";
 
 const seeded = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
@@ -33,7 +34,7 @@ function work(reaction: number, seed: number) {
         run(0.1);
     }
     const [came, lost] = [b.totals.ok + b.totals.old + b.totals.failed - before.ok - before.old - before.failed, b.totals.failed - before.failed];
-    return { answered: 1 - lost / came, fine: allFine(b) };
+    return { answered: 1 - lost / came, fine: broken(b) === 0 };
 }
 
 test("being quick pays, and doing nothing doesn't", () => {
