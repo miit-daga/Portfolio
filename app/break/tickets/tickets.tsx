@@ -4,14 +4,14 @@ import { onBeat } from "@/lib/calm";
 import { gsap, useMotion } from "@/lib/motion";
 import { CROWDS, SEATS, type Sale } from "@/lib/tickets";
 import { Switch } from "../switch";
-import { makeHall, seatNear } from "./hall";
+import { INK, makeHall, seatNear } from "./hall";
 import { say } from "./say";
 import { useSale, type Settings, type View } from "./use-sale";
 import { MAIN, YourTurn } from "./you";
 
 // Tickets going on sale: 540 seats, a crowd, and ten o'clock. (How it goes: lib/tickets.ts.)
 
-const KEY = [["#2dd4bf", "Free"], ["#fbbf24", "Being paid for"], ["#39414c", "Sold"], ["#ffffff", "Yours"], ["#f43f5e", "Sold twice"]] as const;
+const KEY = [["free", "Free"], ["held", "Being paid for"], ["sold", "Sold"], ["yours", "Yours"], ["twice", "Sold twice"]] as const;
 
 function Hall({ sale, crowd, view, onSeat }: { sale: RefObject<Sale | null>; crowd: number; view: View; onSeat: (s: number) => void }) {
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -101,7 +101,7 @@ export function Tickets({ head }: { head: ReactNode }) {
             <div className="mt-6 flex flex-col gap-4 lg:sticky lg:top-6 lg:mt-0 lg:h-[max(640px,calc(100dvh-4rem))]">
                 <div className="h-[106vw] max-h-[620px] min-h-0 lg:h-auto lg:max-h-none lg:flex-1"><Hall sale={sale} crowd={settings.many} view={view} onSeat={(s) => act((x) => x.choose(s))} /></div>
                 <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-neutral-300">
-                    {KEY.map(([ink, name]) => <li key={name} className="flex items-center gap-2"><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: ink }} />{name}</li>)}
+                    {KEY.map(([look, name]) => <li key={name} className="flex items-center gap-2"><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: INK[look] }} />{name}</li>)}
                 </ul>
                 <Counts view={view} />
             </div>

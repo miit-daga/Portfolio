@@ -1,8 +1,7 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { maxOf, minOf } from "@/lib/bugs";
-import { gsap, useMotion } from "@/lib/motion";
-import { Bench, PANEL, type Fix } from "./bench";
+import { Bench, Figure, PANEL, type Fix } from "./bench";
 
 // What three shops ask for a lamp: with one price missing, the highest is lost (mingo #669).
 
@@ -25,17 +24,6 @@ function Tag({ name, price, gone, onPress }: { name: string; price: number; gone
     );
 }
 
-function Answer({ label, value, wrong }: { label: string; value: number | null; wrong: boolean }) {
-    const n = useRef<HTMLParagraphElement>(null);
-    useMotion(n, (el) => void gsap.from(el, { yPercent: -30, opacity: 0, duration: 0.4, ease: "back.out(2)" }), String(value));
-    return (
-        <div className={`flex-1 rounded-xl px-4 py-3.5 transition-colors ${wrong ? "bg-rose-500/20" : "bg-white/5"}`}>
-            <p className="text-sm text-neutral-300">{label}</p>
-            <p ref={n} className={`font-display text-3xl font-bold tabular-nums tracking-tight sm:text-5xl ${wrong ? "text-rose-300" : ""}`}>{value === null ? "null" : rupees(value)}</p>
-        </div>
-    );
-}
-
 function verdict(missing: number, highest: number | null, lost: boolean) {
     if (missing === SHOPS.length) return "Nobody has a price, so there's no highest and no lowest. That's right, and it's what MongoDB says too.";
     if (lost) return `${missing === 1 ? "One price is missing" : `${missing} prices are missing`}, and the highest is gone with ${missing === 1 ? "it" : "them"}, though there ${missing === 2 ? "is still one" : "are still two"} to choose from. The lowest is fine.`;
@@ -48,6 +36,7 @@ export function Prices() {
     const [gone, setGone] = useState<string[]>([]);
     const prices = SHOPS.map(([name, price]) => (gone.includes(name) ? undefined : price));
     const highest = maxOf(prices, fixed);
+    const lowest = minOf(prices);
     const lost = highest === null && gone.length < SHOPS.length;
     const press = (name: string) => setGone(gone.includes(name) ? gone.filter((g) => g !== name) : [...gone, name]);
     return (
@@ -57,8 +46,8 @@ export function Prices() {
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">{SHOPS.map(([name, price]) => <Tag key={name} name={name} price={price} gone={gone.includes(name)} onPress={() => press(name)} />)}</div>
                 <pre className="mt-5 whitespace-pre-wrap text-[13px] leading-relaxed text-neutral-400">{"highest: { $max: ['$lakeside', '$oldTown', '$station'] }\nlowest:  { $min: ['$lakeside', '$oldTown', '$station'] }"}</pre>
                 <div className="mt-4 flex gap-3">
-                    <Answer label="The highest" value={highest} wrong={lost} />
-                    <Answer label="The lowest" value={minOf(prices)} wrong={false} />
+                    <Figure label="The highest" text={highest === null ? "null" : rupees(highest)} wrong={lost} size="text-3xl sm:text-5xl" drop={30} />
+                    <Figure label="The lowest" text={lowest === null ? "null" : rupees(lowest)} wrong={false} size="text-3xl sm:text-5xl" drop={30} />
                 </div>
                 <p role="status" className={`mt-5 min-h-[7rem] border-t border-white/10 pt-4 text-[17px] leading-snug sm:min-h-[5rem] ${lost ? "text-rose-200" : "text-neutral-100"}`}>{verdict(gone.length, highest, lost)}</p>
             </div>

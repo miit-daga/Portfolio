@@ -16,20 +16,31 @@ function Framed({ month, count }: { month: string; count: number }) {
     const box = useRef<HTMLLIElement>(null);
     const hand = useRef<SheetHand>(null);
     const [sheet, setSheet] = useState<Month | null>(null);
+    const ask = useRef(() => {});
     useEffect(() => {
         const el = box.current;
         if (!el) return;
-        const near = new IntersectionObserver(([e]) => {
-            if (!e.isIntersecting) return;
-            near.disconnect();
-            void fetchSheet(month).then(setSheet);
-        }, { rootMargin: "200px" });
+        let asking = false;
+        const near = new IntersectionObserver(([e]) => e.isIntersecting && ask.current(), { rootMargin: "200px" });
+        // (one that didn't come is asked for again: as it comes back into view, or at a press)
+        ask.current = () => {
+            if (asking) return;
+            asking = true;
+            void fetchSheet(month)
+                .catch(() => null)
+                .then((got) => {
+                    asking = false;
+                    if (!got) return;
+                    near.disconnect();
+                    setSheet(got);
+                });
+        };
         near.observe(el);
         return () => near.disconnect();
     }, [month]);
     return (
         <li ref={box}>
-            <button type="button" onClick={() => hand.current?.replay()} aria-label={`Watch ${sayMonth(month)} being drawn again`} className={`block w-full ${FRAME}`}>
+            <button type="button" onClick={() => (sheet ? hand.current?.replay() : ask.current())} aria-label={`Watch ${sayMonth(month)} being drawn again`} className={`block w-full ${FRAME}`}>
                 <span className={`block ${MOUNT}`}>
                     <span className="relative block aspect-square bg-[#f4efe3] bg-[url(/drawing/paper.webp)] bg-cover shadow-[0_0_0_1px_#cfc7b4]">{sheet && <Sheet ref={hand} lines={sheet.lines} month={month} first={2.5} />}</span>
                 </span>

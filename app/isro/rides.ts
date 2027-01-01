@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { glowTexture, loadTexture, spaceEnvironment } from "@/app/arcade/space";
-import { freeKit, materials } from "./craft-parts";
+import { arrival, freeKit, materials } from "./craft-parts";
 import { buildModule, buildRocket } from "./crafts";
-import { flat, KM, MOON, PAD, PAD_DEG, R_MOON, roundEarth, roundMoon, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
+import { flat, KM, MOON, PAD, PAD_DEG, R_MOON, RAD, roundEarth, roundMoon, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
 import { buildSun } from "./landing-scene";
 
 // Five moments of ./moon-flight.tsx from beside the craft: the climb, a burn low over
@@ -12,7 +12,6 @@ import { buildSun } from "./landing-scene";
 // (NASA EOSDIS GIBS: Suomi NPP on 14 July 2023, NOAA-20 on the 18th), the Moon from
 // LROC's map.
 
-const RAD = Math.PI / 180;
 const mix = THREE.MathUtils.lerp;
 const EARTH = new THREE.Vector3();
 /** A place on the Earth or the Moon, `high` of its own radii from its middle. */
@@ -39,7 +38,7 @@ type Ride = {
     /** standing upright, with the world it left behind it, `up` degrees round from the middle */
     adrift?: boolean;
 };
-export const RIDES: Ride[] = [
+const RIDES: Ride[] = [
     // three minutes and a quarter up, 115 km: the nose cone goes
     { p: 0.05, at: (r) => overEarth(mix(13.1, 13, r), mix(82.7, 83, r), 1 + mix(114, 121, r) * KM), round: "earth", rocket: true, push: 1, tip: 20, burn: 1, side: [148, 118], up: [21, 13], off: [98, 84], lens: 36, turn: 0 },
     // the third burn, 230 km up over Borneo
@@ -115,13 +114,8 @@ function buildPatch(map: THREE.Texture, [west, south, east, north]: Box, on: "ea
 export type World = { scene: THREE.Scene; stars: THREE.Object3D; hide: THREE.Object3D[]; set: (p: number, near: boolean) => void };
 
 export function buildRides(renderer: THREE.WebGLRenderer, world: World, changed: () => void) {
-    let loaded = false;
-    const loader = new THREE.TextureLoader(
-        new THREE.LoadingManager(() => {
-            loaded = true;
-            changed();
-        }),
-    );
+    const { manager, ready } = arrival(changed);
+    const loader = new THREE.TextureLoader(manager);
     const picture = (name: string) => loadTexture(renderer, loader, `isro/${name}.webp`);
     const suns = RIDES.map((d) => (d.round === "earth" ? sunAtEarth(d.p) : sunAtMoon(d.p)).normalize());
     const patches: [number, THREE.Mesh][] = [
@@ -183,7 +177,7 @@ export function buildRides(renderer: THREE.WebGLRenderer, world: World, changed:
     };
 
     return {
-        ready: () => loaded,
+        ready,
         resize(width: number, height: number) {
             [w, h] = [width, height];
         },

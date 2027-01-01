@@ -20,7 +20,9 @@ export function useDay() {
     const light = useCallback((all: Quake[], upTo: number) => {
         const d = day.current;
         d.upTo = upTo;
-        for (; d.next < all.length && all[d.next].t <= upTo; d.next++) d.lit.set(all[d.next].id, performance.now());
+        for (; d.next < all.length && all[d.next].t <= upTo; d.next++) {
+            if (!d.lit.has(all[d.next].id)) d.lit.set(all[d.next].id, performance.now());
+        }
         setSaid((s) => (s.count === d.next && Math.abs(s.upTo - upTo) < 60_000 ? s : { upTo, count: d.next }));
     }, []);
     const stop = useCallback(() => {
@@ -33,14 +35,17 @@ export function useDay() {
         const now = Date.now();
         const clock = { t: now - DAY_MS };
         day.current = { upTo: clock.t, lit: new Map(), next: 0 };
+        // (with reduced motion it's all there at once: a tween of no length would end before it was kept, and stay for good)
+        if (isCalm()) return light(all, now);
         setPlaying(true);
-        film.current = gsap.to(clock, { t: now, duration: isCalm() ? 0 : PLAY_S, ease: "none", onUpdate: () => light(all, clock.t), onComplete: () => { light(all, now); stop(); } });
+        film.current = gsap.to(clock, { t: now, duration: PLAY_S, ease: "none", onUpdate: () => light(all, clock.t), onComplete: () => { light(all, now); stop(); } });
     }, [light, stop]);
 
     const latest = useRef<Quake[] | null>(null);
     const load = useCallback(async () => {
         const r = await fetch(FEED, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
-        const all = r?.ok ? readFeed(await r.json()) : null;
+        // (a body cut short, or not what was expected, is the feed not answering too)
+        const all = r?.ok ? await r.json().then(readFeed).catch(() => null) : null;
         setFailed(!all && !latest.current);
         if (!all) return;
         const first = !latest.current;

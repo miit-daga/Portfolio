@@ -20,7 +20,7 @@ export function useCrossing(e: Eclipse | null, { place, lookFrom }: ReturnType<t
     const press = async (p: Spot) => {
         if (!e) return;
         const [{ nextOver }, { whereabouts }] = await Promise.all([import("@/lib/eclipse"), import("@/lib/dig")]);
-        const name = whereabouts(p).replace(/^(near|in) /, "");
+        const name = whereabouts(p).replace(/^(near|in|on) /, "");
         const [next] = nextOver(p, new Date(e.peak - 86_400_000), 1);
         if (!next || Math.abs(next.peak - e.peak) > 86_400_000 / 2) return setSaid(`The shadow doesn't get to ${name}, or it's night there.`);
         setSaid("");

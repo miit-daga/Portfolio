@@ -2,19 +2,18 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { KNOCK_S, SHAKE_DIES_KM, knockAt, knockedTo } from "@/lib/dig";
 import { gsap, isCalm, useMotion } from "@/lib/motion";
-import type { GaugesHand } from "./gauges";
+import { sayClock, type GaugesHand } from "./gauges";
 
 // How anyone knows what's down there: a knock on the ground, listened for on the other
 // side. The push of it gets through; the sideways shake of it dies at the core.
 
 const FAST = 60;
-const min = (s: number) => `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s`;
 const CORE = 2891;
 const HEARD = [
     { at: 0, text: "Two waves set off: one pushes, and one shakes from side to side, at little more than half the speed." },
-    { at: knockAt("push", CORE), text: `${min(knockAt("push", CORE))}: the push reaches the core, and goes on through.` },
-    { at: knockAt("shake", SHAKE_DIES_KM), text: `${min(knockAt("shake", SHAKE_DIES_KM))}: the shake gets there, and dies. Only a liquid does that to it.` },
-    { at: KNOCK_S, text: `${min(KNOCK_S)}: the push comes out on the other side. The shake never does. Earthquakes knock like this, and from them people worked out that there's a core (1906), and that it's liquid (1926).` },
+    { at: knockAt("push", CORE), text: `${sayClock(Math.round(knockAt("push", CORE)))}: the push reaches the core, and goes on through.` },
+    { at: knockAt("shake", SHAKE_DIES_KM), text: `${sayClock(Math.round(knockAt("shake", SHAKE_DIES_KM)))}: the shake gets there, and dies. Only a liquid does that to it.` },
+    { at: KNOCK_S, text: `${sayClock(Math.round(KNOCK_S))}: the push comes out on the other side. The shake never does. Earthquakes knock like this, and from them people worked out that there's a core (1906), and that it's liquid (1926).` },
 ];
 
 export function Knock({ gauges, onKnock }: { gauges: RefObject<GaugesHand | null>; onKnock: () => void }) {

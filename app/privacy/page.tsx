@@ -6,7 +6,9 @@ export const metadata: Metadata = {
     title: "Privacy policy",
     description: "What miitdaga.in collects, why, and what you can do about it: no accounts, no payments, no cookies.",
     alternates: { canonical: "/privacy" },
-    openGraph: { url: "/privacy", title: "Privacy policy · Miit Daga", description: "What miitdaga.in collects, why, and what you can do about it." },
+    // (setting either replaces the site's own whole, so the picture is named again)
+    openGraph: { url: "/privacy", title: "Privacy policy · Miit Daga", description: "What miitdaga.in collects, why, and what you can do about it.", images: ["/opengraph-image.jpg"] },
+    twitter: { card: "summary_large_image", creator: "@miit_daga", title: "Privacy policy · Miit Daga", description: "What miitdaga.in collects, why, and what you can do about it.", images: ["/opengraph-image.jpg"] },
 };
 
 // What the site collects, feature by feature. Keep it in step with the code:

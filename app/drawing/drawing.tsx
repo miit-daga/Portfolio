@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { HomeLink } from "@/components/ui/home-link";
 import { SHORTEST, lengthOf, monthOf, type Line, type Point, type Sheet } from "@/lib/drawing";
 import { useEntrance } from "@/lib/motion";
 import { Inks, MAIN, OTHER, Said, TakeOut } from "./controls";
@@ -127,8 +128,7 @@ export function Drawing() {
         <div ref={page}>
             <div className="mx-auto grid max-w-[84rem] gap-x-16 gap-y-7 px-5 py-7 md:px-8 lg:min-h-dvh lg:grid-cols-[minmax(18rem,25rem)_1fr] lg:grid-rows-[auto_1fr] lg:py-9">
                 <header>
-                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a href="/" className="text-sm text-neutral-200 transition-colors hover:text-white">← Miit Daga</a>
+                    <HomeLink className="text-sm text-neutral-200 transition-colors hover:text-white" />
                     <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.2rem,4.4vw,3.7rem)] font-bold leading-[0.98] tracking-tight">One picture, drawn by everyone</h1>
                     <p data-enter className="mt-4 text-base leading-snug text-neutral-200">Everyone who comes here may add one line a day. When the month ends the picture is framed, and a blank sheet goes up.</p>
                 </header>

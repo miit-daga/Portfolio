@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ecfToLookAngles, json2satrec } from "satellite.js";
+import { ecfToLookAngles, json2satrec, type OMMJsonObject } from "satellite.js";
 import { EARTH_MAPS_HALF } from "@/app/arcade/earth";
 import { CATEGORY, SATELLITES, SITES, type Category } from "@/lib/isro/satellites";
 import type { Omm } from "@/app/api/isro/satellites/route";
@@ -48,6 +48,8 @@ export function SatellitesGlobe() {
     const [now, setNow] = useState<Now | null>(null);
     const [overhead, setOverhead] = useState<number | null>(null);
     const [nextPass, setNextPass] = useState<string | null>(null);
+    const passFor = useRef<{ from: number; until: number } | null>(null); // the (simulated) times nextPass holds between
+    const [passStale, setPassStale] = useState(0);
     const [youTapped, setYouTapped] = useState(false);
     const [close, setClose] = useState(false); // the picked one large, and the globe in the corner
     const [over, setOver] = useState<number | null>(null); // the one under the pointer
@@ -57,17 +59,17 @@ export function SatellitesGlobe() {
     state.current.hidden = hidden;
     state.current.me = me;
     state.current.close = close;
+    state.current.speed = speed;
+    state.current.zoom = zoom;
 
     // The Earth's pictures, fetched while the orbits are, so it's there as
     // soon as the globe is (asked for as three.js will, so they're fetched once)
     useEffect(() => {
-        const pictures = Object.values(EARTH_MAPS_HALF).map((file) => {
+        for (const file of Object.values(EARTH_MAPS_HALF)) {
             const img = new Image();
             img.crossOrigin = "anonymous";
             img.src = `/arcade/${file}`;
-            return img;
-        });
-        return () => void (pictures.length = 0);
+        }
     }, []);
 
     // the orbits, and the visitor's rough location (for "above your horizon")
@@ -81,7 +83,7 @@ export function SatellitesGlobe() {
                     const o = byId.get(sat.norad);
                     if (!o) continue;
                     try {
-                        const rec = json2satrec(o as never);
+                        const rec = json2satrec(o as OMMJsonObject);
                         out.push({ sat, rec, periodMin: 1440 / Number(o.MEAN_MOTION) });
                     } catch {
                         /* skip one that won't parse */
@@ -95,15 +97,6 @@ export function SatellitesGlobe() {
             .then((d: { lat: number | null; lon: number | null; city: string | null }) => d.lat !== null && d.lon !== null && setMe({ lat: d.lat, lon: d.lon, city: d.city }))
             .catch(() => {});
     }, []);
-
-    // speed and zoom, handed to the running scene
-    useEffect(() => {
-        state.current.speed = speed;
-        if (speed === 1) state.current.simT = Date.now(); // (live is now, however far ahead it had run)
-    }, [speed]);
-    useEffect(() => {
-        state.current.zoom = zoom;
-    }, [zoom]);
 
     // the scene
     useEffect(() => {
@@ -124,6 +117,13 @@ export function SatellitesGlobe() {
                     const { above, picked } = reading(live, state.current.me, state.current.selected, date);
                     setOverhead(above);
                     setNow(picked);
+                    const held = passFor.current;
+                    const t = date.getTime();
+                    // (the clock has gone back, or that pass has been and gone)
+                    if (held && (t < held.from - 1000 || (t > held.until && picked?.up === false))) {
+                        passFor.current = null;
+                        setPassStale((n) => n + 1);
+                    }
                 },
             });
         } catch {
@@ -135,6 +135,9 @@ export function SatellitesGlobe() {
     const sel = live?.find((l) => l.sat.norad === selected) ?? null;
     useEffect(() => {
         setNextPass(null);
+        passFor.current = null;
+    }, [sel, me]);
+    useEffect(() => {
         if (!sel || !me || keepsPace(sel)) return;
         const id = window.setTimeout(() => {
             const observer = { latitude: me.lat * RAD, longitude: me.lon * RAD, height: 0 };
@@ -142,14 +145,16 @@ export function SatellitesGlobe() {
             for (let t = t0; t < t0 + 36 * 3600_000; t += 30_000) {
                 const w = whereAt(sel.rec, new Date(t));
                 if (w && ecfToLookAngles(observer, w.ecf).elevation > 10 * RAD) {
+                    passFor.current = { from: t0, until: t };
                     setNextPass(t - t0 < 60_000 ? "overhead now" : `next above you ${new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(t))}`);
                     return;
                 }
             }
+            passFor.current = { from: t0, until: t0 + 3600_000 };
             setNextPass("not above you in the next day and a half");
         }, 50);
         return () => window.clearTimeout(id);
-    }, [sel, me]);
+    }, [sel, me, passStale]);
 
     const hovered = live?.find((l) => l.sat.norad === over) ?? null;
     const counts = useMemo(() => {
@@ -169,10 +174,10 @@ export function SatellitesGlobe() {
         <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
             <div className="relative self-start overflow-hidden rounded-2xl border border-white/10 bg-black">
                 <div ref={mount} data-live-globe className="h-[58vh] min-h-[380px] w-full cursor-grab active:cursor-grabbing md:h-[640px]" aria-label="India's satellites on a globe, live" role="img" />
-                {!live && (
+                {(!live || failed) && (
                     <p className="absolute inset-0 flex items-center justify-center font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-500">{failed ? "Couldn't load the satellites just now" : "Fetching India's satellites…"}</p>
                 )}
-                {live && (
+                {live && !failed && (
                     <>
                         <div className="absolute left-3 top-3 flex gap-1.5">
                             {(["ring", "close"] as const).map((z) => (
@@ -183,7 +188,10 @@ export function SatellitesGlobe() {
                         </div>
                         <div className="absolute left-3 top-12 flex gap-1.5 sm:left-auto sm:right-3 sm:top-3">
                             {SPEEDS.map((sp) => (
-                                <button key={sp} type="button" onClick={() => setSpeed(sp)} className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em] backdrop-blur ${speed === sp ? "border-amber-300/60 bg-amber-300/15 text-amber-100" : "border-white/15 bg-black/50 text-neutral-400 hover:text-white"}`}>
+                                <button key={sp} type="button" onClick={() => {
+                                    setSpeed(sp);
+                                    if (sp === 1) state.current.simT = Date.now(); // (live is now, however far ahead it had run)
+                                }} className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em] backdrop-blur ${speed === sp ? "border-amber-300/60 bg-amber-300/15 text-amber-100" : "border-white/15 bg-black/50 text-neutral-400 hover:text-white"}`}>
                                     {sp === 1 ? "Live" : `×${sp}`}
                                 </button>
                             ))}

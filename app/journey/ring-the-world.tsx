@@ -26,7 +26,7 @@ function race(globe: Globe, view: View, legs: Leg[], onBack: (many: number) => v
         onBack(legs.length);
         return null;
     }
-    const [clock, turn] = [{ ms: 0 }, { a: Math.atan2(view.z, view.x) }];
+    const [clock, turn] = [{ ms: 0 }, { a: Math.atan2(view.z, view.x), up: Math.atan2(view.y, Math.hypot(view.x, view.z)) }];
     const begin = turn.a;
     let back = 0;
     const on = () => {
@@ -38,10 +38,19 @@ function race(globe: Globe, view: View, legs: Leg[], onBack: (many: number) => v
         const now = legs.filter((l) => clock.ms >= l.ms - 1e-6).length;
         if (now !== back) onBack((back = now));
     };
+    let put = [view.x, view.y, view.z];
+    const look = () => {
+        // (a hand on the globe has it from then on)
+        if (view.x !== put[0] || view.y !== put[1] || view.z !== put[2]) return void gsap.killTweensOf(turn);
+        const flat = Math.cos(turn.up);
+        Object.assign(view, { x: Math.cos(turn.a) * flat, y: Math.sin(turn.up), z: Math.sin(turn.a) * flat });
+        put = [view.x, view.y, view.z];
+    };
     const film = gsap.timeline();
     film.to(view, { far: FAR, duration: 1.2, ease: "power2.inOut" });
     film.to(clock, { ms: slowest, duration: RACE_S, ease: "none", onUpdate: on, onComplete: on }, 0.5);
-    film.to(turn, { a: begin + Math.PI * 2, duration: RACE_S + 1.5, ease: "sine.inOut", onUpdate: () => void Object.assign(view, { x: Math.cos(turn.a), z: Math.sin(turn.a), y: 0.28 }) }, 0.3);
+    film.to(turn, { a: begin + Math.PI * 2, duration: RACE_S + 1.5, ease: "sine.inOut", onUpdate: look }, 0.3);
+    film.to(turn, { up: Math.atan(0.28), duration: 1.6, ease: "power2.inOut" }, 0.3);
     return film;
 }
 

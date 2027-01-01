@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { glowTexture, spaceEnvironment, starPoints } from "@/app/arcade/space";
-import { freeKit, materials } from "./craft-parts";
+import { arrival, freeKit, materials } from "./craft-parts";
+import { RAD, smooth } from "./flight-path";
 import { BRAKED, DOWN, heightAt, leanAt, secondsAt, smoothly, togoAt } from "./descent";
 import { buildGround, curve, GROUND_SUN } from "./ground";
 import { buildVikram } from "./vikram";
@@ -9,8 +10,6 @@ import { buildVikram } from "./vikram";
 // (./ground.ts), down the way it flew (./descent.ts). Like the flight before it,
 // draw(q) paints it at q, 0 to 1, and it has no clock of its own.
 
-const RAD = Math.PI / 180;
-const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
 
 // The camera goes with it: from which side (degrees round from behind, to its right),
 // how high and how far off, and how far it has stopped following and waits on the ground
@@ -92,11 +91,7 @@ function aim(camera: THREE.PerspectiveCamera, feet: THREE.Vector3, q: number, gr
 }
 
 export function buildLanding(renderer: THREE.WebGLRenderer, changed: () => void) {
-    let loaded = false;
-    const manager = new THREE.LoadingManager(() => {
-        loaded = true;
-        changed();
-    });
+    const { manager, ready } = arrival(changed);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 300_000);
     const stars = starPoints(150_000, manager);
@@ -122,11 +117,10 @@ export function buildLanding(renderer: THREE.WebGLRenderer, changed: () => void)
         vikram.group.rotation.x = leanAt(t) * RAD;
         sun.target.position.set(0, y + 1.2, z);
         sun.position.copy(GROUND_SUN).multiplyScalar(14).add(sun.target.position);
-        return y;
     };
 
     return {
-        ready: () => loaded,
+        ready,
         /** `words`: there are words at the left, for it to fly clear of (further over in a narrow window). */
         resize(width: number, height: number, words = true) {
             [w, h] = [width, height];

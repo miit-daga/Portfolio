@@ -175,14 +175,17 @@ export function buildGround(renderer: THREE.WebGLRenderer, manager: THREE.Loadin
     let heights: Int16Array | null = null;
     const url = "/arcade/isro/ground-heights.bin";
     manager.itemStart(url);
-    fetch(url)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url))))
-        .then((b) => {
-            heights = new Int16Array(b);
+    const ask = () => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url))));
+    // (asked for twice; without them it lies flat, which is still the real ground to look at)
+    void ask()
+        .catch(ask)
+        .then((b) => new Int16Array(b))
+        .catch(() => new Int16Array(SIDE * SIDE))
+        .then((h) => {
+            heights = h;
             mesh.geometry.dispose();
-            mesh.geometry = shape(heights);
+            mesh.geometry = shape(h);
         })
-        .catch(() => manager.itemError(url))
         .finally(() => manager.itemEnd(url));
 
     return {

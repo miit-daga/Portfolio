@@ -243,7 +243,8 @@ export function startSale({ many, guard, random = Math.random }: { many: number;
             const sold = h.sold.filter((n) => n > 0).length;
             return { sold, twice: h.sold.reduce((n, k) => n + Math.max(0, k - 1), 0), left: SEATS - sold, /* to be had just now */ free: freeSeats(h), waiting: h.crowd, inside: h.inside.length, errors: Math.round(h.errors) };
         },
-        over: () => !mightBe(h) || (h.crowd === 0 && h.inside.length === 0),
+        /** Nothing's left to happen: never while you're still in there, with seats to pay for. */
+        over: () => !you(h) && (!mightBe(h) || (h.crowd === 0 && h.inside.length === 0)),
     };
 }
 

@@ -64,7 +64,14 @@ export function Earth({ crossing, t, place, covered, onPick }: Props) {
     const { over, hand } = useHand(first.current.heart, globe, onPick);
     const eye = useMemo(() => eyeOver(over), [over]);
     useMotion(box, (el) => void gsap.from(el, { opacity: 0, duration: 0.7, ease: "power2.out" }));
-    useEffect(() => void (canvas.current && setDrawn(makeGlobe(canvas.current, () => setCome((n) => n + 1)))), []);
+    useEffect(() => {
+        const cv = canvas.current;
+        if (!cv) return;
+        const made = makeGlobe(cv, () => setCome((n) => n + 1));
+        setDrawn(made);
+        // (given back once it's off the page; React may only be running this twice over)
+        return () => void (!cv.isConnected && made?.dispose());
+    }, []);
     // (drawn only when something on it has changed)
     useEffect(() => {
         if (size) drawn?.paint(skyAt(t), eye);

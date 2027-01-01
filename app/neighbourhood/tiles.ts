@@ -10,7 +10,7 @@ export type StillAsk = { view: View; screen: Screen; k: number };
 /** `names`: tiles of data wanted for the names on them. */
 export type Ask = { cells: string[]; still: StillAsk | null; names: string[] };
 export type Name = { text: string; x: number; y: number; rank: number };
-export type Street = { text: string; line: number[] };
+export type Street = { text: string; lines: number[][] };
 export type Told =
     | { kind: "cell"; key: string; picture: ImageBitmap }
     | { kind: "still"; ask: StillAsk; picture: ImageBitmap }

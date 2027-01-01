@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
+import { HomeLink } from "@/components/ui/home-link";
+import { ask as fetchJson } from "@/lib/ask";
 import { momentOf, type BirthStar } from "@/lib/birthday";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
 import type { SkyNow } from "@/lib/telescope";
@@ -18,17 +20,11 @@ async function skyAt(at: Date, { lat, lon, name }: Asked["town"]): Promise<SkyNo
     const { skyOver } = await import("@/lib/sky-over");
     return { ...skyOver(at, { lat, lon }), city: name, iss: null };
 }
-const birthStars = async (): Promise<Record<string, BirthStar>> => {
-    const r = await fetch("/sky/birthday-stars.json", { signal: AbortSignal.timeout(15_000) });
-    if (!r.ok) throw new Error(String(r.status));
-    return r.json();
-};
-
 function useBirth() {
     const [given, setGiven] = useState<SkyNow | null>(null);
-    const sky = useSky(given);
     const [birth, setBirth] = useState<Birth | null>(null);
     const [busy, setBusy] = useState(false);
+    const sky = useSky(given, busy || birth !== null);
     const [says, setSays] = useState("");
     const year = useRef<HTMLParagraphElement>(null);
 
@@ -56,7 +52,7 @@ function useBirth() {
         sky.mark(null);
         try {
             const born = momentOf(asked.date, asked.time, asked.town.zone);
-            const [now, then, stars] = await Promise.all([skyAt(new Date(), asked.town), skyAt(born, asked.town), birthStars()]);
+            const [now, then, stars] = await Promise.all([skyAt(new Date(), asked.town), skyAt(born, asked.town), fetchJson<Record<string, BirthStar>>("/sky/birthday-stars.json")]);
             await wind(asked, now, then);
             const star = starOf(born, stars);
             if (star) sky.mark([star[0], star[2], star[3], star[4], star[5]]);
@@ -76,7 +72,7 @@ export function Birthday() {
     useEntrance(page);
     // (the stars drift by behind the dials as the years are turned)
     const stars = useRef<HTMLDivElement>(null);
-    const drift = useCallback((y: number) => void gsap.to(stars.current, { xPercent: (y - 2026) * 0.22, duration: isCalm() ? 0 : 1.4, ease: "power2.out", overwrite: true }), []);
+    const drift = useCallback((y: number) => void gsap.to(stars.current, { xPercent: Math.min(0, y - 2026) * 0.22, duration: isCalm() ? 0 : 1.4, ease: "power2.out", overwrite: true }), []);
     const find = (az: number, alt: number) => sky.aim.goTo(az, alt);
     return (
         <div ref={page} className="relative min-h-dvh bg-[#04070a] text-white">
@@ -89,10 +85,7 @@ export function Birthday() {
                 <p ref={year} aria-hidden className="pointer-events-none invisible absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[clamp(7.5rem,19vw,17rem)] font-bold leading-none tabular-nums text-white/90 [text-shadow:0_0_80px_#000] lg:left-[64%]" />
             </div>
             <div className="pointer-events-none relative max-w-xl px-5 pb-16 pt-6 md:px-8 lg:pt-9 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_form]:pointer-events-auto">
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                    ← Miit Daga
-                </a>
+                <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-teal-200" />
                 <h1 data-enter="title" className={`mt-4 font-display text-[clamp(2.3rem,4.8vw,3.9rem)] font-bold leading-[0.98] tracking-tight ${busy || birth ? "max-lg:hidden" : ""}`}>
                     The sky the night you were born
                 </h1>

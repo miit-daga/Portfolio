@@ -6,7 +6,7 @@ import { gsap, isCalm } from "@/lib/motion";
 // A dial, turned by dragging or flicking it, by the wheel, by pressing a reading, by the
 // arrow keys, or by typing what it should say. It always comes to rest on one of them.
 
-export const ROW = 38; // px from one reading to the next
+const ROW = 38; // px from one reading to the next
 const SEEN = 3; // readings above and below the one that's set
 const TURN = 21; // degrees round the drum from one to the next
 const TYPING_MS = 1100;

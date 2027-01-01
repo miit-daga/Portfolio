@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { dayAt } from "./flight-day";
+import { turned } from "./replay-ways";
 
 // Chandrayaan-3's way to the Moon, to scale, for ./moon-flight-scene.ts and
 // ./rides.ts. One unit is the Earth's radius; every orbit has its real size and shape
@@ -19,7 +20,7 @@ export const flat = (deg: number, el = 0) => new THREE.Vector3(Math.cos(el * RAD
 // latitude tilt the orbit by 21.6 degrees (the real one: 21.3)
 export const PAD = { lat: 13.72, lon: 80.23, before: 40 };
 const TILT = Math.asin(Math.sin(PAD.lat * RAD) / Math.sin(PAD.before * RAD));
-export const U = new THREE.Vector3(1, 0, 0);
+const U = new THREE.Vector3(1, 0, 0);
 const V = new THREE.Vector3(0, Math.sin(TILT), -Math.cos(TILT));
 const inPlane = (deg: number, r: number) => U.clone().multiplyScalar(Math.cos(deg * RAD) * r).addScaledVector(V, Math.sin(deg * RAD) * r);
 export const PAD_AT = inPlane(180 - PAD.before, 1);
@@ -29,7 +30,7 @@ export const PAD_DEG = Math.atan2(-PAD_AT.z, PAD_AT.x) / RAD;
 export const MOON = new THREE.Vector3((6371 + 369328 + 164) * KM + R_MOON, 0, 0);
 // Its orbits go over the poles. The first is met on the side facing the Earth; from
 // there they come round, a little each time, to pass over the landing site (69.37 S, 32.32 E)
-export const SITE = { lat: -69.37, lon: 32.32 };
+const SITE = { lat: -69.37, lon: 32.32 };
 const H = flat(180 + SITE.lon);
 const DOWN = new THREE.Vector3(0, -1, 0);
 const over = (deg: number, r: number) => MOON.clone().addScaledVector(H, Math.cos(deg * RAD) * r).addScaledVector(DOWN, Math.sin(deg * RAD) * r);
@@ -39,9 +40,7 @@ export const SITE_AT = over(-SITE.lat, R_MOON);
 function kepler(rp: number, ra: number, f: number): [number, number] {
     const a = (rp + ra) / 2;
     const e = (ra - rp) / (ra + rp);
-    const M = f * Math.PI * 2;
-    let E = M;
-    for (let i = 0; i < 14; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    const E = turned(e, f);
     return [-a * (Math.cos(E) - e), a * Math.sqrt(1 - e * e) * Math.sin(E)];
 }
 export const roundEarth = (lo: number, hi: number, f: number) => {
@@ -57,7 +56,7 @@ export const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoot
 
 // The legs, by when each begins and ends in p
 // (`e`: how stretched the orbit is, to draw its tight turns as finely as its long sides)
-export type Leg = { from: number; to: number; e?: number; at: (f: number) => THREE.Vector3 };
+type Leg = { from: number; to: number; e?: number; at: (f: number) => THREE.Vector3 };
 const stretch = (r: number, lo: number, hi: number) => ((hi - lo) * KM) / (2 * r + (hi + lo) * KM);
 const earthLeg = (from: number, to: number, lo: number, hi: number): Leg => ({ from, to, e: stretch(1, lo, hi), at: (f) => roundEarth(lo, hi, f) });
 const moonLeg = (from: number, to: number, lo: number, hi: number, turn: [number, number] = [1, 1]): Leg => ({ from, to, e: stretch(R_MOON, lo, hi), at: (f) => roundMoon(lo, hi, f, turn[0] + (turn[1] - turn[0]) * f) });

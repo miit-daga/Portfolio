@@ -59,5 +59,17 @@ export function Bench({ fix, fixed, onFix, mine = "fix", children }: BenchProps)
     );
 }
 
+/** A number on its tile: it drops in as it changes, and turns rose when it's wrong. */
+export function Figure({ label, text, wrong, size, drop }: { label: string; text: string | number; wrong: boolean; /** how big the number is written */ size: string; /** how far above itself it drops from, in percent of it */ drop: number }) {
+    const n = useRef<HTMLParagraphElement>(null);
+    useMotion(n, (el) => void gsap.from(el, { yPercent: -drop, opacity: 0, duration: 0.4, ease: "back.out(2)" }), text);
+    return (
+        <div className={`flex-1 rounded-xl px-4 py-3.5 transition-colors ${wrong ? "bg-rose-500/20" : "bg-white/5"}`}>
+            <p className="text-sm text-neutral-300">{label}</p>
+            <p ref={n} className={`font-display font-bold tabular-nums tracking-tight ${size} ${wrong ? "text-rose-300" : ""}`}>{text}</p>
+        </div>
+    );
+}
+
 export const PRESS = "min-h-11 rounded-lg border border-white/25 px-4 text-[15px] font-medium text-white transition-colors hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40 disabled:hover:border-white/25";
 export const PANEL = "overflow-hidden rounded-2xl border border-white/15 bg-[#0c0e12]";

@@ -26,7 +26,7 @@ const loadEngine = () => {
         engine = null; // so the next press tries again
         throw e;
     });
-    return engine as Promise<Engine>;
+    return engine;
 };
 
 /** Brings the engine's two files into the browser's cache, so the press needn't wait for them. (Fetched, not run: a failed run of a script is remembered, a failed fetch isn't.) */
@@ -44,8 +44,9 @@ function parse(text: string): Record<string, { count?: unknown; fields?: Record<
         return JSON.parse(text);
     } catch (e) {
         const message = (e as Error).message;
+        // (Chrome says how far in, Firefox which line)
         const at = message.match(/position (\d+)/);
-        const line = at ? text.slice(0, Number(at[1])).split("\n").length : null;
+        const line = at ? text.slice(0, Number(at[1])).split("\n").length : message.match(/at line (\d+)/)?.[1];
         throw new Error(`This isn't valid JSON${line ? `: look around line ${line}` : ""}. A missing comma or quote is the usual cause.`);
     }
 }
@@ -57,7 +58,9 @@ function refsOf(schema: ReturnType<typeof parse>) {
         for (const [field, value] of Object.entries(def?.fields ?? {})) {
             const target = (value as { references?: unknown } | null)?.references;
             if (typeof target !== "string") continue;
-            const [t, column] = target.split(".");
+            // (a table may have a dot in its name; the package reads it from the last one)
+            const dot = target.lastIndexOf(".");
+            const [t, column] = [target.slice(0, dot), target.slice(dot + 1)];
             (refs[table] ??= {})[field] = { table: t, column };
         }
     }

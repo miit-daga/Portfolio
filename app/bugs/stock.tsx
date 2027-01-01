@@ -1,8 +1,7 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { add, afterSaving, freshCounter, setTo, toSend, type Counter, type Sent } from "@/lib/counter";
-import { gsap, useMotion } from "@/lib/motion";
-import { Bench, PANEL, PRESS, type Fix } from "./bench";
+import { Bench, Figure, PANEL, PRESS, type Fix } from "./bench";
 
 // A shop's stock, counted and then added to, and what the database makes of it
 // (Mongoose #16973).
@@ -66,17 +65,6 @@ function useStock(fixed: boolean) {
     };
 }
 
-function Shown({ label, value, wrong }: { label: string; value: number; wrong: boolean }) {
-    const n = useRef<HTMLParagraphElement>(null);
-    useMotion(n, (el) => void gsap.from(el, { yPercent: -35, opacity: 0, duration: 0.4, ease: "back.out(2)" }), value);
-    return (
-        <div className={`flex-1 rounded-xl px-4 py-3.5 transition-colors ${wrong ? "bg-rose-500/20" : "bg-white/5"}`}>
-            <p className="text-sm text-neutral-300">{label}</p>
-            <p ref={n} className={`font-display text-5xl font-bold tabular-nums tracking-tight sm:text-6xl ${wrong ? "text-rose-300" : ""}`}>{value}</p>
-        </div>
-    );
-}
-
 /** How many there really are. */
 const onShelf = (shelf: number[]) => shelf.reduce((n, c) => n + c, COUNTED);
 /** What there is to say about the two of them. */
@@ -100,8 +88,8 @@ export function Stock() {
         <Bench fix={FIX} fixed={fixed} onFix={fix}>
             <div className={`${PANEL} p-5 sm:p-7`}>
                 <div className="flex gap-3">
-                    <Shown label="Your screen" value={doc.shows} wrong={false} />
-                    <Shown label="The database" value={stored} wrong={lost} />
+                    <Figure label="Your screen" text={doc.shows} wrong={false} size="text-5xl sm:text-6xl" drop={35} />
+                    <Figure label="The database" text={stored} wrong={lost} size="text-5xl sm:text-6xl" drop={35} />
                 </div>
                 <p className="mt-3.5 text-[17px] tabular-nums">Really on the shelf: {shelf.length > 0 && <span className="text-neutral-300">{COUNTED}{sayDone(shelf)} = </span>}<span className="font-semibold">{onShelf(shelf)}</span></p>
                 <div className="mt-4 flex flex-wrap gap-2.5">

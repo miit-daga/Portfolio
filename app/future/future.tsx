@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { HomeLink } from "@/components/ui/home-link";
 import { MOMENTS, calendar, momentAt, placeOf, sayYears, snapped, yearsAt } from "@/lib/future";
 import { gsap, isCalm, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { Scene } from "./scene";
@@ -133,10 +134,7 @@ export function Future() {
         <div ref={page} className="fixed inset-0 overflow-hidden bg-black text-white">
             <Scene years={time.years} />
             <div className="absolute inset-x-0 top-0 px-5 pt-6 [text-shadow:0_1px_10px_#000] md:px-8 lg:bottom-44 lg:flex lg:max-w-[36rem] lg:flex-col lg:pt-9">
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a href="/" className="w-fit text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                    ← Miit Daga
-                </a>
+                <HomeLink className="w-fit text-sm text-neutral-300 transition-colors hover:text-teal-200" />
                 <h1 data-enter="title" className="mt-3 text-base font-medium text-amber-100 lg:mt-4 lg:text-lg">This site, in the far future</h1>
                 <div className="lg:my-auto">
                     <p data-enter className="mt-1 font-display text-[clamp(2.1rem,5vw,4.3rem)] font-bold leading-[1] tracking-tight tabular-nums [@media(max-height:760px)]:lg:text-[2.6rem]">{sayYears(y)}</p>

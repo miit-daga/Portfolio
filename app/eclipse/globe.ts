@@ -39,5 +39,6 @@ export function makeGlobe(canvas: HTMLCanvasElement, onCome: () => void) {
             arrow("moon", moon);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         },
+        dispose: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
     };
 }

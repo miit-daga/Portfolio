@@ -22,7 +22,7 @@ export function smoothly(keys: readonly (readonly [number, number])[]) {
     };
 }
 /** From one [value, speed] to another in so long. */
-function hermite([y0, v0]: [number, number], [y1, v1]: [number, number], long: number) {
+export function hermite([y0, v0]: [number, number], [y1, v1]: [number, number], long: number) {
     return (t: number) => {
         const f = Math.min(1, Math.max(0, t / long));
         const [f2, f3] = [f * f, f * f * f];
@@ -38,7 +38,8 @@ export const DOWN = 422;
 const SITE_UP = 532; // the site, over the Moon's mean surface
 
 const braking = hermite([6800 - SITE_UP, -59], [800, 0], BRAKED);
-const along = hermite([28_520, -336], [0, 0], BRAKED);
+/** How far it still has to go along the ground, in metres. */
+export const togoAt = hermite([28_520, -336], [0, 0], BRAKED);
 const sinking = hermite([800, 0], [150, 0], LOOKING - BRAKED - 12);
 const dropping = hermite([150, 0], [10, -10 / 9], TEN_UP - DROPS);
 
@@ -49,8 +50,6 @@ export function heightAt(t: number) {
     if (t < TEN_UP) return dropping(t - DROPS);
     return Math.max(0, (10 * (DOWN - t)) / (DOWN - TEN_UP));
 }
-/** How far it still has to go along the ground, in metres. */
-export const togoAt = (t: number) => along(t);
 /** How far it leans back from upright, in degrees: its engines slow it as well as hold it up. */
 export const leanAt = smoothly([[0, 50], [70, 47], [135, 24], [BRAKED, 0], [BRAKED + 1, 0]]);
 

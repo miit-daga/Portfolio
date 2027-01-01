@@ -104,11 +104,32 @@ export function materials() {
 }
 export type Kit = ReturnType<typeof materials>;
 
+/** A point of light, the same size however far off it is. */
+export function pointOfLight(scene: THREE.Scene, map: THREE.Texture, color: number, size: number) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    s.scale.setScalar(size);
+    scene.add(s);
+    return s;
+}
+/** A loading manager, whether all of it is in, and `changed` called when it is. */
+export function arrival(changed: () => void) {
+    let loaded = false;
+    const manager = new THREE.LoadingManager(() => {
+        loaded = true;
+        changed();
+    });
+    return { manager, ready: () => loaded };
+}
 export function rod(a: V3, b: V3, thick: number, mat: THREE.Material) {
     const [from, to] = [v(a), v(b)];
     const m = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, from.distanceTo(to), 12), mat);
     m.position.copy(from).lerp(to, 0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.sub(from).normalize());
+    return m;
+}
+export function drum(top: number, bottom: number, high: number, at: V3, mat: THREE.Material, sides = 48) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, high, sides), mat);
+    m.position.set(...at);
     return m;
 }
 export function box(size: V3, at: V3, mat: THREE.Material) {

@@ -27,16 +27,20 @@ export function useInbox(linked: string | null) {
     const ahead = useRef(0); // the server's clock, less this one
     const clock = useCallback(() => Date.now() + ahead.current, []);
 
+    // (an answer to an earlier asking, made before the link's name was read, is left alone)
+    const wanted = useRef(linked);
+    wanted.current = linked;
     const look = useCallback(async () => {
         try {
             const r = await fetch(`/api/light-mail${linked ? `?m=${encodeURIComponent(linked)}` : ""}`, { cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) });
             if (!r.ok) throw new Error(String(r.status));
             const d = (await r.json()) as Inbox;
+            if (wanted.current !== linked) return;
             ahead.current = d.now - Date.now();
             setBox(d);
             setDown(false);
         } catch {
-            setDown(true);
+            if (wanted.current === linked) setDown(true);
         }
     }, [linked]);
 

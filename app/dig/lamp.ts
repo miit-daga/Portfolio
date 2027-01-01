@@ -9,7 +9,8 @@ const PLAIN = "a, button:not([data-find]), input, label, ul"; // over these the 
 const [STIFF, DRAG, MOST] = [64, 2.6, 32]; // how it swings: per second², per second, degrees
 
 export function holdLamp(lantern: HTMLElement | null) {
-    const [light, to] = [{ x: window.innerWidth * 0.6, y: window.innerHeight * 0.4 }, { x: 0, y: 0 }];
+    const light = { x: window.innerWidth * 0.6, y: window.innerHeight * 0.4 };
+    const to = { ...light };
     const swing = { angle: 0, speed: 0 };
     let held = -Infinity;
     let was = 0;

@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { buildEarth } from "@/app/arcade/earth";
 import { glowTexture, starPoints } from "@/app/arcade/space";
 import { craftAt, flat, KM, LEGS, MOON, moonShort, PAD, PAD_AT, PAD_DEG, R_MOON, RAD, roundMoon, SEPARATION, SITE_AT, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
+import { pointOfLight } from "./craft-parts";
+import { hermite } from "./descent";
 import { buildLanding } from "./landing-scene";
 import { buildMoon } from "./moon";
 import { buildRides, type World } from "./rides";
@@ -43,11 +45,7 @@ function through(at: number, pick: (s: (typeof SHOTS)[number]) => number) {
         return (pick(b) - pick(a)) / (b.t - a.t);
     };
     const [a, b] = [SHOTS[i], SHOTS[i + 1]];
-    const d = b.t - a.t;
-    const f = THREE.MathUtils.clamp((at - a.t) / d, 0, 1);
-    const f2 = f * f;
-    const f3 = f2 * f;
-    return pick(a) * (2 * f3 - 3 * f2 + 1) + slope(i) * d * (f3 - 2 * f2 + f) + pick(b) * (3 * f2 - 2 * f3) + slope(i + 1) * d * (f3 - f2);
+    return hermite([pick(a), slope(i)], [pick(b), slope(i + 1)], b.t - a.t)(at - a.t);
 }
 
 export type Spot = { x: number; y: number; seen: boolean };
@@ -116,12 +114,7 @@ function buildTrails(scene: THREE.Scene) {
 /** The craft and the rest that's too small to see from here: points of light, and the flare of the engine. */
 function buildLights(scene: THREE.Scene) {
     const dot = glowTexture();
-    const light = (colour: number, size: number) => {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: colour, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-        s.scale.setScalar(size);
-        scene.add(s);
-        return s;
-    };
+    const light = (colour: number, size: number) => pointOfLight(scene, dot, colour, size);
     const halo = light(0xa8cfff, 0.03);
     const flare = light(0xffa257, 0.075);
     const craft = light(0xffffff, 0.0125);

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { gsap, riseWords, useMotion } from "@/lib/motion";
 import { PROBE, WORLDS, lightTakes, likeThing, metresOut, nextStarKm, pace, probeYear, sayDays, sayMetres, sayPace, sayStar, sayTime, sayWalk, wideMm, type Size } from "@/lib/neighbourhood";
-import { toldOf } from "./orbits";
+import { pictureOf, toldOf } from "./orbits";
 import type { Telling, useMap } from "./use-map";
 
 // What each of them would be here: how far off, how long a walk, and how big.
@@ -74,7 +74,7 @@ function RealSize({ at, size, beside = false }: Pick<Telling, "at" | "size"> & {
     return (
         <figure className={`flex flex-col items-center gap-1.5 text-center ${beside ? "float-right ml-3 pt-1" : "mt-3 max-w-full"}`} style={{ width: beside ? Math.max(96, shown) : undefined }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={w.name === "Earth" ? "/lightspeed/earth.webp" : `/sky/${w.name.toLowerCase()}.webp`} alt={`${w.name}, ${mm(wide)} wide`} className="object-cover" style={{ width: shown, height: w.name === "Saturn" ? shown * 0.62 : undefined }} />
+            <img src={pictureOf(w.name)} alt={`${w.name}, ${mm(wide)} wide`} className="object-cover" style={{ width: shown, height: w.name === "Saturn" ? shown * 0.62 : undefined }} />
             <figcaption className="text-[12px] leading-tight text-neutral-400">its real size, on your screen</figcaption>
         </figure>
     );
@@ -90,6 +90,8 @@ export function Door({ where }: { where: string | null }) {
 
 const LINK = "h-10 rounded-lg border border-white/25 bg-black/50 px-3.5 text-sm transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 const [WALK_FROM, WALK_TO] = [30, 30_000]; // metres it makes sense to walk
+/** Back into -180 to 180, for a spot pressed on another copy of the world. */
+const lonIn = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
 
 /** Lets the years run. */
 export function Moving({ telling, map }: { telling: Telling; map: Pick<ReturnType<typeof useMap>, "setMoving"> }) {
@@ -126,7 +128,7 @@ export function GoingThere({ telling, map }: { telling: Telling; map: Pick<Retur
             <p className="text-[15px] leading-snug text-neutral-300">Sunlight takes {sayTime(lightTakes(metres, size))} to get there. At this size it goes {sayPace(size)}, {pace(size)}.</p>
             <div className="mt-2.5 flex flex-wrap gap-2">
                 <button type="button" onClick={() => map.sendLight((s, there) => setOn({ s, there }))} disabled={!!on && !on.there} className={`${LINK} min-w-[11.5rem] tabular-nums`}>{says}</button>
-                {walk && map.stands && <a href={`https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${sun.lat},${sun.lon}&destination=${map.stands.lat.toFixed(6)},${map.stands.lon.toFixed(6)}`} target="_blank" rel="noopener noreferrer" className={`${LINK} flex items-center`}>Walk there</a>}
+                {walk && map.stands && <a href={`https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${sun.lat},${lonIn(sun.lon)}&destination=${map.stands.lat.toFixed(6)},${lonIn(map.stands.lon).toFixed(6)}`} target="_blank" rel="noopener noreferrer" className={`${LINK} flex items-center`}>Walk there</a>}
             </div>
         </div>
     );

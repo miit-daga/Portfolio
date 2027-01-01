@@ -124,3 +124,25 @@ export function readTile(bytes: Uint8Array): Record<string, Layer> {
     }
     return layers;
 }
+
+// ---- what the two workers that draw tiles share ------------------------------------------
+
+export const isClass = (...all: string[]) => (f: Feature) => all.includes(String(f.props.class));
+/** A layer's lines and areas, not its points: those that `has` passes. */
+export const shapesOf = (layers: Record<string, Layer>, layer: string, has?: (f: Feature) => boolean) => (layers[layer]?.features ?? []).filter((f) => f.type !== 1 && (has?.(f) ?? true));
+export function pathOf(f: Feature, into: Path2D) {
+    for (const l of f.lines) for (let i = 0; i < l.length; i += 2) into[i ? "lineTo" : "moveTo"](l[i], l[i + 1]);
+}
+
+/** One that answers in time, and well. */
+async function answer(url: string, ms: number) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return r;
+}
+/** Where a map's tiles are: the address to fill in, from what the map says of itself. */
+export const tileAddress = async (source: string) => ((await (await answer(source, 12_000)).json()) as { tiles: string[] }).tiles[0];
+export async function fetchTile(address: string, z: number | string, x: number | string, y: number | string) {
+    const url = address.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y));
+    return readTile(new Uint8Array(await (await answer(url, 15_000)).arrayBuffer()));
+}

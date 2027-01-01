@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { HomeLink } from "@/components/ui/home-link";
 import { SERVERS, startBackend, type Backend, type Part, type Safety } from "@/lib/backend";
 import { gsap, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { HandsOn, PLAIN } from "./hands-on";
@@ -40,7 +41,8 @@ function useBackend() {
         const look = () => {
             setState(read(b));
             const heard = b.hear().map((n) => ({ id: id++, ...tell(n) }));
-            if (heard.length) setLines((l) => [...heard.reverse(), ...l].slice(0, KEPT));
+            heard.reverse(); // (newest first)
+            if (heard.length) setLines((l) => [...heard, ...l].slice(0, KEPT));
         };
         const next = window.setInterval(look, LOOK_S * 1000);
         return () => window.clearInterval(next);
@@ -146,10 +148,7 @@ const TABS: Record<Tab, { name: string; line: string }> = {
 function Head({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
     return (
         <header>
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                ← Miit Daga
-            </a>
+            <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-teal-200" />
             <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.3rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">
                 Break my server
             </h1>
@@ -216,7 +215,10 @@ function Machine({ head }: { head: ReactNode }) {
                     <div className="h-[116vw] max-h-[560px] min-h-0 lg:h-auto lg:max-h-none lg:flex-1">
                         <Stage b={b} visitors={visitors} seen={state} onFlip={flip} />
                     </div>
-                    {shift.state === "off" ? <HandsOn b={b} visitors={visitors} usual={busy} onTurn={look} onCall={shift.start} /> : <ShiftPanel shift={shift} button={PLAIN} />}
+                    {shift.state === "off" ? <HandsOn b={b} visitors={visitors} usual={busy} onTurn={() => {
+                        setTried("");
+                        look();
+                    }} onCall={shift.start} /> : <ShiftPanel shift={shift} button={PLAIN} />}
                     <Minute b={b} />
                 </div>
                 <div data-enter className="mt-6">
@@ -225,7 +227,13 @@ function Machine({ head }: { head: ReactNode }) {
                         {lines.length ? lines.map((l, i) => <LineOf key={l.id} line={l} first={!i} />) : <li className="border-l-2 border-teal-300/70 pl-3 text-[15px] leading-snug text-neutral-300">Everything&apos;s on, and everyone&apos;s being answered.</li>}
                     </ul>
                 </div>
-                <Controls off={shift.state === "on"} busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p]) && !state.slow} tried={tried} onTry={attempt} onCome={come} onGuard={guard} />
+                <Controls off={shift.state === "on"} busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p]) && !state.slow} tried={tried} onTry={attempt} onCome={(n) => {
+                    setTried("");
+                    come(n);
+                }} onGuard={(s) => {
+                    setTried("");
+                    guard(s);
+                }} />
             </div>
         </div>
     );

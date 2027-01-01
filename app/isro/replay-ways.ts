@@ -9,7 +9,7 @@ export type P3 = [x: number, y: number, z: number];
 const MM = 1 / 1000;
 
 /** How far round (as an angle at the middle of its ellipse) an orbit is, at a fraction of its period. */
-function turned(e: number, frac: number) {
+export function turned(e: number, frac: number) {
     const M = frac * Math.PI * 2;
     let E = M;
     for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
@@ -37,7 +37,7 @@ export type Now = {
 export type Way = { points: P3[]; closed: boolean; now: (t: number) => Now };
 
 const POINTS = 360;
-export const loopTime = (st: Step) => (st.kind === "cruise" ? 14 : 7 + 6 * Math.min(1, (st.orbit?.[1] ?? 0) / 150000) ** 0.6);
+const loopTime = (st: Step) => (st.kind === "cruise" ? 14 : 7 + 6 * Math.min(1, (st.orbit?.[1] ?? 0) / 150000) ** 0.6);
 
 /** Low lunar orbits (under 200 km up) differ by a few km, far under a pixel: close up, heights over the Moon are drawn this much taller. */
 export const tallness = (st: Step) => (st.scene === "moon" && st.view <= 3400 ? 6 : 1);
@@ -68,7 +68,7 @@ function round(st: Step, half: boolean, real: boolean): Way {
 }
 
 /** From the low point down to 69 degrees south, and stopped. */
-export const LANDS_IN = 26;
+const LANDS_IN = 26;
 function landing(st: Step): Way {
     const R = RADIUS.moon;
     const top = st.orbit![0] * tallness(st);
@@ -89,6 +89,8 @@ function landing(st: Step): Way {
     };
 }
 
+// (the planets would be specks, and it says how much bigger they are drawn)
+export const [BIG_SUN, BIG_WORLD] = [20, 900];
 export const CROSSING = 297; // days, from the last burn to Mars
 export const [EARTH_OUT, MARS_OUT] = [AU, 1.524 * AU];
 /** Half an orbit round the Sun: out from the Earth's (right) to Mars's (left). */

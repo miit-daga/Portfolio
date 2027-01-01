@@ -3,12 +3,12 @@ import { buildEarth } from "@/app/arcade/earth";
 import { glowTexture, spaceEnvironment, starPoints } from "@/app/arcade/space";
 import { buildWorld } from "@/app/arcade/worlds";
 import { renderSunDisc } from "@/lib/sun-disc";
-import { freeKit, materials } from "./craft-parts";
+import { freeKit, materials, pointOfLight } from "./craft-parts";
 import { buildAditya, buildMangalyaan, buildModule } from "./crafts";
 import { buildLanding, buildSun } from "./landing-scene";
-import { MOON_DIST, RADIUS, type Mission, type Scene } from "./missions";
+import { MOON_DIST, RADIUS, type Mission, type Scene, type Step } from "./missions";
 import { buildMoon } from "./moon";
-import { CROSSING, earlier, EARTH_OUT, MARS_OUT, middleOf, tallness, wayOf, type Now, type P3, type Way } from "./replay-ways";
+import { BIG_SUN, BIG_WORLD, CROSSING, earlier, EARTH_OUT, MARS_OUT, middleOf, tallness, wayOf, type Now, type P3, type Way } from "./replay-ways";
 import { buildTrail, type Trail } from "./trail";
 
 // The replay's pictures (./journeys.tsx), two of them on one canvas: the whole orbit
@@ -20,16 +20,13 @@ const V = (p: P3) => new THREE.Vector3(...p);
 const STANDS: Scene[] = ["moon"]; // (orbits over the poles, so seen standing up; the rest lie flat)
 const onto = (scene: Scene, [x, y, z]: P3): P3 => (STANDS.includes(scene) ? [x, y, z] : [x, z, -y]);
 const SUNS: Record<Scene, P3> = { earth: [-0.62, 0.34, 0.7], moon: [-0.78, 0.1, 0.62], mars: [-0.6, 0.3, 0.74], sun: [0, 0.3, 1], l1: [-1, 0.08, 0.16] };
-// (they'd be specks otherwise, and it says so)
-const [BIG_SUN, BIG_WORLD] = [20, 900];
-
 // The far view's layout: how much of its width the orbit takes, where its middle is
 // across it, and how much lower it sits, clear of the smaller view in the corner
 const LAYOUT: Record<Scene, [wide: number, middle: number, lower: number]> = { earth: [0.6, 0.33, -0.26], moon: [0.4, 0.37, -0.05], mars: [0.46, 0.42, -0.3], sun: [0.46, 0.5, -0.12], l1: [0.62, 0.74, -0.24] };
 
 export type Label = { text: string; x: number; y: number; colour: string; dx?: number; dy?: number; align?: CanvasTextAlign };
 export type Rect = { x: number; y: number; w: number; h: number };
-type View = { mission: Mission; si: number; scene: Scene; /** km from edge to middle */ view: number; t: number; fade: number };
+type View = { mission: Mission; si: number; scene: Scene; /** km from edge to middle */ view: number; t: number };
 
 function buildWorlds(renderer: THREE.WebGLRenderer, root: THREE.Group, sharp: boolean, changed: () => void) {
     const lit = { earth: new THREE.Vector3(), moon: new THREE.Vector3(), mars: new THREE.Vector3() };
@@ -49,7 +46,14 @@ function buildWorlds(renderer: THREE.WebGLRenderer, root: THREE.Group, sharp: bo
     sun.children[0].scale.setScalar(6.4);
     sun.children[1].scale.setScalar(2);
     root.add(tilt, moon.group, mars.group, sun);
-    if (sharp) window.setTimeout(() => earth.ready() && earth.sharpen(changed), 4000);
+    // (not before the half-size one is in)
+    const sharpening = sharp
+        ? window.setInterval(() => {
+              if (!earth.ready()) return;
+              window.clearInterval(sharpening);
+              earth.sharpen(changed);
+          }, 4000)
+        : undefined;
     return {
         lit,
         earth: tilt,
@@ -65,6 +69,7 @@ function buildWorlds(renderer: THREE.WebGLRenderer, root: THREE.Group, sharp: bo
             air.uH.value = size * THREE.MathUtils.lerp(0.012, 0.0018, low);
         },
         dispose() {
+            window.clearInterval(sharpening);
             earth.dispose();
             moon.dispose();
             mars.dispose();
@@ -130,7 +135,7 @@ function buildLines(root: THREE.Group) {
         all.push(t);
         return t;
     };
-    const ring = (r: number, colour: number): P3[] | void => {
+    const ring = (r: number, colour: number) => {
         const t = line("earth", Array.from({ length: 181 }, (_, i): P3 => [Math.cos((i / 90) * Math.PI) * r, Math.sin((i / 90) * Math.PI) * r, 0]), { colour, width: 1 });
         t.show(0, 0, 1, 0.3);
     };
@@ -185,19 +190,15 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
     const worlds = buildWorlds(renderer, root, !phone, changed);
     const lines = buildLines(root);
     const close = buildCloseUp(renderer, worlds.dot);
-    const light = (colour: number, size: number) => {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: worlds.dot, color: colour, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-        s.scale.setScalar(size);
-        scene.add(s);
-        return s;
-    };
+    const light = (colour: number, size: number) => pointOfLight(scene, worlds.dot, colour, size);
     const [halo, flare, craft, carrier] = [light(0xa8cfff, 0.028), light(0xffa257, 0.04), light(0xffffff, 0.013), light(0xcbd5e1, 0.012)];
     const far = light(0xfff1d6, 0.05); // the Sun, as it is from there
     const map = new THREE.PerspectiveCamera(24, 1, 0.01, 400);
     const chase = new THREE.PerspectiveCamera(32, 1, 0.001, 400);
     let landing: ReturnType<typeof buildLanding> | null = null;
+    let turnedAt = performance.now();
 
-    /** Where the worlds are and how big, \`true\` to their size or enlarged to be seen. */
+    /** Where the worlds are and how big, `real`ly their size or enlarged to be seen. */
     const place = (v: View, now: Now, real: boolean) => {
         const st = v.mission.steps[v.si];
         const { lit, earth, moon, mars, sun } = worlds;
@@ -243,6 +244,9 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
         draw();
     };
     const lights = [halo, flare, craft, carrier];
+    // the module's way round is worked out once, not at every frame
+    const ways = new WeakMap<Step, Way>();
+    const wayRound = (s: Step) => ways.get(s) ?? ways.set(s, wayOf(s)!).get(s)!;
 
     const drawMap = (v: View, now: Now, r: Rect) => {
         const stands = STANDS.includes(v.scene);
@@ -269,7 +273,7 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
         const parted = v.mission.steps.findIndex((s) => s.kind === "separate");
         carrier.visible = parted >= 0 && v.si >= parted && v.scene === "moon";
         if (carrier.visible) {
-            const w = wayOf(v.mission.steps[parted])!;
+            const w = wayRound(v.mission.steps[parted]);
             carrier.position.copy(root.localToWorld(V(onto(v.scene, w.now(v.si === parted ? v.t + Math.min(0.35, v.t * 0.08) : v.t + 4).at))));
         }
         renderer.toneMappingExposure = v.scene === "moon" ? 0.85 : 1;
@@ -279,12 +283,11 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
     const drawClose = (v: View, now: Now, r: Rect, large: boolean) => {
         place(v, now, true);
         root.updateMatrixWorld(true);
-        const middle = v.scene === "sun" ? new THREE.Vector3() : V(onto(v.scene, [0, 0, 0]));
         const local = V(onto(v.scene, now.at));
         const on = V(onto(v.scene, now.next)).sub(local).normalize();
-        const out = local.clone().sub(middle).normalize();
+        const out = local.clone().normalize(); // (from the middle of what it goes round)
         const R = RADIUS[middleOf(v.scene)] / 1000;
-        const high = Math.max(0.05, local.distanceTo(middle) - R);
+        const high = Math.max(0.05, local.length() - R);
         const low = Math.exp(-high / (0.5 * R));
         const up = new THREE.Vector3(0, 1, 0);
         // far out, the world it left behind it, to one side; low down, its horizon under it
@@ -362,7 +365,10 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
             const { drawn: now, real } = both;
             const st = v.mission.steps[v.si];
             const px = fit(v, far_, small);
-            worlds.turn.rotation.y += 0.0009;
+            // (by the clock, not the frame: a screen that draws more often turns it no faster)
+            const drawnAt = performance.now();
+            worlds.turn.rotation.y += 0.054 * Math.min(0.1, (drawnAt - turnedAt) / 1000);
+            turnedAt = drawnAt;
             const views: [Rect, () => void][] = [
                 [far_, () => drawMap(v, now, far_)],
                 [

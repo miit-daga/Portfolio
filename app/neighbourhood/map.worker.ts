@@ -1,5 +1,5 @@
 import { TILE } from "@/lib/neighbourhood";
-import { readTile, type Feature, type Layer } from "@/lib/vector-tile";
+import { fetchTile, isClass, pathOf, shapesOf, tileAddress, type Feature, type Layer } from "@/lib/vector-tile";
 import { DEEPEST, dataFor, levelOf, nearest, squaresOn, type Ask, type Name, type StillAsk, type Street, type Told } from "./tiles";
 
 // Draws the street map, on a thread of its own, so the page can move while it does. From
@@ -16,7 +16,6 @@ const SEEN_AT = 1.4; // zooms past its own at which a square is mostly seen
 type Style = { id: string; layer: string; fill?: string; stroke?: string; /** its colour close to, where it's broad */ near?: string; wide?: (z: number) => number; from?: number; has?: (f: Feature) => boolean };
 const TRUE_FROM = 17; // from here in, a street is as wide as the real one, about
 const grows = (at: number, by: number, least = 0) => (z: number) => Math.max(least, (Math.min(z, TRUE_FROM) - at) * by) * 2 ** Math.max(0, z - TRUE_FROM);
-const isClass = (...all: string[]) => (f: Feature) => all.includes(String(f.props.class));
 const STYLES: Style[] = [
     { id: "green", layer: "landcover", fill: "#0d1713", has: isClass("grass", "wood", "wetland", "farmland") },
     { id: "park", layer: "park", fill: "#0e1c16" },
@@ -39,9 +38,6 @@ type Ways = Map<Style, Path2D>;
 
 // ---- the data ----------------------------------------------------------------------------
 
-function pathOf(f: Feature, into: Path2D) {
-    for (const l of f.lines) for (let i = 0; i < l.length; i += 2) into[i ? "lineTo" : "moveTo"](l[i], l[i + 1]);
-}
 const called = (f: Feature) => String(f.props["name:en"] ?? f.props["name:latin"] ?? f.props.name ?? "");
 
 /** What's on a tile, made ready to draw. (All in 4096ths of its side.) */
@@ -49,46 +45,59 @@ function waysOf(layers: Record<string, Layer>): Ways {
     return new Map(
         STYLES.map((s) => {
             const path = new Path2D();
-            for (const f of layers[s.layer]?.features ?? []) if (f.type !== 1 && (s.has?.(f) ?? true)) pathOf(f, path);
+            for (const f of shapesOf(layers, s.layer, s.has)) pathOf(f, path);
             return [s, path];
         }),
     );
 }
 function namesOf(layers: Record<string, Layer>) {
     const names = (layers.place?.features ?? []).map((f): Name => ({ text: called(f), x: f.lines[0]?.[0] ?? 0, y: f.lines[0]?.[1] ?? 0, rank: RANKS.indexOf(String(f.props.class)) }));
-    const streets = (layers.transportation_name?.features ?? []).map((f): Street => ({ text: called(f), line: f.lines[0] ?? [] }));
-    return { names: names.filter((n) => n.text && n.rank >= 0).sort((a, b) => a.rank - b.rank), streets: streets.filter((s) => s.text && s.line.length > 3) };
+    const streets = (layers.transportation_name?.features ?? []).map((f): Street => ({ text: called(f), lines: f.lines.filter((l) => l.length > 3) }));
+    return { names: names.filter((n) => n.text && n.rank >= 0).sort((a, b) => a.rank - b.rank), streets: streets.filter((s) => s.text && s.lines.length) };
 }
 
 const data = new Map<string, Ways>();
 const coming = new Set<string>();
 let wanted: string[] = [];
+const failed = new Map<string, number>(); // how often each has
+const [AGAIN_MS, AGAIN] = [3000, 3];
 let address: Promise<string> | null = null;
-const findAddress = () =>
-    fetch(SOURCE, { signal: AbortSignal.timeout(12_000) })
-        .then((r) => r.json())
-        .then((d: { tiles: string[] }) => d.tiles[0]);
-
-async function fetchTile(key: string) {
-    address ??= findAddress().catch((e) => {
+async function bring(key: string) {
+    address ??= tileAddress(SOURCE).catch((e) => {
         address = null; // (asked again with the next tile)
         throw e;
     });
     const [z, x, y] = key.split("/");
-    const r = await fetch((await address).replace("{z}", z).replace("{x}", x).replace("{y}", y), { signal: AbortSignal.timeout(15_000) });
-    if (!r.ok) throw new Error(`${key}: ${r.status}`);
-    const layers = readTile(new Uint8Array(await r.arrayBuffer()));
+    const layers = await fetchTile(await address, z, x, y);
     data.set(key, waysOf(layers));
     for (const old of data.keys()) if (data.size > KEPT) data.delete(old);
     thread.postMessage({ kind: "names", key, ...namesOf(layers) }, []);
+}
+/** A tile that didn't come is asked for again, a little later each time, while it's still wanted. */
+function later(key: string) {
+    wanted = wanted.filter((k) => k !== key);
+    const times = (failed.get(key) ?? 0) + 1;
+    failed.set(key, times);
+    if (times > AGAIN) return; // (till it's next asked for)
+    setTimeout(() => {
+        if (wanted.includes(key) || !keysOf(ask).includes(key)) return;
+        wanted.push(key);
+        fetchMore();
+    }, AGAIN_MS * times);
 }
 function fetchMore() {
     while (coming.size < AT_ONCE) {
         const key = wanted.find((k) => !data.has(k) && !coming.has(k));
         if (!key) return;
         coming.add(key);
-        fetchTile(key)
-            .then(work, () => (wanted = wanted.filter((k) => k !== key))) // (till it's next asked for)
+        bring(key)
+            .then(
+                () => {
+                    failed.delete(key);
+                    return work();
+                },
+                () => later(key),
+            )
             .finally(() => {
                 coming.delete(key);
                 fetchMore();
@@ -187,16 +196,23 @@ async function work() {
     if (working) return;
     working = true;
     for (let job = nextJob(); job; job = nextJob()) {
-        job();
+        try {
+            job();
+        } catch {
+            // (nothing to draw on just now: left for the next asking, and the rest goes on)
+        }
         // (a breath between, for a newer asking to be heard)
         await new Promise((r) => setTimeout(r));
     }
     working = false;
 }
 
+/** The tiles of data an asking needs, the most wanted first. */
+const keysOf = ({ still, names, cells }: Ask) => [...new Set([...(still ? groundOf(still).map((s) => s.key) : []), ...names, ...cells.map(dataFor)])];
+
 thread.onmessage = ({ data: latest }) => {
     ask = latest;
-    wanted = [...new Set([...(ask.still ? groundOf(ask.still).map((s) => s.key) : []), ...ask.names, ...ask.cells.map(dataFor)])];
+    wanted = keysOf(ask);
     fetchMore();
     void work();
 };

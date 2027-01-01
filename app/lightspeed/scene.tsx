@@ -13,7 +13,7 @@ import { EARTH, SIGHTS, aside, isTall, pointAt, progress, spotOf, turning, wayTo
 const FAST_MS = 60_000;
 const RIPPLE_MS = 2600;
 
-export type SceneProps = {
+type SceneProps = {
     places: Places;
     mail: Mail[];
     /** Ids of the visitor's own */
