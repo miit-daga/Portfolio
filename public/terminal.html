@@ -6244,7 +6244,7 @@
             }
             if (cmd.startsWith('eject')) {
                 // eject LABEL, or with nothing named, every drive
-                const want = command.replace(/^eject\s*(\/volumes\/)?/i, '').trim().toUpperCase();
+                const want = command.replace(/^eject\s*(\/volumes\/)?/i, '').trim().replace(/\/+$/, '').toUpperCase();
                 const which = want ? [...mounted].filter((l) => l === want) : [...mounted];
                 if (!mounted.size) await typeRaw('<span class="highlight-dim">eject: nothing is mounted. Plug in a drive from the stand on the desk.</span>');
                 else if (!which.length) await typeRaw(`<span class="error-text">eject: ${escapeHtml(want)} is not mounted.</span>`);
@@ -6269,7 +6269,7 @@
                 return;
             }
             // mount LABEL, or ls/cd /Volumes/LABEL
-            const label = command.replace(/^(mount|ls|cd)\s*(\/volumes\/)?/i, '').trim().toUpperCase();
+            const label = command.replace(/^(mount|ls|cd)\s*(\/volumes\/)?/i, '').trim().replace(/\/+$/, '').toUpperCase();
             const vol = VOLUMES[label];
             const verb = cmd.split(/\s+/)[0];
             // ls / cd only look at a drive that is mounted; they never mount one
