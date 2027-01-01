@@ -113,6 +113,11 @@ export async function DELETE(req: Request) {
     const refused = await refuseUnlessAdmin(req, key);
     if (refused) return refused;
     if (typeof id !== "string" || !MAIL_ID.test(id)) return say("Which one?", 400);
-    const removed = await kv<number>(["HDEL", KEY, id]);
-    return NextResponse.json({ ok: true, removed });
+    try {
+        const removed = await kv<number>(["HDEL", KEY, id]);
+        return NextResponse.json({ ok: true, removed });
+    } catch (error) {
+        console.error("Light mail delete failed:", error);
+        return say("Could not delete it. Try again?", 502);
+    }
 }
