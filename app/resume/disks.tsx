@@ -238,6 +238,7 @@ function Sign({ phosphor, onDisk, onLabel }: Props) {
             onLabel(data.entry.name);
             setStatus({ kind: "done" });
             setAgain(false);
+            setMessage("");
         } catch (e) {
             setStatus({ kind: "error", text: e instanceof Error ? e.message : "Write fault writing drive A" });
         } finally {
