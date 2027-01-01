@@ -356,7 +356,6 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
     const [hud, setHud] = useState<Hud>({ effect: null, drops: [], day: "", daily: false, score: 0, best: 0, phase: "ready", perfect: 0, streak: 0, newBest: false });
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
-    const drop = useRef<() => void>(() => {});
     const start = useRef<(daily?: boolean) => void>(() => {});
     const [paused, setPaused] = useState<Pause>(RUNNING);
     const pauser = useRef<PauseControl | null>(null);
@@ -1013,7 +1012,6 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             spawnMoving();
             pushHud();
         };
-        drop.current = place;
         start.current = (d?: boolean) => begin(d);
         const end = () => {
             phase = "over";
