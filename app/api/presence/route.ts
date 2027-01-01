@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { brake, readJson } from "@/lib/guard";
+import { SECTIONS } from "@/constants/sections";
 import { hasKv, kvPipeline } from "@/lib/store";
+import { cityOf } from "@/lib/visitor-city";
 
 // Who else is aboard right now, and where on the page (lib/presence.ts): each
 // open tab checks in every 20 seconds with a random id of its own and the
@@ -17,22 +19,12 @@ export const dynamic = "force-dynamic";
 const KEY = "presence:v1";
 const LIVE_MS = 45_000;
 const MAX_TABS = 1000; // aboard at once: past it new ones aren't kept
-const SECTIONS = new Set(["hero", "about-me", "workex", "education", "skills-achievements", "projects", "publications", "contact"]);
+const PLACES = new Set(["hero", ...SECTIONS.map((s) => s.id as string)]);
 const MEMORY = process.env.NODE_ENV !== "production" || !hasKv();
 const mem = new Map<string, string>();
 
 type Entry = { s: string; c: string | null; k: string | null; t: number };
 export type Explorer = { section: string; city: string | null; country: string | null };
-
-function header(req: Request, name: string) {
-    const raw = req.headers.get(name);
-    if (!raw) return null;
-    try {
-        return decodeURIComponent(raw).slice(0, 60);
-    } catch {
-        return raw.slice(0, 60);
-    }
-}
 
 /** Redis's flat list of fields and values, by tab. */
 const byTab = (flat: string[]): Record<string, string> => Object.fromEntries(flat.flatMap((k, i) => (i % 2 ? [] : [[k, flat[i + 1]]])));
@@ -70,8 +62,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true });
     }
 
-    const section = typeof body?.section === "string" && SECTIONS.has(body.section) ? body.section : "hero";
-    const me: Entry = { s: section, c: header(req, "x-vercel-ip-city"), k: header(req, "x-vercel-ip-country"), t: now };
+    const section = typeof body?.section === "string" && PLACES.has(body.section) ? body.section : "hero";
+    const me: Entry = { s: section, c: cityOf(req), k: req.headers.get("x-vercel-ip-country"), t: now };
     let all: Record<string, string>;
     try {
         if (MEMORY) {

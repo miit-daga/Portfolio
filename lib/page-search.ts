@@ -44,8 +44,8 @@ export function indexPage(): Hit[] {
         add({ label: text(h), section: "Achievements", keywords: [text(card)], el: card });
     });
     document.querySelectorAll("#projects h4").forEach((h) => {
-        const card = h.closest("a") ?? h;
-        add({ label: text(h), section: "Projects", keywords: [text(card).slice(0, 400)], el: card });
+        // (the card's link lies under it, not round the title: its words are in the card's wrapper)
+        add({ label: text(h), section: "Projects", keywords: [text(h.closest(".group") ?? h).slice(0, 1000)], el: h });
     });
     document.querySelectorAll("#publications h4").forEach((h) => {
         const card = h.closest(".group") ?? h;

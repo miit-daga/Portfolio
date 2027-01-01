@@ -1,7 +1,9 @@
 // Straight up from a town (app/up): what's passed at every height, what the air is like
 // there, and where to look from so the town and the edge of the world are both in sight.
 
-export const RADIUS = 6371;
+import { onMap as onWorld } from "@/lib/neighbourhood";
+
+const RADIUS = 6371;
 const RAD = Math.PI / 180;
 
 export type Stop = { km: number; name: string; says: string };
@@ -61,7 +63,7 @@ const TOWN_DOWN = 13; // and the town so far under it
 /** How far down from level the world's edge is, measured from straight down, in radians. */
 const edgeAt = (km: number) => Math.asin(RADIUS / (RADIUS + km));
 
-export type Eye = { km: number; /** how far from straight down the camera looks, in radians */ tilt: number; /** how far south of the town it hangs, in radians round the Earth */ back: number };
+type Eye = { km: number; /** how far from straight down the camera looks, in radians */ tilt: number; /** how far south of the town it hangs, in radians round the Earth */ back: number };
 /** Both the edge and the town in sight, while there's room for both; then straight down on the whole of it. */
 export function eyeAt(km: number): Eye {
     const edge = edgeAt(km);
@@ -83,14 +85,11 @@ export function overTown(eye: Eye, up: number) {
 // ---- the satellite pictures ----------------------------------------------------------------
 
 export const FINEST = 14;
-export const COARSEST = 6;
+const COARSEST = 6;
 export const ACROSS = 4; // tiles to a level's side
 export const LEVELS = FINEST - COARSEST + 1;
 /** Where on the flat map of the world (0 to 1 each way, from the top left) a place is. */
-export function onMap({ lat, lon }: { lat: number; lon: number }) {
-    const s = Math.sin(Math.max(-85, Math.min(85, lat)) * RAD);
-    return { x: lon / 360 + 0.5, y: 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI) };
-}
+export const onMap = (place: { lat: number; lon: number }) => onWorld(place, 85);
 /** The square of tiles round a place at one zoom: its first tile, and where the place is on it, 0 to 1. */
 export function levelRound(place: { lat: number; lon: number }, z: number) {
     const n = 2 ** z;

@@ -53,6 +53,16 @@ const EVENTS: Record<string, { split?: string[] }> = {
     journey_link: { split: ["from"] },
     birthday_link: { split: ["from"] },
     break_link: { split: ["from"] },
+    up_link: { split: ["from"] },
+    quakes_link: { split: ["from"] },
+    password_link: { split: ["from"] },
+    bugs_link: { split: ["from"] },
+    isro_link: { split: ["from"] },
+    time_machine_link: { split: ["from"] },
+    log_link: { split: ["from"] },
+    status_link: { split: ["from"] },
+    upstream_pick: { split: ["project"] },
+    mission_control_fly: { split: ["to"] },
     // things to try
     quick_seed_run: {},
     mission_control_ask: {},
@@ -92,8 +102,10 @@ async function read(): Promise<Tally> {
         });
         return out;
     }
+    // (a failed read throws: taken for an empty tally, the next save would wipe the file)
+    const raw = await readFile(FILE);
     try {
-        const parsed = JSON.parse((await readFile(FILE)) || "{}");
+        const parsed = JSON.parse(raw || "{}");
         return { days: parsed?.days && typeof parsed.days === "object" ? parsed.days : {} };
     } catch {
         return { days: {} };
@@ -111,6 +123,8 @@ async function write(t: Tally) {
 const pending: Record<string, Record<string, number>> = {};
 let lastSave = 0;
 const SAVE_EVERY_MS = MEMORY || hasKv() ? 0 : 5 * 60_000;
+// One save at a time: two overlapping would send the same waiting counts twice
+let saving: Promise<void> = Promise.resolve();
 
 /** Takes what has been saved off what's waiting. */
 function settle(sent: typeof pending) {
@@ -169,10 +183,14 @@ export async function POST(request: Request) {
         }
     }
     if (!counted) return NextResponse.json({ ok: false }, { status: 400 });
+    // (local development shares the live site's Redis: its clicks aren't the site's)
+    if (process.env.NODE_ENV !== "production" && !MEMORY) return NextResponse.json({ ok: true });
     if (Date.now() - lastSave < SAVE_EVERY_MS) return NextResponse.json({ ok: true, held: true });
     lastSave = Date.now();
     try {
-        await save();
+        const mine = saving.then(save);
+        saving = mine.catch(() => {});
+        await mine;
         return NextResponse.json({ ok: true });
     } catch (error) {
         // (kept for the next try)

@@ -98,7 +98,7 @@ function tellOf(e: Eclipse) {
 function Headline({ e, place }: { e: Eclipse; place: Place }) {
     const box = useRef<HTMLDivElement>(null);
     useMotion(box, () => void riseWords("[data-big]", { each: 0.05 }), e.peak);
-    const wait = sayWait(e.peak - Date.now());
+    const wait = sayWait(e.peak - Date.now(), dayOf(e.peak, place.zone) !== dayOf(Date.now(), place.zone));
     return (
         <div ref={box}>
             <p data-big className="font-display text-[clamp(1.8rem,3vw,2.6rem)] font-bold leading-[1.05] tracking-tight">{dayOf(e.peak, place.zone)}</p>

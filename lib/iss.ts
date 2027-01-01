@@ -4,7 +4,7 @@
 // poll runs at the fastest pace anyone currently wants, and everyone is told
 // what it brings, instead of each polling on its own timer.
 
-export type IssFix = {
+type IssFix = {
     latitude: number;
     longitude: number;
     altitude: number;
@@ -49,7 +49,7 @@ function schedule() {
     const every = Math.min(...[...subs].map((s) => s.every));
     const wait = Math.max(0, Math.max(last?.at ?? 0, tried) + every - Date.now());
     timer = setTimeout(() => {
-        if (typeof document !== "undefined" && document.hidden) {
+        if (document.hidden) {
             const resume = () => {
                 document.removeEventListener("visibilitychange", resume);
                 schedule();

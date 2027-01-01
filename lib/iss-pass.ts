@@ -1,4 +1,5 @@
 import { degreesLat, degreesLong, ecfToLookAngles, eciToEcf, gstime, propagate, twoline2satrec } from "satellite.js";
+import { windOf } from "@/lib/telescope";
 
 // When the ISS will next be visible from a place (app/api/iss-pass). It's
 // visible to the eye only when three things line up: it's above the
@@ -57,8 +58,7 @@ function sunlit(p: { x: number; y: number; z: number }, date: Date) {
     return Math.sqrt(Math.max(0, r2 - along * along)) > R_EARTH;
 }
 
-const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
-const compass = (azR: number) => COMPASS[Math.round(((azR / RAD + 360) % 360) / 45) % 8];
+const compass = (azR: number) => windOf(azR / RAD).replace("-", "");
 
 /** The visible passes over a place in the next `days` days, soonest first. */
 export function visiblePasses(tle: [string, string], lat: number, lon: number, from = new Date(), days = 5, max = 4): Pass[] {

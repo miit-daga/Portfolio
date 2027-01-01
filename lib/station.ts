@@ -1,4 +1,5 @@
 import * as A from "astronomy-engine";
+import { windOf } from "@/lib/telescope";
 
 // What the ground station's dish (components/ui/ground-station.tsx) can turn to: a few
 // spacecraft and worlds, and where each really is in the sky over Kolkata, or over
@@ -56,7 +57,8 @@ export const targets = (iss: () => { lat: number; lon: number; alt: number } | n
             return s && lookFrom(from, s, s.alt);
         },
     },
-    // (these two keep pace with the Earth, so they're always there: their longitudes from their orbits, 30 December 2026)
+    // (INSAT-3DS, and GSAT-29 at the end of the list, keep pace with the Earth, so they're
+    // always there: their longitudes from their orbits, 30 December 2026)
     { id: "insat", name: "INSAT-3DS", look: () => lookFrom(from, { lat: 0, lon: 82.1 }, 35_786) },
     { id: "moon", name: "the Moon", look: (at) => world("Moon", at, from) },
     // (it keeps to the Sun's side of us, 1.5 million km out)
@@ -78,8 +80,7 @@ export const targets = (iss: () => { lat: number; lon: number; alt: number } | n
 /** The dish doesn't look lower than this. */
 export const LOWEST = 8;
 
-const WINDS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
-export const wind = (az: number) => WINDS[Math.round((((az % 360) + 360) % 360) / 45) % 8];
+export const wind = windOf;
 export function farOff(km: number) {
     if (km >= 1e9) return `${(km / 1e9).toFixed(1)} billion km`;
     if (km >= 1e6) return `${km >= 1e7 ? Math.round(km / 1e6) : (km / 1e6).toFixed(1)} million km`;

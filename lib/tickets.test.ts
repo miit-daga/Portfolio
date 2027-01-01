@@ -9,14 +9,9 @@ const sale = (many: number, guard: Partial<Guard> = {}, seed = 7) => {
     for (let i = 0; i < 5; i++) random();
     return startSale({ many, guard: { queue: true, hold: true, ...guard }, random });
 };
-const run = (s: Sale, seconds: number, each: () => void = () => {}) => {
-    for (let t = 0; t < seconds && !s.over(); t += 0.1) {
-        s.step(0.1);
-        each();
-    }
+const run = (s: Sale, seconds: number) => {
+    for (let t = 0; t < seconds && !s.over(); t += 0.1) s.step(0.1);
 };
-/** Runs it till you're let in, or aren't going to be. */
-const tillIn = (s: Sale) => run(s, 400, () => {});
 
 test("with a waiting room and a hold, every seat is sold once, and nobody gets an error", () => {
     for (const seed of [1, 5, 9]) {
@@ -42,12 +37,9 @@ test("the queue only gets shorter, and you're let in when it's your turn", () =>
 });
 
 /** Someone who's in, with a seat at the back chosen. */
-function seated(guard: Partial<Guard> = {}) {
-    const s = sale(120, guard, 4);
-    for (let i = 0; i < 4000 && s.you().where !== "choosing"; i++) {
-        s.step(0.05);
-        if (!guard.queue && guard.queue !== undefined) s.refresh();
-    }
+function seated() {
+    const s = sale(120, {}, 4);
+    for (let i = 0; i < 4000 && s.you().where !== "choosing"; i++) s.step(0.05);
     const seat = (ROWS - 1) * 30 + 2;
     assert.equal(s.choose(seat), true);
     return { s, seat };
@@ -98,7 +90,7 @@ test("with no waiting room, most of what the site does is say no", () => {
 test("sold out before your turn, you're told so", () => {
     const s = sale(25_000, {}, 11);
     assert.ok(s.drawn > 2000);
-    tillIn(s);
+    run(s, 400);
     assert.deepEqual(s.you(), { where: "missed", why: "sold out" });
 });
 

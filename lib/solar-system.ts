@@ -18,8 +18,8 @@ import { describeLocation } from "@/lib/locate";
 // the telescopes at L1 and L2 stay close to it, the Moon's orbit opening out.
 //
 // - Where each planet is: its true angle round the Sun today (app/api/solar-system),
-//   the view turned so the Earth always sits front-right, in view; the others
-//   keep their true angles from it. Distances are evenly spaced, not to scale
+//   the whole view turned as one (see below), so
+//   their angles from each other stay true. Distances are evenly spaced, not to scale
 //   (to scale, Mercury would hug the Sun and Pluto be dozens of screens away).
 //   Mercury to Neptune, and Pluto, the dwarf planet.
 // - Each planet spins, from its real map, lit from the Sun: the spins sped up
@@ -114,7 +114,7 @@ function wide(c: CanvasRenderingContext2D, text: string) {
 
 // The planets' maps in sky/ are saved at the size they're drawn from (the games use
 // the full-size ones beside it); the Sun's, only ever drawn here, is its own size
-function loadMap(file: string, w = 512): Promise<Map> {
+function loadMap(file: string, w: number): Promise<Map> {
     return new Promise((resolve, reject) => {
         const img = new Image();
         // (decoded off the page's own thread, so it never holds up a frame)
@@ -126,7 +126,6 @@ function loadMap(file: string, w = 512): Promise<Map> {
             g.drawImage(img, 0, 0, w, w / 2);
             resolve({ w, h: w / 2, d: g.getImageData(0, 0, w, w / 2).data });
         };
-        img.onerror = reject;
         img.src = ASSET + file;
         img.decode().then(ready, reject);
     });
@@ -160,8 +159,7 @@ function makeTable(size: number, tilt: number): Table {
             k++;
         }
     }
-    t.idx = t.idx.slice(0, k);
-    return { ...t, nx: t.nx.slice(0, k), ny: t.ny.slice(0, k), nz: t.nz.slice(0, k), lat: t.lat.slice(0, k), lon: t.lon.slice(0, k), edge: t.edge.slice(0, k) };
+    return { ...t, idx: t.idx.slice(0, k), nx: t.nx.slice(0, k), ny: t.ny.slice(0, k), nz: t.nz.slice(0, k), lat: t.lat.slice(0, k), lon: t.lon.slice(0, k), edge: t.edge.slice(0, k) };
 }
 
 /**
@@ -270,11 +268,21 @@ export function createSolarSystem() {
         loadMap(spec === SUN ? spec.file : `sky/${spec.file}`, spec === SUN ? 1024 : 512).then((m) => (sp.map = m)).catch(() => {});
     }
     let now: SolarNow | null = null;
-    const refresh = () =>
+    // with nothing to draw yet, a failed fetch is tried again soon (5 s, then twice as long each time)
+    let retry = 0;
+    let tries = 0;
+    let disposed = false;
+    const again = () => {
+        if (!now && !disposed && tries < 6) retry = window.setTimeout(refresh, 5000 * 2 ** tries++);
+    };
+    const refresh = (): Promise<void> =>
         fetch("/api/solar-system")
             .then((r) => (r.ok ? (r.json() as Promise<SolarNow>) : null))
-            .then((d) => d && (now = d))
-            .catch(() => {});
+            .then((d) => {
+                if (d) now = d;
+                else again();
+            })
+            .catch(again);
     refresh();
     const timer = window.setInterval(refresh, 3600_000);
     // (the ephemeris, once the page has settled, so the planets are worked out live on the page too;
@@ -394,8 +402,8 @@ export function createSolarSystem() {
     const voyagerDetail = (c: Craft) => () => {
         const p = craftNow(c);
         const km = Math.round(p.au * AU_KM).toLocaleString("en-US");
-        const hours = (p.au * 499.005) / 3600;
-        return `${km} km from the Sun right now${p.away ? `, ${p.away.toFixed(1)} km farther every second` : ""} · its signal takes about ${Math.floor(hours)} h ${Math.round((hours % 1) * 60)} min to reach us · launched ${c.name === "Voyager 1" ? "5 Sep 1977" : "20 Aug 1977"}`;
+        const mins = Math.round((p.au * 499.005) / 60);
+        return `${km} km from the Sun right now${p.away ? `, ${p.away.toFixed(1)} km farther every second` : ""} · its signal takes about ${Math.floor(mins / 60)} h ${mins % 60} min to reach us · launched ${c.name === "Voyager 1" ? "5 Sep 1977" : "20 Aug 1977"}`;
     };
     // where each Voyager's words were drawn last frame, to point at them by (after any nudge
     // out of another label's way)
@@ -435,9 +443,11 @@ export function createSolarSystem() {
     // the ISS's latest position, asked for only when someone hovers it
     let iss: { at: number; text: string } | null = null;
     let issAsking = false;
+    let issAsked = 0; // (hover text is asked for every frame: after a failure, not again at once)
     const issText = () => {
-        if (!issAsking && (!iss || Date.now() - iss.at > 20_000)) {
+        if (!issAsking && Date.now() - issAsked > 10_000 && (!iss || Date.now() - iss.at > 20_000)) {
             issAsking = true;
+            issAsked = Date.now();
             issNow()
                 .then((f) => f && (iss = { at: Date.now(), text: `${describeLocation(f.latitude, f.longitude)} right now, ${Math.round(f.altitude)} km up` }))
                 .catch(() => {})
@@ -507,7 +517,7 @@ export function createSolarSystem() {
      * Where everything is this frame; call before drawBack. `implode` (1 down to 0) pulls it all into (cx, cy).
      * `sky`: how far into the solar system view (0 to 1, eased), and where the Sun is in each view.
      */
-    const layout = (w: number, h: number, sun: SunPlace, mouse: { x: number; y: number }, implode: number, sky?: { e: number; left: SunPlace; centre: SunPlace }): SunPlace => {
+    const layout = (w: number, h: number, sun: SunPlace, mouse: { x: number; y: number }, implode: number, sky: { e: number; left: SunPlace; centre: SunPlace }): SunPlace => {
         sunAt = sun;
         placed = [];
         dots = [];
@@ -522,9 +532,9 @@ export function createSolarSystem() {
         const at = simPositions();
         when = at && sim.days < -0.5 ? `on ${at.date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "today";
         const size = Math.max(0.65, Math.min(1.25, w / 1440));
-        const e = sky?.e ?? 0;
-        const readingOrbits = orbitsFor(w, h, sky?.left ?? sun, false);
-        const viewOrbits = orbitsFor(w, h, sky?.centre ?? sun, true);
+        const e = sky.e;
+        const readingOrbits = orbitsFor(w, h, sky.left, false);
+        const viewOrbits = orbitsFor(w, h, sky.centre, true);
         squash = SQUASH + (viewSquash(w, h) - SQUASH) * e;
         orbits = readingOrbits.map((o, i) => {
             const a = o.a + (viewOrbits[i].a - o.a) * e;
@@ -539,8 +549,7 @@ export function createSolarSystem() {
         const key = `${now.at}|${w}|${h}`;
         // (not while in the view, where it would turn under you)
         if (!framing || (framing.key !== key && e === 0)) {
-            const left = sky?.left ?? sun;
-            const centre = sky?.centre ?? sun;
+            const { left, centre } = sky;
             framing = { key, earthAt: frame(w, h, left, earthLon, readingOrbits), viewAt: frame(w, h, centre, earthLon, viewOrbits) };
         }
         const earthAt = framing.earthAt + (framing.viewAt - framing.earthAt) * e;
@@ -615,12 +624,12 @@ export function createSolarSystem() {
         // Parker Solar Probe, on its real orbit; the Voyagers, the way they've gone
         arrows = [];
         for (const c of now.craft ?? []) {
+            // (Parker's track and the Voyagers' directions are today's only: left out back in time)
+            if (sim.days < -1) continue;
             // (where it is at this moment, along NASA's track)
             const live = craftNow(c);
             const phi = earthAt - (live.lon - earthLon) * RAD;
             if (c.name === "Parker Solar Probe") {
-                // (known for today only: left out back in time)
-                if (sim.days < -1) continue;
                 const a = auToA(live.au, sun.r);
                 const x = sun.x + a * Math.cos(phi);
                 const y = sun.y + a * squash * Math.sin(phi);
@@ -631,8 +640,6 @@ export function createSolarSystem() {
                         } } });
                 continue;
             }
-            // (the Voyagers' directions are today's: shown only now)
-            if (sim.days < -1) continue;
             const km = (live.au * AU_KM) / 1e9;
             // (just its name on a narrow screen, where the whole line would cross the view)
             const label = w < 640 ? c.name : `${c.name} · ${km.toFixed(1)} billion km that way`;
@@ -969,7 +976,6 @@ export function createSolarSystem() {
                     const at = spot(`marker:${p.spec.name}`, text, [o, { ...o, y: o.y + (o.y > h / 2 ? -14 : 14) }, { ...o, y: o.y + (o.y > h / 2 ? -28 : 28) }], true);
                     label(c, text, at.x, at.y, at.align, 0.5 * k * at.alpha);
                 }
-                c.textAlign = "left";
             };
             // what's pointed at, if anything: the nearest planet or spacecraft under the pointer,
             // or a Voyager's arrow; everything else's label fades away meanwhile
@@ -1027,7 +1033,7 @@ export function createSolarSystem() {
                         { x: p.x - p.r - 6, y: p.y - p.r - 2, align: "right" },
                         { x: p.x - p.r - 6, y: p.y + p.r + 10, align: "right" },
                     ],
-                    p.spec.name === "Earth" || !!hovered,
+                    p.spec.name === "Earth" || hovered,
                 );
                 if (!at) continue;
                 const { x: lx, y: ly, align } = at;
@@ -1042,7 +1048,6 @@ export function createSolarSystem() {
                     const text = `${p.fromEarthAu.toFixed(2)} AU from Earth ${when} · light ${mins < 60 ? `${Math.round(mins)} min` : `${(mins / 60).toFixed(1)} h`} · click for a fact`;
                     more(lines(text, { x: lx, y: ly + 13, align }), "rgba(148,163,184,0.95)");
                 }
-                c.textAlign = "left";
             }
             // the spacecraft: named faintly, and more on hover; labels to the side away from the Earth
             const ex = (earth as Placed | null)?.x ?? 0;
@@ -1059,7 +1064,7 @@ export function createSolarSystem() {
                 const short = d.spec.name === "James Webb Space Telescope" && !hovered ? "JWST" : d.spec.name;
                 const near: Spot = leftSide ? { x: d.x - 8, y: d.y - 5, align: "right" } : { x: d.x + 8, y: d.y - 5, align: "left" };
                 const far: Spot = leftSide ? { x: d.x + 8, y: d.y - 5, align: "left" } : { x: d.x - 8, y: d.y - 5, align: "right" };
-                const at = spot(d.spec.name, short, [near, { ...near, y: d.y + 12 }, far, { ...far, y: d.y + 12 }], !!hovered);
+                const at = spot(d.spec.name, short, [near, { ...near, y: d.y + 12 }, far, { ...far, y: d.y + 12 }], hovered);
                 if (!at) continue;
                 const named = fit(short, at);
                 label(c, short, named.x, named.y, "left", hovered ? 0.98 : 0.42 * at.alpha * others);
@@ -1119,7 +1124,7 @@ export function createSolarSystem() {
                 const dist = Math.hypot(x - p.x, y - p.y);
                 if (dist > Math.max(12, p.r + 6)) continue;
                 if (p.spec.name === "Earth") return { name: "Earth", detail: "You are here", dist };
-                if (p.spec.name === "Moon") return { name: "Moon", detail: "Circling the Earth, shown at today's phase", dist };
+                if (p.spec.name === "Moon") return { name: "Moon", detail: `Circling the Earth, shown at ${when === "today" ? "today's phase" : `its phase ${when}`}`, dist };
                 if (p.fromEarthAu === null) return { name: p.spec.name, detail: null, dist };
                 const mins = (p.fromEarthAu * 499.005) / 60;
                 return { name: p.spec.name, detail: `${p.fromEarthAu.toFixed(2)} AU from Earth ${when} · its light takes ${mins < 60 ? `${Math.round(mins)} min` : `${(mins / 60).toFixed(1)} h`} to reach you`, dist };
@@ -1132,22 +1137,20 @@ export function createSolarSystem() {
          * it turns slowly), at `alpha`. Painted `paintR` in radius, however big it's drawn,
          * and not at all while it glides between the views or the camera zooms: it's
          * the biggest thing painted here, and repainting it on the way dropped frames.
-         * False until the map has loaded.
          */
-        drawSun(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, alpha = 1, paintR = r) {
+        drawSun(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, alpha: number, paintR: number) {
             const sp = sprites.get("Sun")!;
             const size = Math.max(8, Math.round(paintR * 2) & ~1);
             const still = sunPainted.size > 0 && moving();
             // (a big one, zoomed in, a little less often)
             if (!still && (t - sunPainted.at > (size > 400 ? 240 : 120) || sunPainted.size !== size)) {
-                if (!paint(sp, size, (t / 1000) * (TWO_PI / SUN.spinHours), 0, 0)) return false;
+                if (!paint(sp, size, (t / 1000) * (TWO_PI / SUN.spinHours), 0, 0)) return;
                 sunPainted = { at: t, size };
             }
             c.save();
             c.globalAlpha = alpha;
             c.drawImage(sp.canvas, x - r, y - r, r * 2, r * 2);
             c.restore();
-            return true;
         },
         /** Paints the Sun ahead of its first showing (its button, pointed at), so the way in starts without it. */
         warmSun(r: number) {
@@ -1244,6 +1247,8 @@ export function createSolarSystem() {
         dispose() {
             window.clearInterval(timer);
             window.clearTimeout(settle);
+            window.clearTimeout(retry);
+            disposed = true;
         },
     };
 }

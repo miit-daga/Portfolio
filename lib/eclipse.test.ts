@@ -53,6 +53,7 @@ test("the next total one, however long that is", async () => {
 test("as people say it", () => {
     assert.deepEqual([0.003, 0.06, 0.994, 1].map(sayCovered), ["less than 1%", "6%", "99.4%", "all of it"]);
     assert.deepEqual([0.2, 1, 40, 219, 3000].map((d) => sayWait(d * 86_400_000)), ["today", "in 1 day", "in 40 days", "in 7 months", "in 8 years"]);
+    assert.equal(sayWait(17 * 3_600_000, true), "tomorrow");
 });
 
 test("the Moon goes red over Kolkata on New Year's Eve 2028, for 72 minutes", () => {

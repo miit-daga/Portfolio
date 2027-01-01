@@ -9,6 +9,7 @@ type Tally = { days: Record<string, Record<string, number>> };
 type Problems = { days: Record<string, Record<string, number>>; latest: { at: string; game: string; kind: string; message: string; browser: string }[] };
 const GAME_NAME: Record<string, string> = {
     assist: "Gravity Assist",
+    flight: "Free flight",
     run: "Asteroid Run",
     stack: "Stack the Station",
     arcade: "Arcade page",
@@ -54,6 +55,14 @@ const MAIN: [string, string][] = [
     ["journey_link", "How this page reached you opened"],
     ["birthday_link", "The sky the night you were born opened"],
     ["break_link", "Break my server opened"],
+    ["up_link", "Go straight up opened"],
+    ["quakes_link", "The Earth shook today opened"],
+    ["password_link", "How long would your password last? opened"],
+    ["bugs_link", "Meet the bugs I fixed opened"],
+    ["isro_link", "India in space opened"],
+    ["time_machine_link", "Time machine opened"],
+    ["log_link", "Engineering log opened"],
+    ["status_link", "Mission status opened"],
     ["quick_seed_run", "Quick Seed runs"],
     ["mission_control_ask", "Mission Control questions"],
 ];
@@ -67,7 +76,7 @@ const MAIN_GROUPS: Group[] = [
 ];
 const GROUPS: Group[] = [
     { title: "Came to the arcade from", prefix: "arcade_link:from=" },
-    { title: "Games opened", prefix: "arcade_game_open:game=", label: (v) => ({ run: "Asteroid Run", flight: "Free flight", stack: "Stack the Station", assist: "Gravity Assist" })[v] ?? v },
+    { title: "Games opened", prefix: "arcade_game_open:game=", label: (v) => GAME_NAME[v] ?? v },
     { title: "Gravity Assist missions arrived", prefix: "gravity_assist_arrived:mission=", label: (v) => `Mission ${v}` },
 ];
 const SINGLES: [string, string][] = [
@@ -83,7 +92,8 @@ const SINGLES: [string, string][] = [
 export function Stats() {
     const [key, setKey] = useState("");
     const [tally, setTally] = useState<Tally | null>(null);
-    const [problems, setProblems] = useState<Problems | null>(null);
+    // (undefined while they are on their way, null if they could not be read)
+    const [problems, setProblems] = useState<Problems | null | undefined>(undefined);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [skipped, setSkipped] = useState(false); // this browser, left out of the counts
@@ -126,6 +136,13 @@ export function Stats() {
     const days = Array.from({ length: DAYS }, (_, i) => new Date(Date.now() - (DAYS - 1 - i) * 86_400_000).toISOString().slice(0, 10));
     const count = (k: string, d?: string) => (d ? (tally?.days[d]?.[k] ?? 0) : days.reduce((n, dd) => n + (tally?.days[dd]?.[k] ?? 0), 0));
     const keysWith = (prefix: string) => [...new Set(days.flatMap((d) => Object.keys(tally?.days[d] ?? {}).filter((k) => k.startsWith(prefix))))];
+
+    const card = ([k, label]: [string, string]) => (
+        <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <p className="font-display text-3xl font-bold"><Odometer value={count(k)} /></p>
+            <p className="mt-1 text-xs text-neutral-400">{label}</p>
+        </div>
+    );
 
     const group = (g: Group) => {
         const ks = keysWith(g.prefix).sort((a, b) => count(b) - count(a));
@@ -202,17 +219,11 @@ export function Stats() {
             {tally && (
                 <div className="mt-8 space-y-8">
                     <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {MAIN.map(([k, label]) => (
-                            <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                                <p className="font-display text-3xl font-bold"><Odometer value={count(k)} /></p>
-                                <p className="mt-1 text-xs text-neutral-400">{label}</p>
-                            </div>
-                        ))}
+                        {MAIN.map(card)}
                     </section>
                     {MAIN_GROUPS.map(group)}
 
                     <h2 className="font-display border-t border-white/10 pt-8 text-xl font-bold">The arcade</h2>
-                    {/* the day-by-day of games opened */}
                     <section>
                         <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-neutral-400">Games opened, day by day</h2>
                         <div className="mt-3 flex h-28 items-end gap-1">
@@ -231,12 +242,7 @@ export function Stats() {
                     </section>
 
                     <section className="grid gap-3 sm:grid-cols-3">
-                        {SINGLES.map(([k, label]) => (
-                            <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                                <p className="font-display text-3xl font-bold"><Odometer value={count(k)} /></p>
-                                <p className="mt-1 text-xs text-neutral-400">{label}</p>
-                            </div>
-                        ))}
+                        {SINGLES.map(card)}
                     </section>
 
                     {/* what went wrong, from the arcade's own reports */}
@@ -246,6 +252,7 @@ export function Stats() {
                             const totals = new Map<string, number>();
                             for (const d of Object.values(problems?.days ?? {})) for (const [k, n] of Object.entries(d)) totals.set(k, (totals.get(k) ?? 0) + n);
                             const rows = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+                            if (problems === undefined) return null;
                             if (!problems) return <p className="mt-2 text-sm text-neutral-500">Couldn&apos;t read the reports.</p>;
                             if (!rows.length) return <p className="mt-2 text-sm text-emerald-300/80">None reported. All clear.</p>;
                             return (

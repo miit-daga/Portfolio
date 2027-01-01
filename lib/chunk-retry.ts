@@ -23,7 +23,8 @@ export function reloadOnce() {
         if (last && last.path === path && Date.now() - last.at < WINDOW_MS) return false;
         sessionStorage.setItem(KEY, JSON.stringify({ path, at: Date.now() }));
     } catch {
-        // (no storage: reload anyway, as the old code would have asked the visitor to)
+        // (no storage to remember it in: only if this page wasn't itself a reload, so it can't go round)
+        if ((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload") return false;
     }
     window.location.reload();
     return true;

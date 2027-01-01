@@ -24,5 +24,5 @@ test("with nothing near, the usual ones, and it says it isn't sure", () => {
 });
 
 test("never more than three", () => {
-    assert.ok(nearestPages("/space").places.length <= 3);
+    assert.ok(nearestPages("/resume-arcade-status-privacy-terms").places.length <= 3);
 });

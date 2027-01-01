@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientIp } from "@/lib/guard";
 
 // Narrow read-only proxy, so the terminal's `curl` can reach the handful of
 // public endpoints this site already talks to. Browsers block cross-origin
@@ -46,14 +47,6 @@ function rateLimited(ip: string): boolean {
   hits.set(ip, recent);
   if (hits.size > 500) hits.clear(); // crude ceiling on memory growth
   return recent.length > RATE_LIMIT;
-}
-
-function clientIp(req: Request): string {
-  return (
-    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    req.headers.get("x-real-ip")?.trim() ||
-    "unknown"
-  );
 }
 
 // Headers worth showing; everything else is noise or fingerprinting.
@@ -109,51 +102,37 @@ export async function GET(request: Request) {
     );
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
   try {
     const upstream = await fetch(target.toString(), {
       method: "GET",
       // Not followed: a redirect could land on a host that is not allowlisted,
       // and there is no per-hop hook to re-check it. The 3xx is surfaced as-is.
       redirect: "manual",
-      signal: controller.signal,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { accept: "*/*", "user-agent": "miit-daga-portfolio-terminal" },
       cache: "no-store",
     });
 
     const type = upstream.headers.get("content-type") || "";
     const textual = /^(text\/|application\/(json|xml|javascript|x-ndjson))/i.test(type) || type === "";
-    if (!textual) {
-      return NextResponse.json({
-        ok: true,
-        status: upstream.status,
-        statusText: upstream.statusText,
-        headers: pickHeaders(upstream.headers),
-        body: `[${type || "binary"} response, not shown]`,
-        truncated: false,
-      });
-    }
-
-    const { text: full, more: truncated } = await firstBytes(upstream, MAX_BYTES);
+    const { text, more } = textual
+      ? await firstBytes(upstream, MAX_BYTES)
+      : { text: `[${type || "binary"} response, not shown]`, more: false };
 
     return NextResponse.json({
       ok: true,
       status: upstream.status,
       statusText: upstream.statusText,
       headers: pickHeaders(upstream.headers),
-      body: full,
-      truncated,
+      body: text,
+      truncated: more,
     });
   } catch (error) {
-    const aborted = error instanceof Error && error.name === "AbortError";
-    const detail = aborted
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    const detail = timedOut
       ? `Timed out after ${TIMEOUT_MS / 1000}s.`
       : `Could not reach ${target.hostname}. The host may be down or refusing connections.`;
     return NextResponse.json({ error: detail }, { status: 504 });
-  } finally {
-    clearTimeout(timer);
   }
 }
 

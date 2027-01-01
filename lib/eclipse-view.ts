@@ -1,5 +1,7 @@
 // An eclipse as it's shown (app/eclipse), apart from the working out of it (lib/eclipse.ts).
 
+import { windOf } from "@/lib/telescope";
+
 export type Spot = { lat: number; lon: number };
 /** Which goes dark: the Sun, behind the Moon; or the Moon, in the Earth's shadow. */
 export type Of = "sun" | "moon";
@@ -35,10 +37,9 @@ export function momentOf({ frames }: Eclipse, share: number): Frame {
 }
 export const shareOf = ({ frames }: Eclipse, t: number) => (t - frames[0].t) / (frames[frames.length - 1].t - frames[0].t);
 
-const WINDS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 /** Where to look: a fist held out at arm's length is about ten degrees. */
 export function whereToLook({ alt, az }: Pick<Frame, "alt" | "az">) {
-    const way = WINDS[Math.round(az / 45) % 8];
+    const way = windOf(az).replace("-", "");
     if (alt > 75) return "almost straight up";
     if (alt < 4) return `right on the horizon, in the ${way}`;
     const fists = Math.max(1, Math.round(alt / 10));
@@ -49,9 +50,10 @@ export function sayCovered(share: number) {
     const n = share * 100;
     return n < 1 ? "less than 1%" : `${n > 99 ? (Math.floor(n * 10) / 10).toFixed(1) : Math.round(n)}%`;
 }
-export function sayWait(ms: number) {
+/** `otherDay`: it falls on a later date than today, where it's seen from. */
+export function sayWait(ms: number, otherDay = false) {
     const days = Math.floor(ms / 86_400_000);
-    if (days < 1) return "today";
+    if (days < 1) return otherDay && ms > 0 ? "tomorrow" : "today";
     if (days < 60) return `in ${days} ${days === 1 ? "day" : "days"}`;
     const months = Math.round(days / 30.44);
     if (months < 24) return `in ${months} months`;

@@ -68,7 +68,7 @@ export function measure(view: number) {
     return ([5, 2, 1].find((n) => n * ten <= view * 0.3) ?? 1) * ten;
 }
 
-/** Where the 197 are in the nucleus: packed in a ball, a proton's width apart, in a nucleus's half-widths. The first 79 told are protons, spread among the rest. */
+/** Where the 197 are in the nucleus: packed in a ball, a proton's width apart, in a nucleus's half-widths. 79 of them are protons, spread among the rest. */
 export function packNucleus(random: () => number) {
     const all: { x: number; y: number; z: number; proton: boolean }[] = [];
     const near = 1.7 / 197 ** (1 / 3); // as close as they'll go

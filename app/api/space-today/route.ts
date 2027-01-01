@@ -20,7 +20,8 @@ export const dynamic = "force-dynamic";
 type Asteroid = { name: string; d: number; v: number; ld: number; hazardous: boolean; at: string };
 type Today = { day: string; asteroids: Asteroid[] | null; kp: number | null; people: number | null; fetched: string };
 
-const cache = new Map<string, { t: number; v: Today }>();
+// (with something missing, an answer is only held ten minutes)
+const cache = new Map<string, { until: number; s: number; v: Today }>();
 
 async function getJson<T>(url: string): Promise<T | null> {
     try {
@@ -71,14 +72,10 @@ async function people(): Promise<number | null> {
     return typeof d?.number === "number" ? d.number : null;
 }
 
-export async function GET(request: Request) {
-    const asked = new URL(request.url).searchParams.get("day");
-    const today = new Date().toISOString().slice(0, 10);
-    // (today or yesterday: any other day would only spend NASA's few requests)
-    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-    const day = asked === yesterday ? yesterday : today;
+export async function GET() {
+    const day = new Date().toISOString().slice(0, 10);
     const hit = cache.get(day);
-    if (hit && Date.now() - hit.t < 30 * 60_000) return NextResponse.json(hit.v, { headers: { "Cache-Control": "public, s-maxage=1800" } });
+    if (hit && Date.now() < hit.until) return NextResponse.json(hit.v, { headers: { "Cache-Control": `public, s-maxage=${hit.s}` } });
 
     const redisKey = `space:today:${day}`;
     let stored: Today | null = null;
@@ -93,19 +90,23 @@ export async function GET(request: Request) {
     // the asteroids once a day; the space weather and the crew every three hours
     const stale = !stored || Date.now() - Date.parse(stored.fetched) > 3 * 3_600_000;
     let out = stored;
+    let missed = false;
     if (!stored || stale || stored.asteroids === null) {
         const [a, k, p] = await Promise.all([stored?.asteroids ? Promise.resolve(stored.asteroids) : asteroids(day), kpToday(), people()]);
+        missed = a === null || k === null || p === null;
         out = { day, asteroids: a, kp: k ?? stored?.kp ?? null, people: p ?? stored?.people ?? null, fetched: new Date().toISOString() };
         if (hasKv()) {
             try {
-                // (kept two days; a failed fetch is tried again in ten minutes)
+                // (kept two days; a failed fetch is tried again in ten minutes: without
+                // the crew alone, what there is stays, so NASA isn't asked again)
                 const ttl = a === null || k === null ? 600 : 2 * 86_400;
-                await kv(["SET", redisKey, JSON.stringify(a === null || k === null ? { ...out, fetched: new Date(Date.now() - 3 * 3_600_000 + 600_000).toISOString() } : out), "EX", ttl]);
+                await kv(["SET", redisKey, JSON.stringify(missed ? { ...out, fetched: new Date(Date.now() - 3 * 3_600_000 + 600_000).toISOString() } : out), "EX", ttl]);
             } catch {
                 /* ignore */
             }
         }
     }
-    cache.set(day, { t: Date.now(), v: out! });
-    return NextResponse.json(out, { headers: { "Cache-Control": "public, s-maxage=1800" } });
+    const s = missed || out!.asteroids === null || out!.kp === null || out!.people === null ? 600 : 1800;
+    cache.set(day, { until: Date.now() + s * 1000, s, v: out! });
+    return NextResponse.json(out, { headers: { "Cache-Control": `public, s-maxage=${s}` } });
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { SECTIONS } from "@/constants/sections";
+import { postBeacon } from "@/lib/beacon";
 import type { Explorer } from "@/app/api/presence/route";
 
 // Who else is aboard (app/api/presence), for the flight path's other ships,
@@ -72,12 +73,7 @@ function checkIn() {
 }
 
 function leave() {
-    const body = JSON.stringify({ id, leave: true });
-    try {
-        if (!navigator.sendBeacon?.("/api/presence", new Blob([body], { type: "application/json" }))) throw 0;
-    } catch {
-        fetch("/api/presence", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
-    }
+    postBeacon("/api/presence", JSON.stringify({ id, leave: true }));
 }
 
 /** Starts the check-ins (once per page); returns a stop. */
@@ -87,7 +83,7 @@ export function startPresence() {
     try {
         id = sessionStorage.getItem("presence-id") ?? "";
         if (!/^[a-z0-9]{8,24}$/.test(id)) {
-            id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 16);
+            id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(36).padStart(2, "0")).join("");
             sessionStorage.setItem("presence-id", id);
         }
     } catch {

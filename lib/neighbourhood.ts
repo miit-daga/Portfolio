@@ -6,7 +6,7 @@ import { VOYAGER, voyagerAu } from "@/lib/voyager";
 // The solar system laid out over a town (app/neighbourhood): the Sun made as small as a
 // football, say, and everything else as far off and as small as that makes it.
 
-export const SUN_KM = 1_392_700;
+const SUN_KM = 1_392_700;
 export type Size = { id: string; name: string; metres: number };
 /** What the Sun can be made. */
 export const SIZES: Size[] = [
@@ -132,8 +132,8 @@ const RADIUS_M = 6_371_008.8;
 export const TILE = 256;
 const EDGE = 85.05112878; // the map has no poles
 
-export function onMap({ lat, lon }: LatLon): Point {
-    const s = Math.sin(Math.max(-EDGE, Math.min(EDGE, lat)) * RAD);
+export function onMap({ lat, lon }: LatLon, edge = EDGE): Point {
+    const s = Math.sin(Math.max(-edge, Math.min(edge, lat)) * RAD);
     return { x: lon / 360 + 0.5, y: 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI) };
 }
 export function offMap({ x, y }: Point): LatLon {

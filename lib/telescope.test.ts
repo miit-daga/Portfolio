@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as A from "astronomy-engine";
 import { altOf, apart, azOf, behind, bodyAt, issAt, later, levelAt, onScreen, shortWay, starAt, steadied, through, toward, wayTo, windOf, type Turn, type V3 } from "./telescope";
+import { skyOver } from "./sky-over";
 
 const near = (a: V3, b: V3, within = 1e-9) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < within, `${a} is not ${b}`);
 const [EAST, NORTH, UP, SOUTH, WEST]: V3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0]];
+const TOWN = { lat: 22.57, lon: 88.36 };
 
 test("compass and height, and back", () => {
     near(toward(90, 0), EAST);
@@ -53,14 +55,9 @@ test("steadying goes partway there, and stays square", () => {
     assert.ok(Math.abs(b.right[0] * b.up[0] + b.right[1] * b.up[1] + b.right[2] * b.up[2]) < 1e-12);
 });
 
-const here = new A.Observer(22.57, 88.36, 0);
-const turnAt = (t: Date): Turn => {
-    const r = A.Rotation_EQJ_HOR(t, here).rot;
-    return [[-r[0][1], -r[1][1], -r[2][1]], [r[0][0], r[1][0], r[2][0]], [r[0][2], r[1][2], r[2][2]]];
-};
 
 test("the pole star stands north, as high as the latitude, all night", () => {
-    const t = turnAt(new Date("2026-12-26T15:00:00Z"));
+    const t = skyOver(new Date("2026-12-26T15:00:00Z"), TOWN).turn;
     const polaris = starAt(37.95, 89.26);
     const heights = [0, 4, 9].map((h) => altOf(through(later(t, h), polaris)));
     assert.ok(heights.every((h) => Math.abs(h - 22.57) < 1));
@@ -68,7 +65,7 @@ test("the pole star stands north, as high as the latitude, all night", () => {
 
 test("hours on, the turned sky is where the ephemeris says it will be", () => {
     const at = new Date("2026-12-26T15:00:00Z");
-    const [t, then] = [turnAt(at), turnAt(new Date(at.getTime() + 6 * 3_600_000))];
+    const [t, then] = [skyOver(at, TOWN).turn, skyOver(new Date(at.getTime() + 6 * 3_600_000), TOWN).turn];
     const sirius = starAt(101.287, -16.716);
     // (it's turned about the pole of 2000, which has moved a sixth of a degree since: less than half the Moon's width)
     assert.ok(apart(through(later(t, 6), sirius), through(then, sirius)) < 0.2);

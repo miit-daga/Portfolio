@@ -68,7 +68,7 @@ export function mostly(v: Visit) {
 
 // ---- the tune ----------------------------------------------------------------------
 
-export type Voice = "pad" | "keys" | "bass" | "bell";
+type Voice = "pad" | "keys" | "bass" | "bell";
 export type Note = { t: number; midi: number; long: number; loud: number; voice: Voice };
 export type Tune = { notes: Note[]; beat: number; length: number };
 
@@ -95,7 +95,7 @@ export function compose(v: Visit): Tune {
     let at = 7; // where the melody is, in steps of the scale
     for (let bar = 0; bar < STEPS / BAR; bar++) {
         const part = v.steps.slice(bar * BAR, (bar + 1) * BAR);
-        const chord = DEGREE[toSteps(part)[0].place % DEGREE.length];
+        const chord = DEGREE[part[0].place % DEGREE.length];
         const t0 = bar * BAR * step;
         [0, 2, 4, 6].forEach((d, i) => notes.push({ t: t0, midi: pitch(chord + d, i === 0 ? 0 : 1), long: BAR * step * 1.08, loud: 0.2, voice: "pad" }));
         notes.push({ t: t0, midi: pitch(chord, -1), long: beat * 2.6, loud: 0.62, voice: "bass" });

@@ -116,7 +116,7 @@ function takeOne(all: string, ranks: Ranks): Apart {
     const n = all.length;
     if (!n) return { parts: [], guesses: 0 };
     const rough = (t: string): number => Math.min(asAny(t).guesses, asWord(t, ranks)?.guesses ?? Infinity);
-    const partOf = (text: string) => [asAny(text), asWord(text, ranks), asRun(text), asYear(text), asRepeat(text, rough)].reduce<Part>((best, p) => (p && p.guesses < best.guesses ? p : best), asAny(text));
+    const partOf = (text: string) => [asWord(text, ranks), asRun(text), asYear(text), asRepeat(text, rough)].reduce<Part>((best, p) => (p && p.guesses < best.guesses ? p : best), asAny(text));
     // best[end][k]: the first `end` letters in k parts, by what its parts come to multiplied
     const best: ({ product: number; parts: Part[] } | undefined)[][] = Array.from({ length: n + 1 }, () => []);
     best[0][0] = { product: 1, parts: [] };

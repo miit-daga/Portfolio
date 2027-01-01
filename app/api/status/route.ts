@@ -27,7 +27,7 @@ const HISTORY_EVERY = 5 * 60_000;
 let cached: { at: number; v: Status } | null = null;
 
 /** How long a request takes, and whether it worked. */
-async function timed(url: string, init: RequestInit = {}, ok: (r: Response) => Promise<string> | string = () => "ok"): Promise<Check> {
+async function timed(url: string, init: RequestInit, ok: (r: Response) => Promise<string> | string): Promise<Check> {
     const t0 = performance.now();
     try {
         const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000), ...init });
@@ -76,8 +76,11 @@ async function build(): Promise<Status> {
 
     // what's kept: the ISS's orbit, today's space data, who's aboard, today's crash reports
     const [tleRaw, todayRaw, presenceRaw, errorsRaw, lastRaw] = (kept ?? []) as [string | null, string | null, string[] | Record<string, string> | null, string[] | null, string[] | null];
-    // (not fetched yet isn't a fault: both are fetched when a visitor first needs them)
-    let orbit: Check = { ok: true, ms: null, note: "not fetched yet, fetched when first needed" };
+    // (not fetched yet isn't a fault: both are fetched when a visitor first needs them.
+    // Redis not answering is: then nothing is known about either)
+    const unread: Check = { ok: false, ms: null, note: "couldn't be read just now" };
+    const lost = hasKv() && !kept;
+    let orbit: Check = lost ? unread : { ok: true, ms: null, note: "not fetched yet, fetched when first needed" };
     try {
         const t = JSON.parse(tleRaw ?? "null") as { at: number; tle: [string, string] } | null;
         if (t) {
@@ -88,14 +91,14 @@ async function build(): Promise<Status> {
             orbit = { ok: Date.now() - epoch < 5 * 86_400_000, ms: null, note: `measured ${hoursAgo(epoch)}, fetched ${hoursAgo(t.at)}` };
         }
     } catch {
-        /* not fetched yet */
+        orbit = unread;
     }
-    let today: Check = { ok: true, ms: null, note: "not fetched yet today, fetched when first needed" };
+    let today: Check = lost ? unread : { ok: true, ms: null, note: "not fetched yet today, fetched when first needed" };
     try {
         const d = JSON.parse(todayRaw ?? "null") as { asteroids: unknown[] | null; kp: number | null; people: number | null; fetched: string } | null;
         if (d) today = { ok: !!d.asteroids && d.kp !== null, ms: null, note: `${d.asteroids?.length ?? "?"} asteroids, Kp ${d.kp ?? "?"}, ${d.people ?? "?"} people in space · fetched ${hoursAgo(Date.parse(d.fetched))}` };
     } catch {
-        /* not fetched yet */
+        today = unread;
     }
     const flat = (x: string[] | Record<string, string> | null) => (Array.isArray(x) ? x.filter((_, i) => i % 2 === 1) : x ? Object.values(x) : []);
     const aboard = kept ? flat(presenceRaw).filter((v) => {

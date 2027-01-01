@@ -1,4 +1,3 @@
-import { broken } from "@/lib/chaos";
 import { SERVERS, type Backend, type Part, type Safety } from "@/lib/backend";
 
 // A minute on call (app/break): things break when they like, faster as it goes on, and
@@ -40,7 +39,6 @@ export function mend(b: Backend, part: Part) {
     else return false;
     return true;
 }
-export const allFine = (b: Backend) => broken(b) === 0;
 
 export const RUSH = 165; // visitors a second: busy enough that it matters how fast one is
 export const CROWD = { more: 180, for: 4 };

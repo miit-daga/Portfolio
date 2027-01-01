@@ -15,7 +15,9 @@ export function plainText(input: unknown, max: number): string {
         .replace(/(?![\u200c\u200d])[\p{Cf}\p{Co}]/gu, "")
         .replace(/\s+/g, " ")
         .trim()
-        .slice(0, max);
+        .slice(0, max)
+        // (not left holding half an emoji)
+        .replace(/[\uD800-\uDBFF]$/, "");
 }
 
 export const isCrude = (text: string) => BLOCKLIST.some((word) => new RegExp(`\\b${word}`, "i").test(text));

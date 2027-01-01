@@ -21,7 +21,7 @@ test("sizes and distances as people say them", () => {
 });
 
 test("the next star, against places people know", () => {
-    assert.equal(sayStar(6346, kolkata), "6,350 km away, as far as Paris".replace("Paris", sayStar(6346, kolkata).split(" ").at(-1)!));
+    assert.equal(sayStar(6346, kolkata), "6,350 km away, as far as Stockholm");
     assert.match(sayStar(5150, kolkata), /as far as Tokyo$/);
     assert.equal(sayStar(461, kolkata), "460 km away");
     assert.equal(sayStar(127_000, kolkata), "33% of the way to the Moon");

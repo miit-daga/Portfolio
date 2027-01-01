@@ -41,7 +41,7 @@ NOTES (each line starts with its section tag):
 ${KNOWLEDGE}`;
 
 type Turn = { q: string; a: string };
-type Reply = { answer: string; sections: { id: SectionId; label: string; href: string }[]; via: string; cached?: boolean };
+type Reply = { answer: string; sections: { id: SectionId; label: string; href: string }[]; via: string };
 
 const clean = (s: unknown, n: number) =>
     typeof s === "string"
@@ -141,7 +141,7 @@ function search(question: string): Reply {
         .map((t, i) => ({ i, t, n: want.filter((w) => new Set(words(t)).has(w)).length }))
         .sort((a, b) => b.n - a.n || a.i - b.i);
     const pick = (ranked[0].n ? ranked.slice(0, 2) : ranked.slice(0, 1)).sort((a, b) => a.i - b.i);
-    if (!pick.some((p) => p.i === 0) && ranked[0].n) pick.unshift({ i: 0, t: sentences[0], n: 0 });
+    if (!pick.some((p) => p.i === 0)) pick.unshift({ i: 0, t: sentences[0], n: 0 });
     const text = pick
         .map((p) => p.t)
         .join(" ")
@@ -179,7 +179,7 @@ export async function POST(req: Request) {
     if (cacheKey) {
         try {
             const [hit] = await getMany([cacheKey]);
-            if (hit) return NextResponse.json({ ...(JSON.parse(hit) as Reply), cached: true });
+            if (hit) return NextResponse.json(JSON.parse(hit) as Reply);
         } catch {
             /* ignore */
         }
@@ -206,21 +206,9 @@ export async function POST(req: Request) {
     if (!answer) return NextResponse.json(search(question));
     const reply: Reply = { answer, sections: places(sections), via: got.route.label };
     // (for the status page: when this model last answered; after the reply, like the cache)
-    try {
-        after(() => markAnswered(got.route.id));
-    } catch {
-        markAnswered(got.route.id);
-    }
+    after(() => markAnswered(got.route.id));
     console.info(`mission-control: ${got.route.id} in ${got.ms} ms (tried ${got.tried.join(", ")})`);
-    // (kept after the reply is sent: the function stays up for it; outside a
-    // request, as in a test, straight away)
-    if (cacheKey) {
-        const keep = () => setFor(cacheKey, JSON.stringify(reply), 7 * 86400).catch(() => {});
-        try {
-            after(keep);
-        } catch {
-            keep();
-        }
-    }
+    // (kept after the reply is sent: the function stays up for it)
+    if (cacheKey) after(() => setFor(cacheKey, JSON.stringify(reply), 7 * 86400).catch(() => {}));
     return NextResponse.json(reply);
 }

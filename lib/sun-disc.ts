@@ -1,7 +1,7 @@
 // The Sun's disc, drawn once into a canvas and then only scaled: for the
 // journeys on the ISRO page (app/isro/replay-scene.ts) and the big Sun in the
-// site's background (components/ui/animated-background.tsx). No map exists
-// for it, so its granulation is noise.
+// site's background (components/ui/animated-background.tsx). Drawn without a
+// map, its granulation from noise, so any size and either tone can be made.
 
 /** Value noise, for the Sun's granulation. */
 function noise(seed: number) {
@@ -32,29 +32,28 @@ function noise(seed: number) {
  * ones look), which reads as the Sun against a dark page.
  */
 export function renderSunDisc(size: number, tone: "white" | "fire" = "white") {
-    const SIZE = size;
     const c = document.createElement("canvas");
-    c.width = c.height = SIZE;
+    c.width = c.height = size;
     const g = c.getContext("2d")!;
-    const img = g.createImageData(SIZE, SIZE);
-    const r = SIZE / 2 - 1;
+    const img = g.createImageData(size, size);
+    const r = size / 2 - 1;
     const n1 = noise(7);
     const n2 = noise(19);
-    for (let py = 0; py < SIZE; py++) {
-        for (let px = 0; px < SIZE; px++) {
-            const nx = (px + 0.5 - SIZE / 2) / r;
-            const ny = (py + 0.5 - SIZE / 2) / r;
+    for (let py = 0; py < size; py++) {
+        for (let px = 0; px < size; px++) {
+            const nx = (px + 0.5 - size / 2) / r;
+            const ny = (py + 0.5 - size / 2) / r;
             const d2 = nx * nx + ny * ny;
             if (d2 > 1) continue;
             const mu = Math.sqrt(1 - d2);
             // granulation: fine cells, foreshortened toward the limb
             const gx = nx / (0.35 + 0.65 * mu);
             // (the cells keep their size on the screen: finer noise for a bigger disc)
-            const k = SIZE / 512;
+            const k = size / 512;
             const gran = n1(gx * 38 * k + 100, ny * 38 * k + 100) * 0.6 + n2(gx * 90 * k + 50, ny * 90 * k + 50) * 0.4;
             // limb darkening (the real Sun's, roughly: I = 1 - 0.6(1 - mu))
             const warm = 1 - mu;
-            const i = (py * SIZE + px) * 4;
+            const i = (py * size + px) * 4;
             if (tone === "fire") {
                 const I = (1 - 0.55 * (1 - mu)) * (0.8 + 0.4 * gran);
                 img.data[i] = 255 * Math.min(1, I * 1.25);

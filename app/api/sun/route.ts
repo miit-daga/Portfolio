@@ -50,14 +50,14 @@ async function build(): Promise<SunNow> {
     ]);
     // (C-class and up: the ones worth a mention)
     const notable = (flares ?? []).filter((f) => f.max_class && strength(f.max_class) >= 100);
-    const latest = [...notable].sort((a, b) => b.max_time.localeCompare(a.max_time))[0];
-    const strong = notable.filter((f) => strength(f.max_class) >= 1000).sort((a, b) => b.max_time.localeCompare(a.max_time))[0];
+    const newestFirst = [...notable].sort((a, b) => b.max_time.localeCompare(a.max_time));
     const strongest = [...notable].sort((a, b) => strength(b.max_class) - strength(a.max_class))[0];
+    const told = (f: Flare | undefined) => (f ? { cls: f.max_class, at: f.max_time } : null);
     return {
         images,
-        latestFlare: latest ? { cls: latest.max_class, at: latest.max_time } : null,
-        strongestFlare: strongest ? { cls: strongest.max_class, at: strongest.max_time } : null,
-        strongFlare: strong ? { cls: strong.max_class, at: strong.max_time } : null,
+        latestFlare: told(newestFirst[0]),
+        strongestFlare: told(strongest),
+        strongFlare: told(newestFirst.find((f) => strength(f.max_class) >= 1000)),
         flaresThisWeek: flares ? notable.length : null,
     };
 }

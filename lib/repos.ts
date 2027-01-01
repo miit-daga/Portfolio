@@ -20,7 +20,7 @@ async function fetchRepos(): Promise<CuratedRepo[]> {
   const octokit = new Octokit({ auth: process.env.GITHUB_API_TOKEN });
   const response = await octokit.request("GET /users/miit-daga/repos", {
     headers: { "X-GitHub-Api-Version": "2022-11-28" },
-    visibility: "public", // Ensure only public repositories are fetched
+    per_page: 100, // (30 unless asked, which would drop the last by name)
   });
   const visibleRepos = (response.data as GhRepo[]).filter((repo) => isVisible(repo));
 
@@ -35,8 +35,9 @@ async function fetchRepos(): Promise<CuratedRepo[]> {
           headers: { "X-GitHub-Api-Version": "2022-11-28" },
         });
         languages = langResponse.data as Record<string, number>;
-      } catch {
-        languages = {};
+      } catch (error) {
+        // (the card does without them, until the next refresh)
+        console.warn(`No languages for ${repo.name}:`, error);
       }
       return {
         name: repo.name,
@@ -57,5 +58,5 @@ async function fetchRepos(): Promise<CuratedRepo[]> {
 // Each refresh costs one GitHub call plus one per repo for languages. At 10 s a
 // busy hour could spend thousands of calls and brush the rate limit; 15 minutes
 // keeps new repos appearing the same day at a fraction of the cost. (A failure
-// throws, and isn't kept.)
+// to list them throws, and isn't kept.)
 export const getRepos = unstable_cache(fetchRepos, ["github-repos"], { revalidate: 900 });

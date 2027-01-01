@@ -6,7 +6,6 @@
     "dev": "next dev",
     "build": "tsx scripts/check-missions.ts && next build",
     "start": "next start",
-    "lint": "next lint",
     "typecheck": "tsc --noEmit -p .",
     "check:missions": "tsx scripts/check-missions.ts",
     "test": "tsx --test \"app/**/*.test.ts\" \"lib/**/*.test.ts\""
@@ -20,7 +19,6 @@
     "@vercel/speed-insights": "^1.2.0",
     "astronomy-engine": "2.1.19",
     "autoprefixer": "^10.7.1",
-    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.0.4",
     "framer-motion": "^12.18.1",
