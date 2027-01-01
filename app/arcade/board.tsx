@@ -29,6 +29,8 @@ const writePending = (p: Post[]) => {
         /* ignore */
     }
 };
+const postScore = (post: Post) => fetch("/api/leaderboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(post) });
+const busy = (r: Response) => r.status >= 500 || r.status === 429;
 let retrying = false;
 async function retryPending() {
     if (retrying) return;
@@ -37,9 +39,8 @@ async function retryPending() {
     const waiting = readPending();
     for (const post of waiting) {
         try {
-            const r = await fetch("/api/leaderboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(post) });
             // (busy again: keep it; taken, or refused for good: let it go)
-            if (r.status >= 500 || r.status === 429) left.push(post);
+            if (busy(await postScore(post))) left.push(post);
         } catch {
             left.push(post);
         }
@@ -129,13 +130,9 @@ export function Board({
         }
         const post = { game, name, score, day, mission: mission !== undefined ? String(mission) : undefined, drops, run, player: playerId(), ...shot };
         try {
-            const r = await fetch("/api/leaderboard", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(post),
-            });
+            const r = await postScore(post);
             // (before the body's read: a host's own error page isn't JSON)
-            if (r.status >= 500 || r.status === 429) {
+            if (busy(r)) {
                 writePending([...readPending(), post]);
                 setState("done");
                 setError("The leaderboard is busy right now. Your score is kept here and will post automatically next time.");
