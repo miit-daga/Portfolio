@@ -570,7 +570,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         let warnAt = 0;
         let shot: Shot = { angle: 0, power: 0, t: 0 };
         // A friend's challenge: their shot, its course drawn in gold, their time
-        let challenge: (Challenge & { idx: number; cs: number }) | null = null;
+        let challenge: (Challenge & { cs: number }) | null = null;
         let challengeFreeze = false;
         let challengeLine: Line2 | null = null;
         const challengeMat = new LineMaterial({ color: 0xfbbf24, linewidth: 2.5, transparent: true, opacity: 0.55, depthWrite: false });
@@ -613,7 +613,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 passed: (level.flyby ?? []).map((k) => !!probe?.passed[k]),
                 warn: warnAt,
                 hint,
-                challenge: levelIndex === OWN ? ownTheirs : challenge && challenge.idx === levelIndex ? challenge.cs : null,
+                challenge: levelIndex === OWN ? ownTheirs : challenge?.cs ?? null,
             });
         // the first aim: straight at the target, at a middling speed
         const aimAtTarget = () => {
@@ -651,7 +651,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         };
         const retry = () => {
             clearHint();
-            if (challenge && challenge.idx === levelIndex) {
+            if (challenge) {
                 // back to where the friend launched from
                 t = challenge.t;
                 challengeFreeze = true;
@@ -696,7 +696,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             sfxLaunch(power);
             pushHud();
         };
-        const challengeResult = (cs: number) => (levelIndex === OWN ? (ownTheirs ? { theirs: ownTheirs, beat: cs < ownTheirs } : undefined) : challenge && challenge.idx === levelIndex ? { theirs: challenge.cs, beat: cs < challenge.cs } : undefined);
+        const challengeResult = (cs: number) => (levelIndex === OWN ? (ownTheirs ? { theirs: ownTheirs, beat: cs < ownTheirs } : undefined) : challenge ? { theirs: challenge.cs, beat: cs < challenge.cs } : undefined);
         // Open a friend's challenge: fly their shot here first, to time it and
         // be sure it still arrives (a mission can change after a link is made)
         const openChallenge = (c: Challenge): string | null => {
@@ -715,7 +715,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             if (flight.state !== "arrived") return "That challenge no longer flies true: the mission has changed since it was sent.";
             if (idx === DAILY) setDailyLevel(lvl);
             open(idx, idx === DAILY ? lvl : undefined);
-            challenge = { ...c, idx, cs: Math.max(1, Math.round(flight.flight * 100)) };
+            challenge = { ...c, cs: Math.max(1, Math.round(flight.flight * 100)) };
             t = c.t;
             challengeFreeze = true;
             // their whole course, in gold
@@ -759,7 +759,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 } else {
                     const earned = launches <= level.par ? 3 : launches <= level.par + 2 ? 2 : 1;
                     // (a hint, or a friend's course shown, is worth two stars at most)
-                    const s = hintUsed || (challenge && challenge.idx === levelIndex) ? Math.min(2, earned) : earned;
+                    const s = hintUsed || challenge ? Math.min(2, earned) : earned;
                     if (s > stars[levelIndex]) {
                         stars[levelIndex] = s;
                         try {
