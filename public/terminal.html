@@ -592,7 +592,6 @@
             return true;
         }
 
-        // Restore the saved theme (defaults to teal).
         try { applyTheme(localStorage.getItem('term-theme') || 'teal'); } catch (e) { applyTheme('teal'); }
 
         // --- "Did you mean?" via Levenshtein distance ---
@@ -5422,31 +5421,28 @@
                 return;
             }
 
-            // Handle man before the switch (takes an argument)
             if (cmd === 'man' || cmd.startsWith('man ')) {
                 await showManual(command.substring(3).trim().toLowerCase());
                 return;
             }
 
-            // Handle ssh before the switch (takes an argument)
             if (cmd === 'ssh' || cmd.startsWith('ssh ')) {
                 await runSsh(command.substring(3).trim());
                 return;
             }
 
-            // Handle jettison before the switch (guestbook moderation)
+            // guestbook moderation
             if (cmd === 'jettison' || cmd.startsWith('jettison ')) {
                 await jettison(command.substring(8).trim());
                 return;
             }
 
-            // Handle sign before the switch (takes the rest of the line verbatim)
+            // sign takes the rest of the line verbatim
             if (cmd === 'sign' || cmd.startsWith('sign ')) {
                 await signGuestbook(command.substring(4).trim());
                 return;
             }
 
-            // Handle cat commands before the switch
             if (cmd === 'cat' || cmd.startsWith('cat ')) {
                 if (cmd === 'cat') {
                     SoundFX.meow();
@@ -5481,7 +5477,6 @@
                 return;
             }
 
-            // Handle cd commands before the switch
             if (cmd === 'cd' || cmd.startsWith('cd ')) {
                 const target = command.substring(2).trim();
                 const dirResponses = {
@@ -5518,7 +5513,6 @@
                 return;
             }
 
-            // Handle rm commands before the switch
             if (cmd === 'rm' || cmd.startsWith('rm ')) {
                 const rmFileTaunts = [
                     "That file has a family. Think about what you've done. 👨‍👩‍👧",
@@ -5595,7 +5589,6 @@
                 return;
             }
 
-            // Handle mkdir commands before the switch
             if (cmd === 'mkdir' || cmd.startsWith('mkdir ')) {
                 if (cmd === 'mkdir') {
                     SoundFX.error();
@@ -5612,7 +5605,6 @@
                 return;
             }
 
-            // Handle sudo commands before the switch
             if (cmd === 'sudo' || cmd.startsWith('sudo ')) {
                 SoundFX.deleteProcess();
                 await typeRaw(`<span class="error-text">user is not in the sudoers file. This incident will be reported to Santa 🎅.</span>`);
@@ -5623,7 +5615,6 @@
                 return;
             }
 
-            // Handle ls with arguments before the switch
             if (cmd.startsWith('ls ')) {
                 const lsTarget = command.substring(3).trim();
                 const lsDirResponses = {
@@ -5646,7 +5637,6 @@
                 return;
             }
 
-            // Handle vim/vi commands before the switch
             if (cmd === 'vim' || cmd === 'vi' || cmd.startsWith('vim ') || cmd.startsWith('vi ')) {
                 const editor = cmd.startsWith('vim') ? 'Vim' : 'Vi';
                 SoundFX.enter();
@@ -5657,7 +5647,6 @@
                 return;
             }
 
-            // Handle theme command (takes an argument) before the switch
             if (cmd === 'theme' || cmd.startsWith('theme ')) {
                 const arg = command.substring(5).trim().toLowerCase();
                 const names = Object.keys(THEMES);
@@ -5677,7 +5666,6 @@
                 return;
             }
 
-            // Handle play (mini-games) before the switch
             if (cmd === 'play' || cmd.startsWith('play ')) {
                 const arg = command.substring(4).trim().toLowerCase();
                 const games = {
@@ -6686,14 +6674,11 @@
         });
         
         // --- BOOT SEQUENCE LOGIC ---
-        // We create a function to initialize the system after interaction
         const startSystem = async () => {
-            // Remove the overlay
             overlay.style.display = 'none';
 
-            // Initialize Audio
             SoundFX.init();
-            SoundFX.startup(); // Play startup sound
+            SoundFX.startup();
 
             isTyping = true;
             inputLine.disabled = true;
@@ -6763,7 +6748,6 @@
             finishReady();
         };
 
-        // Attach event listener to overlay to start system on click/key
         const handleStart = () => {
             startSystem();
             document.removeEventListener('keydown', handleStart);
