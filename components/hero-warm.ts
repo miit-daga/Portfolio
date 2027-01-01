@@ -1,11 +1,11 @@
-import { warmNebula } from "@/components/ui/hero-nebula";
+import { nebulaFrames } from "@/components/ui/hero-nebula";
 import { fireDisc } from "@/lib/sun-disc";
 
 const PORTRAIT = "/hero-portrait.png";
 
 /** What the hero draws or fetches as it appears, done beforehand, while the entry screen is up. */
 export function warmHero() {
-    warmNebula().catch(() => {}); // (as it was, then)
+    void nebulaFrames();
     fireDisc();
     // (its picture, at the size and density next/image will ask for)
     const slot = window.matchMedia("(min-width: 1024px)").matches ? 500 : window.matchMedia("(min-width: 768px)").matches ? 320 : 256;
