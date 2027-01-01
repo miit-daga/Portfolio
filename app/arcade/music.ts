@@ -186,7 +186,7 @@ export const musicChoice = () => choice;
 
 /** The header menu: a track, or off, remembered on this device. Switching crossfades. */
 export function setMusicChoice(c: MusicChoice) {
-    if (c === choice) return;
+    if (c === choice) return sync(); // (picked again: a track that failed to load is tried again)
     choice = c;
     try {
         localStorage.setItem(KEY, c);
