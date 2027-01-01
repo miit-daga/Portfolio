@@ -292,3 +292,11 @@ export function startBackend(random: () => number = Math.random) {
         hear: () => w.news.splice(0),
     };
 }
+
+/** How many have had an answer so far, and how many of those none worth having. */
+export const tally = ({ totals: t }: Backend) => ({ came: t.ok + t.old + t.failed, lost: t.failed });
+/** The share answered since a tally was taken; all of them, if there's been nobody. */
+export function answeredSince(b: Backend, from: ReturnType<typeof tally>) {
+    const { came, lost } = tally(b);
+    return came > from.came ? 1 - (lost - from.lost) / (came - from.came) : 1;
+}

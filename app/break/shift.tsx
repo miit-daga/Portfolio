@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import type { Backend, Part } from "@/lib/backend";
+import { answeredSince, tally, type Backend, type Part } from "@/lib/backend";
 import { gsap, riseWords, useMotion } from "@/lib/motion";
 import { CROWD, ON_CALL, RUSH, SHIFT_S, mend, planShift, sayDown, strike, verdict } from "@/lib/on-call";
 
@@ -25,7 +25,6 @@ function keepBest(v: number) {
         // (not remembered, then)
     }
 }
-const counted = (b: Backend) => ({ came: b.totals.ok + b.totals.old + b.totals.failed, lost: b.totals.failed });
 
 export function useShift(b: Backend, visitors: RefObject<number>, putRight: () => void, look: () => void) {
     const [state, setState] = useState<"off" | "on" | "over">("off");
@@ -41,7 +40,8 @@ export function useShift(b: Backend, visitors: RefObject<number>, putRight: () =
         tidy.current.putRight();
         Object.assign(b.safety, ON_CALL);
         visitors.current = RUSH;
-        const [plan, from] = [planShift(), counted(b)];
+        const plan = planShift();
+        let from = tally(b);
         let crowdTill = 0;
         const clock = { s: -COUNT_IN_S };
         const on = () => {
@@ -51,13 +51,11 @@ export function useShift(b: Backend, visitors: RefObject<number>, putRight: () =
                 tidy.current.look();
             }
             visitors.current = RUSH + (clock.s < crowdTill ? CROWD.more : 0);
-            if (clock.s < 0) Object.assign(from, counted(b));
-            const { came, lost } = counted(b);
-            setNow({ left: Math.ceil(Math.min(SHIFT_S, SHIFT_S - clock.s)), answered: came > from.came ? 1 - (lost - from.lost) / (came - from.came) : 1, fixed: fixed.current });
+            if (clock.s < 0) from = tally(b);
+            setNow({ left: Math.ceil(Math.min(SHIFT_S, SHIFT_S - clock.s)), answered: answeredSince(b, from), fixed: fixed.current });
         };
         const over = () => {
-            const { came, lost } = counted(b);
-            const answered = 1 - (lost - from.lost) / Math.max(1, came - from.came);
+            const answered = answeredSince(b, from);
             if (answered > readBest()) keepBest(answered);
             setBest(readBest());
             setState("over");

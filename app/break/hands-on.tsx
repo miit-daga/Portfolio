@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { Backend, Part, Request } from "@/lib/backend";
+import { answeredSince, tally, type Backend, type Part, type Request } from "@/lib/backend";
 import { mendAll, mischief } from "@/lib/chaos";
 import { gsap, useMotion } from "@/lib/motion";
 import { NAMES } from "./say";
@@ -77,7 +77,6 @@ function Crowd({ visitors, usual }: { visitors: RefObject<number>; usual: number
 
 /** How the site has done since chaos was let loose. */
 type Loose = { since: number; came: number; lost: number };
-const counts = (b: Backend) => ({ came: b.totals.ok + b.totals.old + b.totals.failed, lost: b.totals.failed });
 
 function useChaos(b: Backend, onTurn: () => void) {
     const [from, setFrom] = useState<Loose | null>(null);
@@ -93,9 +92,7 @@ function useChaos(b: Backend, onTurn: () => void) {
         };
         let next = gsap.delayedCall(0.4, turn);
         const count = () => {
-            const { came, lost } = counts(b);
-            const n = came - from.came;
-            setScore({ seconds: Math.floor(b.now() - from.since), answered: n ? 1 - (lost - from.lost) / n : 1 });
+            setScore({ seconds: Math.floor(b.now() - from.since), answered: answeredSince(b, from) });
             again.restart(true);
         };
         const again = gsap.delayedCall(0.25, count);
@@ -110,7 +107,7 @@ function useChaos(b: Backend, onTurn: () => void) {
             latest.current();
         }
         else setScore({ seconds: 0, answered: 1 });
-        setFrom(from ? null : { since: b.now(), ...counts(b) });
+        setFrom(from ? null : { since: b.now(), ...tally(b) });
     };
     return { loose: !!from, score, flip };
 }
