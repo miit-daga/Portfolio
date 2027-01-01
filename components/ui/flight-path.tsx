@@ -90,6 +90,11 @@ export const FlightPath = () => {
         const d = drag.current;
         if (!d) return;
         if (!d.on) {
+            // (let go off the rail before it was captured: no pointerup ever came)
+            if (!(e.buttons & 1)) {
+                drag.current = null;
+                return;
+            }
             if (Math.abs(e.clientY - d.y) < 4) return;
             d.on = true;
             railRef.current?.setPointerCapture(d.id);
