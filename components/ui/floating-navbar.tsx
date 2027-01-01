@@ -279,8 +279,12 @@ export const FloatingNav = ({
   // Keep the URL hash in sync with the section in view. Debounced so the
   // history write happens only after scrolling settles - calling replaceState
   // mid-scroll interrupts momentum and makes scrolling feel jaggy/sticky.
+  const hadSection = useRef(false);
   useEffect(() => {
     if (typeof window === "undefined") return;
+    // (not before a section has been in view: a link's #hash is still to be followed)
+    if (activeSection) hadSection.current = true;
+    else if (!hadSection.current) return;
     const url = activeSection
       ? activeSection
       : window.location.pathname + window.location.search;
