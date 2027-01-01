@@ -183,7 +183,7 @@ const lightMs = (km: number) => Math.max(1, Math.round((km / LIGHTSPEED_KM_S) * 
 // WMO weather codes, as Open-Meteo reports them
 const weatherWord = (code: number) =>
     code === 0 ? "clear" : code <= 2 ? "partly cloudy" : code === 3 ? "overcast" : code <= 48 ? "fog" : code <= 57 ? "drizzle"
-        : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "showers" : "thunderstorms";
+        : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "showers" : code <= 86 ? "snow" : "thunderstorms";
 
 type Hover = { x: number; y: number; title: string; sub: string };
 type Iss = { lat: number; lon: number; alt: number; vel: number };
