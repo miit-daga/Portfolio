@@ -170,19 +170,19 @@ const Hero = () => {
   const tiltYSpring = useSpring(tiltY, { stiffness: 150, damping: 20 })
   const hologramRotateX = useTransform(tiltYSpring, [-0.5, 0.5], ["5deg", "-5deg"])
   const hologramRotateY = useTransform(tiltXSpring, [-0.5, 0.5], ["-5deg", "5deg"])
-  const handleHologramMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+  const handleHologramMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!hologramRef.current) return
     const rect = hologramRef.current.getBoundingClientRect()
     const xPct = (e.clientX - rect.left) / rect.width - 0.5
     const yPct = (e.clientY - rect.top) / rect.height - 0.5
     tiltX.set(xPct)
     tiltY.set(yPct)
-  }, [tiltX, tiltY])
+  }
 
-  const handleHologramMouseLeave = useCallback(() => {
+  const handleHologramMouseLeave = () => {
     tiltX.set(0)
     tiltY.set(0)
-  }, [tiltX, tiltY])
+  }
 
   // Avatar click reaction: glitch burst + a rotating one-liner bubble
   const [quote, setQuote] = useState<string | null>(null)
