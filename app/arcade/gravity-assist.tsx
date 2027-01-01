@@ -1147,12 +1147,18 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             // a drag launches as aimed; a tap, while a hint shows, flies the hint
             if (moved || hint === "shown") fire();
         };
+        // (the system took the touch: nothing was let go, so nothing flies)
+        const onCancel = () => {
+            if (phase === "aim") drag = null;
+            onUp();
+            if (pullRef.current) pullRef.current.style.opacity = "0";
+        };
         const cv = renderer.domElement;
         cv.style.touchAction = "none";
         cv.addEventListener("pointerdown", onDown);
         cv.addEventListener("pointermove", onMove);
         cv.addEventListener("pointerup", onUp);
-        cv.addEventListener("pointercancel", onUp);
+        cv.addEventListener("pointercancel", onCancel);
         const onKey = (e: KeyboardEvent) => {
             // (not while signing the leaderboard)
             if ((e.target as HTMLElement | null)?.tagName === "INPUT") return;
@@ -1452,7 +1458,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             cv.removeEventListener("pointerdown", onDown);
             cv.removeEventListener("pointermove", onMove);
             cv.removeEventListener("pointerup", onUp);
-            cv.removeEventListener("pointercancel", onUp);
+            cv.removeEventListener("pointercancel", onCancel);
             clearWorld();
             [trail, ghost, aimLine, hintLine, challengeLine].forEach(drop);
             scene.traverse((o) => {
