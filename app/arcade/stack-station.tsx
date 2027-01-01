@@ -359,12 +359,12 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
     const start = useRef<(daily?: boolean) => void>(() => {});
     const [paused, setPaused] = useState<Pause>(RUNNING);
     const pauser = useRef<PauseControl | null>(null);
-    // today's space: the space weather, and the people up there now
     // the climb's captions, as each mark is passed
     const [note, setNote] = useState<{ text: string; at: number } | null>(null);
     // the radiation belts' glow, and a meteor shower below, when they happen
     const [belts, setBelts] = useState(0);
     const [shower, setShower] = useState(0);
+    // today's space: the space weather, and the people up there now
     const [space, setSpace] = useState<{ kp: number | null; people: number | null } | null>(null);
     // where the real ISS is, under today's station
     const [over, setOver] = useState<{ lat: number; lon: number; shadow: boolean } | null>(null);
