@@ -581,8 +581,9 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         const r = portRef.current?.getBoundingClientRect();
         return !!r && x > r.left - 60 && x < r.right + 60 && y > r.top - 70 && y < r.bottom + 50;
     };
-    const dragStart = (e: React.PointerEvent, stick: (typeof STICKS)[number]) => {
-        if (pluggedRef.current.some((p) => p.stick.id === stick.id)) return;
+    // A drag of a drive, the mug or the glass: how far it has come (design units),
+    // and whether it has moved enough to be a drag rather than a tap
+    const track = (e: React.PointerEvent, onMove: (dx: number, dy: number, moved: boolean, ev: PointerEvent) => void, onEnd: (ev: PointerEvent, moved: boolean) => void) => {
         const x0 = e.clientX;
         const y0 = e.clientY;
         let moved = false;
@@ -590,16 +591,26 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
             const dx = (ev.clientX - x0) / view.s;
             const dy = (ev.clientY - y0) / view.s;
             if (Math.hypot(dx, dy) > 5) moved = true;
-            setDrag({ id: stick.id, dx, dy });
+            onMove(dx, dy, moved, ev);
         };
         const up = (ev: PointerEvent) => {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", up);
-            setDrag(null);
-            if (!moved || overPort(ev.clientX, ev.clientY)) plug(stick);
+            onEnd(ev, moved);
         };
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", up);
+    };
+    const dragStart = (e: React.PointerEvent, stick: (typeof STICKS)[number]) => {
+        if (pluggedRef.current.some((p) => p.stick.id === stick.id)) return;
+        track(
+            e,
+            (dx, dy) => setDrag({ id: stick.id, dx, dy }),
+            (ev, moved) => {
+                setDrag(null);
+                if (!moved || overPort(ev.clientX, ev.clientY)) plug(stick);
+            },
+        );
     };
 
 
@@ -702,59 +713,43 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         return !!r && x > r.left - 30 && x < r.right + 30 && y > r.top - 30 && y < r.bottom + 20;
     };
     const mugDown = (e: React.PointerEvent) => {
-        const x0 = e.clientX;
-        const y0 = e.clientY;
-        let moved = false;
-        const move = (ev: PointerEvent) => {
-            const dx = (ev.clientX - x0) / view.s;
-            const dy = (ev.clientY - y0) / view.s;
-            if (Math.hypot(dx, dy) > 5) moved = true;
-            if (moved) {
+        track(
+            e,
+            (dx, dy, moved, ev) => {
+                if (!moved) return;
                 setMugDrag({ dx, dy });
                 setOverPlant(overThePlant(ev.clientX, ev.clientY));
-            }
-        };
-        const up = (ev: PointerEvent) => {
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", up);
-            setMugDrag(null);
-            setOverPlant(false);
-            if (!moved) return sip();
-            if (overThePlant(ev.clientX, ev.clientY)) {
-                setRustle((r) => r + 1);
-                plantSay("Chai?! I'm a plant 😭 Water, please: the glass behind the mug");
-            }
-        };
-        window.addEventListener("pointermove", move);
-        window.addEventListener("pointerup", up);
+            },
+            (ev, moved) => {
+                setMugDrag(null);
+                setOverPlant(false);
+                if (!moved) return sip();
+                if (overThePlant(ev.clientX, ev.clientY)) {
+                    setRustle((r) => r + 1);
+                    plantSay("Chai?! I'm a plant 😭 Water, please: the glass behind the mug");
+                }
+            },
+        );
     };
     const glassDown = (e: React.PointerEvent) => {
         if (pouring) return;
-        const x0 = e.clientX;
-        const y0 = e.clientY;
-        let moved = false;
-        const move = (ev: PointerEvent) => {
-            const dx = (ev.clientX - x0) / view.s;
-            const dy = (ev.clientY - y0) / view.s;
-            if (Math.hypot(dx, dy) > 5) moved = true;
-            if (moved) {
+        track(
+            e,
+            (dx, dy, moved, ev) => {
+                if (!moved) return;
                 setGlassDrag({ dx, dy });
                 setOverPlant(overThePlant(ev.clientX, ev.clientY));
-            }
-        };
-        const up = (ev: PointerEvent) => {
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", up);
-            setGlassDrag(null);
-            setOverPlant(false);
-            if (!moved) return plantSay(glassFull ? "Water! Drag the glass over to me 💧" : "Being refilled. Back in a moment");
-            if (overThePlant(ev.clientX, ev.clientY)) {
-                if (glassFull) water();
-                else plantSay("That glass is empty… it is being refilled");
-            }
-        };
-        window.addEventListener("pointermove", move);
-        window.addEventListener("pointerup", up);
+            },
+            (ev, moved) => {
+                setGlassDrag(null);
+                setOverPlant(false);
+                if (!moved) return plantSay(glassFull ? "Water! Drag the glass over to me 💧" : "Being refilled. Back in a moment");
+                if (overThePlant(ev.clientX, ev.clientY)) {
+                    if (glassFull) water();
+                    else plantSay("That glass is empty… it is being refilled");
+                }
+            },
+        );
     };
     const toggleMusic = (want: boolean) => {
         if (want) setMusic(playMusic());
