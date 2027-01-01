@@ -272,7 +272,7 @@ export function Contact() {
                 <p data-sky-avoid className="text-neutral-500 text-sm">
                     © {new Date().getFullYear()} Miit Daga. All rights reserved.
                 </p>
-                {/* The privacy policy and terms (app/privacy, app/terms) */}
+                {/* The one-page version, the privacy policy and terms (app/brief, app/privacy, app/terms) */}
                 <p data-sky-avoid className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400 sm:text-xs">
                     <a href="/brief" className="transition-colors hover:text-teal-300">In brief</a>
                     {" · "}
