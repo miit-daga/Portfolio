@@ -12,7 +12,9 @@ import { RESUME_PAGE_ABSOLUTE } from "@/lib/resume";
 // address). It tilts with the cursor, the light sliding over it; a click or tap turns
 // it over to a QR code for the resume.
 // The on-site resume page, so a scan lands on the site rather than in Drive
-const BARCODE = "MIITDAGA.IN";
+export const BARCODE = "MIITDAGA.IN";
+/** The hologram's colours, round and back to the first. */
+export const HOLO = ["#7ef9e4", "#8fb8ff", "#d6a5ff", "#ffb3d1", "#ffe9a3", "#a6ffcb", "#7ef9e4"];
 
 // Laid out once at 420 by 265 (a real card's shape) and scaled down on phones
 const [W, H] = [420, 265];
@@ -73,7 +75,7 @@ export const EMBLEM = `url("data:image/svg+xml,${encodeURIComponent(
 )}")`;
 function Hologram({ x, y }: { x: MotionValue<number>; y: MotionValue<number> }) {
     const turn = useTransform([x, y], ([a, b]: number[]) => 40 + a * 220 + b * 90);
-    const background = useMotionTemplate`conic-gradient(from ${turn}deg at 42% 40%, #7ef9e4, #8fb8ff, #d6a5ff, #ffb3d1, #ffe9a3, #a6ffcb, #7ef9e4)`;
+    const background = useMotionTemplate`conic-gradient(from ${turn}deg at 42% 40%, ${HOLO.join(", ")})`;
     return <motion.span aria-hidden className="absolute -bottom-3 -right-4 h-[58px] w-[58px] opacity-90" style={{ background, maskImage: EMBLEM, WebkitMaskImage: EMBLEM, maskSize: "contain", WebkitMaskSize: "contain" }} />;
 }
 

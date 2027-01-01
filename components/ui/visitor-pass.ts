@@ -1,7 +1,7 @@
 import { code128 } from "@/lib/code128";
 import { rosette, waves } from "@/lib/engraving";
 import { seeded } from "@/lib/seeded";
-import { EMBLEM } from "./crew-card";
+import { BARCODE, EMBLEM, HOLO } from "./crew-card";
 
 // The visitor's pass (contact-actions.tsx), drawn to a canvas so it can be saved as a
 // picture: the crew card's own paper, print and barcode, in amber, with the visitor's
@@ -12,7 +12,6 @@ import { EMBLEM } from "./crew-card";
 const [W, H] = [1000, 631]; // a real card's shape
 const SHARP = 2; // drawn at twice that, for the download
 const PHOTO = { x: 57, y: 168, w: 238, h: 298 };
-const BARCODE = "MIITDAGA.IN";
 type G = CanvasRenderingContext2D;
 
 const picture = (src: string) =>
@@ -87,7 +86,7 @@ async function portrait(g: G, photo: ImageBitmap | null) {
     const f = foil.getContext("2d");
     if (!emblem || !f || !f.createConicGradient) return;
     const colours = f.createConicGradient(1.1, foil.width * 0.42, foil.width * 0.4);
-    ["#7ef9e4", "#8fb8ff", "#d6a5ff", "#ffb3d1", "#ffe9a3", "#a6ffcb", "#7ef9e4"].forEach((c, i) => colours.addColorStop(i / 6, c));
+    HOLO.forEach((c, i) => colours.addColorStop(i / 6, c));
     f.fillStyle = colours;
     f.fillRect(0, 0, foil.width, foil.height);
     f.globalCompositeOperation = "destination-in";
