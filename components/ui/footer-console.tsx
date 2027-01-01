@@ -329,6 +329,7 @@ export function BigCrunchKeys() {
     const [progress, setProgress] = useState(0);
     const [miss, setMiss] = useState(0);
     const progressRef = useRef(0);
+    const typed = useRef<string[]>([]);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -336,16 +337,15 @@ export function BigCrunchKeys() {
             if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
             const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
             const at = progressRef.current;
-            let next: number;
-            if (key === KONAMI[at]) next = at + 1;
-            else {
-                if (at > 0) setMiss(Date.now());
-                next = key === KONAMI[0] ? 1 : 0;
-            }
+            // The longest run of the latest keys that starts the sequence, as the
+            // page's own listener reads them (Up, Up, Up still counts two Ups)
+            typed.current = [...typed.current, key].slice(-KONAMI.length);
+            let next = typed.current.length;
+            while (next > 0 && !typed.current.slice(-next).every((k, i) => k === KONAMI[i])) next--;
+            if (next < at) setMiss(Date.now());
             // All ten: the page's own listener sets off the Big Crunch
-            if (next === KONAMI.length) next = 0;
-            progressRef.current = next;
-            setProgress(next === 0 && key === KONAMI[KONAMI.length - 1] && at === KONAMI.length - 1 ? KONAMI.length : next);
+            progressRef.current = next === KONAMI.length ? 0 : next;
+            setProgress(next);
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
