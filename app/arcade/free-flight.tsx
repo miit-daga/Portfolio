@@ -755,7 +755,6 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         let heldFrames = 0;
         const camTarget = new THREE.Vector3();
         const lookAt = new THREE.Vector3();
-        const ringAt = new THREE.Vector3();
         const T = INPUT_EVERY * DT;
         const dead = (x: number) => (Math.sign(x) * Math.max(0, Math.abs(x) - 0.08)) / 0.92;
         // this sample's input: the mouse's movement since the last (locked),
@@ -898,9 +897,8 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 k.mesh.rotation.y += k.spin.y * dt;
                 k.mesh.rotation.z += k.spin.z * dt;
             }
-            ringAt.set(sim.ring.x, sim.ring.y, sim.ring.z);
-            ring.position.copy(ringAt);
-            ringLight.position.copy(ringAt);
+            ring.position.set(sim.ring.x, sim.ring.y, sim.ring.z);
+            ringLight.position.copy(ring.position);
             ring.lookAt(tmp.set(sim.ring.x + sim.ring.n.x, sim.ring.y + sim.ring.n.y, sim.ring.z + sim.ring.n.z));
             ring.rotateZ(now / 1600);
             ring.visible = !finished;
