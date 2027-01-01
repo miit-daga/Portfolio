@@ -218,7 +218,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const hazardMat = rockMaterial();
         hazardMat.emissive.set(0x991b1b);
         hazardMat.emissiveIntensity = 0.8;
-        type Rock = { mesh: THREE.Mesh; spin: THREE.Vector3; live: boolean; neo?: Neo };
+        type Rock = { mesh: THREE.Mesh; spin: THREE.Vector3; live: boolean };
         const makeRock = (i: number): Rock => {
             const mesh = new THREE.Mesh(rockGeos[i % rockGeos.length], rockMat);
             mesh.visible = false;
@@ -252,7 +252,6 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             const n = runNeos[i];
             const k = named[i];
             if (!n || !k) return;
-            k.neo = n;
             k.mesh.material = n.hazardous ? hazardMat : rockMat;
             k.live = false;
             setPassing({ neo: n, at: Date.now() });
@@ -365,7 +364,6 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             [...rocks, ...named].forEach((k) => {
                 k.live = false;
                 k.mesh.visible = false;
-                k.neo = undefined;
                 k.mesh.material = rockMat;
             });
 
