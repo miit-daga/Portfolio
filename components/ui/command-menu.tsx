@@ -91,10 +91,13 @@ function fragmentsFound(): string[] {
     }
 }
 
+// The sections, and most of what the rows set off, are on the home page only
+const onHome = () => window.location.pathname === "/";
+
 // In-page jumps get a hyperspace streak only when skipping several sections
 function navTo(hash: string) {
     warpForJump(hash, 800);
-    window.location.href = hash;
+    window.location.href = onHome() ? hash : `/${hash}`;
 }
 
 // The contact globe loads only once Contact comes near, so wait for it to
@@ -170,6 +173,7 @@ export function CommandMenu() {
     const q = query.trim();
     const terminalCmd = q.startsWith(">") ? q.slice(1).trim() : null;
     const searching = terminalCmd === null && q.length >= 2;
+    const home = onHome();
     const skyParam = new URLSearchParams(window.location.search).get("sky");
     // Read when the palette opens
     const found = open ? fragmentsFound() : [];
@@ -282,9 +286,11 @@ export function CommandMenu() {
                                             <Command.Separator className="my-2 h-px bg-white/10" />
 
                                             <Command.Group heading="Actions">
-                                                <Item value="ask mission control ai assistant question chat about miit" icon={<IconHeadset />} hint="answers from this site" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("mission-control")))}>
-                                                    Ask Mission Control
-                                                </Item>
+                                                {home && (
+                                                    <Item value="ask mission control ai assistant question chat about miit" icon={<IconHeadset />} hint="answers from this site" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("mission-control")))}>
+                                                        Ask Mission Control
+                                                    </Item>
+                                                )}
                                                 <Item
                                                     value="copy email address"
                                                     icon={<IconCopy />}
@@ -317,30 +323,34 @@ export function CommandMenu() {
                                                 <Item value="save contact vcard phone" icon={<IconAddressBook />} onSelect={() => runCommand(() => { saveContact(); notify("Contact card saved"); })}>
                                                     Save contact
                                                 </Item>
-                                                <Item
-                                                    value="visitor pass boarding ticket"
-                                                    icon={<IconTicket />}
-                                                    onSelect={() =>
-                                                        runCommand(() => {
-                                                            navTo("#contact");
-                                                            window.setTimeout(() => window.dispatchEvent(new CustomEvent("open-visitor-pass")), 900);
-                                                        })
-                                                    }
-                                                >
-                                                    Get your visitor pass
-                                                </Item>
-                                                <Item
-                                                    value="sign the guestbook leave a signal message radar ground station"
-                                                    icon={<IconSignature />}
-                                                    onSelect={() =>
-                                                        runCommand(() => {
-                                                            navTo("#contact");
-                                                            window.setTimeout(() => window.dispatchEvent(new CustomEvent("open-guestbook")), 900);
-                                                        })
-                                                    }
-                                                >
-                                                    Sign the guestbook
-                                                </Item>
+                                                {home && (
+                                                    <>
+                                                        <Item
+                                                            value="visitor pass boarding ticket"
+                                                            icon={<IconTicket />}
+                                                            onSelect={() =>
+                                                                runCommand(() => {
+                                                                    navTo("#contact");
+                                                                    window.setTimeout(() => window.dispatchEvent(new CustomEvent("open-visitor-pass")), 900);
+                                                                })
+                                                            }
+                                                        >
+                                                            Get your visitor pass
+                                                        </Item>
+                                                        <Item
+                                                            value="sign the guestbook leave a signal message radar ground station"
+                                                            icon={<IconSignature />}
+                                                            onSelect={() =>
+                                                                runCommand(() => {
+                                                                    navTo("#contact");
+                                                                    window.setTimeout(() => window.dispatchEvent(new CustomEvent("open-guestbook")), 900);
+                                                                })
+                                                            }
+                                                        >
+                                                            Sign the guestbook
+                                                        </Item>
+                                                    </>
+                                                )}
                                             </Command.Group>
 
                                             <Command.Separator className="my-2 h-px bg-white/10" />
@@ -392,9 +402,11 @@ export function CommandMenu() {
                                             <Command.Separator className="my-2 h-px bg-white/10" />
 
                                             <Command.Group heading="Easter eggs">
-                                                <Item value="summon the alien visitor" icon={<IconAlien />} hint="catch him and he pays you a shard" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("alien-summon")))}>
-                                                    Summon the alien
-                                                </Item>
+                                                {home && (
+                                                    <Item value="summon the alien visitor" icon={<IconAlien />} hint="catch him and he pays you a shard" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("alien-summon")))}>
+                                                        Summon the alien
+                                                    </Item>
+                                                )}
                                                 {skyParam === null ? (
                                                     <>
                                                         <Item value="sky preview night 3 am" icon={<IconMoon />} hint="the sky follows your clock, and a comet passes" onSelect={() => runCommand(() => (window.location.href = "/?sky=3"))}>
@@ -409,70 +421,78 @@ export function CommandMenu() {
                                                         Back to your own sky
                                                     </Item>
                                                 )}
-                                                <Item value="konami code cheat keyboard big crunch" icon={<IconKeyboard />} onSelect={() => runCommand(() => notify("↑ ↑ ↓ ↓ ← → ← → B A, anywhere on the page"))}>
-                                                    The Konami code
-                                                </Item>
-                                                <Item value="defense mode asteroids game" icon={<IconTarget />} onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("defense-mode")))}>
-                                                    Initiate Defense Mode
-                                                </Item>
-                                                <Item
-                                                    value="hunt cosmic fragments shards collectibles"
-                                                    icon={<IconDiamond />}
-                                                    tag={`${found.length}/${FRAGMENT_IDS.length}`}
-                                                    hint="five shards glow somewhere on the page"
-                                                    onSelect={() =>
-                                                        runCommand(() => {
-                                                            if (!nextFragment) return notify("You have them all. Now try the Konami code.");
-                                                            const id = FRAGMENT_SECTION[nextFragment];
-                                                            navTo(`#${id}`);
-                                                            notify(`Warmer. One glows somewhere in ${SECTIONS.find((sec) => sec.id === id)?.label ?? "this section"}.`);
-                                                        })
-                                                    }
-                                                >
-                                                    Hunt the cosmic fragments
-                                                </Item>
-                                                <Item
-                                                    value="throw the astronaut tether fling"
-                                                    icon={<IconHandGrab />}
-                                                    hint="grab him and fling him, hard"
-                                                    onSelect={() =>
-                                                        runCommand(() => {
-                                                            navTo("#");
-                                                            notify("Grab the astronaut and throw him. Harder than that.");
-                                                        })
-                                                    }
-                                                >
-                                                    Throw the astronaut
-                                                </Item>
-                                                <Item value="tickle the hologram avatar photo quotes" icon={<IconMoodHappy />} onSelect={() => runCommand(() => jumpThen("#", "[data-hologram]", (el) => el.click()))}>
-                                                    Tickle the hologram
-                                                </Item>
-                                                <Item value="turn the dish ground station antenna radar track contact" icon={<IconRadar2 />} hint="to the next thing over Kolkata" onSelect={() => runCommand(() => jumpThen("#contact", "[data-station-dish]", (el) => el.click()))}>
-                                                    Turn the ground station&apos;s dish
-                                                </Item>
-                                                <Item value="view the solar system planets sun orbits today" icon={<IconSun />} hint="where every planet is today" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("solar-system-view")))}>
-                                                    View the solar system
-                                                </Item>
-                                                {flightFits() && (
-                                                    <Item value="watch the flight film kolkata earth moon mars jupiter saturn uranus neptune pluto space" icon={<IconRocket />} hint="from Kolkata to Pluto" onSelect={() => runCommand(watchFlight)}>
-                                                        Watch the flight
-                                                    </Item>
+                                                {home && (
+                                                    <>
+                                                        <Item value="konami code cheat keyboard big crunch" icon={<IconKeyboard />} onSelect={() => runCommand(() => notify("↑ ↑ ↓ ↓ ← → ← → B A, anywhere on the page"))}>
+                                                            The Konami code
+                                                        </Item>
+                                                        <Item value="defense mode asteroids game" icon={<IconTarget />} onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("defense-mode")))}>
+                                                            Initiate Defense Mode
+                                                        </Item>
+                                                        <Item
+                                                            value="hunt cosmic fragments shards collectibles"
+                                                            icon={<IconDiamond />}
+                                                            tag={`${found.length}/${FRAGMENT_IDS.length}`}
+                                                            hint="five shards glow somewhere on the page"
+                                                            onSelect={() =>
+                                                                runCommand(() => {
+                                                                    if (!nextFragment) return notify("You have them all. Now try the Konami code.");
+                                                                    const id = FRAGMENT_SECTION[nextFragment];
+                                                                    navTo(`#${id}`);
+                                                                    notify(`Warmer. One glows somewhere in ${SECTIONS.find((sec) => sec.id === id)?.label ?? "this section"}.`);
+                                                                })
+                                                            }
+                                                        >
+                                                            Hunt the cosmic fragments
+                                                        </Item>
+                                                        <Item
+                                                            value="throw the astronaut tether fling"
+                                                            icon={<IconHandGrab />}
+                                                            hint="grab him and fling him, hard"
+                                                            onSelect={() =>
+                                                                runCommand(() => {
+                                                                    navTo("#");
+                                                                    notify("Grab the astronaut and throw him. Harder than that.");
+                                                                })
+                                                            }
+                                                        >
+                                                            Throw the astronaut
+                                                        </Item>
+                                                        <Item value="tickle the hologram avatar photo quotes" icon={<IconMoodHappy />} onSelect={() => runCommand(() => jumpThen("#", "[data-hologram]", (el) => el.click()))}>
+                                                            Tickle the hologram
+                                                        </Item>
+                                                        <Item value="turn the dish ground station antenna radar track contact" icon={<IconRadar2 />} hint="to the next thing over Kolkata" onSelect={() => runCommand(() => jumpThen("#contact", "[data-station-dish]", (el) => el.click()))}>
+                                                            Turn the ground station&apos;s dish
+                                                        </Item>
+                                                    </>
                                                 )}
-                                                <Item value="set off a solar flare sun storm simulation" icon={<IconSun />} hint="or press the Sun five times" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("solar-flare")))}>
-                                                    Set off a solar flare
-                                                </Item>
-                                                <Item value="low power mode black and white grayscale night shift" icon={<IconMoon />} hint="black and white, and back" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("low-power")))}>
-                                                    Low power mode
-                                                </Item>
-                                                <Item value="hail the iss space station satellite" icon={<IconSatellite />} hint="live from orbit" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("iss-hail")))}>
-                                                    Hail the ISS
-                                                </Item>
-                                                <Item value="watch the iss live video cameras youtube space view earth from orbit" icon={<IconBroadcast />} hint="live cameras on the station" onSelect={() => runCommand(() => globeThen("iss-live"))}>
-                                                    Watch the ISS live
-                                                </Item>
-                                                <Item value="see your own sky from orbit satellite clouds weather where you are" icon={<IconWorld />} hint="a live satellite view of where you are" onSelect={() => runCommand(() => globeThen("your-sky"))}>
-                                                    See your sky from orbit
-                                                </Item>
+                                                {home && (
+                                                    <>
+                                                        <Item value="view the solar system planets sun orbits today" icon={<IconSun />} hint="where every planet is today" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("solar-system-view")))}>
+                                                            View the solar system
+                                                        </Item>
+                                                        {flightFits() && (
+                                                            <Item value="watch the flight film kolkata earth moon mars jupiter saturn uranus neptune pluto space" icon={<IconRocket />} hint="from Kolkata to Pluto" onSelect={() => runCommand(watchFlight)}>
+                                                                Watch the flight
+                                                            </Item>
+                                                        )}
+                                                        <Item value="set off a solar flare sun storm simulation" icon={<IconSun />} hint="or press the Sun five times" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("solar-flare")))}>
+                                                            Set off a solar flare
+                                                        </Item>
+                                                        <Item value="low power mode black and white grayscale night shift" icon={<IconMoon />} hint="black and white, and back" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("low-power")))}>
+                                                            Low power mode
+                                                        </Item>
+                                                        <Item value="hail the iss space station satellite" icon={<IconSatellite />} hint="live from orbit" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("iss-hail")))}>
+                                                            Hail the ISS
+                                                        </Item>
+                                                        <Item value="watch the iss live video cameras youtube space view earth from orbit" icon={<IconBroadcast />} hint="live cameras on the station" onSelect={() => runCommand(() => globeThen("iss-live"))}>
+                                                            Watch the ISS live
+                                                        </Item>
+                                                        <Item value="see your own sky from orbit satellite clouds weather where you are" icon={<IconWorld />} hint="a live satellite view of where you are" onSelect={() => runCommand(() => globeThen("your-sky"))}>
+                                                            See your sky from orbit
+                                                        </Item>
+                                                    </>
+                                                )}
                                                 <Item value="fly to the edge of the page end bottom finale" icon={<IconArrowBarToDown />} hint="something happens at the very end" onSelect={() => runCommand(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }))}>
                                                     Fly to the edge of the page
                                                 </Item>
