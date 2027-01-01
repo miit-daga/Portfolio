@@ -2,8 +2,7 @@
 import { useContext, useEffect, useState } from "react"
 import { HoverEffect } from "@/components/ui/card-hover-effect"
 import Heading from "./Heading"
-import { cn } from "@/lib/utils"
-import { accentVars, getSection } from "@/constants/sections"
+import { accentRgba, accentVars, getSection } from "@/constants/sections"
 import { TRY_IT, type CuratedRepo } from "@/constants/projects"
 import { PROJECT_REELS } from "@/constants/project-reels"
 import { MergedUpstream } from "@/components/ui/merged-upstream"
@@ -72,18 +71,13 @@ const Projects = () => {
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
-              className={cn(
-                "rounded-2xl h-full w-full p-4 overflow-hidden bg-black/80 border border-white/10 relative z-20",
-                "animate-pulse"
-              )}
+              className="rounded-2xl h-full w-full p-4 overflow-hidden bg-black/80 border border-white/10 relative z-20 animate-pulse"
             >
-              <div className="relative z-50">
-                <div className="p-4">
-                  <div className="h-6 w-2/3 bg-neutral-700/50 rounded mb-4"></div>
-                  <div className="h-4 w-full bg-neutral-800/50 rounded mb-2"></div>
-                  <div className="h-4 w-full bg-neutral-800/50 rounded mb-2"></div>
-                  <div className="h-4 w-3/4 bg-neutral-800/50 rounded"></div>
-                </div>
+              <div className="p-4">
+                <div className="h-6 w-2/3 bg-neutral-700/50 rounded mb-4"></div>
+                <div className="h-4 w-full bg-neutral-800/50 rounded mb-2"></div>
+                <div className="h-4 w-full bg-neutral-800/50 rounded mb-2"></div>
+                <div className="h-4 w-3/4 bg-neutral-800/50 rounded"></div>
               </div>
             </div>
           ))}
@@ -135,14 +129,14 @@ const Projects = () => {
               <div className="flex items-center gap-4 pt-4">
                 <span
                   className="h-px flex-1"
-                  style={{ background: `linear-gradient(90deg, transparent, rgba(${SECTION.rgb.join(",")},0.3))` }}
+                  style={{ background: `linear-gradient(90deg, transparent, ${accentRgba(SECTION, 0.3)})` }}
                 />
                 <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">
                   also on the shelf
                 </span>
                 <span
                   className="h-px flex-1"
-                  style={{ background: `linear-gradient(270deg, transparent, rgba(${SECTION.rgb.join(",")},0.3))` }}
+                  style={{ background: `linear-gradient(270deg, transparent, ${accentRgba(SECTION, 0.3)})` }}
                 />
               </div>
               <HoverEffect items={rest} column={3} groupId="rest" />

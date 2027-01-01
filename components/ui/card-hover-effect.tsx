@@ -1,10 +1,12 @@
 "use client";
 import { cn } from "@/utils/cn";
-import { AnimatePresence, motion, useMotionValue, useMotionTemplate, useSpring, useTransform, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionTemplate, useTransform, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { TerminalReel } from "./terminal-reel";
 import { CardBackdrop } from "./card-backdrop";
+import { useTilt } from "@/lib/use-tilt";
+import { CardTitle, CardDescription, HoverBackground } from "./card-hover-effect-publications";
 import type { Reel } from "@/constants/project-reels";
 
 export type ProjectItem = {
@@ -62,7 +64,7 @@ export const HoverEffect = ({
     <div className={flexContainerClasses}>
       {items.map((item, idx) => (
         <TiltCard
-          key={item?.link}
+          key={item.link}
           item={item}
           idx={idx}
           hoveredIndex={hoveredIndex}
@@ -76,7 +78,6 @@ export const HoverEffect = ({
   );
 };
 
-// --- New Tilt Card Wrapper ---
 const TiltCard = ({
   item,
   idx,
@@ -95,15 +96,9 @@ const TiltCard = ({
   number: number;
 }) => {
   const wide = column === 1;
-  const ref = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const mouseXSpring = useSpring(x);
-  const mouseYSpring = useSpring(y);
-
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], wide ? ["4deg", "-4deg"] : ["10deg", "-10deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], wide ? ["-4deg", "4deg"] : ["-10deg", "10deg"]);
+  const deg = wide ? 4 : 10;
+  const tilt = useTilt(deg, deg);
+  const { rotateX, rotateY, x: mouseXSpring, y: mouseYSpring } = tilt;
   // (no tilt under reduced motion; read after mount so the first render matches the server)
   const reduceMotion = useReducedMotion();
   const [reduceTilt, setReduceTilt] = useState(false);
@@ -114,23 +109,9 @@ const TiltCard = ({
   const sheenY = useTransform(mouseYSpring, [-0.5, 0.5], ["0%", "100%"]);
   const sheen = useMotionTemplate`radial-gradient(260px circle at ${sheenX} ${sheenY}, rgba(255, 255, 255, 0.10), rgba(var(--accent-rgb, 45, 212, 191), 0.05) 45%, transparent 70%)`;
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const xPct = mouseX / width - 0.5;
-    const yPct = mouseY / height - 0.5;
-    x.set(xPct);
-    y.set(yPct);
-  };
-
   const handleMouseLeave = () => {
     setHoveredIndex(null);
-    x.set(0);
-    y.set(0);
+    tilt.onMouseLeave();
   };
 
   let itemResponsiveBasisClasses: string[];
@@ -139,11 +120,11 @@ const TiltCard = ({
   } else if (wide) {
     itemResponsiveBasisClasses = ["basis-full"];
   } else {
-    itemResponsiveBasisClasses = ["basis-full", "md:basis-1/2", "lg:basis-1/2"];
+    itemResponsiveBasisClasses = ["basis-full", "md:basis-1/2"];
   }
   // min-w-0: a flex item's minimum width defaults to its content's, so one
   // card with a long unbreakable line grew past its third and wrapped alone
-  const linkWrapperBaseClasses = ["relative", "group", "block", "p-2", "flex-shrink-0", "min-w-0", "perspective-1000"];
+  const linkWrapperBaseClasses = ["relative", "group", "block", "p-2", "flex-shrink-0", "min-w-0"];
 
   return (
     <motion.div
@@ -156,27 +137,14 @@ const TiltCard = ({
         className="h-full w-full"
       >
         <div
-          ref={ref}
           className="relative h-full w-full rounded-3xl"
           onMouseEnter={() => setHoveredIndex(idx)}
-          onMouseMove={handleMouseMove}
+          onMouseMove={tilt.onMouseMove}
           onMouseLeave={handleMouseLeave}
         >
           <AnimatePresence>
             {hoveredIndex === idx && (
-              <motion.span
-                className="absolute inset-0 h-full w-full block rounded-3xl"
-                layoutId={`hoverBackground-${groupId}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                style={{
-                  transform: "translateZ(-10px)", // Push background slightly back
-                  background:
-                    "linear-gradient(to bottom right, rgba(var(--accent-rgb, 45, 212, 191), 0.2), rgba(var(--accent-rgb-2, 59, 130, 246), 0.16), rgba(var(--accent-rgb, 45, 212, 191), 0.08))",
-                }}
-              />
+              <HoverBackground layoutId={`hoverBackground-${groupId}`} />
             )}
           </AnimatePresence>
 
@@ -184,7 +152,7 @@ const TiltCard = ({
               lets clicks through to it, so a card can hold a second link (tryIt) */}
           <div style={{ transform: "translateZ(20px)" }} className="pointer-events-none relative h-full">
             <Link
-              href={item?.link}
+              href={item.link}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${item.title} on GitHub`}
@@ -302,7 +270,7 @@ export const Card = ({
           )}
           {children}
 
-          {/* GitHub topics: the repo's own tags, fetched all along but never shown */}
+          {/* GitHub topics: the repo's own tags */}
           {topics && topics.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-x-2 gap-y-1">
               {topics.slice(0, 4).map((t) => (
@@ -367,7 +335,6 @@ export const Card = ({
                   style={{ background: "linear-gradient(270deg, rgba(var(--accent-rgb, 45, 212, 191), 0.4), transparent)" }}
                 />
               </div>
-              {/* Frequency rows */}
               <div className="flex flex-col gap-1.5">
                 {langEntries.slice(0, 4).map(([lang, bytes], i) => {
                   const pct = (bytes / totalBytes) * 100;
@@ -383,7 +350,6 @@ export const Card = ({
                           background: "repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 4px)",
                         }}
                       >
-                        {/* Filled signal bar */}
                         <motion.div
                           className="h-full rounded-sm relative"
                           initial={{ width: 0 }}
@@ -448,41 +414,3 @@ const LANG_COLORS: Record<string, string> = {
 function langColor(lang: string): string {
   return LANG_COLORS[lang] || "#6e7681";
 }
-
-export const CardTitle = ({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) => {
-  return (
-    <h4
-      className={cn(
-        "font-display text-zinc-100 font-bold tracking-wide mt-4 group-hover:text-white transition-colors duration-300",
-        className
-      )}
-    >
-      {children}
-    </h4>
-  );
-};
-
-export const CardDescription = ({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) => {
-  return (
-    <p
-      className={cn(
-        "mt-8 text-zinc-400 tracking-wide leading-relaxed text-sm group-hover:text-zinc-300 transition-colors duration-300",
-        className
-      )}
-    >
-      {children}
-    </p>
-  );
-};

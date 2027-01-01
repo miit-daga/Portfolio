@@ -14,11 +14,12 @@ const TYPE = { each: 0.1, fade: 0.3 } // seconds between letters, and for one to
 const TAKE = { each: 0.02, fade: 0.1 } // and to go, from the last
 const BLINK = 0.8 // the cursor, from nothing to full
 const PAUSE_MS = 500
+const HOLD_MS = 5000 // the full line, before it is taken back
 
 const upTo = (t: number, i: number, { each, fade }: typeof TYPE) => ease(Math.min(1, Math.max(0, (t - i * each) / fade)))
 
 /** Plays the line on these letters until it's stopped. `live`: whether it's on the screen. */
-function play(letters: HTMLElement[], cursor: HTMLElement, live: () => boolean, holdMs: number) {
+function play(letters: HTMLElement[], cursor: HTMLElement, live: () => boolean) {
     let stop: (() => void) | null = null
     let timer = 0
     const amber = (getComputedStyle(cursor).backgroundColor.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
@@ -61,7 +62,7 @@ function play(letters: HTMLElement[], cursor: HTMLElement, live: () => boolean, 
     const hold = () => {
         cursor.style.display = "none"
         const next = () => (live() ? take() : wait(300, next))
-        wait(holdMs, next)
+        wait(HOLD_MS, next)
     }
     const take = () =>
         run(
@@ -84,13 +85,11 @@ export const HeroTypewriterEffect = ({
     words,
     className,
     cursorClassName,
-    repeatDelay = 5000,
     isGlitching = false,
 }: {
-    words: { text: string; className?: string }[]
+    words: { text: string; className: string }[]
     className?: string
     cursorClassName?: string
-    repeatDelay?: number
     isGlitching?: boolean
 }) => {
     const line = useRef<HTMLSpanElement>(null)
@@ -101,12 +100,18 @@ export const HeroTypewriterEffect = ({
         if (!el || !cursor.current) return
         const blinker = cursor.current
         const letters = [...el.querySelectorAll<HTMLElement>("[data-letter]")]
+        // Less motion: the line is simply there
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            for (const l of letters) Object.assign(l.style, { display: "inline-block", opacity: "1" })
+            blinker.style.display = "none"
+            return
+        }
         let live = false
         let stop: (() => void) | null = null
         const io = new IntersectionObserver(
             ([e]) => {
                 live = e.isIntersecting
-                if (live) stop ??= play(letters, blinker, () => live, repeatDelay)
+                if (live) stop ??= play(letters, blinker, () => live)
             },
             { rootMargin: "200px" },
         )
@@ -115,7 +120,7 @@ export const HeroTypewriterEffect = ({
             io.disconnect()
             stop?.()
         }
-    }, [repeatDelay])
+    }, [])
 
     return (
         <div className={cn("text-base sm:text-xl md:text-3xl lg:text-5xl font-bold text-center relative", className, isGlitching && "text-glitch")}>
@@ -124,9 +129,7 @@ export const HeroTypewriterEffect = ({
                     {words.map((word, w) => (
                         <span key={w} className="inline-block">
                             {word.text.split("").map((char, i) => (
-                                // A word's own colour replaces the default (dark:text-white
-                                // would otherwise win over it)
-                                <span key={i} data-letter style={UNTYPED} className={cn(!word.className && "dark:text-white text-black", word.className)}>
+                                <span key={i} data-letter style={UNTYPED} className={word.className}>
                                     {char}
                                 </span>
                             ))}

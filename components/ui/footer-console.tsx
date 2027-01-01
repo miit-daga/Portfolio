@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { IconDownload, IconRefresh, IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { SECTIONS } from "@/constants/sections";
+import { FRAGMENT_IDS, FRAGMENTS_STORAGE_KEY } from "./collectibles";
 
 // The footer's console (Contact.tsx):
 //   Clocks        the visitor's time beside Miit's, and how far apart they are
@@ -72,7 +73,6 @@ export function MissionStatus({ accent }: { accent: string }) {
         const cs = newCallsign();
         store.set("session", "visitor-callsign", cs);
         setCallsign(cs);
-        window.dispatchEvent(new CustomEvent("callsign-changed", { detail: cs }));
     };
 
     return (
@@ -143,7 +143,7 @@ function readLog(): Log {
     return {
         minutes: Math.max(0, Math.floor((Date.now() - since) / 60000)),
         visited: parse<string[]>(store.get("session", VISITED_KEY), []),
-        fragments: parse<string[]>(store.get("session", "cosmic-fragments"), []).length,
+        fragments: parse<string[]>(store.get("session", FRAGMENTS_STORAGE_KEY), []).length,
         alienCaught: (Number(store.get("local", "alien-caught")) || 0) > 0,
         alienSeen: Number(store.get("local", "alien-sightings")) || 0,
         signed: parse<string[]>(store.get("local", "guestbook-mine"), []).length > 0,
@@ -182,7 +182,7 @@ function saveReport(l: Log) {
     const rows: [string, string][] = [
         ["Time aboard", `${l.minutes} min`],
         ["Sections visited", `${l.visited.length} of ${SECTIONS.length}`],
-        ["Cosmic fragments", `${l.fragments} of 5`],
+        ["Cosmic fragments", `${l.fragments} of ${FRAGMENT_IDS.length}`],
         ["The alien", l.alienCaught ? "caught" : l.alienSeen ? `seen ${l.alienSeen}×, not caught` : "never saw him"],
         ["Guestbook", l.signed ? "signed" : "not signed"],
     ];
@@ -243,10 +243,6 @@ export function VisitLog() {
         };
     }, []);
 
-    useEffect(() => {
-        if (open) setLog(readLog());
-    }, [open]);
-
     if (!log) return null;
     const f = finds(log);
 
@@ -254,7 +250,10 @@ export function VisitLog() {
         <div data-sky-avoid className="relative">
             <button
                 type="button"
-                onClick={() => setOpen((v) => !v)}
+                onClick={() => {
+                    if (!open) setLog(readLog()); // (fresh as it opens)
+                    setOpen(!open);
+                }}
                 className="text-balance px-6 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400 transition-colors hover:text-neutral-200 sm:px-0 sm:tracking-[0.2em]"
             >
                 visit log · {log.minutes} min aboard · {log.visited.length}/{SECTIONS.length} sections · {f} {f === 1 ? "find" : "finds"}
@@ -281,7 +280,7 @@ export function VisitLog() {
                         <dl className="mt-3 space-y-1.5">
                             {[
                                 ["time aboard", `${log.minutes} min`],
-                                ["fragments", `${log.fragments}/5`],
+                                ["fragments", `${log.fragments}/${FRAGMENT_IDS.length}`],
                                 ["the alien", log.alienCaught ? "caught ✓" : log.alienSeen ? `seen ${log.alienSeen}×` : "not seen"],
                                 ["guestbook", log.signed ? "signed ✓" : "not signed"],
                             ].map(([k, v]) => (
@@ -329,6 +328,7 @@ export function BigCrunchKeys() {
     const [progress, setProgress] = useState(0);
     const [miss, setMiss] = useState(0);
     const progressRef = useRef(0);
+    const typed = useRef<string[]>([]);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -336,16 +336,15 @@ export function BigCrunchKeys() {
             if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
             const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
             const at = progressRef.current;
-            let next: number;
-            if (key === KONAMI[at]) next = at + 1;
-            else {
-                if (at > 0) setMiss(Date.now());
-                next = key === KONAMI[0] ? 1 : 0;
-            }
+            // The longest run of the latest keys that starts the sequence, as the
+            // page's own listener reads them (Up, Up, Up still counts two Ups)
+            typed.current = [...typed.current, key].slice(-KONAMI.length);
+            let next = typed.current.length;
+            while (next > 0 && !typed.current.slice(-next).every((k, i) => k === KONAMI[i])) next--;
+            if (next < at) setMiss(Date.now());
             // All ten: the page's own listener sets off the Big Crunch
-            if (next === KONAMI.length) next = 0;
-            progressRef.current = next;
-            setProgress(next === 0 && key === KONAMI[KONAMI.length - 1] && at === KONAMI.length - 1 ? KONAMI.length : next);
+            progressRef.current = next === KONAMI.length ? 0 : next;
+            setProgress(next);
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);

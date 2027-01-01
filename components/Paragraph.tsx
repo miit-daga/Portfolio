@@ -36,7 +36,7 @@ const KEYWORDS: Record<string, Keyword> = {
   "backend development": {
     title: "FastAPI · NodeJS · ExpressJS · PostgreSQL · Nginx",
     detail: "hover a skill to see where it was used",
-    target: () => byText("#skills-achievements li", "FastAPI"),
+    target: () => document.querySelector('#skills-achievements [data-skill="FastAPI"]'),
     section: "skills-achievements",
   },
   "information technology": {
@@ -89,7 +89,7 @@ function tokenize(para: string): { words: WordToken[]; groups: Group[] } {
   const pushPlain = (text: string) => {
     // Leading punctuation belongs to the word before it
     const lead = text.match(/^[^\s]+/);
-    if (lead && words.length && !/^\s/.test(text)) {
+    if (lead && words.length) {
       words[words.length - 1].tail += lead[0];
       text = text.slice(lead[0].length);
     }
@@ -142,7 +142,7 @@ const Word = ({
   const [roll, setRoll] = useState(0);
   useMotionValueEvent(progress, "change", (v) => {
     const n = resolvedAt(v);
-    setShown((prev) => (prev === n ? prev : n));
+    setShown(n);
     if (n > 0 && n < len) setRoll((r) => r + 1);
   });
 
@@ -194,7 +194,7 @@ function flyTo(k: Keyword) {
   const el = k.target() ?? document.getElementById(k.section);
   if (!el) return;
   // A skill also opens its readout, as it does when hovered
-  glideTo(el, k.section === "skills-achievements" && el.tagName === "LI" ? () => (el as HTMLElement).click() : undefined);
+  glideTo(el, k.section === "skills-achievements" && el.tagName === "BUTTON" ? () => (el as HTMLElement).click() : undefined);
 }
 
 const Paragraph: React.FC<ParagraphProps> = ({ para, className }) => {

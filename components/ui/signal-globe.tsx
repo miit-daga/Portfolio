@@ -31,8 +31,9 @@ import { buildGlobeEarth } from "./globe-earth";
 //               watch it live: Sen's 4K cameras on the station, embedded
 //   Home        double-click to zoom in on the visitor's own city (Kolkata for
 //               a visitor there, or before their location is known), with a
-//               switch to Kolkata in the card: the last three hours from
-//               Meteosat, looping (live, every 15 minutes), ISRO's own
+//               switch to Kolkata in the card: the last three hours from a
+//               weather satellite, looping (Meteosat every 15 minutes, GOES or Himawari
+//               every 10), ISRO's own
 //               INSAT-3DS (every 30), or today's sharper view from NASA; the
 //               weather there, the time and the reply line
 const BASE = { lat: 22.57, lon: 88.36 }; // Kolkata
@@ -139,7 +140,6 @@ const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Land dots, evenly spaced: every 2° cell of land, thinned toward the poles
 const LAND_DOTS: Vec3[] = (() => {
-    if (typeof atob === "undefined") return [];
     const raw = atob(LAND_MASK);
     const dots: Vec3[] = [];
     for (let r = 0; r < LAND_ROWS; r++) {
@@ -183,7 +183,7 @@ const lightMs = (km: number) => Math.max(1, Math.round((km / LIGHTSPEED_KM_S) * 
 // WMO weather codes, as Open-Meteo reports them
 const weatherWord = (code: number) =>
     code === 0 ? "clear" : code <= 2 ? "partly cloudy" : code === 3 ? "overcast" : code <= 48 ? "fog" : code <= 57 ? "drizzle"
-        : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "showers" : "thunderstorms";
+        : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "showers" : code <= 86 ? "snow" : "thunderstorms";
 
 type Hover = { x: number; y: number; title: string; sub: string };
 type Iss = { lat: number; lon: number; alt: number; vel: number };
@@ -205,7 +205,9 @@ export const SignalGlobe = () => {
     const drag = useRef<{ x: number; y: number; t: number; moved: boolean; id: number } | null>(null);
     const hoverRef = useRef<{ lat: number; lon: number } | null>(null);
     const pingRef = useRef<number | null>(null);
+    const pingTimer = useRef(0);
     const followUntil = useRef(0);
+    const followTimer = useRef(0);
     const homeRef = useRef(false);
     // Where a zoomed-in globe faces: Kolkata, or the visitor's own city
     const homeAt = useRef<{ lat: number; lon: number }>(BASE);
@@ -219,6 +221,7 @@ export const SignalGlobe = () => {
     const [issLive, setIssLive] = useState(false);
     const [home, setHome] = useState(false);
     const [weather, setWeather] = useState<{ temp: number; word: string; humidity: number } | null>(null);
+    const [noWeather, setNoWeather] = useState(false);
     // The close-up shows Kolkata's sky, or the visitor's own
     const [station, setStation] = useState<"kolkata" | "you">("kolkata");
     const [yourWeather, setYourWeather] = useState<{ temp: number; word: string; humidity: number } | null>(null);
@@ -254,6 +257,7 @@ export const SignalGlobe = () => {
         if (!inView) return;
         return subscribeIss(following ? 5000 : 15000, (d) => {
             issRef.current = { lat: d.latitude, lon: d.longitude, alt: d.altitude, vel: d.velocity };
+            redraw.current(); // (with reduced motion nothing else draws it)
         });
     }, [inView, following]);
 
@@ -298,6 +302,7 @@ export const SignalGlobe = () => {
         const mine = station === "you";
         if (!home || (mine ? yourWeather || !origin : weather)) return;
         const at = mine && origin ? origin : BASE;
+        setNoWeather(false);
         fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at.lat.toFixed(2)}&longitude=${at.lon.toFixed(2)}&current=temperature_2m,weather_code,relative_humidity_2m`)
             .then((r) => (r.ok ? r.json() : null))
             .then((d) => {
@@ -305,18 +310,29 @@ export const SignalGlobe = () => {
                 if (c && Number.isFinite(c.temperature_2m)) {
                     const w = { temp: Math.round(c.temperature_2m), word: weatherWord(c.weather_code), humidity: c.relative_humidity_2m };
                     (mine ? setYourWeather : setWeather)(w);
-                }
+                } else setNoWeather(true);
             })
-            .catch(() => {});
+            .catch(() => setNoWeather(true));
     }, [home, station, origin, weather, yourWeather]);
+
+    // Follow the ISS for a while, or stop. One timer: an older one would end a newer follow
+    const setFollow = (on: boolean) => {
+        window.clearTimeout(followTimer.current);
+        followUntil.current = on ? performance.now() + FOLLOW_MS : 0;
+        setFollowing(on);
+        if (on)
+            followTimer.current = window.setTimeout(() => {
+                setFollowing(false);
+                redraw.current();
+            }, FOLLOW_MS);
+        redraw.current();
+    };
 
     // From the command menu: watch the ISS live, or open your own sky
     useEffect(() => {
         const onIss = () => {
             if (homeRef.current) goHome(false);
-            followUntil.current = performance.now() + FOLLOW_MS;
-            setFollowing(true);
-            window.setTimeout(() => setFollowing(false), FOLLOW_MS);
+            setFollow(true);
             setIssLive(true);
         };
         const onSky = () => goHome(true, "you");
@@ -547,24 +563,35 @@ export const SignalGlobe = () => {
 
         };
 
+        /** A point of the signal arc, t from the visitor (0) to the base (1), lifted off the surface. */
+        const arcPoint = (t: number) => {
+            const lift = 1 + 0.22 * Math.sin(Math.PI * t);
+            return slerp(vFrom, vTo, t).map((c) => c * lift) as Vec3;
+        };
+
+        const glowDot = (p: { x: number; y: number }, r: number, fill: string, glow: string, blur: number) => {
+            ctx.fillStyle = fill;
+            ctx.shadowColor = glow;
+            ctx.shadowBlur = blur;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        };
+
         /** What goes on over it: the arc and its ends, the ISS, a ping. */
         const drawSignals = (rot: Turn, project: Project, t: number, now: number, follow: Iss | null) => {
             // Signal arc, lifted off the surface
             for (let i = 0; far && i < ARC_N; i++) {
                 const t0 = i / ARC_N;
                 const t1 = (i + 1) / ARC_N;
-                const lift0 = 1 + 0.22 * Math.sin(Math.PI * t0);
-                const lift1 = 1 + 0.22 * Math.sin(Math.PI * t1);
-                const s0 = slerp(vFrom, vTo, t0).map((c) => c * lift0) as Vec3;
-                const s1 = slerp(vFrom, vTo, t1).map((c) => c * lift1) as Vec3;
-                const a = project(rot(s0));
-                const b = project(rot(s1));
+                const a = project(rot(arcPoint(t0)));
+                const b = project(rot(arcPoint(t1)));
                 const front = a.z > 0 && b.z > 0;
                 // Violet at the visitor's end fading to teal at the base
-                const mix = t0;
-                const cr = Math.round(167 + (45 - 167) * mix);
-                const cg = Math.round(139 + (212 - 139) * mix);
-                const cb = Math.round(250 + (191 - 250) * mix);
+                const cr = Math.round(167 + (45 - 167) * t0);
+                const cg = Math.round(139 + (212 - 139) * t0);
+                const cb = Math.round(250 + (191 - 250) * t0);
                 ctx.strokeStyle = `rgba(${cr},${cg},${cb},${front ? 0.95 : 0.12})`;
                 ctx.lineWidth = front ? 2 : 1;
                 ctx.beginPath();
@@ -577,22 +604,10 @@ export const SignalGlobe = () => {
             const pFrom = project(rot(vFrom));
             const pTo = project(rot(vTo));
             if (far && pFrom.z > 0) {
-                ctx.fillStyle = "#a5d6f0";
-                ctx.shadowColor = "rgba(125,196,232,0.9)";
-                ctx.shadowBlur = 6;
-                ctx.beginPath();
-                ctx.arc(pFrom.x, pFrom.y, 2.5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.shadowBlur = 0;
+                glowDot(pFrom, 2.5, "#a5d6f0", "rgba(125,196,232,0.9)", 6);
             }
             if (pTo.z > 0) {
-                ctx.fillStyle = "#5eead4";
-                ctx.shadowColor = "rgba(45,212,191,1)";
-                ctx.shadowBlur = 8;
-                ctx.beginPath();
-                ctx.arc(pTo.x, pTo.y, 3, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.shadowBlur = 0;
+                glowDot(pTo, 3, "#5eead4", "rgba(45,212,191,1)", 8);
                 // Beacon ring breathing around the base station
                 const ring = (t % 2.6) / 2.6;
                 ctx.strokeStyle = `rgba(94,234,212,${(0.7 * (1 - ring)).toFixed(3)})`;
@@ -655,16 +670,9 @@ export const SignalGlobe = () => {
                 if (u >= 1) pingRef.current = null;
                 else {
                     const leg = u < 0.5 ? u * 2 : 2 - u * 2;
-                    const lift = 1 + 0.22 * Math.sin(Math.PI * leg);
-                    const pp = project(rot(slerp(vFrom, vTo, leg).map((c) => c * lift) as Vec3));
+                    const pp = project(rot(arcPoint(leg)));
                     if (pp.z > -0.05) {
-                        ctx.fillStyle = "#fef3c7";
-                        ctx.shadowColor = "rgba(252,211,77,1)";
-                        ctx.shadowBlur = 12;
-                        ctx.beginPath();
-                        ctx.arc(pp.x, pp.y, 3.4, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.shadowBlur = 0;
+                        glowDot(pp, 3.4, "#fef3c7", "rgba(252,211,77,1)", 12);
                     }
                     const flash = (at: { x: number; y: number; z: number }, k: number) => {
                         if (at.z <= 0 || k < 0 || k > 1) return;
@@ -682,17 +690,9 @@ export const SignalGlobe = () => {
             // The usual ping pulse travelling along the arc
             if (far && !reduce && ps === null) {
                 const u = (t % 2.6) / 2.6;
-                const lift = 1 + 0.22 * Math.sin(Math.PI * u);
-                const pv = slerp(vFrom, vTo, u).map((c) => c * lift) as Vec3;
-                const pp = project(rot(pv));
+                const pp = project(rot(arcPoint(u)));
                 if (pp.z > -0.05) {
-                    ctx.fillStyle = "#ffffff";
-                    ctx.shadowColor = "rgba(153,246,228,0.95)";
-                    ctx.shadowBlur = 9;
-                    ctx.beginPath();
-                    ctx.arc(pp.x, pp.y, 2.2, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
+                    glowDot(pp, 2.2, "#ffffff", "rgba(153,246,228,0.95)", 9);
                 }
             }
         };
@@ -747,7 +747,7 @@ export const SignalGlobe = () => {
         return { x: CX - R * v.zoom * p[0], y: CY - R * v.zoom * p[1] };
     };
 
-    const describe = (lat: number, lon: number): Hover | null => {
+    const describe = (lat: number, lon: number): Hover => {
         const cities = citiesRef.current;
         let best: City | null = null;
         let bestKm = Infinity;
@@ -802,7 +802,7 @@ export const SignalGlobe = () => {
             redraw.current();
             return;
         }
-        if (e.pointerType !== "mouse" || home) return;
+        if (e.pointerType !== "mouse") return;
         const p = pick(e);
         if (!p) return;
         // The ISS takes precedence when the pointer is on it
@@ -825,7 +825,7 @@ export const SignalGlobe = () => {
         }
         hoverRef.current = p.geo;
         const info = describe(p.geo.lat, p.geo.lon);
-        setHover(info && { ...info, x: p.sx, y: p.sy });
+        setHover({ ...info, x: p.sx, y: p.sy });
         redraw.current();
     };
 
@@ -834,6 +834,8 @@ export const SignalGlobe = () => {
         drag.current = null;
         if (!d || d.moved) {
             if (d) view.current.lastTouch = performance.now();
+            // Held still before letting go: it stays where it was put
+            if (d && performance.now() - d.t > 100) view.current.vTheta = view.current.vPhi = 0;
             return;
         }
         // A click, not a spin: on the ISS it follows it; anywhere else it pings,
@@ -841,11 +843,8 @@ export const SignalGlobe = () => {
         const p = pick(e);
         const iss = issOnCanvas();
         if (p && iss && Math.hypot(p.sx - iss.x, p.sy - iss.y) < 12) {
-            const on = !following;
-            followUntil.current = on ? performance.now() + FOLLOW_MS : 0;
-            setFollowing(on);
+            setFollow(!following);
             view.current.lastTouch = performance.now();
-            if (on) window.setTimeout(() => setFollowing(false), FOLLOW_MS);
             return;
         }
         // A second click (or tap) inside the window is a double: zoom in on the
@@ -854,7 +853,7 @@ export const SignalGlobe = () => {
         if (clickTimer.current) {
             window.clearTimeout(clickTimer.current);
             clickTimer.current = null;
-            goHome(!home, "you");
+            goHome(true, "you");
             return;
         }
         clickTimer.current = window.setTimeout(() => {
@@ -881,6 +880,7 @@ export const SignalGlobe = () => {
 
     // Time a real round trip to this site's nearest server: the best of three
     async function sendPing() {
+        window.clearTimeout(pingTimer.current); // (an earlier ping's, which would take this one's line)
         pingRef.current = performance.now();
         setPing({ ms: null });
         redraw.current();
@@ -894,8 +894,12 @@ export const SignalGlobe = () => {
                 break;
             }
         }
-        setPing({ ms: Number.isFinite(best) ? Math.round(best) : null });
-        window.setTimeout(() => setPing((p) => (p && p.ms !== undefined ? null : p)), 9000);
+        // With reduced motion there is no loop to finish the arc: take its dot away
+        if (reduce) pingRef.current = null;
+        redraw.current();
+        if (!Number.isFinite(best)) return setPing(null); // (it never got there: nothing to report)
+        setPing({ ms: Math.round(best) });
+        pingTimer.current = window.setTimeout(() => setPing(null), 9000);
     }
 
     const distance = origin ? haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon) : null;
@@ -910,7 +914,7 @@ export const SignalGlobe = () => {
                 <canvas
                     ref={canvasRef}
                     style={{ width: SIZE, height: SIZE, touchAction: "pan-y" }}
-                    className={`relative ${home ? "cursor-zoom-out" : "cursor-grab active:cursor-grabbing"}`}
+                    className="relative cursor-grab active:cursor-grabbing"
                     aria-label="Globe showing the signal path from your location to Kolkata, India. Drag to spin it, hover to explore, click to ping Kolkata, double-click to see your own city from orbit"
                     role="img"
                     onPointerDown={onPointerDown}
@@ -920,6 +924,7 @@ export const SignalGlobe = () => {
                     onPointerLeave={() => {
                         hoverRef.current = null;
                         setHover(null);
+                        redraw.current();
                     }}
                 />
 
@@ -928,7 +933,6 @@ export const SignalGlobe = () => {
                     {hover && (
                         <motion.div
                             key="hover"
-                            data-globe-hover
                             className="pointer-events-none absolute z-10 w-max max-w-[240px] rounded-lg border border-white/15 bg-black/85 px-3 py-2"
                             style={{ left: Math.min(Math.max(hover.x, 110), SIZE - 110), top: hover.y + 14, translateX: "-50%" }}
                             initial={{ opacity: 0 }}
@@ -944,16 +948,17 @@ export const SignalGlobe = () => {
                 {/* The view from the ISS, live */}
                 <AnimatePresence>{issLive && <IssLive onClose={() => setIssLive(false)} />}</AnimatePresence>
 
-                {/* Zoomed in on Kolkata */}
+                {/* Zoomed in: Kolkata or your own sky */}
                 <AnimatePresence>
                     {home &&
                         (station === "you" && yourPlace ? (
-                            <HomeCard key="you" onClose={() => goHome(false)} weather={yourWeather} clock={clock} place={yourPlace} other={{ label: "Kolkata", onSwitch: () => goHome(true, "kolkata") }} />
+                            <HomeCard key="you" onClose={() => goHome(false)} weather={yourWeather} noWeather={noWeather} clock={clock} place={yourPlace} other={{ label: "Kolkata", onSwitch: () => goHome(true, "kolkata") }} />
                         ) : (
                             <HomeCard
                                 key="kolkata"
                                 onClose={() => goHome(false)}
                                 weather={weather}
+                                noWeather={noWeather}
                                 clock={clock}
                                 other={yourPlace ? { label: yourPlace.city, onSwitch: () => goHome(true, "you") } : null}
                             />
@@ -1049,7 +1054,7 @@ const bboxAt = (lat: number, lon: number) => {
     return `${x - h},${y - h},${x + h},${y + h}`;
 };
 // Daylight there at that moment: the natural-colour view; after dark, infrared
-const sunUpAt = (d: Date, lat = BASE.lat, lon = BASE.lon) => {
+const sunUpAt = (d: Date, lat: number, lon: number) => {
     const s = sunVector(d);
     const k = toVec(lat, lon);
     return s[0] * k[0] + s[1] * k[1] + s[2] * k[2] > 0.1;
@@ -1133,7 +1138,7 @@ async function gibsTimes(layer: string): Promise<Date[]> {
 }
 
 // The newest frame published, from the layer's own capabilities; a guess if that fails
-async function latestFrame(workspace = "msg_iodc"): Promise<Date> {
+async function latestFrame(workspace: string): Promise<Date> {
     try {
         const xml = await fetch(`${EUM}/${workspace}/ir108/ows?service=WMS&request=GetCapabilities`).then((r) => r.text());
         const m = xml.match(/<Dimension name="time"[^>]*default="([^"]+)"/);
@@ -1155,16 +1160,16 @@ async function frameTimes(sat: Sat): Promise<Date[]> {
 
 function LiveLoop({
     reduce,
-    sat = IODC,
-    lat = BASE.lat,
-    lon = BASE.lon,
-    clockOf = kolkataClock,
+    sat,
+    lat,
+    lon,
+    clockOf,
 }: {
     reduce: boolean | null;
-    sat?: Sat;
-    lat?: number;
-    lon?: number;
-    clockOf?: (d: Date) => string;
+    sat: Sat;
+    lat: number;
+    lon: number;
+    clockOf: (d: Date) => string;
 }) {
     const [frames, setFrames] = useState<{ t: Date; url: string; ok: boolean | null }[]>([]);
     const [idx, setIdx] = useState(0);
@@ -1293,6 +1298,7 @@ function IsroView() {
                         src={img.url}
                         alt=""
                         onLoad={() => setLoaded(true)}
+                        onError={() => setImg("failed")}
                         className="absolute max-w-none transition-opacity duration-300"
                         style={{ width: INSAT.w * k, left: -(INSAT.kx - INSAT.window / 2) * k, top: -(INSAT.ky - INSAT.window / 2) * k, opacity: loaded ? 1 : 0 }}
                     />
@@ -1307,9 +1313,9 @@ function IsroView() {
 }
 
 // Live video from the ISS, a few ways. YouTube IDs change whenever a stream
-// restarts, so the live ones are addressed the way YouTube resolves itself in
-// the visitor's browser: Sen's channel's current live stream, and NASA's ISS
-// playlist. (Looking them up from the server does not work: YouTube turns
+// restarts, so Sen and NASA are addressed the way YouTube resolves itself in
+// the visitor's browser (Sen's channel's current live stream, NASA's ISS
+// playlist); the others are fixed video IDs. (Looking them up from the server does not work: YouTube turns
 // data centres away.) If a feed errors, the player moves on to the next.
 type Feed = "sen" | "nasa" | "afar" | "dream" | "spacewalk";
 // `badge` heads the player for the recorded ones
@@ -1370,6 +1376,8 @@ function IssLive({ onClose }: { onClose: () => void }) {
         setFeed(f);
     };
     const frameRef = useRef<HTMLIFrameElement>(null);
+    // A feed that would not play is not gone back to at sunrise, round and round
+    const errored = useRef(false);
     // Whether the station is in Earth's shadow, and for how much longer
     const [night, setNight] = useState<{ dark: boolean; minutes: number | null } | null>(null);
 
@@ -1389,7 +1397,9 @@ function IssLive({ onClose }: { onClose: () => void }) {
             } catch {
                 return;
             }
-            if (data?.event === "onError") setFeed((f) => NEXT_FEED[f] ?? f);
+            if (data?.event !== "onError") return;
+            errored.current = true;
+            setFeed((f) => NEXT_FEED[f] ?? f);
         };
         window.addEventListener("message", onMessage);
         return () => window.removeEventListener("message", onMessage);
@@ -1431,7 +1441,7 @@ function IssLive({ onClose }: { onClose: () => void }) {
     useEffect(() => {
         if (!auto || !night) return;
         if (night.dark && FEEDS[feed].live) setFeed("spacewalk");
-        if (!night.dark && feed === "spacewalk") setFeed("sen");
+        if (!night.dark && feed === "spacewalk" && !errored.current) setFeed("sen");
     }, [night, auto, feed]);
     const nightSwap = auto && !!night?.dark && feed === "spacewalk";
 
@@ -1531,12 +1541,14 @@ function IssLive({ onClose }: { onClose: () => void }) {
 function HomeCard({
     onClose,
     weather,
+    noWeather,
     clock,
     place = KOLKATA_PLACE,
     other,
 }: {
     onClose: () => void;
     weather: { temp: number; word: string; humidity: number } | null;
+    noWeather: boolean;
     clock: Date | null;
     place?: Place;
     // The other station, to switch to
@@ -1594,7 +1606,7 @@ function HomeCard({
 
                 {/* The view from orbit, centred on the city: live and moving, or today's sharp one */}
                 <div className="relative overflow-hidden rounded-lg bg-slate-900" style={{ width: IMG, height: IMG }}>
-                    {tab === "live" && (place.kolkata ? <LiveLoop reduce={reduce} /> : sat && <LiveLoop reduce={reduce} sat={sat} lat={place.lat} lon={place.lon} clockOf={localClock} />)}
+                    {tab === "live" && sat && <LiveLoop reduce={reduce} sat={sat} lat={place.lat} lon={place.lon} clockOf={place.kolkata ? kolkataClock : localClock} />}
                     {tab === "isro" && <IsroView />}
                     {tab === "today" && !failed && (
                         <div className="absolute left-0 top-0 origin-top-left" style={{ width: VIEW, height: VIEW, transform: `scale(${scale})` }}>
@@ -1602,7 +1614,8 @@ function HomeCard({
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
                                     key={`${date}-${t.x}-${t.y}`}
-                                    src={`${GIBS}/${date}/GoogleMapsCompatible_Level9/${TILE_Z}/${t.y}/${t.x}.jpg`}
+                                    // (x goes round the world: past 180° it starts again)
+                                    src={`${GIBS}/${date}/GoogleMapsCompatible_Level9/${TILE_Z}/${t.y}/${(t.x + 2 ** TILE_Z) % 2 ** TILE_Z}.jpg`}
                                     alt=""
                                     // A pixel of overlap hides the seams scaling leaves between tiles
                                     width={257}
@@ -1643,7 +1656,7 @@ function HomeCard({
                     </span>
                 </div>
 
-                <div className="mt-1.5 space-y-0 px-0.5 text-[11px] sm:text-[9.5px] leading-snug text-neutral-400">
+                <div className="mt-1.5 px-0.5 text-[11px] sm:text-[9.5px] leading-snug text-neutral-400">
                     {!place.kolkata && clock && (
                         <p>
                             <span className="text-neutral-100">{localClock(clock)}</span> · your time
@@ -1655,7 +1668,7 @@ function HomeCard({
                             <span className="text-neutral-100">{now.time}</span> · <span style={{ color: now.mood.color }}>{now.mood.label}</span>
                         </p>
                     )}
-                    <p>{weather ? `${weather.temp}°C · ${weather.word} · ${weather.humidity}% humidity` : "reading the weather…"}</p>
+                    <p>{weather ? `${weather.temp}°C · ${weather.word} · ${weather.humidity}% humidity` : noWeather ? "the weather is not answering" : "reading the weather…"}</p>
                     {place.kolkata && now && <p className="text-neutral-500">{now.mood.reply}</p>}
                 </div>
             </motion.div>

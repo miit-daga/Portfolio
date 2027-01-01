@@ -74,7 +74,7 @@ export const StardustTrail = () => {
       wake()
       const cx = e.clientX
       const cy = e.clientY
-      ringsRef.current.push({ x: cx, y: cy, life: 0, maxLife: 22, color: { ...colorRef.current } })
+      ringsRef.current.push({ x: cx, y: cy, life: 0, maxLife: 22, color: colorRef.current })
       const count = 16
       for (let i = 0; i < count; i++) {
         const ang = (i / count) * Math.PI * 2 + Math.random() * 0.3
@@ -87,7 +87,7 @@ export const StardustTrail = () => {
           maxLife: 28 + Math.random() * 16,
           vx: Math.cos(ang) * speed,
           vy: Math.sin(ang) * speed,
-          color: { ...colorRef.current },
+          color: colorRef.current,
         })
       }
     }
@@ -107,7 +107,7 @@ export const StardustTrail = () => {
         // Recolor based on what's under the pointer (the trail canvas is
         // pointer-events:none). Once per frame rather than per mousemove event,
         // which can fire several times a frame.
-        const el = document.elementFromPoint(x, y) as Element | null
+        const el = document.elementFromPoint(x, y)
         colorRef.current = el?.closest(INTERACTIVE_SELECTOR) ? TRAIL_GOLD : TRAIL_TEAL
         const spread = 8
         particlesRef.current.push({
@@ -118,7 +118,7 @@ export const StardustTrail = () => {
           maxLife: 30 + Math.random() * 20,
           vx: (Math.random() - 0.5) * 0.5,
           vy: (Math.random() - 0.5) * 0.5,
-          color: { ...colorRef.current },
+          color: colorRef.current,
         })
 
         if (particlesRef.current.length > MAX_PARTICLES) {

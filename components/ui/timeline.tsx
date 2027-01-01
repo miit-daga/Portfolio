@@ -16,21 +16,12 @@ interface TimelineEntry {
   content: React.ReactNode
 }
 
-// Colours the flown path, milestones, exhaust and lit titles. Work Experience
-// passes its section accent; the teal default keeps the old look for any other
-// caller.
+// Colours the flown path, milestones, exhaust and lit titles
 export type TimelineAccent = {
   hex: string
   light: string
   pale: string
   rgb: [number, number, number]
-}
-
-const DEFAULT_ACCENT: TimelineAccent = {
-  hex: "#2dd4bf",
-  light: "#5eead4",
-  pale: "#99f6e4",
-  rgb: [45, 212, 191],
 }
 
 // --- Flight-path geometry (left rail, in pixels) ---
@@ -44,10 +35,10 @@ const ROCKET_H = 36
 
 export const Timeline = ({
   data,
-  accent = DEFAULT_ACCENT,
+  accent,
 }: {
   data: TimelineEntry[]
-  accent?: TimelineAccent
+  accent: TimelineAccent
 }) => {
   const ref = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -74,9 +65,6 @@ export const Timeline = ({
   }, [])
 
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
-  const setItemRef = useCallback((el: HTMLDivElement | null, index: number) => {
-    itemRefs.current[index] = el
-  }, [])
 
   // One sine bump roughly per item so the rocket weaves down the rail.
   const periods = Math.max(2, data.length * 0.75)
@@ -99,14 +87,19 @@ export const Timeline = ({
     return d.trim()
   }, [height, pathPoint])
 
-  // Measure overall height
   useEffect(() => {
     const measure = () => {
       if (ref.current) setHeight(ref.current.getBoundingClientRect().height)
     }
     measure()
+    // (a job card opening grows the rows with no resize of the window)
+    const ro = new ResizeObserver(measure)
+    if (ref.current) ro.observe(ref.current)
     window.addEventListener("resize", measure)
-    return () => window.removeEventListener("resize", measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener("resize", measure)
+    }
   }, [data])
 
   // Measure the path length once it's drawn, and cache sampled points so the
@@ -253,7 +246,9 @@ export const Timeline = ({
             className="flex flex-col md:flex-row justify-start pt-10 md:pt-20 md:gap-10"
           >
             <div
-              ref={(el) => setItemRef(el, index)}
+              ref={(el) => {
+                itemRefs.current[index] = el
+              }}
               className="flex items-center md:w-1/3 pl-20 mb-4 md:mb-0"
             >
               <h3
@@ -388,7 +383,7 @@ export const Timeline = ({
               style={{
                 width: ROCKET_W,
                 height: ROCKET_H,
-                filter: isMobile ? "none" : `drop-shadow(0 0 6px ${glow(0.5)})`,
+                filter: `drop-shadow(0 0 6px ${glow(0.5)})`,
               }}
             />
           </motion.div>

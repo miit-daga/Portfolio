@@ -2,16 +2,13 @@
 
 import { useEffect, useRef } from "react"
 import { SECTIONS } from "@/constants/sections"
+import { offsetTopOf } from "@/lib/offset-top";
 
 // Scroll-linked ambient tint: each section warms the sky with its own hue so
 // the page reads as one continuous voyage through different regions of space.
 // The starfield stays the hero of the backdrop, so this is kept subtle, but it
 // now shares its palette with the headings, dividers and minimap rather than
 // keeping a private copy that could drift out of step.
-
-type Stop = { id: string; rgb: [number, number, number] }
-
-const STOPS: Stop[] = SECTIONS.map((s) => ({ id: s.id, rgb: s.rgb }))
 
 const PEAK_ALPHA = 0.11
 
@@ -23,18 +20,6 @@ export const AmbientGlow = () => {
     if (!el) return
 
     let anchors: { top: number; rgb: [number, number, number] }[] = []
-
-    // Layout position up the offset chain - immune to reveal-animation
-    // transforms, same approach as the scroll-progress checkpoints
-    const offsetTopOf = (node: HTMLElement) => {
-      let y = 0
-      let cur: HTMLElement | null = node
-      while (cur) {
-        y += cur.offsetTop
-        cur = cur.offsetParent as HTMLElement | null
-      }
-      return y
-    }
 
     const apply = () => {
       if (!anchors.length) return
@@ -73,7 +58,7 @@ export const AmbientGlow = () => {
     }
 
     const measure = () => {
-      anchors = STOPS.flatMap((s) => {
+      anchors = SECTIONS.flatMap((s) => {
         const target = document.getElementById(s.id)
         return target ? [{ top: offsetTopOf(target), rgb: s.rgb }] : []
       })

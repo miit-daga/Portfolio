@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as A from "astronomy-engine";
 import type { SunNow } from "@/app/api/sun/route";
 import { VIEWS } from "@/lib/sun-views";
+import { ago } from "@/lib/ago";
 
 // The Sun, today, a tab of the contact section's live panel (live-from-space.tsx):
 // - its latest picture from NASA's Solar Dynamics Observatory, in three
@@ -17,12 +18,6 @@ const C_KM_S = 299_792.458;
 const AU_KM = 149_597_870.7;
 const KOLKATA = { lat: 22.57, lon: 88.36, city: "Kolkata" };
 
-const ago = (t: number) => {
-    const m = Math.round((Date.now() - t) / 60_000);
-    if (m < 60) return `${Math.max(1, m)} min ago`;
-    const h = Math.round(m / 60);
-    return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
-};
 const mmss = (s: number) => `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -73,10 +68,8 @@ export function SunToday() {
     }, [seen]);
 
     // the light's journey: today, and this year's closest and farthest
-    const light = useMemo(() => {
-        const km = A.GeoVector(A.Body.Sun, now, true).Length() * AU_KM;
-        return { km, s: km / C_KM_S };
-    }, [now]);
+    const km = A.GeoVector(A.Body.Sun, now, true).Length() * AU_KM;
+    const light = { km, s: km / C_KM_S };
     const apsides = useMemo(() => {
         const first = A.SearchPlanetApsis(A.Body.Earth, new Date(Date.UTC(now.getUTCFullYear(), 0, 1)));
         const second = A.NextPlanetApsis(A.Body.Earth, first);
@@ -140,7 +133,7 @@ export function SunToday() {
                     </p>
                     {eclipse && (
                         <p>
-                            The next solar eclipse you can see from {eclipse.city} is on <span className="text-white">{eclipse.when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>, in {days.toLocaleString("en-US")} days: {eclipse.kind === "total" ? "a total eclipse" : eclipse.kind === "annular" ? "an annular eclipse, a ring of fire" : "a partial eclipse"}, the Moon covering{" "}
+                            The next solar eclipse you can see from {eclipse.city} is on <span className="text-white">{eclipse.when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>, {days <= 0 ? "today" : `in ${days.toLocaleString("en-US")} ${days === 1 ? "day" : "days"}`}: {eclipse.kind === "total" ? "a total eclipse" : eclipse.kind === "annular" ? "an annular eclipse, a ring of fire" : "a partial eclipse"}, the Moon covering{" "}
                             {Math.max(1, Math.round(eclipse.covered * 100))}% of the Sun at its greatest, {eclipse.when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, with the Sun {Math.round(eclipse.altitude)}° up.{" "}
                             <span className="text-neutral-500">{eclipse.guessed ? "(Worked out for Kolkata: your location wasn't available.) " : ""}Never look at the Sun without eclipse glasses.</span>
                         </p>

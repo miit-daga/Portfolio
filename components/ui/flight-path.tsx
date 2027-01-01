@@ -5,6 +5,7 @@ import { scrollToSection } from "@/lib/scroll-to-section";
 import { SECTIONS } from "@/constants/sections";
 import { placeOf, usePresence } from "@/lib/presence";
 import { CalmLoop } from "./calm-loop";
+import { offsetTopOf } from "@/lib/offset-top";
 
 // Vertical flight-path minimap pinned to the right edge (desktop only).
 // Each section is a tiny waypoint planet at its true position along the
@@ -16,7 +17,7 @@ import { CalmLoop } from "./calm-loop";
 //
 // Waypoint colours are derived from constants/sections.ts, so a planet here
 // always matches the heading, divider and ambient tint of the section it flies
-// to. This file used to carry a second, conflicting palette.
+// to.
 const darken = (rgb: [number, number, number], f: number) =>
     `rgb(${rgb.map((c) => Math.round(c * f)).join(", ")})`;
 
@@ -90,6 +91,11 @@ export const FlightPath = () => {
         const d = drag.current;
         if (!d) return;
         if (!d.on) {
+            // (let go off the rail before it was captured: no pointerup ever came)
+            if (!(e.buttons & 1)) {
+                drag.current = null;
+                return;
+            }
             if (Math.abs(e.clientY - d.y) < 4) return;
             d.on = true;
             railRef.current?.setPointerCapture(d.id);
@@ -109,17 +115,6 @@ export const FlightPath = () => {
     };
 
     useEffect(() => {
-        // Layout position up the offset chain - immune to the reveal animations'
-        // translateY (getBoundingClientRect would include those transforms).
-        const offsetTopOf = (el: HTMLElement) => {
-            let y = 0;
-            let node: HTMLElement | null = el;
-            while (node) {
-                y += node.offsetTop;
-                node = node.offsetParent as HTMLElement | null;
-            }
-            return y;
-        };
         const tops = () =>
             WAYPOINTS.map((w) => {
                 if (!w.id) return 0;
@@ -223,7 +218,6 @@ export const FlightPath = () => {
                     here.length ? (
                         <span
                             key={`aboard-${WAYPOINTS[i].id || "hero"}`}
-                            title={`${here.length === 1 ? "An explorer" : `${here.length} explorers`} here · ${[...new Set(here.map(placeOf))].join(", ")}`}
                             className="group/aboard absolute -left-3 flex -translate-y-1/2 items-center gap-0.5"
                             style={{ top: `${fracs[i] * 100}%` }}
                         >

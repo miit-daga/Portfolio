@@ -1,12 +1,13 @@
 "use client";
 import { cn } from "@/utils/cn";
-import { AnimatePresence, motion, useMotionValue, useMotionTemplate, useSpring, useTransform, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionTemplate, useTransform, useReducedMotion } from "framer-motion";
+import { useTilt } from "@/lib/use-tilt";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
-import { useState, useRef, useId, useEffect } from "react";
+import { useState, useId, useEffect } from "react";
 import { VisualAbstract, type VisualAbstractKind } from "./visual-abstract";
 import { PopCheck, SwapText } from "./copied-swap";
-import { PAPER } from "./ink";
+import { BLUE, INK, OCHRE, PAPER } from "./ink";
 import { StarChart } from "./star-chart";
 
 type PublicationItem = {
@@ -114,7 +115,7 @@ const PUBLISHER: [RegExp, string][] = [
 const Masthead = ({ venue, kind }: { venue: string; kind: string }) => {
   const [journal, publisher] = venue.split(" · ");
   return (
-    <div className="border-b-2 pb-2.5 pr-[68px]" style={{ borderColor: PUBLISHER.find(([name]) => name.test(venue))?.[1] ?? "#ece3cd" }}>
+    <div className="border-b-2 pb-2.5 pr-[68px]" style={{ borderColor: PUBLISHER.find(([name]) => name.test(venue))?.[1] ?? INK }}>
       <p className="font-display text-[17px] font-bold leading-tight tracking-tight text-[#ece3cd]">{journal}</p>
       <p className="mt-0.5 text-[13px] text-[#93a1ad]">{publisher ? `${publisher}, ${kind}` : kind}</p>
     </div>
@@ -123,15 +124,13 @@ const Masthead = ({ venue, kind }: { venue: string; kind: string }) => {
 
 export const HoverEffectPublications = ({
   items,
-  className,
 }: {
   items: PublicationItem[];
-  className?: string;
 }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   return (
-    <div className={cn("grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 py-10", className)}>
+    <div className="grid grid-cols-1 md:grid-cols-2 py-10">
       {items.map((item, idx) => {
         const isLastItem = idx === items.length - 1;
         const isLonelyItem = isLastItem && items.length % 2 === 1;
@@ -159,7 +158,7 @@ const VenueSeal = ({ isPatent, isHovered }: { isPatent: boolean; isHovered: bool
     <div
       aria-hidden
       className="pointer-events-none absolute right-5 top-4 z-30 h-[70px] w-[70px] -rotate-12 transition-opacity duration-300"
-      style={{ opacity: isHovered ? 0.95 : 0.72, color: isPatent ? "#9cc4e4" : "#e2b04a" }}
+      style={{ opacity: isHovered ? 0.95 : 0.72, color: isPatent ? BLUE : OCHRE }}
     >
       <svg viewBox="0 0 64 64" className="h-full w-full">
         <defs>
@@ -192,8 +191,7 @@ const TiltCard = ({
   hoveredIndex: number | null;
   setHoveredIndex: (idx: number | null) => void;
 }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const hasValidLink = item?.link && item.link.trim() !== "";
+  const hasValidLink = item.link.trim() !== "";
   const isPatent = item.type === "patent";
   // With a visual abstract the prose collapses to a teaser behind a toggle
   const [expanded, setExpanded] = useState(false);
@@ -205,14 +203,10 @@ const TiltCard = ({
   // On phones the summary shows its first lines, the rest a tap away
   const [allTldr, setAllTldr] = useState(false);
 
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const mouseXSpring = useSpring(x);
-  const mouseYSpring = useSpring(y);
   // (gentle up and down: these cards are tall, and at 10deg the buttons at the foot
   // slid out from under the pointer, onto the DOI link)
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["3deg", "-3deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-10deg", "10deg"]);
+  const tilt = useTilt(3, 10);
+  const { rotateX, rotateY, x: mouseXSpring, y: mouseYSpring } = tilt;
   // (no tilt under reduced motion; read after mount so the first render matches the server)
   const reduceMotion = useReducedMotion();
   const [reduceTilt, setReduceTilt] = useState(false);
@@ -224,40 +218,22 @@ const TiltCard = ({
   const sheen = useMotionTemplate`radial-gradient(260px circle at ${sheenX} ${sheenY}, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.14) 45%, transparent 70%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current) return;
     // Hold still while a paper's demo is being used
-    if ((e.target as Element).closest?.("[data-no-tilt]")) {
-      x.set(0);
-      y.set(0);
-      return;
-    }
-    const rect = ref.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const xPct = mouseX / width - 0.5;
-    const yPct = mouseY / height - 0.5;
-    x.set(xPct);
-    y.set(yPct);
+    if ((e.target as Element).closest?.("[data-no-tilt]")) return tilt.onMouseLeave();
+    tilt.onMouseMove(e);
   };
 
   const handleMouseLeave = () => {
     setHoveredIndex(null);
-    x.set(0);
-    y.set(0);
+    tilt.onMouseLeave();
   };
 
-  const Content = (
-    <>
-      {/* Over the DOI link that covers the card, but passing presses through to it:
-          only its own buttons take them */}
+  const content = (
+      // (over the DOI link that covers the card, but passing presses through to it:
+      // only its own buttons take them)
       <div style={{ transform: "translateZ(20px)" }} className={cn("relative z-20 h-full", hasValidLink && "pointer-events-none")}>
-        {/* With a DOI the whole card is covered by a link (rendered below), so
-            the card itself lets clicks fall through to it; only the abstract
-            toggle opts back in. */}
-        <Card className={cn("w-full h-full", hasValidLink && "pointer-events-none")} isHovered={hoveredIndex === idx} variant="paper" chart={item.title}>
-          {/* For the command palette's search (command-menu.tsx): the full
+        <Card className="w-full h-full" isHovered={hoveredIndex === idx} variant="paper" chart={item.title}>
+          {/* For the command palette's search (lib/page-search.ts): the full
               abstract and summary, whichever is on screen */}
           <span hidden data-search={`${item.venue ?? ""} ${item.description} ${item.tldr ?? ""} ${isPatent ? "patent published filed" : "peer reviewed scopus indexed journal paper research"}`} />
           <Masthead venue={item.venue ?? "Paper"} kind={isPatent ? "patent" : "journal article"} />
@@ -365,13 +341,12 @@ const TiltCard = ({
           transition={{ duration: 0.3 }}
         />
       </div>
-    </>
   );
 
   const wrapperClass = cn(
-    "relative group block p-2 h-full perspective-1000",
-    isLonelyItem ? "md:w-1/2 lg:w-1/2" : "w-full",
-    isLonelyItem && "md:col-span-2 md:justify-self-center lg:col-span-2 lg:justify-self-center"
+    "relative group block p-2 h-full",
+    isLonelyItem ? "md:w-1/2" : "w-full",
+    isLonelyItem && "md:col-span-2 md:justify-self-center"
   );
 
   return (
@@ -380,16 +355,15 @@ const TiltCard = ({
       style={{ perspective: 1000 }}
     >
       <motion.div
-        ref={ref}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         onMouseEnter={() => setHoveredIndex(idx)}
         style={reduceTilt ? { transformStyle: "preserve-3d" } : { rotateX, rotateY, transformStyle: "preserve-3d" }}
         className="h-full w-full"
       >
-        {hasValidLink ? (
-          <div className="relative h-full w-full block">
-            {Content}
+        <div className="relative h-full w-full">
+          {content}
+          {hasValidLink && (
             <Link
               href={item.link}
               target="_blank"
@@ -397,12 +371,8 @@ const TiltCard = ({
               aria-label={`${item.title} (opens the DOI)`}
               className="absolute inset-0 z-10 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e3cfa4] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             />
-          </div>
-        ) : (
-          <div className="h-full w-full block">
-            {Content}
-          </div>
-        )}
+          )}
+        </div>
       </motion.div>
     </motion.div>
   );
@@ -412,6 +382,23 @@ const SHEET = {
   background: `linear-gradient(160deg, rgba(156,196,228,0.11), rgba(156,196,228,0) 45%, rgba(0,0,0,0.2)), ${PAPER}`,
   boxShadow: "inset 0 0 0 1px rgba(236,227,205,0.16), 0 1px 0 #2c3f54, 0 3px 0 -1px #14222f, 0 4px 0 -1px #2a3c50, 0 6px 0 -2px #111d29, 0 7px 0 -2px #263749, 0 26px 44px -14px rgba(0,0,0,0.8)",
 };
+
+/** The wash that glides from card to card under the pointer. Each grid has its own layoutId. */
+export const HoverBackground = ({ layoutId }: { layoutId: string }) => (
+  <motion.span
+    className="absolute inset-0 h-full w-full block rounded-3xl"
+    layoutId={layoutId}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: 0.2 }}
+    style={{
+      transform: "translateZ(-10px)", // Push background slightly back
+      background:
+        "linear-gradient(to bottom right, rgba(var(--accent-rgb, 45, 212, 191), 0.2), rgba(var(--accent-rgb-2, 59, 130, 246), 0.16), rgba(var(--accent-rgb, 45, 212, 191), 0.08))",
+    }}
+  />
+);
 
 export const Card = ({
   className,

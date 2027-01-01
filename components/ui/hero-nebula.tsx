@@ -10,15 +10,11 @@ import { resolveSkyHour, skyPalette, type Rgb01, type SkyPalette } from "@/lib/s
 // the visitor's local hour: rose and gold around dawn, lighter cyan by day,
 // ember into violet at dusk, deeper indigo at night. Preview with ?sky=<0-23>.
 //
-// IMPORTANT: no <canvas> element may enter the hero's DOM subtree. A live
-// accelerated canvas forces Chromium into GPU render surfaces, which strips
-// the gradient orbs' mix-blend-mode backdrop - they stop blending with the
-// black background and flood the hero with opaque pastel. So the shader runs
-// once on an OFFSCREEN canvas, two moments of cloud-time are snapshotted to
-// data URLs, and plain divs carry them - drifting and crossfading via
-// transform/opacity, which composite safely (the orbs animate the same way).
-// If WebGL is unavailable the component renders nothing and the gradient
-// orbs carry the hero alone.
+// The shader runs once on an OFFSCREEN canvas, two moments of cloud-time are
+// snapshotted to data URLs, and plain divs carry them, drifting and crossfading
+// by transform and opacity: nothing is drawn per frame. (The hero's orbs and
+// its Moon are canvases of their own.) If WebGL is unavailable the component
+// renders nothing and the orbs carry the hero alone.
 
 const VERT = `
 attribute vec2 a_pos;
@@ -82,7 +78,7 @@ void main() {
   // Fade toward the edges so the clouds never form a hard frame
   float mask = 1.0 - smoothstep(0.45, 1.05, length(uv));
   // Ramp starts lower and runs to full so the clouds hold their own under the
-  // hard-light gradient orbs painted above them
+  // orbs painted above them
   float alpha = smoothstep(0.18, 0.78, f) * mask;
 
   gl_FragColor = vec4(col, alpha);
@@ -161,7 +157,8 @@ const renderFrames = (palette: SkyPalette): [string, string] | null => {
 
 // drawn once a visit, whoever asks first (hero-warm.ts, before the hero is up)
 let drawn: [string, string] | null | undefined
-export const nebulaFrames = () => (drawn ??= renderFrames(skyPalette(resolveSkyHour())))
+// (undefined: not tried yet; null: it can't be drawn here, which is kept too)
+export const nebulaFrames = () => (drawn !== undefined ? drawn : (drawn = renderFrames(skyPalette(resolveSkyHour()))))
 /** The same, drawn and unpacked ahead of time, under short addresses: a picture written out in a style is slow to read. */
 export async function warmNebula() {
   const frames = nebulaFrames()

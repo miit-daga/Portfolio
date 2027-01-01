@@ -10,11 +10,11 @@ import {
   IconAward,
   IconMail,
   IconSchool,
-  IconTerminal,
   IconDeviceGamepad2,
   IconSatellite,
 } from "@tabler/icons-react";
 import { EnterScreen } from "@/components/EnterScreen";
+import type { Entry } from "@/components/entry/sky";
 import { CollectiblesProvider, CollectibleHUD, FRAGMENTS_STORAGE_KEY } from "@/components/ui/collectibles";
 import { BlackHoleOverlay } from "@/components/ui/black-hole";
 import { arriveAtSection } from "@/lib/scroll-to-section";
@@ -50,7 +50,7 @@ const whenIdle = (run: () => void) => (window.requestIdleCallback ? window.reque
 
 // Easter eggs load just after first paint, in their own
 // chunks, rather than in the page bundle every visitor downloads up front.
-// Each renders exactly as before once loaded. The black hole stays eager: it
+// The black hole stays eager: it
 // is part of the timed Konami sequence and must be ready the instant it fires.
 const WarpOverlay = dynamic(() => import("@/components/ui/warp-overlay").then((m) => m.WarpOverlay), { ssr: false });
 const DefenseMode = dynamic(() => import("@/components/ui/defense-mode").then((m) => m.DefenseMode), { ssr: false });
@@ -59,6 +59,60 @@ const Presence = dynamic(() => import("@/components/ui/explorers").then((m) => m
 const SmoothScroll = dynamic(() => import("@/components/ui/smooth-scroll").then((m) => m.SmoothScroll), { ssr: false });
 const LowPower = dynamic(() => import("@/components/ui/low-power").then((m) => m.LowPower), { ssr: false });
 const MissionControl = dynamic(() => import("@/components/ui/mission-control").then((m) => m.MissionControl), { ssr: false });
+
+// (outside Home: the navbar re-measures the page whenever this list is a new one)
+const NAV_ITEMS = [
+  {
+    name: "About Me",
+    link: "#about-me",
+    icon: <IconHome />,
+  },
+  {
+    name: "Work Experience",
+    link: "#workex",
+    icon: <IconBriefcase />,
+  },
+  {
+    name: "Education",
+    link: "#education",
+    icon: <IconSchool />,
+  },
+  {
+    name: "Skills & Achievements",
+    link: "#skills-achievements",
+    icon: <IconAward />,
+  },
+  {
+    name: "Projects",
+    link: "#projects",
+    icon: <IconCode />,
+  },
+  {
+    name: "Publications & Patents",
+    link: "#publications",
+    icon: <IconBook />,
+  },
+  {
+    name: "Contact",
+    link: "#contact",
+    icon: <IconMail />,
+  },
+  {
+    name: "Terminal",
+    link: "/terminal.html",
+    isDesktopOnly: true,
+  },
+  {
+    name: "Arcade",
+    link: "/arcade",
+    icon: <IconDeviceGamepad2 />,
+  },
+  {
+    name: "ISRO",
+    link: "/isro",
+    icon: <IconSatellite />,
+  },
+];
 
 const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   // Shown in the page as sent, so it paints at once; hidden before the first
@@ -69,8 +123,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   const [revealing, setRevealing] = useState(false);
   // The entry to start on: the Big Bang after a Big Crunch, otherwise the
   // porthole; the visitor can switch either way before entering
-  const [entry, setEntry] = useState<"bang" | "porthole" | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [entry, setEntry] = useState<Entry | null>(null);
   // Building the page takes a moment, which used to land on the click and freeze the
   // entry. So it's built behind the entry screen, a part at a time while the browser is
   // idle: the sky, then each section, all asleep (lib/calm.ts), with the hero's slow
@@ -100,12 +153,11 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   const awakeRef = useRef(awake);
   awakeRef.current = awake;
 
-  // COSMIC EVENT STATE
   const [isImploding, setIsImploding] = useState(false);
   // The page content is far taller than the screen, so the implosion must pivot
   // around the CURRENT viewport centre, not the element's geometric centre.
   const [implodeOrigin, setImplodeOrigin] = useState("50% 50%");
-  // Mirror for the konami listener (registered once) to check the live value
+  // Mirror for the konami listener, which must not see a stale value
   const showEnterScreenRef = useRef(showEnterScreen);
   showEnterScreenRef.current = showEnterScreen;
 
@@ -116,12 +168,15 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
     const embedded = new URLSearchParams(window.location.search).get("embed") === "1";
     // entered this session, or a phone, which has no entry screen
     const hasEntered = document.documentElement.hasAttribute("data-entered");
-    if (sessionStorage.getItem("after-big-crunch")) {
-      sessionStorage.removeItem("after-big-crunch");
-      setEntry("bang");
+    try {
+      if (sessionStorage.getItem("after-big-crunch")) {
+        sessionStorage.removeItem("after-big-crunch");
+        setEntry("bang");
+      }
+    } catch {
+      /* storage refused: the usual entry */
     }
     if (hasEntered || embedded) setShowEnterScreen(false);
-    setIsLoaded(true);
 
     const konamiCode = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
     const keyHistory: string[] = [];
@@ -226,25 +281,30 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
     // 1. Wait for animation to finish (Black Hole Suck)
     setTimeout(() => {
       // 2. Clear Session Logic
-      sessionStorage.removeItem("hasEnteredCosmos");
-      sessionStorage.removeItem(FRAGMENTS_STORAGE_KEY);
-      sessionStorage.removeItem("visitor-callsign");
+      try {
+        sessionStorage.removeItem("hasEnteredCosmos");
+        sessionStorage.removeItem(FRAGMENTS_STORAGE_KEY);
+        sessionStorage.removeItem("visitor-callsign");
+        // (the reload starts on the Big Bang this once)
+        sessionStorage.setItem("after-big-crunch", "1");
+      } catch {
+        /* storage refused */
+      }
 
       // 3. Scroll to top instantly
       window.scrollTo(0, 0);
 
-      // 4. Force Reload to Trigger Big Bang via EnterScreen (it starts on the Big Bang this once)
-      sessionStorage.setItem("after-big-crunch", "1");
+      // 4. Force Reload to Trigger Big Bang via EnterScreen
       window.location.reload();
     }, 2500); // 2.5s duration matches the sound effect
   };
 
   // Honour a #hash once the sections actually exist. The browser tries on load,
-  // but the sections only render once the page has started (isLoaded), so
+  // but the sections only render once the page has started, so
   // there is nothing to scroll to at that moment and it gives up. Affects any deep link to the
   // site, not only the terminal's framed preview.
   useEffect(() => {
-    if (!isLoaded || showEnterScreen) return;
+    if (showEnterScreen) return;
     const id = window.location.hash.slice(1);
     if (!id) return;
     // scrollToSection re-reads the target's live position each frame, which
@@ -262,68 +322,18 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
       window.clearTimeout(t);
       leave?.();
     };
-  }, [isLoaded, showEnterScreen]);
+  }, [showEnterScreen]);
 
   const handleEnterComplete = () => {
     entering.current = false;
     setShowEnterScreen(false);
-    sessionStorage.setItem("hasEnteredCosmos", "true");
+    try {
+      sessionStorage.setItem("hasEnteredCosmos", "true");
+    } catch {
+      /* storage refused: the entry shows again next time */
+    }
     document.documentElement.setAttribute("data-entered", "");
   };
-
-  const navItems = [
-    {
-      name: "About Me",
-      link: "#about-me",
-      icon: <IconHome className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Work Experience",
-      link: "#workex",
-      icon: <IconBriefcase className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Education",
-      link: "#education",
-      icon: <IconSchool className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Skills & Achievements",
-      link: "#skills-achievements",
-      icon: <IconAward className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Projects",
-      link: "#projects",
-      icon: <IconCode className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Publications & Patents",
-      link: "#publications",
-      icon: <IconBook className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Contact",
-      link: "#contact",
-      icon: <IconMail className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Terminal",
-      link: "/terminal.html",
-      icon: <IconTerminal className="h-4 w-4 text-neutral-500 dark:text-white" />,
-      isDesktopOnly: true,
-    },
-    {
-      name: "Arcade",
-      link: "/arcade",
-      icon: <IconDeviceGamepad2 className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "ISRO",
-      link: "/isro",
-      icon: <IconSatellite className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-  ];
 
   return (
     // Framer's slim core for the first screen: the entry screen, the fragments and
@@ -335,7 +345,6 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
       {/* Phones: the hero's words from the page as sent, until the hero is there */}
       <HeroFirst />
       <HeroChunk />
-      {/* Progress Bar - Hide during implosion */}
       {!showEnterScreen && !isImploding && built && <ScrollProgress />}
       {/* Pauses the CSS decorations that are out of view */}
       {(awake || sky) && <OffscreenPause />}
@@ -360,17 +369,13 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
 
       <AnimatePresence>
         {(awake || sky) && (
-          // Pass isImploding to background to control stars
           <AnimatedBackground isImploding={isImploding}>
 
             {/* (in a box of its own, there from the start: added straight beside the page,
                 each of these had the whole of it restyled on the click) */}
             <div className="contents">
             {awake && (<>
-            {/* 
-              FIX: BackToTop moved OUTSIDE the transformed m.div so 'position: fixed' works correctly.
-              We add a transition wrapper so it still disappears during the black hole event.
-            */}
+            {/* (outside the transformed m.div, or position: fixed breaks; it still fades for the black hole) */}
             <div className={`relative z-50 transition-opacity duration-500 ${isImploding ? "opacity-0" : "opacity-100"}`}>
               <BackToTop />
               <CollectibleHUD isImploding={isImploding} onCosmicReset={triggerCosmicReset} />
@@ -390,7 +395,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
             {/* Asteroid shooter over the live page (renders null until triggered) */}
             <DefenseMode />
 
-            {/* Peek-a-boo alien after 30s of inactivity */}
+            {/* Peek-a-boo alien after 10s of inactivity */}
             {!isImploding && <IdleAlien />}
 
             {/* Who else is aboard right now (the flight path's other ships, the footer's line) */}
@@ -447,8 +452,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
               className="isolate overflow-hidden relative w-full"
               style={{ transformOrigin: implodeOrigin }}
             >
-              {/* FIXED: Passing isImploding prop */}
-              {awake && <FloatingNav navItems={navItems} isImploding={isImploding} />}
+              {awake && <FloatingNav navItems={NAV_ITEMS} isImploding={isImploding} />}
 
               <main id="content">
               <div>{awake ? <Hero /> : <div className="h-dvh" />}</div>

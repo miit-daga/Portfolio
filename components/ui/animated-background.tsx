@@ -1048,10 +1048,19 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
     // shortly after settling in, once per session
     // The ?sky= override skips the once-per-session guard (and the wait) so
     // the comet can be previewed repeatedly
+    // (storage can be refused outright, which must not take the page with it)
+    const seenComet = (mark?: boolean) => {
+      try {
+        if (mark) sessionStorage.setItem("nightCometShown", "true")
+        return !!sessionStorage.getItem("nightCometShown")
+      } catch {
+        return false
+      }
+    }
     let cometTimeout: number | undefined
-    if (hour >= 1 && hour < 5 && !isImploding && (skyOverride || !sessionStorage.getItem("nightCometShown"))) {
+    if (hour >= 1 && hour < 5 && !isImploding && (skyOverride || !seenComet())) {
       cometTimeout = window.setTimeout(() => {
-        if (!skyOverride) sessionStorage.setItem("nightCometShown", "true")
+        if (!skyOverride) seenComet(true)
         createComet()
       }, skyOverride ? 4000 : 9000 + Math.random() * 9000)
     }

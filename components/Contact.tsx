@@ -35,7 +35,9 @@ type ContactType = "email" | "phone" | null;
 
 const CONTACT = getSection("contact");
 
-const MAILTO = "mailto:miitcodes27@gmail.com?subject=Hello%20from%20miitdaga.in";
+const EMAIL = "miitcodes27@gmail.com";
+const PHONE = "+917003816564";
+const MAILTO = `mailto:${EMAIL}?subject=Hello%20from%20miitdaga.in`;
 
 export function Contact() {
     // "Send a message" goes out from the ground station's dish (mail-courier.tsx)
@@ -45,6 +47,7 @@ export function Contact() {
     const [showModal, setShowModal] = useState(false);
     const [modalType, setModalType] = useState<ContactType>(null);
     // The phone pop-up behaves as a dialog: focus moves in, Escape closes it,
+    // Tab stays inside,
     // and focus goes back to the row that opened it
     const modalPrimaryRef = useRef<HTMLButtonElement>(null);
     const modalOpener = useRef<HTMLElement | null>(null);
@@ -54,6 +57,15 @@ export function Contact() {
         const focusTimer = window.setTimeout(() => modalPrimaryRef.current?.focus(), 50);
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") setShowModal(false);
+            if (e.key !== "Tab") return;
+            // Tab goes round inside the dialog, not on to the page behind it
+            const dialog = modalPrimaryRef.current?.closest('[role="dialog"]');
+            const items = dialog?.querySelectorAll<HTMLElement>("button");
+            if (!dialog || !items?.length) return;
+            const end = e.shiftKey ? items[0] : items[items.length - 1];
+            if (dialog.contains(document.activeElement) && document.activeElement !== end) return;
+            e.preventDefault();
+            items[e.shiftKey ? items.length - 1 : 0].focus();
         };
         window.addEventListener("keydown", onKey);
         return () => {
@@ -87,8 +99,12 @@ export function Contact() {
         return () => io.disconnect();
     }, []);
 
-    const copyEmail = () => {
-        navigator.clipboard.writeText("miitcodes27@gmail.com");
+    const copyEmail = async () => {
+        try {
+            await navigator.clipboard.writeText(EMAIL);
+        } catch {
+            return; // (refused, or no clipboard here: nothing to claim)
+        }
         setEmailCopied(true);
         setTimeout(() => setEmailCopied(false), 2000);
     };
@@ -107,8 +123,12 @@ export function Contact() {
         trackEvent("email_click", { from: "copy" });
     };
 
-    const copyPhone = () => {
-        navigator.clipboard.writeText("+917003816564");
+    const copyPhone = async () => {
+        try {
+            await navigator.clipboard.writeText(PHONE);
+        } catch {
+            return;
+        }
         setPhoneCopied(true);
         setTimeout(() => setPhoneCopied(false), 2000);
     };
@@ -125,9 +145,9 @@ export function Contact() {
 
     const handleModalPrimaryAction = () => {
         if (modalType === "email") {
-            window.location.href = "mailto:miitcodes27@gmail.com";
+            window.location.href = `mailto:${EMAIL}`;
         } else if (modalType === "phone") {
-            window.location.href = "tel:+917003816564";
+            window.location.href = `tel:${PHONE}`;
         }
         setShowModal(false);
     };
@@ -172,10 +192,9 @@ export function Contact() {
                     </p>
 
                     <div className="flex flex-col gap-6 mt-8 w-full items-center lg:items-start">
-                        {/* Email */}
                         <div className="group relative w-fit">
                             <a
-                                href="mailto:miitcodes27@gmail.com"
+                                href={`mailto:${EMAIL}`}
                                 onClick={handleEmailClick}
                                 onContextMenu={handleEmailContextMenu}
                                 className={cn(
@@ -183,7 +202,7 @@ export function Contact() {
                                     emailCopied ? "text-green-400" : "text-neutral-200"
                                 )}
                             >
-                                <CopiedSwap copied={emailCopied} icon={<IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />} text="miitcodes27@gmail.com" copiedText="Email copied" />
+                                <CopiedSwap copied={emailCopied} icon={<IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />} text={EMAIL} copiedText="Email copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{emailCopied ? "Email copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
@@ -191,17 +210,16 @@ export function Contact() {
                             </span>
                         </div>
 
-                        {/* Phone */}
                         <div className="group relative w-fit">
                             <a
-                                href="tel:+917003816564"
+                                href={`tel:${PHONE}`}
                                 onClick={handlePhoneClick}
                                 className={cn(
                                     "flex items-center gap-4 text-xl font-semibold transition-all duration-300 p-4 rounded-xl bg-white/5 hover:bg-white/10 pulse-border",
                                     phoneCopied ? "text-green-400" : "text-neutral-200"
                                 )}
                             >
-                                <CopiedSwap copied={phoneCopied} icon={<IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />} text="+91 7003816564" copiedText="Number copied" />
+                                <CopiedSwap copied={phoneCopied} icon={<IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />} text={`+91 ${PHONE.slice(3)}`} copiedText="Number copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{phoneCopied ? "Number copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
@@ -210,7 +228,6 @@ export function Contact() {
                         </div>
                     </div>
 
-                    {/* Socials */}
                     <div className="mt-10 w-full">
                         <Socials className="justify-center lg:justify-start" />
                     </div>
@@ -252,7 +269,7 @@ export function Contact() {
                 <p data-sky-avoid className="text-neutral-500 text-sm">
                     © {new Date().getFullYear()} Miit Daga. All rights reserved.
                 </p>
-                {/* The privacy policy and terms (app/privacy, app/terms) */}
+                {/* The one-page version, the privacy policy and terms (app/brief, app/privacy, app/terms) */}
                 <p data-sky-avoid className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400 sm:text-xs">
                     <a href="/brief" className="transition-colors hover:text-teal-300">In brief</a>
                     {" · "}

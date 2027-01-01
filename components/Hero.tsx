@@ -1,6 +1,6 @@
 "use client"
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react"
-import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion, useMotionValue, useSpring, useInView } from "framer-motion"
+import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion, useInView } from "framer-motion"
 import { BackgroundGradientAnimation } from "./ui/background-gradient-animation"
 import { HeroNebula } from "./ui/hero-nebula"
 import { HeroTypewriterEffect } from "./ui/hero-typewriter-effect"
@@ -16,9 +16,10 @@ import { cn } from "@/lib/utils"
 import Image from "next/image"
 import { kolkataNow } from "@/lib/kolkata"
 import { useHoloDepth } from "./ui/holo-depth"
+import { useTilt } from "@/lib/use-tilt"
 
 // A meteor streaks across the hero every ~20-40s; nothing renders in between.
-type Streak = { top: number; left: number; angle: number; len: number; dur: number; key: number }
+type Streak = { top: number; left: number; angle: number; len: number; dur: number }
 
 const ShootingStar = ({ disabled }: { disabled: boolean }) => {
   const [streak, setStreak] = useState<Streak | null>(null)
@@ -26,28 +27,21 @@ const ShootingStar = ({ disabled }: { disabled: boolean }) => {
   useEffect(() => {
     if (disabled) return
     let t: ReturnType<typeof setTimeout>
-    let alive = true
     const fire = () => {
-      if (!alive) return
       setStreak({
         top: 6 + Math.random() * 30,
         left: 5 + Math.random() * 50,
         angle: 18 + Math.random() * 16,
         len: 200 + Math.random() * 130,
         dur: 0.9 + Math.random() * 0.5,
-        key: Date.now(),
       })
       t = setTimeout(() => {
-        if (!alive) return
         setStreak(null)
         t = setTimeout(fire, 16000 + Math.random() * 24000)
       }, 1800)
     }
     t = setTimeout(fire, 4000 + Math.random() * 4000)
-    return () => {
-      alive = false
-      clearTimeout(t)
-    }
+    return () => clearTimeout(t)
   }, [disabled])
 
   if (disabled || !streak) return null
@@ -59,7 +53,6 @@ const ShootingStar = ({ disabled }: { disabled: boolean }) => {
         style={{ top: `${streak.top}%`, left: `${streak.left}%`, transform: `rotate(${streak.angle}deg)` }}
       >
         <motion.div
-          key={streak.key}
           className="h-[2px] rounded-full"
           style={{
             width: streak.len,
@@ -76,19 +69,15 @@ const ShootingStar = ({ disabled }: { disabled: boolean }) => {
 }
 
 // Kolkata's clock and a guess at what that hour looks like (lib/kolkata.ts),
-// so a visitor knows when a reply is likely. Renders nothing until mounted:
-// the server's hour is not the visitor's, and a mismatched first paint would
-// flash.
+// so a visitor knows when a reply is likely. (The hero is drawn only in the
+// browser, so the hour is the visitor's from the first paint.)
 const KolkataStatus = () => {
-  const [now, setNow] = useState<Date | null>(null)
+  const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
-    setNow(new Date())
     const id = setInterval(() => setNow(new Date()), 30000)
     return () => clearInterval(id)
   }, [])
-
-  if (!now) return null
 
   const { time, mood: status } = kolkataNow(now)
 
@@ -136,8 +125,7 @@ const Hero = () => {
   const shouldReduceMotion = useReducedMotion()
   const scrollOpacity = useTransform(scrollY, [0, 600], [1, 0])
   const opacity = shouldReduceMotion ? 1 : scrollOpacity
-  // Its loops (the portrait's float, the scroll cues, the name's glitch) rest
-  // once the hero has been scrolled well out of view
+  // The name's glitch rests once the hero has been scrolled well out of view
   const heroRef = useRef<HTMLDivElement>(null)
   // The words a phone had until now give way (ui/hero-first.tsx)
   useLayoutEffect(() => document.querySelector("[data-hero-first]")?.setAttribute("data-done", ""), [])
@@ -177,30 +165,7 @@ const Hero = () => {
 
   // Hologram tilt effect
   const hologramRef = useRef<HTMLDivElement>(null)
-  const tiltX = useMotionValue(0)
-  const tiltY = useMotionValue(0)
-  const tiltXSpring = useSpring(tiltX, { stiffness: 150, damping: 20 })
-  const tiltYSpring = useSpring(tiltY, { stiffness: 150, damping: 20 })
-  const hologramRotateX = useTransform(tiltYSpring, [-0.5, 0.5], ["5deg", "-5deg"])
-  const hologramRotateY = useTransform(tiltXSpring, [-0.5, 0.5], ["-5deg", "5deg"])
-  // (no tilt under reduced motion; read after mount so the first render matches the server)
-  const [tiltOff, setTiltOff] = useState(false)
-  useEffect(() => setTiltOff(!!shouldReduceMotion), [shouldReduceMotion])
-
-  const handleHologramMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!hologramRef.current) return
-    const rect = hologramRef.current.getBoundingClientRect()
-    const xPct = (e.clientX - rect.left) / rect.width - 0.5
-    const yPct = (e.clientY - rect.top) / rect.height - 0.5
-    tiltX.set(xPct)
-    tiltY.set(yPct)
-  }, [tiltX, tiltY])
-
-  const handleHologramMouseLeave = useCallback(() => {
-    tiltX.set(0)
-    tiltY.set(0)
-  }, [tiltX, tiltY])
-
+  const tilt = useTilt(5, 5, { stiffness: 150, damping: 20 })
   // Avatar click reaction: glitch burst + a rotating one-liner bubble
   const [quote, setQuote] = useState<string | null>(null)
   const quoteIdxRef = useRef(0)
@@ -209,7 +174,7 @@ const Hero = () => {
   // Depth parallax: follows the cursor, turns further while dragged
   const holoDepth = useHoloDepth(hologramRef)
 
-  const handleAvatarClick = useCallback(() => {
+  const handleAvatarClick = () => {
     // A drag to turn the portrait is not a click for a quote
     if (holoDepth.consumeDrag()) return
     if (!shouldReduceMotion) triggerGlitch()
@@ -217,14 +182,9 @@ const Hero = () => {
     quoteIdxRef.current += 1
     if (quoteTimer.current) clearTimeout(quoteTimer.current)
     quoteTimer.current = setTimeout(() => setQuote(null), 2800)
-  }, [shouldReduceMotion, triggerGlitch, holoDepth])
+  }
 
   useEffect(() => () => { if (quoteTimer.current) clearTimeout(quoteTimer.current) }, [])
-
-  // --- CONFIGURATION ---
-  // Set to TRUE for the Hologram look
-  // Set to FALSE for the Portal look
-  const isTransparentCutout = true;
 
   return (
     <motion.div
@@ -236,8 +196,7 @@ const Hero = () => {
     >
       <BackgroundGradientAnimation>
         {/* Painted below the gradient orbs (later DOM order wins at z-0),
-            so the orbs' hard-light blend glazes over the cloud structure.
-            Must never be a live canvas - see the note in hero-nebula.tsx */}
+            so the orbs glaze over the cloud structure */}
         <HeroNebula />
         <ShootingStar disabled={!!shouldReduceMotion} />
         <AstronautBuddy className="left-[6%] top-24 lg:left-[8%] lg:top-auto lg:bottom-[22%]" />
@@ -262,7 +221,6 @@ const Hero = () => {
                 ]}
                 className="text-xl md:text-2xl lg:text-4xl font-light"
                 cursorClassName="bg-amber-300"
-                repeatDelay={5000}
                 isGlitching={isGlitching}
               />
             </div>
@@ -289,190 +247,158 @@ const Hero = () => {
             className="relative order-1 lg:order-2 flex items-center justify-center lg:w-1/2 pointer-events-auto"
             style={{ perspective: 1000 }}
           >
-            {isTransparentCutout ? (
-              // === PATH A: HOLOGRAM (Hover: Materialize) ===
-              <motion.div
-                ref={hologramRef}
-                data-hologram
-                onMouseMove={handleHologramMouseMove}
-                onMouseLeave={handleHologramMouseLeave}
-                onClick={handleAvatarClick}
-                whileTap={{ scale: 0.97 }}
-                // (no tilt under reduced motion)
-                style={tiltOff ? { transformStyle: "preserve-3d" } : { rotateX: hologramRotateX, rotateY: hologramRotateY, transformStyle: "preserve-3d" }}
-                // select-none: repeated clicks for quotes selected the image and
-                // drew the browser's blue selection box around it
-                className={cn(
-                  "relative w-64 h-64 md:w-80 md:h-80 lg:w-[500px] lg:h-[500px] group cursor-pointer select-none",
-                  // short phones: a little smaller, so the lines under it have room
-                  "[@media(max-width:767px)_and_(min-height:601px)_and_(max-height:780px)]:h-52 [@media(max-width:767px)_and_(min-height:601px)_and_(max-height:780px)]:w-52",
-                  // a phone held sideways: the portrait beside the text
-                  "[@media(max-width:1023px)_and_(max-height:500px)]:!h-56 [@media(max-width:1023px)_and_(max-height:500px)]:!w-56",
-                  "[@media(max-width:767px)_and_(max-height:600px)]:h-40 [@media(max-width:767px)_and_(max-height:600px)]:w-40",
-                  holoDepth.interactive && "cursor-grab active:cursor-grabbing",
-                )}
-              >
-                {/* Projector beam, widening upward from the base ring. Static
-                    gradients under a clip-path, so it costs nothing per frame
-                    beyond the occasional flicker (.holo-beam). */}
-                <div
-                  aria-hidden
-                  className="holo-beam pointer-events-none absolute -bottom-3 left-1/2 z-0 h-[92%] w-[78%] -translate-x-1/2 lg:-bottom-9"
-                  style={{
-                    clipPath: "polygon(38% 100%, 62% 100%, 100% 0%, 0% 0%)",
-                    background: "linear-gradient(to top, rgba(251,191,36,0.26), rgba(251,191,36,0.08) 55%, transparent 90%)",
-                    maskImage: "linear-gradient(to right, transparent, black 30%, black 70%, transparent)",
-                    WebkitMaskImage: "linear-gradient(to right, transparent, black 30%, black 70%, transparent)",
-                  }}
-                />
-                {/* Projector ring on the floor */}
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -bottom-4 left-1/2 z-0 h-3.5 w-[44%] -translate-x-1/2 rounded-[50%] border border-amber-200/60 lg:-bottom-10 lg:h-5 shadow-[0_0_22px_rgba(251,191,36,0.45),inset_0_0_12px_rgba(251,191,36,0.35)]"
-                />
+            {/* The hologram */}
+            <motion.div
+              ref={hologramRef}
+              data-hologram
+              onMouseMove={tilt.onMouseMove}
+              onMouseLeave={tilt.onMouseLeave}
+              onClick={handleAvatarClick}
+              whileTap={{ scale: 0.97 }}
+              // (no tilt under reduced motion)
+              style={shouldReduceMotion ? { transformStyle: "preserve-3d" } : { rotateX: tilt.rotateX, rotateY: tilt.rotateY, transformStyle: "preserve-3d" }}
+              // select-none: repeated clicks for quotes selected the image and
+              // drew the browser's blue selection box around it
+              className={cn(
+                "relative w-64 h-64 md:w-80 md:h-80 lg:w-[500px] lg:h-[500px] group cursor-pointer select-none",
+                // short phones: a little smaller, so the lines under it have room
+                "[@media(max-width:767px)_and_(min-height:601px)_and_(max-height:780px)]:h-52 [@media(max-width:767px)_and_(min-height:601px)_and_(max-height:780px)]:w-52",
+                // a phone held sideways: the portrait beside the text
+                "[@media(max-width:1023px)_and_(max-height:500px)]:!h-56 [@media(max-width:1023px)_and_(max-height:500px)]:!w-56",
+                "[@media(max-width:767px)_and_(max-height:600px)]:h-40 [@media(max-width:767px)_and_(max-height:600px)]:w-40",
+                holoDepth.interactive && "cursor-grab active:cursor-grabbing",
+              )}
+            >
+              {/* Projector beam, widening upward from the base ring. Static
+                  gradients under a clip-path, so it costs nothing per frame
+                  beyond the occasional flicker (.holo-beam). */}
+              <div
+                aria-hidden
+                className="holo-beam pointer-events-none absolute -bottom-3 left-1/2 z-0 h-[92%] w-[78%] -translate-x-1/2 lg:-bottom-9"
+                style={{
+                  clipPath: "polygon(38% 100%, 62% 100%, 100% 0%, 0% 0%)",
+                  background: "linear-gradient(to top, rgba(251,191,36,0.26), rgba(251,191,36,0.08) 55%, transparent 90%)",
+                  maskImage: "linear-gradient(to right, transparent, black 30%, black 70%, transparent)",
+                  WebkitMaskImage: "linear-gradient(to right, transparent, black 30%, black 70%, transparent)",
+                }}
+              />
+              {/* Projector ring on the floor */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -bottom-4 left-1/2 z-0 h-3.5 w-[44%] -translate-x-1/2 rounded-[50%] border border-amber-200/60 lg:-bottom-10 lg:h-5 shadow-[0_0_22px_rgba(251,191,36,0.45),inset_0_0_12px_rgba(251,191,36,0.35)]"
+              />
 
-                {/* (its float: lib/calm.ts; it starts, and rests, 15px up) */}
-                <div ref={portraitRef} className="relative w-full h-full" style={{ transform: "translateY(-15px)" }}>
-                  {/* 1. The Image: natural colours, cyan rim light (.holo-figure).
-                      It used to be hue-shifted until hover, which turned skin
-                      blue, and phones can't hover, so they never saw the real
-                      colours. Materialises from the base up on load. */}
-                  <motion.div
-                    className="relative z-10 h-full w-full"
-                    initial={shouldReduceMotion ? false : { clipPath: "inset(100% 0% 0% 0%)" }}
-                    animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
-                    transition={{ duration: 1.4, delay: 0.45, ease: [0.4, 0, 0.2, 1] }}
-                  >
-                  <div className={cn("holo-figure relative w-full h-full", isGlitching && "hologram-glitch")}>
-                    {holoDepth.filterSvg}
-                    {/* The depth filter sits inside .holo-figure, so the rim light
-                        follows the turned silhouette */}
-                    <div ref={holoDepth.figureRef} className="relative h-full w-full" style={holoDepth.figureStyle}>
-                    <Image
-                      src="/hero-portrait.png"
-                      alt="Miit Daga"
-                      draggable={false}
-                      fill
-                      // Matches the box (w-64 / md:w-80 / lg:500px). Without it
-                      // next/image assumed 100vw and served a 3840px file to a
-                      // 500px slot: ~59 MB decoded instead of ~5 MB.
-                      sizes="(min-width: 1024px) 500px, (min-width: 768px) 320px, 256px"
-                      className="object-contain"
-                      style={{
-                        // Fades the bottom
-                        maskImage: "linear-gradient(to bottom, black 70%, transparent 100%)",
-                        WebkitMaskImage: "linear-gradient(to bottom, black 70%, transparent 100%)"
-                      }}
-                      priority
-                    />
-                    </div>
-                  </div>
-                  </motion.div>
-
-                  {/* Materialise scan bar: rides the reveal edge up, then fades */}
-                  {!shouldReduceMotion && (
-                    <motion.div
-                      aria-hidden
-                      className="pointer-events-none absolute left-[12%] right-[12%] z-30 h-[2px] rounded-full"
-                      style={{
-                        background: "linear-gradient(90deg, transparent, #fde68a, #ffffff, #fde68a, transparent)",
-                        boxShadow: "0 0 14px rgba(251,191,36,0.9)",
-                      }}
-                      initial={{ bottom: "0%", opacity: 0 }}
-                      animate={{ bottom: "100%", opacity: [0, 1, 1, 0] }}
-                      transition={{ duration: 1.4, delay: 0.45, ease: [0.4, 0, 0.2, 1], opacity: { duration: 1.4, delay: 0.45, times: [0, 0.1, 0.85, 1] } }}
-                    />
-                  )}
-
-                  {/* 2. Pure CSS Scanlines (Fades out on hover for clarity) */}
-                  <div
-                    className="absolute inset-0 z-20 pointer-events-none opacity-20 transition-opacity duration-500 group-hover:opacity-10"
-                    style={{
-                      background: "repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, #000 3px)",
-                      backgroundSize: "100% 4px",
-                      // Soft edges: with the photo in natural colour the layer's
-                      // square outline showed against the sky
-                      maskImage: HOLO_OVERLAY_MASK,
-                      WebkitMaskImage: HOLO_OVERLAY_MASK,
-                    }}
-                  />
-
-                  {/* 3. Subtle Glitch Gradient Overlay (Disappears on hover) */}
-                  <div
-                    className="absolute inset-0 z-30 bg-gradient-to-t from-amber-500/20 via-transparent to-transparent mix-blend-color-dodge opacity-40 pointer-events-none transition-opacity duration-500 group-hover:opacity-0"
-                    style={{ maskImage: HOLO_OVERLAY_MASK, WebkitMaskImage: HOLO_OVERLAY_MASK }}
-                  />
-
-
-                  {/* Click reaction: bottom anchored just above the head, grows upward, rides the float bob */}
-                  <div className="pointer-events-none absolute bottom-[82%] left-1/2 z-50 -translate-x-1/2">
-                    <AnimatePresence>
-                      {quote && (
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.9 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.9 }}
-                          transition={{ duration: 0.2, ease: "easeOut" }}
-                          style={{ transformOrigin: "bottom center" }}
-                          className="relative flex min-h-[44px] w-[160px] items-center justify-center rounded-2xl border border-teal-400/40 bg-black/85 px-3 py-1.5 text-center font-mono text-[11px] leading-snug text-teal-200 shadow-[0_0_22px_rgba(45,212,191,0.3)] backdrop-blur-md sm:min-h-[50px] sm:w-[190px] sm:text-xs lg:min-h-[58px] lg:w-[240px] lg:text-sm"
-                        >
-                          <AnimatePresence mode="wait">
-                            <motion.span
-                              key={quote}
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
-                              exit={{ opacity: 0 }}
-                              transition={{ duration: 0.13, ease: "linear" }}
-                            >
-                              {quote}
-                            </motion.span>
-                          </AnimatePresence>
-                          <span className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-teal-400/40 bg-black/85" />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                </div>
-
-                {/* 4. Glowing Base Platform (Changes color on hover) */}
-                <div className="absolute -bottom-12 left-1/2 -translate-x-1/2 w-[80%] h-12 bg-amber-500/35 blur-[40px] rounded-full transition-colors duration-700 group-hover:bg-amber-400/50" />
-              </motion.div>
-            ) : (
-              // === PATH B: CLEAN PORTAL (Hover: Focus & Expand) ===
-              <div className="relative w-64 h-64 md:w-72 md:h-72 lg:w-[400px] lg:h-[400px] group cursor-pointer">
-                {/* 1. Glowing Ring Behind (Intensifies on hover) */}
-                <div className="absolute -inset-1 bg-gradient-to-r from-teal-500 to-blue-600 rounded-3xl blur opacity-30 group-hover:opacity-80 transition duration-500" />
-
-                {/* 2. The Container */}
-                <div className="relative w-full h-full rounded-3xl overflow-hidden border border-white/10 bg-black/70 transition-colors duration-500 group-hover:border-teal-500/50">
+              {/* (its float: lib/calm.ts; it starts, and rests, 15px up) */}
+              <div ref={portraitRef} className="relative w-full h-full" style={{ transform: "translateY(-15px)" }}>
+                {/* 1. The Image: natural colours, warm gold rim light (.holo-figure).
+                    It used to be hue-shifted until hover, which turned skin
+                    blue, and phones can't hover, so they never saw the real
+                    colours. Materialises from the base up on load. */}
+                <motion.div
+                  className="relative z-10 h-full w-full"
+                  initial={shouldReduceMotion ? false : { clipPath: "inset(100% 0% 0% 0%)" }}
+                  animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+                  transition={{ duration: 1.4, delay: 0.45, ease: [0.4, 0, 0.2, 1] }}
+                >
+                <div className={cn("holo-figure relative w-full h-full", isGlitching && "hologram-glitch")}>
+                  {holoDepth.filterSvg}
+                  {/* The depth filter sits inside .holo-figure, so the rim light
+                      follows the turned silhouette */}
+                  <div ref={holoDepth.figureRef} className="relative h-full w-full" style={holoDepth.figureStyle}>
                   <Image
-                    src="/profile.png"
-                    alt="Profile"
+                    src="/hero-portrait.png"
+                    alt="Miit Daga"
+                    draggable={false}
                     fill
-                    className="object-cover opacity-90 group-hover:opacity-100 transition-all duration-700 group-hover:scale-110"
+                    // Matches the box (w-64 / md:w-80 / lg:500px). Without it
+                    // next/image assumed 100vw and served a 3840px file to a
+                    // 500px slot: ~59 MB decoded instead of ~5 MB.
+                    sizes="(min-width: 1024px) 500px, (min-width: 768px) 320px, 256px"
+                    className="object-contain"
+                    style={{
+                      // Fades the bottom
+                      maskImage: "linear-gradient(to bottom, black 70%, transparent 100%)",
+                      WebkitMaskImage: "linear-gradient(to bottom, black 70%, transparent 100%)"
+                    }}
                     priority
                   />
-
-                  {/* 3. Tech Overlays (Corners Expand Outward) */}
-                  <div className="absolute top-4 left-4 w-8 h-8 border-l-2 border-t-2 border-teal-500/50 transition-transform duration-500 group-hover:-translate-x-2 group-hover:-translate-y-2 group-hover:border-teal-400" />
-                  <div className="absolute bottom-4 right-4 w-8 h-8 border-r-2 border-b-2 border-teal-500/50 transition-transform duration-500 group-hover:translate-x-2 group-hover:translate-y-2 group-hover:border-teal-400" />
-
-                  {/* 4. Subtle Scanline CSS (Vanishes on hover) */}
-                  <div
-                    className="absolute inset-0 pointer-events-none z-10 opacity-20 transition-opacity duration-300 group-hover:opacity-0"
-                    style={{
-                      background: "repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, #000 3px)",
-                      backgroundSize: "100% 4px"
-                    }}
-                  />
+                  </div>
                 </div>
+                </motion.div>
+
+                {/* Materialise scan bar: rides the reveal edge up, then fades */}
+                {!shouldReduceMotion && (
+                  <motion.div
+                    aria-hidden
+                    className="pointer-events-none absolute left-[12%] right-[12%] z-30 h-[2px] rounded-full"
+                    style={{
+                      background: "linear-gradient(90deg, transparent, #fde68a, #ffffff, #fde68a, transparent)",
+                      boxShadow: "0 0 14px rgba(251,191,36,0.9)",
+                    }}
+                    initial={{ bottom: "0%", opacity: 0 }}
+                    animate={{ bottom: "100%", opacity: [0, 1, 1, 0] }}
+                    transition={{ duration: 1.4, delay: 0.45, ease: [0.4, 0, 0.2, 1], opacity: { duration: 1.4, delay: 0.45, times: [0, 0.1, 0.85, 1] } }}
+                  />
+                )}
+
+                {/* 2. Pure CSS Scanlines (Fades out on hover for clarity) */}
+                <div
+                  className="absolute inset-0 z-20 pointer-events-none opacity-20 transition-opacity duration-500 group-hover:opacity-10"
+                  style={{
+                    background: "repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, #000 3px)",
+                    backgroundSize: "100% 4px",
+                    // Soft edges: with the photo in natural colour the layer's
+                    // square outline showed against the sky
+                    maskImage: HOLO_OVERLAY_MASK,
+                    WebkitMaskImage: HOLO_OVERLAY_MASK,
+                  }}
+                />
+
+                {/* 3. Subtle Glitch Gradient Overlay (Disappears on hover) */}
+                <div
+                  className="absolute inset-0 z-30 bg-gradient-to-t from-amber-500/20 via-transparent to-transparent mix-blend-color-dodge opacity-40 pointer-events-none transition-opacity duration-500 group-hover:opacity-0"
+                  style={{ maskImage: HOLO_OVERLAY_MASK, WebkitMaskImage: HOLO_OVERLAY_MASK }}
+                />
+
+
+                {/* Click reaction: bottom anchored just above the head, grows upward, rides the float bob */}
+                <div className="pointer-events-none absolute bottom-[82%] left-1/2 z-50 -translate-x-1/2">
+                  <AnimatePresence>
+                    {quote && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
+                        style={{ transformOrigin: "bottom center" }}
+                        className="relative flex min-h-[44px] w-[160px] items-center justify-center rounded-2xl border border-teal-400/40 bg-black/85 px-3 py-1.5 text-center font-mono text-[11px] leading-snug text-teal-200 shadow-[0_0_22px_rgba(45,212,191,0.3)] backdrop-blur-md sm:min-h-[50px] sm:w-[190px] sm:text-xs lg:min-h-[58px] lg:w-[240px] lg:text-sm"
+                      >
+                        <AnimatePresence mode="wait">
+                          <motion.span
+                            key={quote}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.13, ease: "linear" }}
+                          >
+                            {quote}
+                          </motion.span>
+                        </AnimatePresence>
+                        <span className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-teal-400/40 bg-black/85" />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
               </div>
-            )}
+
+              {/* 4. Glowing Base Platform (Changes color on hover) */}
+              <div className="absolute -bottom-12 left-1/2 -translate-x-1/2 w-[80%] h-12 bg-amber-500/35 blur-[40px] rounded-full transition-colors duration-700 group-hover:bg-amber-400/50" />
+            </motion.div>
           </motion.div>
 
           {/* --- BOTTOM RIGHT: BUTTONS --- */}
-          <div className="absolute bottom-10 right-10 flex flex-col items-end gap-2 pointer-events-auto hidden lg:flex">
+          <div className="absolute bottom-10 right-10 flex-col items-end gap-2 pointer-events-auto hidden lg:flex">
             <MagneticWrapper strength={0.3}>
               <MiniDesk />
             </MagneticWrapper>
@@ -502,8 +428,7 @@ const Hero = () => {
             <div className="flex items-center gap-2 text-xs text-neutral-500 font-mono">
               <span>Navigate</span>
               <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-xs font-medium text-neutral-400 opacity-100">
-                {typeof window !== "undefined" &&
-                  /Mac|iPhone|iPod|iPad/.test(navigator.platform) ? (
+                {/Mac|iPhone|iPod|iPad/.test(navigator.platform) ? (
                   <>
                     <span className="text-xs">⌘ + </span>K
                   </>

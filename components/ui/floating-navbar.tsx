@@ -13,13 +13,13 @@ import {
 import { cn } from "@/utils/cn";
 import Link from "next/link";
 import { RESUME_PAGE } from "@/lib/resume";
-import { IconMenu2, IconX, IconBrandGithub, IconBrandLinkedin, IconMail } from "@tabler/icons-react";
-import { IconFileText } from "@tabler/icons-react";
+import { IconMenu2, IconX, IconBrandGithub, IconBrandLinkedin, IconMail, IconFileText } from "@tabler/icons-react";
 import { kolkataNow } from "@/lib/kolkata";
 import { scrollToSection } from "@/lib/scroll-to-section";
 import { MagneticWrapper } from "./magnetic-wrapper";
 import { trackEvent } from "@/lib/track";
 import { getSection, type SectionId } from "@/constants/sections";
+import { offsetTopOf } from "@/lib/offset-top";
 
 // Desktop: the full bar at the top of the page and whenever you scroll up;
 // otherwise it shrinks to a small pill showing where you are, which opens
@@ -63,16 +63,15 @@ const rgba = (rgb: [number, number, number], a: number) => `rgba(${rgb[0]},${rgb
 
 export const FloatingNav = ({
   navItems,
-  className,
-  isImploding = false, // Added Prop
+  isImploding = false,
 }: {
   navItems: {
     name: string;
     link: string;
-    icon?: React.ReactElement;
+    icon?: React.ReactElement<{ className?: string; style?: React.CSSProperties }>;
+    isDesktopOnly?: boolean;
   }[];
-  className?: string;
-  isImploding?: boolean; // Added Type
+  isImploding?: boolean;
 }) => {
   const { scrollY } = useScroll();
 
@@ -84,7 +83,6 @@ export const FloatingNav = ({
   // Auto-hide on scroll is a laptop-only behaviour; on phones the nav/menu stay put.
   const [isDesktop, setIsDesktop] = useState(false);
 
-  // Refs for logic
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   // How far through the active section the reader is, 0 to 1
@@ -118,11 +116,18 @@ export const FloatingNav = ({
     update();
     mq.addEventListener("change", update);
     return () => {
-      // Cleanup timer on unmount
       if (timerRef.current) clearTimeout(timerRef.current);
       mq.removeEventListener("change", update);
     };
   }, []);
+
+  // Auto-hide is the laptop bar's: narrowing the window (a tablet turned) brings
+  // the menu button back
+  useEffect(() => {
+    if (isDesktop) return;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setVisible(true);
+  }, [isDesktop]);
 
   // Tell the scroll-progress bar to hide while the mobile menu is open
   // (otherwise the rocket overlaps the menu's close button).
@@ -140,46 +145,38 @@ export const FloatingNav = ({
     return () => window.removeEventListener("keydown", onKey);
   }, [isMenuOpen]);
 
-  // --- SCROLL LOGIC (Pixels + Auto-Hide Timer) ---
   useMotionValueEvent(scrollY, "change", (current) => {
-    if (typeof current === "number") {
-      // Auto-hide is laptop-only. On phones, the address-bar show/hide fires
-      // scroll events that would randomly hide the nav and close the menu.
-      if (!isDesktop) return;
+    // 50px threshold for "Very Top"
+    const isTop = current < 50;
+    // Auto-hide is laptop-only. On phones, the address-bar show/hide fires
+    // scroll events that would randomly hide the nav and close the menu.
+    if (!isDesktop) return setIsAtVeryTop(isTop);
 
-      const previous = scrollY.getPrevious() ?? 0;
-      const direction = current - previous;
+    const previous = scrollY.getPrevious() ?? 0;
+    const direction = current - previous;
 
-      // 50px threshold for "Very Top"
-      const isTop = current < 50;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
 
-      // Always clear existing timer on any scroll event
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
+    if (isTop) {
+      setIsAtVeryTop(true);
+      setVisible(true);
+      setActiveSection("");
+    } else {
+      setIsAtVeryTop(false);
 
-      if (isTop) {
-        setIsAtVeryTop(true);
+      if (direction < 0) {
         setVisible(true);
-        setActiveSection("");
-      } else {
-        setIsAtVeryTop(false);
 
-        if (direction < 0) {
-          // Scrolling UP -> Show Immediately
-          setVisible(true);
-
-          // Start Auto-Hide Timer (5s)
-          timerRef.current = setTimeout(() => {
-            setVisible(false);
-            setIsMenuOpen(false);
-          }, 5000);
-
-        } else if (direction > 0) {
-          // Scrolling DOWN -> Hide Immediately
+        timerRef.current = setTimeout(() => {
           setVisible(false);
           setIsMenuOpen(false);
-        }
+        }, 5000);
+
+      } else if (direction > 0) {
+        setVisible(false);
+        setIsMenuOpen(false);
       }
     }
   });
@@ -193,17 +190,6 @@ export const FloatingNav = ({
   useEffect(() => {
     const sectionLinks = navItems.filter((item) => item.link.startsWith("#"));
 
-    // Position up the offset chain, immune to the reveal animations' translateY
-    // that getBoundingClientRect would otherwise include.
-    const offsetTopOf = (el: HTMLElement) => {
-      let y = 0;
-      let node: HTMLElement | null = el;
-      while (node) {
-        y += node.offsetTop;
-        node = node.offsetParent as HTMLElement | null;
-      }
-      return y;
-    };
 
     let tops: { link: string; top: number }[] = [];
 
@@ -279,8 +265,11 @@ export const FloatingNav = ({
   // Keep the URL hash in sync with the section in view. Debounced so the
   // history write happens only after scrolling settles - calling replaceState
   // mid-scroll interrupts momentum and makes scrolling feel jaggy/sticky.
+  const hadSection = useRef(false);
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    // (not before a section has been in view: a link's #hash is still to be followed)
+    if (activeSection) hadSection.current = true;
+    else if (!hadSection.current) return;
     const url = activeSection
       ? activeSection
       : window.location.pathname + window.location.search;
@@ -288,8 +277,6 @@ export const FloatingNav = ({
     return () => clearTimeout(id);
   }, [activeSection]);
 
-  // The on-site resume page (lib/resume.ts), not the raw Drive file
-  const resumeLink = RESUME_PAGE;
   const toggleMenu = () => setIsMenuOpen((prev) => !prev);
 
   // In-page links glide via the shared eased window scroll (lib/scroll-to-section)
@@ -302,7 +289,6 @@ export const FloatingNav = ({
     scrollToSection(link);
   };
 
-  // COMBINED LOGIC: Show if scrolled up AND not currently imploding
   const shouldShow = visible && !isImploding;
   // Desktop: the full bar, or the collapsed pill where it used to hide
   const expanded = (visible || hovered) && !isImploding;
@@ -356,10 +342,9 @@ export const FloatingNav = ({
   }, [mounted]);
 
   useEffect(() => {
-    const collapsed = !expanded && showCompact;
-    insetX.set(collapsed ? Math.max(0, (sizes.fullW - sizes.compactW) / 2) : 0);
-    insetY.set(collapsed ? Math.max(0, (sizes.fullH - sizes.compactH) / 2) : 0);
-  }, [expanded, showCompact, sizes, insetX, insetY]);
+    insetX.set(showCompact ? Math.max(0, (sizes.fullW - sizes.compactW) / 2) : 0);
+    insetY.set(showCompact ? Math.max(0, (sizes.fullH - sizes.compactH) / 2) : 0);
+  }, [showCompact, sizes, insetX, insetY]);
 
   const openBar = () => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
@@ -405,7 +390,7 @@ export const FloatingNav = ({
           rel={newTab ? "noopener noreferrer" : undefined}
           className={cn(
             // (isro only from 1280 px: below that the bar can't fit it beside Resume)
-            "relative items-center flex hidden px-2 py-1 transition-colors duration-300 min-[1400px]:px-3",
+            "relative items-center hidden px-2 py-1 transition-colors duration-300 min-[1400px]:px-3",
             isIsro ? "xl:flex" : "lg:flex",
             isActive ? "" : "text-white hover:text-neutral-300"
           )}
@@ -519,16 +504,16 @@ export const FloatingNav = ({
           aria-label={`Navigation: ${activeItem?.name ?? "top of the page"}. Open the menu`}
           className={cn(
             "absolute left-1/2 top-1/2 flex w-max -translate-x-1/2 -translate-y-1/2 items-center gap-2.5 rounded-full py-2 pl-4 pr-3 text-sm font-bold text-white",
-            showCompact && !expanded ? "pointer-events-auto" : "pointer-events-none"
+            showCompact ? "pointer-events-auto" : "pointer-events-none"
           )}
           initial={false}
-          animate={{ opacity: showCompact && !expanded ? 1 : 0 }}
-          transition={showCompact && !expanded ? { duration: 0.2, delay: 0.18 } : { duration: 0.1 }}
+          animate={{ opacity: showCompact ? 1 : 0 }}
+          transition={showCompact ? { duration: 0.2, delay: 0.18 } : { duration: 0.1 }}
           onMouseEnter={openBar}
           onMouseLeave={closeBarSoon}
           onFocus={openBar}
           onClick={openBar}
-          tabIndex={showCompact && !expanded ? 0 : -1}
+          tabIndex={showCompact ? 0 : -1}
         >
           <span className="h-2 w-2 rounded-full" style={{ background: activeAccent.light, boxShadow: `0 0 8px ${rgba(activeAccent.rgb, 0.9)}` }} />
           <span style={{ color: activeItem ? activeAccent.light : undefined }}>{activeItem?.name ?? "Launch pad"}</span>
@@ -554,10 +539,8 @@ export const FloatingNav = ({
         inert={!expanded}
         className={cn(
           "relative flex items-center justify-center space-x-1 rounded-full py-2 pl-4 pr-2 text-white min-[1400px]:space-x-2 min-[1400px]:pl-6",
-          expanded ? "pointer-events-auto" : "pointer-events-none",
-          className
+          expanded ? "pointer-events-auto" : "pointer-events-none"
         )}
-        // Pause auto-hide on hover
         onMouseEnter={() => {
           if (timerRef.current) clearTimeout(timerRef.current);
           openBar();
@@ -565,7 +548,6 @@ export const FloatingNav = ({
         onMouseLeave={() => {
           setPreview(null);
           closeBarSoon();
-          // Restart timer on leave if not at top
           if (!isAtVeryTop && visible) {
             timerRef.current = setTimeout(() => {
               setVisible(false);
@@ -604,25 +586,16 @@ export const FloatingNav = ({
 
         <MagneticWrapper strength={0.2}>
           <Link
-            href={resumeLink!}
+            href={RESUME_PAGE}
             target="_blank"
             rel="noopener noreferrer"
             onMouseEnter={() => setPreview("resume")}
             onMouseLeave={() => setPreview((p) => (p === "resume" ? null : p))}
             className="relative block"
           >
-            <button
-              className={cn(
-                "text-sm font-bold relative px-4 py-2 rounded-full",
-                "transition-colors duration-300 ease-in-out",
-                isAtVeryTop && visible
-                  ? "border border-white/[0.3] hover:bg-white/[0.1]"
-                  : "border border-white/[0.3] text-white hover:bg-white/10"
-              )}
-            >
+            <span className="inline-block text-sm font-bold relative px-4 py-2 rounded-full transition-colors duration-300 ease-in-out border border-white/[0.3] hover:bg-white/10">
               <span>Resume</span>
-              <span className="absolute inset-x-0 w-1/2 mx-auto -bottom-px h-px" />
-            </button>
+            </span>
             <AnimatePresence>
               {preview === "resume" && (
                 <motion.span
@@ -646,10 +619,8 @@ export const FloatingNav = ({
 
       <div className="lg:hidden">
         <motion.button
-          key="mobile-nav-trigger"
           initial={{ y: -100, opacity: 0 }}
           animate={{ y: shouldShow ? 0 : -100, opacity: shouldShow ? 1 : 0 }}
-          exit={{ y: -100, opacity: 0 }}
           transition={{ duration: 0.2, ease: "easeInOut" }}
           onClick={toggleMenu}
           className={cn(
@@ -717,7 +688,7 @@ export const FloatingNav = ({
 
                 <nav className="mt-6 flex flex-col gap-1.5 px-3">
                   {navItems.map((item, idx) => {
-                    if ((item as any).isDesktopOnly) return null;
+                    if (item.isDesktopOnly) return null;
                     const isActive = activeSection === item.link;
                     const acc = accentOf(item.link);
                     return (
@@ -729,8 +700,8 @@ export const FloatingNav = ({
                       >
                         <Link
                           href={item.link}
-                          target={item.name === "Terminal" || item.name === "Arcade" ? "_blank" : undefined}
-                          rel={item.name === "Terminal" || item.name === "Arcade" ? "noopener noreferrer" : undefined}
+                          target={item.name === "Arcade" ? "_blank" : undefined}
+                          rel={item.name === "Arcade" ? "noopener noreferrer" : undefined}
                           onClick={(e) => {
                             if (item.name === "Arcade") trackEvent("arcade_link", { from: "phone-menu" });
                             handleNavClick(e, item.link);
@@ -746,7 +717,7 @@ export const FloatingNav = ({
                             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                             style={{ background: rgba(acc.rgb, isActive ? 0.18 : 0.08), boxShadow: isActive ? `0 0 14px ${rgba(acc.rgb, 0.3)}` : undefined }}
                           >
-                            {React.cloneElement(item.icon as any, { className: "h-[18px] w-[18px]", style: { color: acc.light } })}
+                            {React.cloneElement(item.icon!, { className: "h-[18px] w-[18px]", style: { color: acc.light } })}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[15px] font-semibold leading-snug" style={{ color: isActive ? acc.light : "#f5f5f5" }}>
@@ -778,7 +749,7 @@ export const FloatingNav = ({
                   transition={{ delay: 0.35 }}
                 >
                   <Link
-                    href={resumeLink!}
+                    href={RESUME_PAGE}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={toggleMenu}

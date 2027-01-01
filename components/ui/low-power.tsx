@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { SunNow } from "@/app/api/sun/route";
 import { trackEvent } from "@/lib/track";
 import { cn } from "@/lib/utils";
+import { ago } from "@/lib/ago";
 
 // Low power mode: a short glitch, the page's colour drains away, and it stays
 // black and white until the visitor presses the button. What sets it off:
@@ -43,11 +44,6 @@ function busy(lastPress: number) {
     if (document.documentElement.hasAttribute("data-solar-view") || document.querySelector("[data-defense-mode], [data-no-tilt]:hover, [data-no-tilt]:focus-within")) return true;
     return [...document.querySelectorAll("[role='dialog'], [role='alertdialog'], [aria-modal='true']")].some((e) => e.checkVisibility?.() ?? true);
 }
-
-const ago = (ms: number) => {
-    const min = Math.max(1, Math.round(ms / 60_000));
-    return min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`;
-};
 
 export function LowPower() {
     const reduce = useReducedMotion();
@@ -115,17 +111,18 @@ export function LowPower() {
         let flare: { cls: string; at: string } | null = null;
         let outage = false; // one not yet shown
         let had = false; // night or a flare already, this visit
+        let back = false; // the notice says we're online again
 
         const check = () => {
-            if (outage && !navigator.onLine && on.current !== "offline" && !busy(lastPress)) {
-                outage = false;
+            if (outage && !navigator.onLine && (on.current !== "offline" || back) && !busy(lastPress)) {
+                outage = back = false;
                 return start({ why: "offline", title: "Connection lost.", text: "Running on backup power. What's already loaded still works." });
             }
             if (had || on.current || performance.now() - arrived < SETTLE_MS || busy(lastPress)) return;
             if (flare && stored("low-power-flare") !== flare.at) {
                 had = true;
                 stored("low-power-flare", flare.at);
-                return start({ why: "flare", title: `Solar flare, class ${flare.cls}.`, text: `A real one, ${ago(Date.now() - Date.parse(flare.at))}, measured by NOAA. Low power mode.` });
+                return start({ why: "flare", title: `Solar flare, class ${flare.cls}.`, text: `A real one, ${ago(Date.parse(flare.at))}, measured by NOAA. Low power mode.` });
             }
             const now = new Date();
             // (the date it is this night: the same from midnight to 5am)
@@ -145,6 +142,7 @@ export function LowPower() {
         const online = () => {
             outage = false;
             if (on.current === "offline") {
+                back = true;
                 setNotice({ why: "offline", title: "You're back online.", text: "Main power is ready when you are." });
                 setFolded(false);
             }

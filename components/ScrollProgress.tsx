@@ -10,9 +10,11 @@ import {
     useReducedMotion,
     type MotionValue,
 } from "framer-motion";
-import { RocketIcon } from "./ui/rocket"; // Reusing your existing icon
+import { RocketIcon } from "./ui/rocket";
 import { CalmLoop } from "./ui/calm-loop";
 import { useMedia } from "@/lib/use-media";
+import { SECTIONS } from "@/constants/sections";
+import { offsetTopOf } from "@/lib/offset-top";
 
 // On desktop the side rail (ui/flight-path.tsx) shows where you are, so this
 // bar would say it twice: it shows only where the rail doesn't (below lg, and
@@ -22,17 +24,9 @@ const BAR_ONLY_WITHOUT_RAIL = "lg:hidden [@media(max-height:540px)]:lg:block";
 const BAR_SHOWN = "(max-width: 1023.98px), (max-height: 540px)";
 
 // Sections the rocket "passes" - used for checkpoints and the live label
-const SECTIONS = [
-    { id: "about-me", label: "About" },
-    { id: "workex", label: "Work" },
-    { id: "education", label: "Education" },
-    { id: "skills-achievements", label: "Skills" },
-    { id: "projects", label: "Projects" },
-    { id: "publications", label: "Publications" },
-    { id: "contact", label: "Contact" },
-];
+const SHORT: Record<string, string> = { workex: "Work", "skills-achievements": "Skills", publications: "Publications", contact: "Contact" };
+const STOPS = SECTIONS.map((s) => ({ id: s.id, label: SHORT[s.id] ?? s.label }));
 
-// A checkpoint star that dims before the rocket reaches it and pops bright after
 // A small amber "station" bead sitting on the route, brightening as it's passed
 const Checkpoint = ({ progress, frac }: { progress: MotionValue<number>; frac: number }) => {
     const range: [number, number] = [Math.max(0, frac - 0.025), frac];
@@ -159,21 +153,10 @@ export const ScrollProgress = () => {
     // Measure each section's position: frac (bar position) + top (absolute, for the label)
     const [checkpoints, setCheckpoints] = useState<{ label: string; frac: number; top: number }[]>([]);
     useEffect(() => {
-        // Layout position up the offset chain - immune to the reveal animations'
-        // translateY (getBoundingClientRect would include those transforms).
-        const offsetTopOf = (el: HTMLElement) => {
-            let y = 0;
-            let node: HTMLElement | null = el;
-            while (node) {
-                y += node.offsetTop;
-                node = node.offsetParent as HTMLElement | null;
-            }
-            return y;
-        };
         const measure = () => {
             const max = document.documentElement.scrollHeight - window.innerHeight;
             if (max <= 0) return;
-            const cps = SECTIONS.map((s) => {
+            const cps = STOPS.map((s) => {
                 const el = document.getElementById(s.id);
                 if (!el) return null;
                 const top = offsetTopOf(el);
@@ -212,7 +195,7 @@ export const ScrollProgress = () => {
         const center = window.scrollY + window.innerHeight / 2;
         let current = checkpoints[0].label;
         for (const c of checkpoints) if (center >= c.top) current = c.label;
-        setLabel((prev) => (prev === current ? prev : current));
+        setLabel(current);
     });
 
     // Fire an arrival burst when the ROCKET (spring-lagged position) actually
@@ -235,7 +218,8 @@ export const ScrollProgress = () => {
             finaleArmed.current = false;
             setFinaleActive(true);
             setFinaleKey((k) => k + 1);
-        } else if (v < 0.85) {
+        } else if (v < 0.85 && scrollYProgress.get() < 0.85) {
+            // (the page itself, not only the spring, which starts from 0 on a reload)
             finaleArmed.current = true;
         }
     });
@@ -275,7 +259,7 @@ export const ScrollProgress = () => {
                 />
             </motion.div>
 
-            {/* Checkpoint stars at each section */}
+            {/* A station bead at each section */}
             {!shouldReduceMotion &&
                 checkpoints.map((c, i) => (
                     <Checkpoint key={`${c.label}-${i}`} progress={scrollYProgress} frac={c.frac} />
@@ -294,7 +278,6 @@ export const ScrollProgress = () => {
                 />
             </div>
 
-            {/* Arrival burst */}
             {burstKey > 0 && !shouldReduceMotion && <ArrivalBurst key={`burst-${burstKey}`} />}
 
             {/* Trailing sparks */}

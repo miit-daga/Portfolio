@@ -120,7 +120,6 @@ export const GuestbookSignal = () => {
                 /* ignore */
             }
             set({ entries: [entry, ...state.entries].slice(0, 30), total: state.total + 1, fresh: entry.id });
-            window.dispatchEvent(new CustomEvent("guestbook-signed", { detail: { name: entry.name } }));
             setMessage("");
             setEditing(false);
             setStatus({ kind: "sent", text: "Signal received. Yours is the amber one." });
@@ -129,8 +128,6 @@ export const GuestbookSignal = () => {
             setStatus({ kind: "error", text: "The signal did not get through. Try again?" });
         }
     };
-
-    const count = s.total;
 
     return (
         <div className="flex w-full max-w-md flex-col items-center gap-1.5">
@@ -201,9 +198,9 @@ export const GuestbookSignal = () => {
                         exit={{ opacity: 0, y: 6 }}
                         transition={{ duration: 0.18 }}
                     >
-                        {count ? (
+                        {s.total ? (
                             <span>
-                                <Odometer rollIn value={count} /> {count === 1 ? "signal" : "signals"} received
+                                <Odometer rollIn value={s.total} /> {s.total === 1 ? "signal" : "signals"} received
                             </span>
                         ) : (
                             "Nothing heard yet"

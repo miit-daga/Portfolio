@@ -1,23 +1,23 @@
 "use client"
 
 import { useState, useCallback, useEffect, useRef } from "react"
-import { m, AnimatePresence, useReducedMotion } from "framer-motion"
+import { m, useReducedMotion } from "framer-motion"
 import { Porthole } from "./ui/porthole"
 import { useLean } from "./entry/lean"
-import { makeSky, whenSteady, type Sky } from "./entry/sky"
+import { makeSky, whenSteady, type Entry, type Sky } from "./entry/sky"
 import { openSound, playBigBang, playPorthole, shutSound, wakeSound } from "./entry/sound"
 import { BANG_AT, COLLAPSE_MS } from "./entry/times"
 
-// The one style for every small label on this screen (the portal's ENTER, the
-// press hint, the entry picker): same face, size and spacing; only colour varies
+// The style of the small labels on this screen (the press hint, the entry picker):
+// same face, size and spacing; only colour varies. ENTER is a step larger
 const LABEL = "font-mono text-[11px] uppercase tracking-[0.25em]";
 
 interface EnterScreenProps {
     onAnimationComplete: () => void
     /** Called as the transition starts, so the site can render behind it and be revealed, not swapped in */
-    onReveal?: () => void
+    onReveal: () => void
     /** The entry to start on (the Big Bang after a Big Crunch); otherwise the porthole */
-    variant?: "bang" | "porthole"
+    variant?: Entry
 }
 
 const ENTRIES = [
@@ -41,7 +41,7 @@ const LEAVING = {
 
 export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScreenProps) => {
     // The visitor picks the entry under the portal, fresh each time
-    const [choice, setChoice] = useState<"bang" | "porthole">(variant ?? "porthole")
+    const [choice, setChoice] = useState<Entry>(variant ?? "porthole")
     // the page reads what to start on (a Big Crunch just happened) after this
     // screen is already up, as it is in the page from the start
     useEffect(() => {
@@ -93,7 +93,7 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
         if (!reduce) wakeSound()
         // The site goes up behind the black, which takes the browser a few frames: the press
         // shows meanwhile, and the entry sets off once they come steadily again
-        onReveal?.()
+        onReveal()
         if (reduce) {
             shutSound()
             return void setTimeout(onAnimationComplete, 450)
@@ -177,11 +177,9 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
                     whileHover={reduce ? undefined : { scale: 1.05 }}
                     whileTap={reduce ? undefined : { scale: 0.97 }}
                 >
-                    {/* Rotating dashed outer ring */}
                     <span className="absolute inset-0 animate-[spin_28s_linear_infinite] rounded-full border border-dashed border-teal-400/35 motion-reduce:animate-none" />
                     {/* Porthole: a live glimpse of the site behind the glass, under the ring */}
                     <Porthole reduce={reduce} />
-                    {/* Glowing portal ring */}
                     <span className="absolute inset-2.5 rounded-full border border-teal-400/70 bg-teal-500/[0.06] shadow-[0_0_24px_rgba(45,212,191,0.3),inset_0_0_22px_rgba(45,212,191,0.15)] transition-all duration-300 group-hover:border-teal-300 group-hover:shadow-[0_0_42px_rgba(45,212,191,0.5),inset_0_0_30px_rgba(45,212,191,0.22)]" />
                     {/* (the label style, one step larger: it is the main button) */}
                     <span className="relative z-10 font-mono text-[13px] font-medium uppercase tracking-[0.25em] text-teal-300 transition-colors group-hover:text-white">
@@ -251,19 +249,16 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
           </div>
 
             {/* The singularity: everything in one bright point, pulsing, then the bang */}
-            <AnimatePresence>
-                {going && !porthole && (
-                    <m.div
-                        key="point"
-                        aria-hidden
-                        className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 rounded-full"
-                        style={{ x: "-50%", y: "-50%", background: "radial-gradient(circle, #ffffff 0%, #ffffff 7%, #ccfbf1 14%, rgba(45,212,191,0.6) 30%, rgba(99,102,241,0.18) 50%, transparent 70%)" }}
-                        initial={{ scale: 0, opacity: 0 }}
-                        animate={banged ? { scale: [1, 4], opacity: [1, 0] } : { scale: [0, 0.3, 0.6, 0.42, 0.9], opacity: [0, 0.7, 1, 0.85, 1] }}
-                        transition={banged ? { duration: 0.6, ease: "easeOut" } : { duration: BANG_AT / 1000, times: [0, 0.55, 0.72, 0.86, 1] }}
-                    />
-                )}
-            </AnimatePresence>
+            {going && !porthole && (
+                <m.div
+                    aria-hidden
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 rounded-full"
+                    style={{ x: "-50%", y: "-50%", background: "radial-gradient(circle, #ffffff 0%, #ffffff 7%, #ccfbf1 14%, rgba(45,212,191,0.6) 30%, rgba(99,102,241,0.18) 50%, transparent 70%)" }}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={banged ? { scale: [1, 4], opacity: [1, 0] } : { scale: [0, 0.3, 0.6, 0.42, 0.9], opacity: [0, 0.7, 1, 0.85, 1] }}
+                    transition={banged ? { duration: 0.6, ease: "easeOut" } : { duration: BANG_AT / 1000, times: [0, 0.55, 0.72, 0.86, 1] }}
+                />
+            )}
         </m.div>
     )
 }

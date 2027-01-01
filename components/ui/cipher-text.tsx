@@ -1,16 +1,13 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
-import { cn } from "@/lib/utils";
 
 const CHARS = "-_~=\\/[]{}!@#$%^&*()+<>";
 
 export const CipherText = ({
     text,
-    className,
 }: {
     text: string;
-    className?: string;
 }) => {
     const [displayText, setDisplayText] = useState(text); // Start with text for SEO
     const elementRef = useRef<HTMLSpanElement>(null);
@@ -66,7 +63,7 @@ export const CipherText = ({
     }, [isInView, text, reduce]);
 
     return (
-        <span ref={elementRef} className={cn(className)}>
+        <span ref={elementRef}>
             {/* Real text for screen readers, search engines, and copy/paste;
                 the animated glyphs below are presentation-only. */}
             <span className="sr-only">{text}</span>
