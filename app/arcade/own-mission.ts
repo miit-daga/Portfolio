@@ -107,7 +107,7 @@ export function decodeMission(code: string): { pieces: Piece[]; flight: Probe; s
     }
     if (pieces.filter((p) => p.target).length !== 1 || !pieces.every((p) => !p.target || canBeTarget(p.kind)) || wrongWith(pieces)) return null;
     const shot = { angle: Number(m[2]) / 1e5, power: Number(m[3]) / 1e5, t: Number(m[4]) / 1000 };
-    if (shot.power < 0.1 || shot.power > 1 || shot.t > 600) return null;
+    if (shot.power < 0.1 || shot.power > 1 || shot.t > 9999) return null;
     const flight = fly(toLevel(pieces), shot.angle, shot.power, shot.t);
     return flight.state === "arrived" ? { pieces, flight, shot } : null;
 }

@@ -308,7 +308,7 @@ export async function POST(request: Request) {
     const a = Number(angle);
     const pw = Number(power);
     const t = daily ? 0 : Number(rawT ?? 0);
-    if ((!daily && !isMission(m)) || !Number.isFinite(a) || !Number.isFinite(pw) || pw < 0.1 || pw > 1 || !Number.isFinite(t) || t < 0 || t > 600) {
+    if ((!daily && !isMission(m)) || !Number.isFinite(a) || !Number.isFinite(pw) || pw < 0.1 || pw > 1 || !Number.isFinite(t) || t < 0 || t > 9999) {
       return NextResponse.json({ error: daily ? "Send the winning shot: its angle and power." : "Send the winning shot: the mission, its angle, power and launch time." }, { status: 400 });
     }
     if (!daily) day = m;
