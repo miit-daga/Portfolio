@@ -180,6 +180,15 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
   // Easter egg: clicking the ISS halts it mid-orbit and opens a modal.
   // The canvas is pointer-transparent, so hit-test window clicks by position.
   useEffect(() => {
+    // The station held where it is, and its next words
+    const openIss = () => {
+      issFactIdx.current = (issFactIdx.current + 1) % ISS_FACTS.length
+      issSarcasmIdx.current = (issSarcasmIdx.current + 1) % ISS_SARCASM.length
+      issPausedRef.current = true
+      setIssModal({ sarcasm: ISS_SARCASM[issSarcasmIdx.current], fact: ISS_FACTS[issFactIdx.current] })
+      // Telemetry is prefetched and kept fresh, so it appears instantly
+      setIssTelemetry(issTelemetryRef.current)
+    }
     const onClick = (e: MouseEvent) => {
       if (issPausedRef.current || skyDraggedRef.current) return
       const target = e.target as Element | null
@@ -194,24 +203,14 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         const body = solarRef.current?.hitTest(e.clientX, e.clientY)
         if (body && body.name !== "Sun" && (body.dist ?? Infinity) < Math.hypot(dx, dy)) continue
         if (dx * dx + dy * dy <= 16 * 16) {
-          issFactIdx.current = (issFactIdx.current + 1) % ISS_FACTS.length
-          issSarcasmIdx.current = (issSarcasmIdx.current + 1) % ISS_SARCASM.length
-          issPausedRef.current = true
-          setIssModal({ sarcasm: ISS_SARCASM[issSarcasmIdx.current], fact: ISS_FACTS[issFactIdx.current] })
-          // Telemetry is prefetched and kept fresh, so it appears instantly
-          setIssTelemetry(issTelemetryRef.current)
+          openIss()
           return
         }
       }
     }
     // Hailed from the command palette: the same transmission, no aiming needed
     const onHail = () => {
-      if (issPausedRef.current) return
-      issFactIdx.current = (issFactIdx.current + 1) % ISS_FACTS.length
-      issSarcasmIdx.current = (issSarcasmIdx.current + 1) % ISS_SARCASM.length
-      issPausedRef.current = true
-      setIssModal({ sarcasm: ISS_SARCASM[issSarcasmIdx.current], fact: ISS_FACTS[issFactIdx.current] })
-      setIssTelemetry(issTelemetryRef.current)
+      if (!issPausedRef.current) openIss()
     }
     window.addEventListener("click", onClick)
     window.addEventListener("iss-hail", onHail)
@@ -428,10 +427,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
   useEffect(() => {
     if (!issModalOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return
-      setIssModal(null)
-      setIssTelemetry(null)
-      issPausedRef.current = false
+      if (e.key === "Escape") closeIssModal()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
