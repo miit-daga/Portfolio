@@ -619,10 +619,8 @@ export const FloatingNav = ({
 
       <div className="lg:hidden">
         <motion.button
-          key="mobile-nav-trigger"
           initial={{ y: -100, opacity: 0 }}
           animate={{ y: shouldShow ? 0 : -100, opacity: shouldShow ? 1 : 0 }}
-          exit={{ y: -100, opacity: 0 }}
           transition={{ duration: 0.2, ease: "easeInOut" }}
           onClick={toggleMenu}
           className={cn(
