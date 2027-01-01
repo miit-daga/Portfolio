@@ -1,6 +1,7 @@
 // The arcade's daily seed, shared by the games and the server (no three.js here).
 
 import { dayKey } from "@/lib/utils";
+import { mulberry32 } from "@/lib/seeded";
 
 /** Today, in UTC ("2026-09-25"): the key for the arcade's daily games. */
 export const todayKey = () => dayKey();
@@ -11,12 +12,6 @@ export const todayKey = () => dayKey();
 export function seededRandom(key: string) {
     let h = 1779033703 ^ key.length;
     for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 3432918353), (h = (h << 13) | (h >>> 19));
-    let a = h >>> 0;
-    return () => {
-        a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+    return mulberry32(h >>> 0);
 }
 
