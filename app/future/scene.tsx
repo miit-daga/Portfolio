@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { makePainter } from "@/app/star/paint";
 import { onBeat } from "@/lib/calm";
 import { EARTHS, MOMENTS, earthAt, momentIn, skyAt, sunAt, type Left } from "@/lib/future";
-import { gsap, useMotion } from "@/lib/motion";
+import { gsap, isCalm, useMotion } from "@/lib/motion";
 
 // What the far future looks like (future.tsx): the sky, the Sun (painted live, as the
 // visitors' star is), the Earth, each of its faces over the last, and what's left of this
@@ -31,7 +31,7 @@ function Sun({ years }: { years: Years }) {
         const cv = canvas.current;
         const painter = cv && makePainter(cv);
         if (!painter) return;
-        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const calm = isCalm();
         const undo = onBeat((now) => {
             const s = sunAt(years.current);
             const wide = cv.clientWidth > cv.clientHeight;
