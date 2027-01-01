@@ -622,9 +622,9 @@ export const FloatingNav = ({
             onMouseLeave={() => setPreview((p) => (p === "resume" ? null : p))}
             className="relative block"
           >
-            <button
+            <span
               className={cn(
-                "text-sm font-bold relative px-4 py-2 rounded-full",
+                "inline-block text-sm font-bold relative px-4 py-2 rounded-full",
                 "transition-colors duration-300 ease-in-out",
                 isAtVeryTop && visible
                   ? "border border-white/[0.3] hover:bg-white/[0.1]"
@@ -633,7 +633,7 @@ export const FloatingNav = ({
             >
               <span>Resume</span>
               <span className="absolute inset-x-0 w-1/2 mx-auto -bottom-px h-px" />
-            </button>
+            </span>
             <AnimatePresence>
               {preview === "resume" && (
                 <motion.span
