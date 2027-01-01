@@ -11,7 +11,6 @@ import { RESUME_PAGE_ABSOLUTE } from "@/lib/resume";
 // a hologram over its corner, a chip, and a barcode that scans (it says the site's
 // address). It tilts with the cursor, the light sliding over it; a click or tap turns
 // it over to a QR code for the resume.
-// The on-site resume page, so a scan lands on the site rather than in Drive
 export const BARCODE = "MIITDAGA.IN";
 /** The hologram's colours, round and back to the first. */
 export const HOLO = ["#7ef9e4", "#8fb8ff", "#d6a5ff", "#ffb3d1", "#ffe9a3", "#a6ffcb", "#7ef9e4"];
@@ -152,6 +151,7 @@ const Back = () => (
         <div className="absolute inset-x-0 top-6 h-11 bg-[linear-gradient(180deg,#1a1512,#070605_30%,#0d0a08)]" />
         <div className="absolute left-6 top-[88px] flex items-center gap-5">
             <div className="rounded-md bg-[#eef1ee] p-2">
+                {/* the on-site resume page, so a scan lands on the site rather than in Drive */}
                 <QRCodeSVG value={RESUME_PAGE_ABSOLUTE} size={104} bgColor="#eef1ee" fgColor="#0b0f14" level="M" />
             </div>
             <div className="w-[210px]">
