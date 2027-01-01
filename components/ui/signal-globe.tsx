@@ -578,10 +578,9 @@ export const SignalGlobe = () => {
                 const b = project(rot(arcPoint(t1)));
                 const front = a.z > 0 && b.z > 0;
                 // Violet at the visitor's end fading to teal at the base
-                const mix = t0;
-                const cr = Math.round(167 + (45 - 167) * mix);
-                const cg = Math.round(139 + (212 - 139) * mix);
-                const cb = Math.round(250 + (191 - 250) * mix);
+                const cr = Math.round(167 + (45 - 167) * t0);
+                const cg = Math.round(139 + (212 - 139) * t0);
+                const cb = Math.round(250 + (191 - 250) * t0);
                 ctx.strokeStyle = `rgba(${cr},${cg},${cb},${front ? 0.95 : 0.12})`;
                 ctx.lineWidth = front ? 2 : 1;
                 ctx.beginPath();
