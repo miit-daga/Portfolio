@@ -30,8 +30,7 @@ export function useSession<T extends string>(key: string, init: T, allowed: read
         } catch {
             /* ignore */
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [key, allowed]);
     const set = (next: T) => {
         setV(next);
         try {
