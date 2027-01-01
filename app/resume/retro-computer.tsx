@@ -344,7 +344,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                                     />
                                     {booted && (
                                         <>
-                                            <MarkBar marks={marks} onMatch={() => floppy === "match" && setMode("disk")} />
+                                            <MarkBar marks={marks} onMatch={() => (floppy === "match" ? setMode("disk") : insertDisk("match"))} />
                                             {/* zoom */}
                                             <div className="absolute right-3 top-3 z-10 flex items-center overflow-hidden rounded-full border border-white/15 bg-black/70 font-mono text-[10px] text-neutral-300 opacity-60 backdrop-blur-sm transition-opacity hover:opacity-100">
                                                 <button type="button" onClick={() => zoomBy(-1)} disabled={zoom === ZOOMS[0]} aria-label="Zoom out" className="px-2.5 py-1 hover:bg-white/10 disabled:opacity-30">
