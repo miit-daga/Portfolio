@@ -86,7 +86,7 @@ void main() {
         float dotKm = t * pixel / max(.12, sqrt(max(0., 1. - near * near / (R * R))));
         vec3 land = ground(n, dotKm);
         // clouds, two km up, parting over the town so it can be seen
-        vec2 km = vec2(n.x, n.y + 0.) * R - vec2(0., back * R);
+        vec2 km = n.xy * R - vec2(0., back * R);
         float high = smoothstep(120., 700., h);
         float apart = mix(smoothstep(.25, 1.5, length(km) / max(3., h * .5)), 1., high);
         float puff = h > 2. ? mix(puffs(km, dotKm) * .92, pow(textureLod(clouds, onGlobe(n), max(0., log2(dotKm / 20.))).r, 1.5) * .85, high) * apart : 0.;
