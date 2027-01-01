@@ -448,7 +448,6 @@ html[data-solar-view] [data-hide-in-solar-view] {
     animation: none !important;
   }
   .meteor-border::before,
-  .meteor-border:hover::before,
   .meteor-border.meteor-active::before,
   .pulse-border::before {
     animation: none;
