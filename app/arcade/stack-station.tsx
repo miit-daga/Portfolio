@@ -1003,7 +1003,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             if (score() >= 24) award("geo");
             if (score() >= 50) award("moon");
             // a mark on the climb, passed
-            const mark = MARKS.find((m) => m.n === score() && m.say);
+            const mark = MARKS.find((m) => m.n === score());
             if (mark) setNote({ text: mark.say, at: Date.now() });
             else if (score() === PAST_MOON) setNote({ text: "Past the Moon · on and on", at: Date.now() });
             visit(score());
@@ -1123,7 +1123,6 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         // a Crew Dragon, in from the side to the module above the hub, where it stays
         const dockDragon = () => {
             const l = layers[1];
-            if (!l) return;
             const d = dragon();
             d.rotation.z = Math.PI / 2; // its nose toward the station
             const at = l.w / 2 + 0.38;
@@ -1334,7 +1333,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             }
             if (phase === "playing") quality.frame(frameMs);
             // the sliding module, back and forth
-            if (moving && phase === "playing" && sim.moving) {
+            if (moving && phase === "playing") {
                 const at = movingAt(sim, clock() - moving.since);
                 moving.group.position.set(at.x, at.y, at.z);
             }
