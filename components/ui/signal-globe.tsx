@@ -568,6 +568,16 @@ export const SignalGlobe = () => {
             return slerp(vFrom, vTo, t).map((c) => c * lift) as Vec3;
         };
 
+        const glowDot = (p: { x: number; y: number }, r: number, fill: string, glow: string, blur: number) => {
+            ctx.fillStyle = fill;
+            ctx.shadowColor = glow;
+            ctx.shadowBlur = blur;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        };
+
         /** What goes on over it: the arc and its ends, the ISS, a ping. */
         const drawSignals = (rot: Turn, project: Project, t: number, now: number, follow: Iss | null) => {
             // Signal arc, lifted off the surface
@@ -593,22 +603,10 @@ export const SignalGlobe = () => {
             const pFrom = project(rot(vFrom));
             const pTo = project(rot(vTo));
             if (far && pFrom.z > 0) {
-                ctx.fillStyle = "#a5d6f0";
-                ctx.shadowColor = "rgba(125,196,232,0.9)";
-                ctx.shadowBlur = 6;
-                ctx.beginPath();
-                ctx.arc(pFrom.x, pFrom.y, 2.5, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.shadowBlur = 0;
+                glowDot(pFrom, 2.5, "#a5d6f0", "rgba(125,196,232,0.9)", 6);
             }
             if (pTo.z > 0) {
-                ctx.fillStyle = "#5eead4";
-                ctx.shadowColor = "rgba(45,212,191,1)";
-                ctx.shadowBlur = 8;
-                ctx.beginPath();
-                ctx.arc(pTo.x, pTo.y, 3, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.shadowBlur = 0;
+                glowDot(pTo, 3, "#5eead4", "rgba(45,212,191,1)", 8);
                 // Beacon ring breathing around the base station
                 const ring = (t % 2.6) / 2.6;
                 ctx.strokeStyle = `rgba(94,234,212,${(0.7 * (1 - ring)).toFixed(3)})`;
@@ -673,13 +671,7 @@ export const SignalGlobe = () => {
                     const leg = u < 0.5 ? u * 2 : 2 - u * 2;
                     const pp = project(rot(arcPoint(leg)));
                     if (pp.z > -0.05) {
-                        ctx.fillStyle = "#fef3c7";
-                        ctx.shadowColor = "rgba(252,211,77,1)";
-                        ctx.shadowBlur = 12;
-                        ctx.beginPath();
-                        ctx.arc(pp.x, pp.y, 3.4, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.shadowBlur = 0;
+                        glowDot(pp, 3.4, "#fef3c7", "rgba(252,211,77,1)", 12);
                     }
                     const flash = (at: { x: number; y: number; z: number }, k: number) => {
                         if (at.z <= 0 || k < 0 || k > 1) return;
@@ -699,13 +691,7 @@ export const SignalGlobe = () => {
                 const u = (t % 2.6) / 2.6;
                 const pp = project(rot(arcPoint(u)));
                 if (pp.z > -0.05) {
-                    ctx.fillStyle = "#ffffff";
-                    ctx.shadowColor = "rgba(153,246,228,0.95)";
-                    ctx.shadowBlur = 9;
-                    ctx.beginPath();
-                    ctx.arc(pp.x, pp.y, 2.2, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
+                    glowDot(pp, 2.2, "#ffffff", "rgba(153,246,228,0.95)", 9);
                 }
             }
         };
