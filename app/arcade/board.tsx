@@ -131,13 +131,14 @@ export function Board({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(post),
             });
-            const d = await r.json();
+            // (before the body's read: a host's own error page isn't JSON)
             if (r.status >= 500 || r.status === 429) {
                 writePending([...readPending(), post]);
                 setState("done");
                 setError("The leaderboard is busy right now. Your score is kept here and will post automatically next time.");
                 return;
             }
+            const d = await r.json();
             if (!r.ok) throw new Error(d?.error || "Could not post that.");
             setRows(d.board);
             setRank(d.rank ?? null);
