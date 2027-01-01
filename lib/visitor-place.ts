@@ -5,7 +5,8 @@ const num = (s: string | null) => {
     const n = parseFloat(s ?? "");
     return Number.isFinite(n) ? n : null;
 };
-function decoded(s: string | null) {
+/** A header or query value, percent-decoded (Vercel encodes city names) and cut short. */
+export function decoded(s: string | null) {
     if (!s) return null;
     try {
         return decodeURIComponent(s).slice(0, 60);
