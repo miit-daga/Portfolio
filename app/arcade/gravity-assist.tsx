@@ -1499,17 +1499,19 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             window.setTimeout(() => setShared("idle"), 2500);
             return;
         }
-        await send(`${window.location.origin}/arcade?game=assist&m=${ready.code}`, `I built a Gravity Assist mission, and reached ${r.body} in ${fmtTime(ready.cs)}. Can you do it faster?`, "A Gravity Assist mission");
-        trackEvent("own_mission_shared");
+        const out = await send(`${window.location.origin}/arcade?game=assist&m=${ready.code}`, `I built a Gravity Assist mission, and reached ${r.body} in ${fmtTime(ready.cs)}. Can you do it faster?`, "A Gravity Assist mission");
+        if (out) trackEvent("own_mission_shared");
     };
     const send = async (url: string, text: string, title: string) => {
         try {
             if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
                 await navigator.share({ title, text, url });
-                return;
+                return true;
             }
             await navigator.clipboard.writeText(`${text} ${url}`);
             setShared("copied");
+            window.setTimeout(() => setShared("idle"), 2500);
+            return true;
         } catch (e) {
             // (a closed share sheet isn't a failure)
             if ((e as Error)?.name !== "AbortError") setShared("failed");
