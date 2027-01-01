@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isCrude, plainText } from "@/lib/words";
-import { clientIp, limited, readJson, refuseUnlessAdmin, salt } from "@/lib/guard";
+import { clientIp, limited, readJson, refuseUnlessAdmin, hashIp } from "@/lib/guard";
 import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile, LOCAL_MEMORY } from "@/lib/store";
 import { GAMES, GAME_KEYS, isGameKey, type GameKey } from "@/constants/games";
 import { dailyMission, dayKey, isDayKey } from "@/app/arcade/assist-daily";
@@ -118,14 +118,6 @@ let memory: Stored | null = null;
 function gistId(): string | undefined {
   if (LOCAL_MEMORY) return "memory";
   return storeReady() ? "store" : undefined;
-}
-
-async function hashIp(ip: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt()}:${ip}`));
-  return Array.from(new Uint8Array(digest))
-    .slice(0, 8)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
 }
 
 // (a new one each time: a post changes what it was given)
@@ -373,7 +365,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Pick a different name." }, { status: 400 });
   }
 
-  const ipHash = await hashIp(clientIp(request));
+  const ipHash = hashIp(clientIp(request));
 
   if (REDIS()) {
     try {

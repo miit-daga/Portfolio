@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isCrude, plainText } from "@/lib/words";
-import { clientIp, limited, readJson, refuseUnlessAdmin, salt } from "@/lib/guard";
+import { clientIp, hashIp, limited, readJson, refuseUnlessAdmin } from "@/lib/guard";
 import { readFile, storeReady, writeFile } from "@/lib/store";
 
 // Terminal guestbook, stored as a JSON file inside a GitHub gist so it needs no
@@ -31,15 +31,6 @@ type Entry = {
 };
 
 type PublicEntry = Omit<Entry, "ipHash">;
-
-async function hashIp(ip: string): Promise<string> {
-  const data = new TextEncoder().encode(`${salt()}:${ip}`);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(digest))
-    .slice(0, 8)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
 
 async function readEntries(): Promise<Entry[]> {
   const raw = await readFile(GIST_FILE);
@@ -168,7 +159,7 @@ export async function POST(request: Request) {
   if (await limited(request, "sign", MAX_PER_DAY * 3, 86_400)) {
     return NextResponse.json({ error: `That is ${MAX_PER_DAY} for today. Come back tomorrow.` }, { status: 429 });
   }
-  const ipHash = await hashIp(clientIp(request));
+  const ipHash = hashIp(clientIp(request));
 
   try {
     const entries = await book;
