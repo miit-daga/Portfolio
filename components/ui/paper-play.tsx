@@ -253,8 +253,8 @@ function PatentPlay() {
             <Say>
                 {took !== null
                     ? took < 2.5
-                        ? `${took.toFixed(1)} seconds. You beat its stated limit of 2.5, on one leaf. It does this for five crops.`
-                        : `${took.toFixed(1)} seconds. The system takes under 2.5, and covers five crops.`
+                        ? `${(Math.floor(took * 10) / 10).toFixed(1)} seconds. You beat its stated limit of 2.5, on one leaf. It does this for five crops.`
+                        : `${(Math.floor(took * 10) / 10).toFixed(1)} seconds. The system takes under 2.5, and covers five crops.`
                     : running
                       ? `Tap the brown spots: ${found.length} of ${spots.length} found.`
                       : "Three brown spots will appear on the leaf. Tap them as fast as you can."}
