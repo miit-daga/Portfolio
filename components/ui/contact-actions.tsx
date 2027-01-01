@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { IconAddressBook, IconCamera, IconDownload, IconPhotoUp, IconTicket, IconTrash, IconX } from "@tabler/icons-react";
 import { drawPass } from "./visitor-pass";
+import { savedCallsign } from "@/lib/guestbook";
 
 // Two actions under the crew ID card:
 //   Save contact  - a real vCard, so the details land in the visitor's phone
@@ -95,15 +96,7 @@ export function saveContact() {
 
 // --- Visitor pass ---------------------------------------------------------
 
-function readCallsign(): string {
-    try {
-        const saved = sessionStorage.getItem("visitor-callsign");
-        if (saved) return saved;
-    } catch {
-        /* ignore */
-    }
-    return `VISITOR-${10 + Math.floor(Math.random() * 90)}`;
-}
+const readCallsign = () => savedCallsign() || `VISITOR-${10 + Math.floor(Math.random() * 90)}`;
 
 function readOrigin(): string {
     try {

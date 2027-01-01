@@ -15,6 +15,7 @@ import { SwapText } from "@/components/ui/copied-swap";
 import { MatchDisk } from "./match-disk";
 import type { Match } from "./match";
 import type { Reading } from "./reading";
+import { savedCallsign, signGuestbook } from "@/lib/guestbook";
 
 // The programs on the resume computer's floppies (floppy.tsx). Each fills the
 // screen above the function-key bar while its disk is in drive A:
@@ -208,11 +209,7 @@ function Sign({ phosphor, onDisk, onLabel }: Props) {
     const [again, setAgain] = useState(false);
     const [callsign, setCallsign] = useState("");
     useEffect(() => {
-        try {
-            setCallsign(sessionStorage.getItem("visitor-callsign") ?? "");
-        } catch {
-            /* ignore */
-        }
+        setCallsign(savedCallsign());
     }, []);
 
     const write = async () => {
@@ -220,24 +217,12 @@ function Sign({ phosphor, onDisk, onLabel }: Props) {
         setStatus({ kind: "writing" });
         onDisk(true);
         try {
-            const res = await fetch("/api/guestbook", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: name.trim() || callsign || "anonymous", message: message.trim() }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.entry) throw new Error(data.error || "Write fault writing drive A");
-            // It shows in amber over the station, as a signature made from the main page does
-            try {
-                const mine = JSON.parse(localStorage.getItem("guestbook-mine") || "[]");
-                localStorage.setItem("guestbook-mine", JSON.stringify([...mine, data.entry.id].slice(-20)));
-            } catch {
-                /* ignore */
-            }
-            store.set(LABEL_KEY, data.entry.name);
-            store.set(`${LABEL_KEY}-message`, data.entry.message);
-            setLabel(data.entry.name);
-            onLabel(data.entry.name);
+            const { ok, entry, error } = await signGuestbook(name.trim() || callsign || "anonymous", message.trim());
+            if (!ok || !entry) throw new Error(error || "Write fault writing drive A");
+            store.set(LABEL_KEY, entry.name);
+            store.set(`${LABEL_KEY}-message`, entry.message);
+            setLabel(entry.name);
+            onLabel(entry.name);
             setStatus({ kind: "done" });
             setAgain(false);
             setMessage("");

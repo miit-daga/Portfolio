@@ -4,7 +4,8 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-mot
 import { subscribeIss } from "@/lib/iss";
 import { farOff, KOLKATA, LOWEST, targets, towards, wind, type Look, type Target } from "@/lib/station";
 import type { Station } from "./dish-scene";
-import { ago, readMine, useGuestbook, type Signature } from "./station-guestbook";
+import { ago, useGuestbook } from "./station-guestbook";
+import { readMine, type Signature } from "@/lib/guestbook";
 
 // The contact section's ground station: a big dish, as ISRO and NASA talk to their
 // spacecraft with, turned to something that's really over Kolkata at this moment

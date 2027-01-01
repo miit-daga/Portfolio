@@ -3,6 +3,7 @@ import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { kolkataNow } from "@/lib/kolkata";
+import { signGuestbook } from "@/lib/guestbook";
 
 // The terminal desk's props (desk.tsx), drawn in the scene's design units
 // (1440 x 900). The display and tower are shaped after a pro desktop's: a thin
@@ -626,24 +627,16 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
         if (!message || state === "sending") return;
         setState("sending");
         try {
-            const res = await fetch("/api/guestbook", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.trim(), message }) });
-            const data = await res.json().catch(() => null);
-            if (!res.ok) {
-                setError((data && data.error) || "Could not send it.");
+            const { ok, entry, error } = await signGuestbook(name.trim(), message);
+            if (!ok) {
+                setError(error || "Could not send it.");
                 setState("error");
                 return;
-            }
-            // It shows in amber over the station, as a signature made from the main page does
-            try {
-                const mine = JSON.parse(localStorage.getItem("guestbook-mine") || "[]");
-                localStorage.setItem("guestbook-mine", JSON.stringify([...mine, data?.entry?.id].filter(Boolean).slice(-20)));
-            } catch {
-                /* ignore */
             }
             setSent((s) => [...s, message]);
             setText("");
             setState("sent");
-            onSigned(data?.entry?.name || name.trim() || "Anonymous", message);
+            onSigned(entry?.name || name.trim() || "Anonymous", message);
         } catch {
             setError("No signal. Try again.");
             setState("error");

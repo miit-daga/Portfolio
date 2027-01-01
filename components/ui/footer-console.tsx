@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { SECTIONS } from "@/constants/sections";
 import { FRAGMENT_IDS, FRAGMENTS_STORAGE_KEY } from "./collectibles";
 import { store, visit } from "@/lib/storage";
+import { readMine } from "@/lib/guestbook";
 
 // The footer's console (Contact.tsx):
 //   Clocks        the visitor's time beside Miit's, and how far apart they are
@@ -130,7 +131,7 @@ function readLog(): Log {
         fragments: parse<string[]>(visit.get(FRAGMENTS_STORAGE_KEY), []).length,
         alienCaught: (Number(store.get("alien-caught")) || 0) > 0,
         alienSeen: Number(store.get("alien-sightings")) || 0,
-        signed: parse<string[]>(store.get("guestbook-mine"), []).length > 0,
+        signed: readMine().length > 0,
         callsign: visit.get("visitor-callsign") ?? "VISITOR",
     };
 }
