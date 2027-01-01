@@ -6597,14 +6597,8 @@
             if (ctrl && e.key === 'e') { e.preventDefault(); setLine(v, v.length); return true; }
             if (ctrl && e.key === 'u') { e.preventDefault(); setLine(v.slice(c), 0); return true; }
             if (ctrl && e.key === 'k') { e.preventDefault(); setLine(v.slice(0, c), c); return true; }
-            if (ctrl && e.key === 'w') {
-                e.preventDefault();
-                const start = wordStart(v, c);
-                setLine(v.slice(0, start) + v.slice(c), start);
-                return true;
-            }
             // Alt+Backspace is the other spelling of Ctrl+W on a Mac.
-            if (alt && e.key === 'Backspace') {
+            if ((ctrl && e.key === 'w') || (alt && e.key === 'Backspace')) {
                 e.preventDefault();
                 const start = wordStart(v, c);
                 setLine(v.slice(0, start) + v.slice(c), start);
