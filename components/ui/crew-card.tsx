@@ -12,7 +12,6 @@ import { RESUME_PAGE_ABSOLUTE } from "@/lib/resume";
 // address). It tilts with the cursor, the light sliding over it; a click or tap turns
 // it over to a QR code for the resume.
 // The on-site resume page, so a scan lands on the site rather than in Drive
-const QR_TARGET = RESUME_PAGE_ABSOLUTE;
 const BARCODE = "MIITDAGA.IN";
 
 // Laid out once at 420 by 265 (a real card's shape) and scaled down on phones
@@ -151,7 +150,7 @@ const Back = () => (
         <div className="absolute inset-x-0 top-6 h-11 bg-[linear-gradient(180deg,#1a1512,#070605_30%,#0d0a08)]" />
         <div className="absolute left-6 top-[88px] flex items-center gap-5">
             <div className="rounded-md bg-[#eef1ee] p-2">
-                <QRCodeSVG value={QR_TARGET} size={104} bgColor="#eef1ee" fgColor="#0b0f14" level="M" />
+                <QRCodeSVG value={RESUME_PAGE_ABSOLUTE} size={104} bgColor="#eef1ee" fgColor="#0b0f14" level="M" />
             </div>
             <div className="w-[210px]">
                 <p className="font-display text-[19px] font-bold leading-tight text-white">Scan for my resume</p>
