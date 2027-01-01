@@ -160,7 +160,7 @@ const EFFECTS: Record<NonNullable<Effect>, { text: string; look: string }> = {
     supply: { text: "Supply ship waiting · land a Perfect to dock it", look: "border-emerald-300/40 text-emerald-200" },
     debris: { text: "Debris · knocked in faster", look: "border-rose-300/40 text-rose-200" },
 };
-type Hud = { effect: Effect; drops: number[]; daily: boolean; score: number; best: number; phase: Phase; perfect: number; streak: number; newBest: boolean };
+type Hud = { effect: Effect; drops: number[]; day: string; daily: boolean; score: number; best: number; phase: Phase; perfect: number; streak: number; newBest: boolean };
 
 // ---- the station's skins, drawn once --------------------------------------
 
@@ -353,7 +353,7 @@ const airFrag = /* glsl */ `
 
 export default function StackStation({ onExit }: { onExit: () => void }) {
     const mount = useRef<HTMLDivElement>(null);
-    const [hud, setHud] = useState<Hud>({ effect: null, drops: [], daily: false, score: 0, best: 0, phase: "ready", perfect: 0, streak: 0, newBest: false });
+    const [hud, setHud] = useState<Hud>({ effect: null, drops: [], day: "", daily: false, score: 0, best: 0, phase: "ready", perfect: 0, streak: 0, newBest: false });
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
     const drop = useRef<() => void>(() => {});
@@ -866,6 +866,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         // Today's station: which side each module comes in from, and how fast
         // it slides, seeded by the date (in the sim), so everyone builds the same one
         let daily = false;
+        let day = ""; // (the day it was built on, which its board is for)
         // (the game's clock: it stops while the game is paused)
         let stoppedAt = 0;
         let stoppedFor = 0;
@@ -920,12 +921,13 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         let shake = 0;
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const score = () => Math.max(0, sim.layers.length - 1);
-        const pushHud = () => setHud({ effect: phase === "playing" ? effectNow() : null, drops: phase === "over" ? drops.slice() : [], daily, score: score(), best, phase, perfect: perfectAt, streak, newBest });
+        const pushHud = () => setHud({ effect: phase === "playing" ? effectNow() : null, drops: phase === "over" ? drops.slice() : [], day, daily, score: score(), best, phase, perfect: perfectAt, streak, newBest });
 
         const begin = (asDaily = daily) => {
             if (asDaily !== live) followIss(asDaily);
             daily = asDaily;
-            sim = newStack(daily ? todayKey() : null);
+            day = todayKey();
+            sim = newStack(daily ? day : null);
             drops = [];
             pause.clear();
             stoppedAt = stoppedFor = 0;
@@ -1586,7 +1588,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                         {hud.phase === "over" && hud.newBest && <p className="mt-1 text-sm text-amber-300">Your tallest station yet!</p>}
                         {hud.phase === "over" &&
                             (hud.daily ? (
-                                <Board key="daily" game="stack-daily" day={todayKey()} score={hud.score} drops={hud.drops} title="Today's station" format={(n) => `${n} ${n === 1 ? "module" : "modules"}`} />
+                                <Board key="daily" game="stack-daily" day={hud.day} score={hud.score} drops={hud.drops} title="Today's station" format={(n) => `${n} ${n === 1 ? "module" : "modules"}`} />
                             ) : (
                                 <Board key="all" game="stack-station" score={hud.score} drops={hud.drops} format={(n) => `${n} ${n === 1 ? "module" : "modules"}`} />
                             ))}
