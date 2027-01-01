@@ -19,9 +19,9 @@ export type Item = { str: string; width: number; height: number; fontName: strin
 /** A link on the page: `rect` is left, foot, right and top. */
 export type PageLink = { url: string; rect: number[] };
 
-/** Where a pattern is found in some text (never an empty match). */
+/** Where a pattern is found in some text. */
 export function spotsOf(text: string, pattern: RegExp) {
-    return [...text.matchAll(pattern)].map((m) => ({ text: m[0], from: m.index ?? 0, to: (m.index ?? 0) + m[0].length })).filter((s) => s.text);
+    return [...text.matchAll(pattern)].map((m) => ({ text: m[0], from: m.index ?? 0, to: (m.index ?? 0) + m[0].length }));
 }
 
 /** A section heading: a whole line in capitals, words and "&" only. */
