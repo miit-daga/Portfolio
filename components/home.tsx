@@ -395,7 +395,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
             {/* Asteroid shooter over the live page (renders null until triggered) */}
             <DefenseMode />
 
-            {/* Peek-a-boo alien after 30s of inactivity */}
+            {/* Peek-a-boo alien after 10s of inactivity */}
             {!isImploding && <IdleAlien />}
 
             {/* Who else is aboard right now (the flight path's other ships, the footer's line) */}
