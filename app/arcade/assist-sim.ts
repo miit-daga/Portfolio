@@ -35,7 +35,7 @@ export type Level = {
 // The missions are laid out for a top speed of 30; everything runs SLOW
 // times slower (gravity by its square, orbits by it), which follows exactly
 // the same paths, only at a pace you can watch
-const SLOW = 1.9;
+export const SLOW = 1.9;
 export const VMAX = 30 / SLOW;
 const G = 1 / (SLOW * SLOW);
 export const DT = 1 / 120;

@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEVELS, bodyAt, fly } from "../app/arcade/assist-sim";
+import { LEVELS, bodyAt, fly, SLOW } from "../app/arcade/assist-sim";
 
 // The result depends only on the missions and physics (assist-sim.ts, which
 // imports nothing) and on this script, so a pass is remembered by their hash
@@ -39,7 +39,7 @@ const started = Date.now();
 const problems: string[] = [];
 LEVELS.forEach((L, i) => {
     const moving = L.bodies.some((b) => b.orbit);
-    const periods = L.bodies.filter((b) => b.orbit).map((b) => b.orbit!.period * 1.9);
+    const periods = L.bodies.filter((b) => b.orbit).map((b) => b.orbit!.period * SLOW);
     const times = moving ? Array.from({ length: 8 }, (_, k) => (k / 8) * Math.max(...periods)) : [0];
     const judgeStraight = i >= STRAIGHT_OK && !moving && !L.flyby?.length && L.start !== L.target;
     let win = 0;
