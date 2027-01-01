@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as A from "astronomy-engine";
-import { altOf, apart, azOf, bodyAt, issAt, later, levelAt, onScreen, shortWay, starAt, through, toward, wayTo, windOf, type Turn, type V3 } from "./telescope";
+import { altOf, apart, azOf, bodyAt, later, levelAt, onScreen, shortWay, starAt, through, toward, wayTo, windOf, type Turn, type V3 } from "./telescope";
 import { skyOver } from "./sky-over";
 
 const near = (a: V3, b: V3, within = 1e-9) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < within, `${a} is not ${b}`);
@@ -46,12 +46,8 @@ test("hours on, the turned sky is where the ephemeris says it will be", () => {
     assert.ok(apart(through(t, sirius), through(then, sirius)) > 60);
 });
 
-test("a planet goes from where it is to where it will be; the Station along its track, and then it's lost", () => {
+test("a planet goes from where it is to where it will be", () => {
     const b = { name: "Moon" as const, now: [10, 0] as [number, number], later: [23, 0] as [number, number], km: 1, lit: 1, among: "Pisces" };
     assert.ok(apart(bodyAt(b, 0), starAt(10, 0)) < 1e-6);
     assert.ok(apart(bodyAt(b, 12), starAt(16.5, 0)) < 0.01);
-    const iss = { every: 1000, track: [[0, 10, 900], [20, 10, 700]] as [number, number, number][] };
-    const half = issAt(iss, 500)!;
-    assert.deepEqual([Math.round(azOf(half.v)), half.km], [10, 800]);
-    assert.deepEqual([issAt(iss, 1000), issAt(null, 0)], [null, null]);
 });

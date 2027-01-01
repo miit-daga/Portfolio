@@ -75,19 +75,8 @@ export type BodyName = (typeof BODIES)[number];
 export type Body = { name: BodyName; now: [ra: number, dec: number]; later: [ra: number, dec: number]; km: number; lit: number; among: string };
 export type SkyNow = {
     at: number;
-    city: string | null;
     turn: Turn;
     bodies: Body[];
-    /** the Space Station: compass, height and distance (km), every so many ms from `at` */
-    iss: { every: number; track: [az: number, alt: number, km: number][] } | null;
 };
 
 export const bodyAt = (b: Body, hours: number) => partway(starAt(...b.now), starAt(...b.later), hours / 24);
-/** Where the Station is, `ms` after the track begins; null once it's past the end. */
-export function issAt(iss: SkyNow["iss"], ms: number) {
-    const i = Math.floor(ms / (iss?.every ?? 1));
-    const [a, b] = [iss?.track[i], iss?.track[i + 1]];
-    if (!a || !b || !iss) return null;
-    const k = ms / iss.every - i;
-    return { v: partway(toward(a[0], a[1]), toward(b[0], b[1]), k), km: a[2] + (b[2] - a[2]) * k };
-}
