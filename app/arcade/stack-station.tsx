@@ -607,6 +607,29 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         const glass = new THREE.MeshPhysicalMaterial({ color: 0xffe2b0, emissive: 0xffb968, emissiveIntensity: 0.9, roughness: 0.08, metalness: 0, clearcoat: 1, envMapIntensity: 2 });
         const sharedMats: THREE.Material[] = [...Object.values(skins), metal, rail, box, array, backing, ...Object.values(bands), glass];
 
+        // a craft's or a module's pieces, gathered by material and merged into a
+        // mesh for each
+        type Put = (mat: THREE.Material, geo: THREE.BufferGeometry, x?: number, y?: number, z?: number) => void;
+        const gather = () => {
+            const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+            const put: Put = (mat, geo, x = 0, y = 0, z = 0) => {
+                geo.translate(x, y, z);
+                if (!parts.has(mat)) parts.set(mat, []);
+                parts.get(mat)!.push(geo);
+            };
+            const merge = (receive: boolean, unshadowed?: THREE.Material) => {
+                const g = new THREE.Group();
+                for (const [mat, geos] of parts) {
+                    const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
+                    geos.forEach((x) => x.dispose());
+                    mesh.castShadow = mat !== unshadowed;
+                    mesh.receiveShadow = receive;
+                    g.add(mesh);
+                }
+                return g;
+            };
+            return { put, merge };
+        };
         // a solar panel, its cells keeping their size
         const cellsPanel = (w: number, h: number) => {
             const p = new THREE.PlaneGeometry(w, h);
@@ -620,13 +643,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         type Layer = { group: THREE.Group; w: number; d: number; x: number; z: number; y: number; fitted?: boolean };
         const skinOf = (n: number) => (n % 7 === 3 ? skins.foil : n % 2 ? skins.plates : skins.blanket);
         const makeModule = (w: number, d: number, n: number, special: Special | null = specialAt(sim, n)) => {
-            const g = new THREE.Group();
-            const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
-            const put = (mat: THREE.Material, geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
-                geo.translate(x, y, z);
-                if (!parts.has(mat)) parts.set(mat, []);
-                parts.get(mat)!.push(geo);
-            };
+            const { put, merge } = gather();
             put(skinOf(n), sizedBox(w, H * 0.86, d), 0, 0, 0);
             // the rings: a frame round each end, the skin showing inside it
             const rh = H * 0.07;
@@ -720,15 +737,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                     put(metal, new THREE.BoxGeometry(2.66, 0.03, 0.04), root + side * 2.4, 0, -0.57);
                 });
             }
-            for (const [mat, geos] of parts) {
-                const merged = mergeGeometries(geos);
-                geos.forEach((x) => x.dispose());
-                const mesh = new THREE.Mesh(merged, mat);
-                mesh.castShadow = true;
-                mesh.receiveShadow = true;
-                g.add(mesh);
-            }
-            return g;
+            return merge(true);
         };
         const disposeGroup = (g: THREE.Object3D) => g.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
 
@@ -755,13 +764,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         })();
         const fitOut = (l: Layer, n: number) => {
             const { w, d } = l;
-            const g = new THREE.Group();
-            const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
-            const put = (mat: THREE.Material, geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
-                geo.translate(x, y, z);
-                if (!parts.has(mat)) parts.set(mat, []);
-                parts.get(mat)!.push(geo);
-            };
+            const { put, merge } = gather();
             // windows: a row of small lit squares on the faces toward the camera
             if (n % 3 === 1) {
                 const across = (len: number) => Math.max(1, Math.min(4, Math.floor(len / 0.7)));
@@ -789,14 +792,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 bowl.rotateZ(-Math.PI / 2);
                 put(dish, bowl, w / 2 + 0.62, 0, -d / 4);
             }
-            for (const [mat, geos] of parts) {
-                const merged = mergeGeometries(geos);
-                geos.forEach((x) => x.dispose());
-                const mesh = new THREE.Mesh(merged, mat);
-                mesh.castShadow = mat !== lit;
-                mesh.receiveShadow = true;
-                g.add(mesh);
-            }
+            const g = merge(true, lit);
             // the lights at the wing tips: red to port, green to starboard
             if (n > 0 && n % 5 === 0 && specialAt(sim, n) !== "solar") {
                 [-1, 1].forEach((side) => {
@@ -1056,23 +1052,10 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             const half = depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
             return out.copy(camTarget).addScaledVector(fwd, behind).addScaledVector(camRight, across * half).addScaledVector(camUp, up);
         };
-        // a craft, merged into a mesh per material
-        type Put = (mat: THREE.Material, geo: THREE.BufferGeometry, x?: number, y?: number, z?: number) => void;
         const craft = (make: (put: Put) => void) => {
-            const g = new THREE.Group();
-            const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
-            make((mat, geo, x = 0, y = 0, z = 0) => {
-                geo.translate(x, y, z);
-                if (!parts.has(mat)) parts.set(mat, []);
-                parts.get(mat)!.push(geo);
-            });
-            for (const [mat, geos] of parts) {
-                const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
-                geos.forEach((x) => x.dispose());
-                mesh.castShadow = true;
-                g.add(mesh);
-            }
-            return g;
+            const { put, merge } = gather();
+            make(put);
+            return merge(false);
         };
         // (each points its nose along +y)
         const dragon = () =>
