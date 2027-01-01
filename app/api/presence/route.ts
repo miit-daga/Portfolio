@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { brake, readJson } from "@/lib/guard";
+import { SECTIONS } from "@/constants/sections";
 import { hasKv, kvPipeline } from "@/lib/store";
 import { cityOf } from "@/lib/visitor-city";
 
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 const KEY = "presence:v1";
 const LIVE_MS = 45_000;
 const MAX_TABS = 1000; // aboard at once: past it new ones aren't kept
-const SECTIONS = new Set(["hero", "about-me", "workex", "education", "skills-achievements", "projects", "publications", "contact"]);
+const PLACES = new Set(["hero", ...SECTIONS.map((s) => s.id as string)]);
 const MEMORY = process.env.NODE_ENV !== "production" || !hasKv();
 const mem = new Map<string, string>();
 
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true });
     }
 
-    const section = typeof body?.section === "string" && SECTIONS.has(body.section) ? body.section : "hero";
+    const section = typeof body?.section === "string" && PLACES.has(body.section) ? body.section : "hero";
     const me: Entry = { s: section, c: cityOf(req), k: req.headers.get("x-vercel-ip-country"), t: now };
     let all: Record<string, string>;
     try {
