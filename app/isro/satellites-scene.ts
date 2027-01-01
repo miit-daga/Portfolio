@@ -100,6 +100,8 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
         return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
     };
     const under = (e: PointerEvent) => {
+        // (with the close view large, the globe's satellites aren't where the pointer is)
+        if (wish.current.close && wish.current.selected !== null) return null;
         const r = canvas.getBoundingClientRect();
         const [x, y] = [e.clientX - r.left, e.clientY - r.top];
         let best: { norad: number; x: number; y: number } | null = null;
@@ -125,13 +127,15 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
         const moved = !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5;
         downAt = null;
         if (moved) return;
-        const { best, you } = under(e);
+        const found = under(e);
+        if (!found) return;
+        const { best, you } = found;
         // (your own marker says so, rather than doing nothing)
         hooks.pick(best?.norad ?? (you ? "you" : null));
     };
     const onMove = (e: PointerEvent) => {
         if (downAt || e.pointerType === "touch") return;
-        const { best } = under(e);
+        const best = under(e)?.best;
         canvas.style.cursor = best ? "pointer" : "";
         hooks.hover(best?.norad ?? null, best?.x ?? 0, best?.y ?? 0);
     };
