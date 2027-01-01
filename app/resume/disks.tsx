@@ -5,6 +5,7 @@ import { dosColours } from "./dos";
 import { DiskScreen } from "./disk-screen";
 import { LABEL_KEY, type DiskId } from "./floppy";
 import { Publications } from "@/components/Publications";
+import type { CuratedRepo } from "@/constants/projects";
 import { saveContact } from "@/components/ui/contact-actions";
 import { playAlienChirps } from "./crt-sound";
 import { Snake } from "./snake";
@@ -77,11 +78,9 @@ function useSelection(count: number, onPick: (i: number) => void) {
 
 // ---- PROJECTS ---------------------------------------------------------------
 
-type Repo = { name: string; description: string | null; html_url: string; homepage: string | null; languages: Record<string, number> };
-
 function Projects({ phosphor }: Props) {
     const c = dosColours(phosphor);
-    const [repos, setRepos] = useState<Repo[] | null | "failed">(null);
+    const [repos, setRepos] = useState<CuratedRepo[] | null | "failed">(null);
     useEffect(() => {
         fetch("/api/github-repos")
             .then((r) => (r.ok ? r.json() : Promise.reject()))
