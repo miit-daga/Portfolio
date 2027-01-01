@@ -5,6 +5,7 @@ import { scrollToSection } from "@/lib/scroll-to-section";
 import { SECTIONS } from "@/constants/sections";
 import { placeOf, usePresence } from "@/lib/presence";
 import { CalmLoop } from "./calm-loop";
+import { offsetTopOf } from "@/lib/offset-top";
 
 // Vertical flight-path minimap pinned to the right edge (desktop only).
 // Each section is a tiny waypoint planet at its true position along the
@@ -114,17 +115,6 @@ export const FlightPath = () => {
     };
 
     useEffect(() => {
-        // Layout position up the offset chain - immune to the reveal animations'
-        // translateY (getBoundingClientRect would include those transforms).
-        const offsetTopOf = (el: HTMLElement) => {
-            let y = 0;
-            let node: HTMLElement | null = el;
-            while (node) {
-                y += node.offsetTop;
-                node = node.offsetParent as HTMLElement | null;
-            }
-            return y;
-        };
         const tops = () =>
             WAYPOINTS.map((w) => {
                 if (!w.id) return 0;

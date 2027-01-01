@@ -14,6 +14,7 @@ import { RocketIcon } from "./ui/rocket";
 import { CalmLoop } from "./ui/calm-loop";
 import { useMedia } from "@/lib/use-media";
 import { SECTIONS } from "@/constants/sections";
+import { offsetTopOf } from "@/lib/offset-top";
 
 // On desktop the side rail (ui/flight-path.tsx) shows where you are, so this
 // bar would say it twice: it shows only where the rail doesn't (below lg, and
@@ -152,17 +153,6 @@ export const ScrollProgress = () => {
     // Measure each section's position: frac (bar position) + top (absolute, for the label)
     const [checkpoints, setCheckpoints] = useState<{ label: string; frac: number; top: number }[]>([]);
     useEffect(() => {
-        // Layout position up the offset chain - immune to the reveal animations'
-        // translateY (getBoundingClientRect would include those transforms).
-        const offsetTopOf = (el: HTMLElement) => {
-            let y = 0;
-            let node: HTMLElement | null = el;
-            while (node) {
-                y += node.offsetTop;
-                node = node.offsetParent as HTMLElement | null;
-            }
-            return y;
-        };
         const measure = () => {
             const max = document.documentElement.scrollHeight - window.innerHeight;
             if (max <= 0) return;

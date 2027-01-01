@@ -20,6 +20,7 @@ import { scrollToSection } from "@/lib/scroll-to-section";
 import { MagneticWrapper } from "./magnetic-wrapper";
 import { trackEvent } from "@/lib/track";
 import { getSection, type SectionId } from "@/constants/sections";
+import { offsetTopOf } from "@/lib/offset-top";
 
 // Desktop: the full bar at the top of the page and whenever you scroll up;
 // otherwise it shrinks to a small pill showing where you are, which opens
@@ -200,17 +201,6 @@ export const FloatingNav = ({
   useEffect(() => {
     const sectionLinks = navItems.filter((item) => item.link.startsWith("#"));
 
-    // Position up the offset chain, immune to the reveal animations' translateY
-    // that getBoundingClientRect would otherwise include.
-    const offsetTopOf = (el: HTMLElement) => {
-      let y = 0;
-      let node: HTMLElement | null = el;
-      while (node) {
-        y += node.offsetTop;
-        node = node.offsetParent as HTMLElement | null;
-      }
-      return y;
-    };
 
     let tops: { link: string; top: number }[] = [];
 

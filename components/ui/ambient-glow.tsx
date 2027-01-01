@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { SECTIONS } from "@/constants/sections"
+import { offsetTopOf } from "@/lib/offset-top";
 
 // Scroll-linked ambient tint: each section warms the sky with its own hue so
 // the page reads as one continuous voyage through different regions of space.
@@ -24,17 +25,6 @@ export const AmbientGlow = () => {
 
     let anchors: { top: number; rgb: [number, number, number] }[] = []
 
-    // Layout position up the offset chain - immune to reveal-animation
-    // transforms, same approach as the scroll-progress checkpoints
-    const offsetTopOf = (node: HTMLElement) => {
-      let y = 0
-      let cur: HTMLElement | null = node
-      while (cur) {
-        y += cur.offsetTop
-        cur = cur.offsetParent as HTMLElement | null
-      }
-      return y
-    }
 
     const apply = () => {
       if (!anchors.length) return
