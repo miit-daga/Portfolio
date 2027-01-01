@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ecfToLookAngles, json2satrec } from "satellite.js";
+import { ecfToLookAngles, json2satrec, type OMMJsonObject } from "satellite.js";
 import { EARTH_MAPS_HALF } from "@/app/arcade/earth";
 import { CATEGORY, SATELLITES, SITES, type Category } from "@/lib/isro/satellites";
 import type { Omm } from "@/app/api/isro/satellites/route";
@@ -83,7 +83,7 @@ export function SatellitesGlobe() {
                     const o = byId.get(sat.norad);
                     if (!o) continue;
                     try {
-                        const rec = json2satrec(o as never);
+                        const rec = json2satrec(o as OMMJsonObject);
                         out.push({ sat, rec, periodMin: 1440 / Number(o.MEAN_MOTION) });
                     } catch {
                         /* skip one that won't parse */
