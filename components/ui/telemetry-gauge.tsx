@@ -1,14 +1,12 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
-import { cn } from "@/lib/utils";
 
 // Circular count-up gauge. Extracted from Stats so Education can reuse the same
 // idiom instead of duplicating a second timeline.
 //
-// With `max` the arc represents the value as a fraction of that ceiling, which
-// is what a score out of 10 or 100 actually means. Without it the arc simply
-// completes as the number counts up. Plain counts have their own gauge, one
+// The arc shows the value as a fraction of `max`, which is what a score out of
+// 10 or 100 actually means. Plain counts have their own gauge, one
 // satellite per item (orbit-gauge.tsx).
 
 const R = 50;
@@ -16,10 +14,8 @@ const CIRC = 2 * Math.PI * R;
 
 export type GaugeAccent = { hex: string; light: string; rgb: [number, number, number] };
 
-export const TEAL_GAUGE: GaugeAccent = { hex: "#2dd4bf", light: "#7dd3fc", rgb: [45, 212, 191] };
-
 /** One eased 0 to 1, started when the gauge scrolls into view; gauges light up in sequence, left to right. */
-export function useGaugeProgress(index: number, duration = 1.5) {
+export function useGaugeProgress(index: number) {
     const ref = useRef<HTMLDivElement>(null);
     const inView = useInView(ref, { once: true, margin: "-80px" });
     const reduce = useReducedMotion();
@@ -36,13 +32,13 @@ export function useGaugeProgress(index: number, duration = 1.5) {
         const delay = index * 150;
         const tick = (ts: number) => {
             if (!startTs) startTs = ts;
-            const t = Math.min(1, Math.max(0, (ts - startTs - delay) / (duration * 1000)));
+            const t = Math.min(1, Math.max(0, (ts - startTs - delay) / 1500));
             setProgress(1 - Math.pow(1 - t, 3)); // easeOutCubic
             if (t < 1) raf = requestAnimationFrame(tick);
         };
         raf = requestAnimationFrame(tick);
         return () => cancelAnimationFrame(raf);
-    }, [inView, reduce, index, duration]);
+    }, [inView, reduce, index]);
 
     return { ref, progress };
 }
@@ -51,33 +47,27 @@ export function TelemetryGauge({
     value,
     max,
     decimals = 0,
-    suffix = "",
     label,
     caption,
     index,
-    accent = TEAL_GAUGE,
-    duration = 1.5,
-    className,
+    accent,
 }: {
     value: number;
-    /** When set, the arc fills to value/max rather than sweeping all the way round. */
-    max?: number;
+    /** The arc fills to value/max. */
+    max: number;
     decimals?: number;
-    suffix?: string;
     label: string;
     /** Small mono line above the label, e.g. "tlm·01". */
     caption?: string;
     index: number;
-    accent?: GaugeAccent;
-    duration?: number;
-    className?: string;
+    accent: GaugeAccent;
 }) {
     // One eased value drives both the count-up and the ring sweep so they stay in lockstep
-    const { ref, progress } = useGaugeProgress(index, duration);
+    const { ref, progress } = useGaugeProgress(index);
     const gradientId = `gauge-grad-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
 
     // Fraction of the ring that should be drawn once fully animated.
-    const target = max ? Math.min(1, value / max) : 1;
+    const target = Math.min(1, value / max);
     const swept = target * progress;
 
     // Tip of the arc in the SVG's own coordinates; the CSS -rotate-90 carries
@@ -88,7 +78,7 @@ export function TelemetryGauge({
     const rgb = accent.rgb.join(",");
 
     return (
-        <div ref={ref} className={cn("group flex flex-col items-center text-center", className)}>
+        <div ref={ref} className={"group flex flex-col items-center text-center"}>
             <div className="relative h-28 w-28 transition-transform duration-300 group-hover:scale-[1.04] md:h-32 md:w-32">
                 <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
                     <defs>
@@ -141,7 +131,6 @@ export function TelemetryGauge({
                         style={{ color: accent.hex, filter: `drop-shadow(0 0 12px rgba(${rgb},0.35))` }}
                     >
                         {(value * progress).toFixed(decimals)}
-                        {suffix}
                     </span>
                 </div>
             </div>
