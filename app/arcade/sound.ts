@@ -1,5 +1,5 @@
-// The arcade's sounds (asteroid-run.tsx, stack-station.tsx), synthesised with the
-// Web Audio API. Browsers allow sound only after a click or key, which starting
+// The arcade's sounds (every game's, and music.ts shares their context),
+// synthesised with the Web Audio API. Browsers allow sound only after a click or key, which starting
 // a game always is.
 
 let ctx: AudioContext | null = null;
