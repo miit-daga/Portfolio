@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { TownField, type Town } from "@/components/ui/town-field";
+import { TownField } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
 import type { Guess } from "@/lib/guess-place";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
