@@ -60,8 +60,5 @@ export function makeQuality(renderer: THREE.WebGLRenderer, onChange?: (ratio: nu
                 apply();
             }
         },
-        get step() {
-            return step;
-        },
     };
 }
