@@ -5000,7 +5000,7 @@
 
             if (!data.improved) {
                 SoundFX.enter();
-                await typeLine(`Already on the board at ${data.best}, which beats ${score}. Nothing changed.`, 10);
+                await typeLine(`Already on the board at ${data.best}${data.best === score ? '' : `, which beats ${score}`}. Nothing changed.`, 10);
             } else {
                 SoundFX.successChime();
                 await typeLine(
