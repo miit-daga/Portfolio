@@ -108,6 +108,37 @@ const SUN_EMBER = 0.35
 
 /** A day as the date picker writes it (YYYY-MM-DD, in the visitor's own time zone): today, unless given one. */
 
+/** A pop-up over the sky: the dimmed backdrop (a press on it closes), the card and its close button. */
+const SkyPopup = ({ onClose, cardClass, label, children }: { onClose: () => void; cardClass: string; label?: string; children: React.ReactNode }) => (
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    className="fixed inset-0 z-[9100] flex items-center justify-center px-4"
+  >
+    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+    <motion.div
+      role={label ? "dialog" : undefined}
+      aria-label={label}
+      initial={{ scale: 0.92, y: 14, opacity: 0 }}
+      animate={{ scale: 1, y: 0, opacity: 1 }}
+      exit={{ scale: 0.92, y: 14, opacity: 0 }}
+      className={cn("relative z-10 w-full max-w-sm rounded-2xl border bg-neutral-950/95 p-6", cardClass)}
+    >
+      <button
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute right-3 top-3 rounded-full p-1.5 text-neutral-500 transition-colors hover:bg-white/10 hover:text-white"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+      {children}
+    </motion.div>
+  </motion.div>
+)
+
 export const AnimatedBackground = ({ children, className, isImploding = false }: AnimatedBackgroundProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const backgroundCanvasRef = useRef<HTMLCanvasElement>(null)
@@ -1270,98 +1301,51 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       {/* ISS interruption modal (the station holds position while it's open) */}
       <AnimatePresence>
         {issModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[9100] flex items-center justify-center px-4"
-          >
-            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={closeIssModal} />
-            <motion.div
-              initial={{ scale: 0.92, y: 14, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.92, y: 14, opacity: 0 }}
-              className="relative z-10 w-full max-w-sm rounded-2xl border border-teal-500/30 bg-neutral-950/95 p-6 shadow-[0_0_40px_rgba(45,212,191,0.2)]"
+          <SkyPopup key="iss-modal" onClose={closeIssModal} cardClass="border-teal-500/30 shadow-[0_0_40px_rgba(45,212,191,0.2)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-400/80">incoming transmission</p>
+            <p className="mt-3 text-base font-medium leading-snug text-white">{issModal.sarcasm}</p>
+            {issTelemetry && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.4 }}
+                className="mt-3 rounded-md border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-teal-300/90"
+              >
+                <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-teal-400 align-middle motion-reduce:animate-none" />
+                live telemetry &middot; alt {Math.round(issTelemetry.alt)} km &middot;{" "}
+                {Math.round(issTelemetry.vel).toLocaleString()} km/h &middot;{" "}
+                {describeLocation(issTelemetry.lat, issTelemetry.lon)}
+              </motion.p>
+            )}
+            <p className="mt-4 text-xs uppercase tracking-wider text-neutral-500">Here&apos;s a random fact about the ISS</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-teal-100">{issModal.fact}</p>
+            <button
+              onClick={closeIssModal}
+              className="mt-5 w-full rounded-full border border-teal-500/40 bg-teal-500/15 px-5 py-2 text-sm font-medium text-teal-200 transition-colors hover:bg-teal-500/25"
             >
-              <button
-                onClick={closeIssModal}
-                aria-label="Close"
-                className="absolute right-3 top-3 rounded-full p-1.5 text-neutral-500 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
-              <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-teal-400/80">incoming transmission</p>
-              <p className="mt-3 text-base font-medium leading-snug text-white">{issModal.sarcasm}</p>
-              {issTelemetry && (
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.4 }}
-                  className="mt-3 rounded-md border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-teal-300/90"
-                >
-                  <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-teal-400 align-middle motion-reduce:animate-none" />
-                  live telemetry &middot; alt {Math.round(issTelemetry.alt)} km &middot;{" "}
-                  {Math.round(issTelemetry.vel).toLocaleString()} km/h &middot;{" "}
-                  {describeLocation(issTelemetry.lat, issTelemetry.lon)}
-                </motion.p>
-              )}
-              <p className="mt-4 text-xs uppercase tracking-wider text-neutral-500">Here&apos;s a random fact about the ISS</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-teal-100">{issModal.fact}</p>
-              <button
-                onClick={closeIssModal}
-                className="mt-5 w-full rounded-full border border-teal-500/40 bg-teal-500/15 px-5 py-2 text-sm font-medium text-teal-200 transition-colors hover:bg-teal-500/25"
-              >
-                Resume orbit
-              </button>
-            </motion.div>
-          </motion.div>
+              Resume orbit
+            </button>
+          </SkyPopup>
         )}
         {bodyModal && (
-          <motion.div
-            key="body-modal"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[9100] flex items-center justify-center px-4"
-          >
-            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setBodyModal(null)} />
-            <motion.div
-              role="dialog"
-              aria-label={bodyModal.name}
-              initial={{ scale: 0.92, y: 14, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.92, y: 14, opacity: 0 }}
-              className="relative z-10 w-full max-w-sm rounded-2xl border border-amber-400/30 bg-neutral-950/95 p-6 shadow-[0_0_40px_rgba(251,191,36,0.18)]"
-            >
+          <SkyPopup key="body-modal" onClose={() => setBodyModal(null)} label={bodyModal.name} cardClass="border-amber-400/30 shadow-[0_0_40px_rgba(251,191,36,0.18)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/85">{bodyModal.name === "Pluto" ? "dwarf planet" : bodyModal.name === "Sun" ? "our star" : bodyModal.name === "Moon" ? "our moon" : "planet"}</p>
+            <p className="mt-2 text-2xl font-bold text-white">{bodyModal.name === "Sun" || bodyModal.name === "Moon" ? `The ${bodyModal.name}` : bodyModal.name}</p>
+            {bodyModal.detail && <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400">{bodyModal.detail}</p>}
+            <p className="mt-4 text-xs uppercase tracking-wider text-neutral-500">Did you know</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-amber-50">{bodyModal.fact}</p>
+            <div className="mt-5 flex gap-2">
               <button
-                onClick={() => setBodyModal(null)}
-                aria-label="Close"
-                className="absolute right-3 top-3 rounded-full p-1.5 text-neutral-500 transition-colors hover:bg-white/10 hover:text-white"
+                onClick={() => setBodyModal((m) => (m ? { ...m, fact: nextFact(m.name) } : m))}
+                className="flex-1 rounded-full border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-sm font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
+                Another fact
               </button>
-              <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-amber-300/85">{bodyModal.name === "Pluto" ? "dwarf planet" : bodyModal.name === "Sun" ? "our star" : bodyModal.name === "Moon" ? "our moon" : "planet"}</p>
-              <p className="mt-2 text-2xl font-bold text-white">{bodyModal.name === "Sun" || bodyModal.name === "Moon" ? `The ${bodyModal.name}` : bodyModal.name}</p>
-              {bodyModal.detail && <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400">{bodyModal.detail}</p>}
-              <p className="mt-4 text-xs uppercase tracking-wider text-neutral-500">Did you know</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-amber-50">{bodyModal.fact}</p>
-              <div className="mt-5 flex gap-2">
-                <button
-                  onClick={() => setBodyModal((m) => (m ? { ...m, fact: nextFact(m.name) } : m))}
-                  className="flex-1 rounded-full border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-sm font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
-                >
-                  Another fact
-                </button>
-                <button onClick={() => setBodyModal(null)} className="rounded-full border border-white/15 px-4 py-2 text-sm text-neutral-300 transition-colors hover:border-white/30">
-                  Close
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+              <button onClick={() => setBodyModal(null)} className="rounded-full border border-white/15 px-4 py-2 text-sm text-neutral-300 transition-colors hover:border-white/30">
+                Close
+              </button>
+            </div>
+          </SkyPopup>
         )}
       </AnimatePresence>
     </div>
