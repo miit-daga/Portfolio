@@ -42,9 +42,9 @@ export async function GET() {
         // 3SIMG_23SEP2026_0900_... : the scan's start, in UTC
         const m = file.match(/3SIMG_(\d{2})([A-Z]{3})(\d{4})_(\d{2})(\d{2})/);
         const months = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC";
-        const time = m
-            ? new Date(Date.UTC(+m[3], months.indexOf(m[2]) / 3, +m[1], +m[4], +m[5])).toISOString()
-            : new Date().toISOString();
+        // (the picture is labelled with its time: without one, better none than a made-up "now")
+        if (!m) return NextResponse.json({ error: "No image yet." }, { status: 404 });
+        const time = new Date(Date.UTC(+m[3], months.indexOf(m[2]) / 3, +m[1], +m[4], +m[5])).toISOString();
         const body = { url: LOOK + file, time };
         cache = { at: Date.now(), body };
         return NextResponse.json(body, { headers: { "Cache-Control": "public, s-maxage=600" } });
