@@ -5,7 +5,7 @@ import Heading from "./Heading";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { IconChevronDown } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
-import { accentVars, getSection } from "@/constants/sections";
+import { accentRgba, accentVars, getSection } from "@/constants/sections";
 import Image from "next/image";
 import { HowIShip } from "./ui/how-i-ship";
 import { useTilt } from "@/lib/use-tilt";
@@ -21,8 +21,8 @@ const MetricChips = ({ metrics }: { metrics: string[] }) => (
         key={m}
         className="rounded-md border px-2 py-0.5 font-mono text-[11px] tabular-nums tracking-tight"
         style={{
-          borderColor: `rgba(${WORKEX.rgb.join(",")}, 0.35)`,
-          background: `rgba(${WORKEX.rgb.join(",")}, 0.08)`,
+          borderColor: accentRgba(WORKEX, 0.35),
+          background: accentRgba(WORKEX, 0.08),
           color: WORKEX.light,
         }}
       >
@@ -131,7 +131,7 @@ const ExperienceCard = ({
               <li key={idx} className="flex items-start gap-2 text-sm md:text-base text-neutral-300">
                 <span
                   className="mt-2 h-1.5 w-1.5 min-w-[6px] rounded-full"
-                  style={{ background: `rgba(${WORKEX.rgb.join(",")}, 0.7)` }}
+                  style={{ background: accentRgba(WORKEX, 0.7) }}
                 />
                 <span>{point}</span>
               </li>
@@ -139,7 +139,7 @@ const ExperienceCard = ({
           </ul>
 
           {quote && (
-            <figure className="mt-4 border-l-2 pl-4" style={{ borderColor: `rgba(${WORKEX.rgb.join(",")}, 0.6)` }}>
+            <figure className="mt-4 border-l-2 pl-4" style={{ borderColor: accentRgba(WORKEX, 0.6) }}>
               <blockquote className="text-sm italic leading-relaxed text-neutral-200 md:text-base">&ldquo;{quote.text}&rdquo;</blockquote>
               <figcaption className="mt-1.5 text-xs text-neutral-400 md:text-sm">{quote.by}</figcaption>
             </figure>
@@ -166,7 +166,7 @@ const ExperienceCard = ({
       {!isOpen && (
         <div
           className="absolute bottom-0 left-0 w-full h-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-          style={{ background: `linear-gradient(90deg, transparent, rgba(${WORKEX.rgb.join(",")}, 0.5), transparent)` }}
+          style={{ background: `linear-gradient(90deg, transparent, ${accentRgba(WORKEX, 0.5)}, transparent)` }}
         />
       )}
     </motion.div>

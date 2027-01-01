@@ -2,7 +2,7 @@
 import { useContext, useEffect, useState } from "react"
 import { HoverEffect } from "@/components/ui/card-hover-effect"
 import Heading from "./Heading"
-import { accentVars, getSection } from "@/constants/sections"
+import { accentRgba, accentVars, getSection } from "@/constants/sections"
 import { TRY_IT, type CuratedRepo } from "@/constants/projects"
 import { PROJECT_REELS } from "@/constants/project-reels"
 import { MergedUpstream } from "@/components/ui/merged-upstream"
@@ -129,14 +129,14 @@ const Projects = () => {
               <div className="flex items-center gap-4 pt-4">
                 <span
                   className="h-px flex-1"
-                  style={{ background: `linear-gradient(90deg, transparent, rgba(${SECTION.rgb.join(",")},0.3))` }}
+                  style={{ background: `linear-gradient(90deg, transparent, ${accentRgba(SECTION, 0.3)})` }}
                 />
                 <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-neutral-500">
                   also on the shelf
                 </span>
                 <span
                   className="h-px flex-1"
-                  style={{ background: `linear-gradient(270deg, transparent, rgba(${SECTION.rgb.join(",")},0.3))` }}
+                  style={{ background: `linear-gradient(270deg, transparent, ${accentRgba(SECTION, 0.3)})` }}
                 />
               </div>
               <HoverEffect items={rest} column={3} groupId="rest" />
