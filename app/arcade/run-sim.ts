@@ -52,7 +52,7 @@ export const TOUR = [
 export const TOUR_FIRST = 12;
 export const TOUR_IN = 10;
 export const TOUR_OUT = 2.5;
-export const TOUR_SAFE = 3;
+const TOUR_SAFE = 3;
 export const TOUR_GAP = 8;
 export type TourStage = "gap" | "in" | "round" | "out" | "done";
 
@@ -70,11 +70,11 @@ export const COMET_TIME = 9;
 export const COMET_R = 1.5;
 export const STORM_TIME = 9;
 /** A close call is a rock passing within this much of touching the ship. */
-export const CLOSE = 0.85;
+const CLOSE = 0.85;
 /** How long a close call keeps its chain going (s). */
 export const CHAIN_TIME = 5;
 export const STYLE = { close: 10, comet: 40, charged: 50, belt: 150 } as const;
-export type Surprise = "comet" | "storm" | "belt";
+type Surprise = "comet" | "storm" | "belt";
 
 /** About two hours: longer is past any run. */
 export const MAX_SAMPLES = (2 * 3600) / (DT * INPUT_EVERY);

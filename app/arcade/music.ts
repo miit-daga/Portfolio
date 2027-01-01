@@ -24,7 +24,7 @@
 
 import { audioContext, isMuted, onMute } from "./sound";
 
-export type TrackId = "drift" | "calm" | "ice" | "out-there";
+type TrackId = "drift" | "calm" | "ice" | "out-there";
 export type MusicChoice = TrackId | "off";
 
 export const TRACKS: { id: TrackId; name: string; about: string; file: string; seamless: boolean; gainDb: number }[] = [

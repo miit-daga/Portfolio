@@ -34,7 +34,7 @@ export const pieceRadius = (k: Kind) => LOOK[k]!.r;
 /** The room it takes: for Saturn, out to its rings' edge (they're solid). */
 export const pieceRoom = (k: Kind) => LOOK[k]!.r * (k === "saturn" ? 2.3 : 1);
 
-export const FIRST_DRAFT: Piece[] = [
+const FIRST_DRAFT: Piece[] = [
     { kind: "earth", x: -40, y: -10 },
     { kind: "jupiter", x: -4, y: 4 },
     { kind: "mars", x: 36, y: -8, target: true },
@@ -86,7 +86,7 @@ const b36 = (n: number, w: number) => Math.max(0, Math.round(n)).toString(36).pa
 export const snap = (v: number, edge: number) => Math.round(Math.max(-edge, Math.min(edge, v)) * 2) / 2;
 
 /** The layout and its winning shot, for a link: ?game=assist&m=... */
-export function encodeMission(ps: Piece[], shot: Shot) {
+function encodeMission(ps: Piece[], shot: Shot) {
     const pieces = ps.map((p) => LOOK[p.kind]!.code + b36((p.x + 60) * 2, 2) + b36((p.y + 40) * 2, 2) + ((p.target ? 1 : 0) + (p.flyby ? 2 : 0) + (p.moving ? 4 : 0))).join("");
     return [pieces, Math.round(shot.angle * 1e5), Math.round(shot.power * 1e5), Math.round(shot.t * 1000)].join(".");
 }
