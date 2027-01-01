@@ -65,6 +65,11 @@ describe("matchJob", () => {
     test("knows .NET inside ASP.NET", () => {
         assert.deepEqual(names("ASP.NET Core").missing, [".NET"]);
     });
+    test("doesn't take ordinary words for skills", () => {
+        const job = "Series C startup, express your ideas clearly with swift replies, spring 2027 or Spring 2027 start, spark joy, maintain CI/CD pipelines";
+        assert.deepEqual(names(job).missing, ["CI/CD"]);
+        assert.deepEqual(names("C, Swift, Express.js, spring boot, Spark, data pipelines").missing, ["Swift", "Express", "Spring Boot", "Spark", "Data pipelines"]);
+    });
     test("finds nothing in nothing", () => {
         assert.deepEqual(match("hello there"), { both: [], missing: [], mark: null });
     });
