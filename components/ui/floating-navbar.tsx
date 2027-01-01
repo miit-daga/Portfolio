@@ -150,7 +150,7 @@ export const FloatingNav = ({
     const isTop = current < 50;
     // Auto-hide is laptop-only. On phones, the address-bar show/hide fires
     // scroll events that would randomly hide the nav and close the menu.
-    if (!isDesktop) return setIsAtVeryTop(isTop);
+    if (!isDesktop) return;
 
     const previous = scrollY.getPrevious() ?? 0;
     const direction = current - previous;
