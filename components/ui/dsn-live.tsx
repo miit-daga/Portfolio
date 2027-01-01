@@ -61,8 +61,9 @@ export function DsnLive() {
             if (!seen || document.hidden) return;
             fetch("/api/dsn")
                 .then((r) => (r.ok ? (r.json() as Promise<Dsn>) : Promise.reject()))
-                .then((d) => on && (setDsn(d), setFailed(false)))
-                .catch(() => on && setFailed(true));
+                .then((d) => on && (setDsn(d), setFailed(!d.links.length)))
+                // (an old picture isn't kept up as "right now")
+                .catch(() => on && (setDsn(null), setFailed(true)));
         };
         const io = new IntersectionObserver((e) => {
             const was = seen;
