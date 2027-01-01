@@ -18,10 +18,11 @@ type Stage = {
     tag: string;
     years: string;
     name: string;
-    detail: string;
+    /** The two lines under the name on wide screens (the degree has its own card). */
+    detail?: string;
     /** The detail line on phones, where three labels share one row. */
     short: string;
-    note: string;
+    note?: string;
     /** Marker position in the trajectory's 1000 x 200 viewBox. */
     at: { x: number; y: number };
 };
@@ -57,9 +58,7 @@ const STAGES: Stage[] = [
         tag: "Orbit",
         years: "2022 – 2026",
         name: "Vellore Institute of Technology",
-        detail: "B.Tech IT · CGPA 9.22",
         short: "CGPA 9.22",
-        note: "Details below",
         at: { x: 930, y: 30 },
     },
 ];
@@ -153,32 +152,23 @@ export function Education() {
                                     transition={{ duration: 0.45, delay: reduce ? 0 : (i / (STAGES.length - 1)) * DRAW * 0.92 + 0.15 }}
                                     data-sky-avoid
                                     className={
-                                        // Desktop: pinned beside its marker. Phones: a three-column row
-                                        // The orbit label sits above its marker: below it,
-                                        // the climbing trail ran straight through the text
+                                        // Pinned beside its marker. The orbit label sits above it:
+                                        // below it, the climbing trail ran straight through the text
                                         orbit
-                                            ? "md:absolute md:right-[9%] md:top-[-20%] md:text-right"
+                                            ? "absolute right-[9%] top-[-20%] text-right"
                                             : i === 0
-                                                ? "md:absolute md:left-[2%] md:top-[4%]"
-                                                : "md:absolute md:left-[41%] md:top-[80%]"
+                                                ? "absolute left-[2%] top-[4%]"
+                                                : "absolute left-[41%] top-[80%]"
                                     }
                                 >
-                                    {/* Phones: tag and years stacked, so a date never breaks */}
-                                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] md:tracking-[0.25em]" style={{ color: section.light }}>
-                                        <span className="block md:inline">{s.tag}</span>
-                                        <span className="hidden md:inline"> · </span>
-                                        <span className="block md:inline">{s.years}</span>
+                                    <p className="font-mono text-[11px] uppercase tracking-[0.25em]" style={{ color: section.light }}>
+                                        {s.tag} · {s.years}
                                     </p>
-                                    <p className="font-display mt-1 text-xs font-bold leading-snug text-white md:text-base">{s.name}</p>
-                                    {orbit ? (
-                                        <p className="mt-0.5 font-mono text-[11px] text-neutral-300 md:hidden">{s.short}</p>
-                                    ) : (
+                                    <p className="font-display mt-1 text-base font-bold text-white">{s.name}</p>
+                                    {!orbit && (
                                         <>
-                                            <p className="mt-0.5 font-mono text-[11px] text-neutral-300 md:text-xs">
-                                                <span className="md:hidden">{s.short}</span>
-                                                <span className="hidden md:inline">{s.detail}</span>
-                                            </p>
-                                            <p className="mt-0.5 hidden text-xs text-neutral-500 md:block">{s.note}</p>
+                                            <p className="mt-0.5 font-mono text-xs text-neutral-300">{s.detail}</p>
+                                            <p className="mt-0.5 text-xs text-neutral-500">{s.note}</p>
                                         </>
                                     )}
                                 </motion.div>
