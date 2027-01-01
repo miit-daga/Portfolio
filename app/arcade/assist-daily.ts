@@ -14,7 +14,8 @@
 // result: that is how the leaderboard's server checks the times.
 //
 // The server lays it out (app/api/assist-daily) and the game fetches it, so
-// every browser plays the very same mission.
+// every browser plays the very same mission. (The game lays it out itself too,
+// for a challenge link, and when offline.)
 
 import { KMS, RING_OUTER, fly, type Body, type Level } from "./assist-sim";
 import { PLANETS, distanceKm, longitude, moonLongitude, type Planet } from "./ephemeris";
