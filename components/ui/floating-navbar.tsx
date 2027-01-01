@@ -734,7 +734,7 @@ export const FloatingNav = ({
                           onClick={(e) => {
                             if (item.name === "Arcade") trackEvent("arcade_link", { from: "phone-menu" });
                             handleNavClick(e, item.link);
-                            toggleMenu();
+                            setIsMenuOpen(false);
                           }}
                           className="relative flex items-center gap-3.5 overflow-hidden rounded-2xl border px-3.5 py-2.5 transition-colors active:bg-white/5"
                           style={{
