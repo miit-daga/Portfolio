@@ -69,7 +69,6 @@ export function OrbitGauge({
                             return (
                                 <g
                                     key={i}
-                                    data-satellite={full ? "bright" : "dim"}
                                     className="transition-opacity duration-300 motion-reduce:transition-none"
                                     style={{ opacity: i < shown ? 1 : 0 }}
                                 >
