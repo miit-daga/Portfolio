@@ -70,7 +70,6 @@ function keepDrawing({ cv, over, aim, film, live }: Drawing) {
         gsap.to(film, { ring: thing ? 1 : 0, duration: 0.45, ease: "back.out(2)", overwrite: "auto" });
     };
     const step = (now: number) => {
-        aim.step();
         const { sky, names, mark } = live;
         if (!sky) return;
         const { hours } = film;
