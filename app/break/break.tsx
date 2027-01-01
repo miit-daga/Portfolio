@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HomeLink } from "@/components/ui/home-link";
-import { SERVERS, startBackend, type Backend, type Part, type Safety } from "@/lib/backend";
+import { startBackend, type Backend, type Part, type Safety, PARTS } from "@/lib/backend";
 import { gsap, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { HandsOn, PLAIN } from "./hands-on";
 import { Minute } from "./minute";
@@ -16,7 +16,6 @@ const Tickets = dynamic(() => import("./tickets/tickets").then((m) => m.Tickets)
 // A website's machinery, to be broken: press a part and it's off, and the rest deals with
 // it as well as it can. (How it works: lib/backend.ts.)
 
-const PARTS: Part[] = [...SERVERS, "cache", "db"];
 const LOOK_S = 0.2; // how often the numbers are read
 const USUAL = 70;
 const BUSY = 175;
