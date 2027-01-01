@@ -312,20 +312,17 @@ export const IdleAlien = () => {
     }, [phase, night, wave]);
 
     // Caught: freeze, own up, hand over a fragment, stroll off
-    const onCatch = useCallback(
-        (e: React.PointerEvent) => {
-            const p = phaseRef.current;
-            if (caughtThisVisit.current || p === "hidden" || p === "beam" || p === "caught" || p === "leave") return;
-            // Handled here, so the window's activity listener never sees it
-            e.stopPropagation();
-            e.preventDefault();
-            caughtThisVisit.current = true;
-            // (he stops where he stands, mid-escape or not)
-            bumpCount(CAUGHT_KEY);
-            setPhase("caught");
-        },
-        [],
-    );
+    const onCatch = (e: React.PointerEvent) => {
+        const p = phaseRef.current;
+        if (caughtThisVisit.current || p === "hidden" || p === "beam" || p === "caught" || p === "leave") return;
+        // Handled here, so the window's activity listener never sees it
+        e.stopPropagation();
+        e.preventDefault();
+        caughtThisVisit.current = true;
+        // (he stops where he stands, mid-escape or not)
+        bumpCount(CAUGHT_KEY);
+        setPhase("caught");
+    };
 
     useEffect(() => {
         if (phase !== "caught") return;
