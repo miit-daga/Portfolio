@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { IssPassReply } from "@/app/api/iss-pass/route";
 import type { Pass } from "@/lib/iss-pass";
 
@@ -55,23 +55,39 @@ export function IssPass() {
     const [failed, setFailed] = useState(false);
     const box = useRef<HTMLDivElement>(null);
 
+    const load = useCallback(() => {
+        fetch("/api/iss-pass")
+            .then((r) => (r.ok ? (r.json() as Promise<IssPassReply>) : Promise.reject()))
+            .then(setData)
+            .catch(() => setFailed(true));
+    }, []);
+
     useEffect(() => {
         const el = box.current;
         if (!el) return;
         const io = new IntersectionObserver((e) => {
             if (!e.some((x) => x.isIntersecting)) return;
             io.disconnect();
-            fetch("/api/iss-pass")
-                .then((r) => (r.ok ? (r.json() as Promise<IssPassReply>) : Promise.reject()))
-                .then(setData)
-                .catch(() => setFailed(true));
+            load();
         });
         io.observe(el);
         return () => io.disconnect();
-    }, []);
+    }, [load]);
 
-    const next = data?.passes[0];
-    const later = data?.passes.slice(1, 4) ?? [];
+    // A pass that's over is dropped, and once they all are, new ones are asked for
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const id = window.setInterval(() => setNow(Date.now()), 30_000);
+        return () => window.clearInterval(id);
+    }, []);
+    const passes = data?.passes.filter((p) => p.end > now) ?? [];
+    const used = !!data?.passes.length && !passes.length;
+    useEffect(() => {
+        if (used) load();
+    }, [used, load]);
+
+    const next = passes[0];
+    const later = passes.slice(1, 4);
     const place = data?.city ? `over ${data.city}` : "over you";
 
     return (
