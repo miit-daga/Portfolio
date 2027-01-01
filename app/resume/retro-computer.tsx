@@ -372,7 +372,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                                 </div>
                             )}
                             {power && booted && <FKeyBar keys={fkeys} phosphor={phosphor} />}
-                            <AnimatePresence>{power && booted && help && <HelpBox phosphor={phosphor} atPrompt={mode === "prompt"} onClose={() => setHelp(false)} />}</AnimatePresence>
+                            <AnimatePresence>{power && booted && help && <HelpBox phosphor={phosphor} atPrompt={mode === "prompt"} onDisk={mode === "disk"} onClose={() => setHelp(false)} />}</AnimatePresence>
                             <AnimatePresence>
                                 {power && booted && jumpOpen && (
                                     <JumpMenu

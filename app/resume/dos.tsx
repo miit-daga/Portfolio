@@ -131,11 +131,13 @@ export function FKeyBar({ keys, phosphor }: { keys: FKey[]; phosphor: Phosphor }
 
 // ---- F1 help --------------------------------------------------------------
 
-export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; onClose: () => void; atPrompt: boolean }) {
+export function HelpBox({ phosphor, onClose, atPrompt, onDisk }: { phosphor: Phosphor; onClose: () => void; atPrompt: boolean; onDisk: boolean }) {
     const c = dosColours(phosphor);
     // A phone has no number or function keys to press
     const [touch, setTouch] = useState(false);
     useEffect(() => setTouch(window.matchMedia("(hover: none) and (pointer: coarse)").matches), []);
+    // (away from the resume, 0 leads back to it; a disk's program has nothing to zoom)
+    const away = atPrompt || onDisk;
     const rows = [
         ["1", "this help"],
         ["2", "print it, then download the PDF"],
@@ -143,15 +145,15 @@ export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; o
         ["4", "tube: off, soft, full"],
         ["5", "jump to a section"],
         ["6 /", "find a word on it"],
-        ["+ -", "zoom in and out"],
-        ["0", atPrompt ? "back to the resume" : "quit to the C:\\> prompt"],
+        ...(onDisk ? [] : [["+ -", "zoom in and out"]]),
+        ["0", away ? "back to the resume" : "quit to the C:\\> prompt"],
     ];
     return (
         <DosDialog title="HELP" phosphor={phosphor} width="max-w-sm" padding="px-3 pb-3" onClose={onClose}>
         {(touch ? rows.filter(([k]) => k !== "+ -") : rows).map(([k, d]) => (
             <p key={k} className="flex gap-3">
                 <span className={`${touch ? "w-12" : "w-9"} shrink-0`} style={{ color: phosphor === "paper" ? "#ffff55" : c.text }}>
-                    {touch ? ({ "1": "Help", "2": "Print", "3": "Phos", "4": "Tube", "5": "Jump", "6 /": "Find", "0": atPrompt ? "Back" : "Quit" } as Record<string, string>)[k] ?? k : k}
+                    {touch ? ({ "1": "Help", "2": "Print", "3": "Phos", "4": "Tube", "5": "Jump", "6 /": "Find", "0": away ? "Back" : "Quit" } as Record<string, string>)[k] ?? k : k}
                 </span>
                 <span>{d}</span>
             </p>
@@ -160,7 +162,9 @@ export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; o
             {touch
                 ? atPrompt
                     ? "Tap the keys on the bar at the bottom, or type RESUME to go back. Tap the screen to bring up the keyboard."
-                    : "Tap the keys on the bar at the bottom. Zoom with the - + in the corner; the dials, degauss and the yellow button work too."
+                    : onDisk
+                                  ? "Tap the keys on the bar at the bottom. The dials, degauss and the yellow button work too."
+                                  : "Tap the keys on the bar at the bottom. Zoom with the - + in the corner; the dials, degauss and the yellow button work too."
                 : atPrompt
                   ? "At the prompt the number keys type, so click the bar, or use F1 to F10 (on a Mac, hold fn). RESUME goes back too."
                   : "Press the number keys, click the bar, or use F1 to F10 (on a Mac, hold fn). The dials and the yellow button on the monitor work too."}
