@@ -118,26 +118,17 @@ export async function GET(request: Request) {
 
     const type = upstream.headers.get("content-type") || "";
     const textual = /^(text\/|application\/(json|xml|javascript|x-ndjson))/i.test(type) || type === "";
-    if (!textual) {
-      return NextResponse.json({
-        ok: true,
-        status: upstream.status,
-        statusText: upstream.statusText,
-        headers: pickHeaders(upstream.headers),
-        body: `[${type || "binary"} response, not shown]`,
-        truncated: false,
-      });
-    }
-
-    const { text: full, more: truncated } = await firstBytes(upstream, MAX_BYTES);
+    const { text, more } = textual
+      ? await firstBytes(upstream, MAX_BYTES)
+      : { text: `[${type || "binary"} response, not shown]`, more: false };
 
     return NextResponse.json({
       ok: true,
       status: upstream.status,
       statusText: upstream.statusText,
       headers: pickHeaders(upstream.headers),
-      body: full,
-      truncated,
+      body: text,
+      truncated: more,
     });
   } catch (error) {
     const aborted = error instanceof Error && error.name === "AbortError";
