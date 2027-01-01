@@ -585,3 +585,126 @@ export function fly(level: Level, angle: number, power: number, t: number) {
     while (p.state === "flying") step(level, p);
     return p;
 }
+
+// Only whether a shot arrives, many times faster than flying a probe: the
+// mission of the day and the hint try shots by the thousand. The sums are
+// step()'s own, in the same order, so the answer is the same to the last bit;
+// what's saved is the work round them (each step's pull at its end is the next
+// one's at its start, and a body far off needs no exact distance).
+//
+// Several missions can be asked about in one flight, if they are the same sky
+// with the same start and target, differing only in what is asked (how close,
+// how slow, which flybys). The answer has bit i set if levels[i] arrives; only
+// the missions whose bit is set in `want` are looked at.
+export function racer(levels: Level[]) {
+    const { bodies, start, target } = levels[0];
+    const n = bodies.length;
+    const px = new Float64Array(n);
+    const py = new Float64Array(n);
+    const moving: number[] = [];
+    const pulling: number[] = [];
+    const gm = new Float64Array(n);
+    // (beyond this, squared, a body can neither stop the probe nor count for anything)
+    const near = new Float64Array(n);
+    const home: [number, number] = [0, 0];
+    bodies.forEach((b, i) => {
+        if (b.orbit) moving.push(i);
+        else [px[i], py[i]] = b.at!;
+        if (b.mu) pulling.push(i);
+        gm[i] = b.mu * G;
+        let r = Math.max(b.r + 0.15, ringsOf(b)?.outer ?? 0);
+        for (const l of levels) r = Math.max(r, passRadius(l.bodies[i]), i === target ? arriveRadius(l, l.bodies[i]) : 0);
+        near[i] = r * r * 1.000001;
+    });
+    const rings = bodies.map(ringsOf);
+    const arriveAt = levels.map((l) => arriveRadius(l, l.bodies[target]));
+    const needs = levels.map((l) => l.flyby ?? []);
+    const allPassed = needs.map((need) => (1 << need.length) - 1);
+    const passed = new Int32Array(levels.length);
+    const place = (t: number) => {
+        for (let k = 0; k < moving.length; k++) {
+            const i = moving[k];
+            bodyAt(bodies[i], t, home);
+            px[i] = home[0];
+            py[i] = home[1];
+        }
+    };
+    return (angle: number, power: number, t: number, want = 1) => {
+        const e = bodies[start];
+        bodyAt(e, t, home);
+        const v = power * VMAX;
+        let x = home[0] + Math.cos(angle) * (e.r + 0.35);
+        let y = home[1] + Math.sin(angle) * (e.r + 0.35);
+        let vx = Math.cos(angle) * v;
+        let vy = Math.sin(angle) * v;
+        let flight = 0;
+        let got = 0;
+        passed.fill(0);
+        place(t);
+        // (the pull where the probe is now: kept in locals, which is much quicker)
+        let ax = 0;
+        let ay = 0;
+        for (let k = 0; k < pulling.length; k++) {
+            const i = pulling[k];
+            const dx = px[i] - x;
+            const dy = py[i] - y;
+            const d2 = dx * dx + dy * dy + SOFT;
+            const f = gm[i] / (d2 * Math.sqrt(d2));
+            ax += dx * f;
+            ay += dy * f;
+        }
+        while (want) {
+            const hx = vx + ax * DT * 0.5;
+            const hy = vy + ay * DT * 0.5;
+            x += hx * DT;
+            y += hy * DT;
+            t += DT;
+            flight += DT;
+            place(t);
+            ax = 0;
+            ay = 0;
+            for (let k = 0; k < pulling.length; k++) {
+                const i = pulling[k];
+                const dx = px[i] - x;
+                const dy = py[i] - y;
+                const d2 = dx * dx + dy * dy + SOFT;
+                const f = gm[i] / (d2 * Math.sqrt(d2));
+                ax += dx * f;
+                ay += dy * f;
+            }
+            vx = hx + ax * DT * 0.5;
+            vy = hy + ay * DT * 0.5;
+            for (let i = 0; i < n; i++) {
+                const dx = px[i] - x;
+                const dy = py[i] - y;
+                if (dx * dx + dy * dy > near[i]) continue;
+                const b = bodies[i];
+                const d = Math.hypot(dx, dy);
+                if (i === target && !(i === start && flight < 2)) {
+                    for (let l = 0; l < levels.length; l++) {
+                        if (!(want & (1 << l)) || !(d < arriveAt[l]) || passed[l] !== allPassed[l]) continue;
+                        const ask = levels[l].arrive;
+                        if (ask) {
+                            bodyVel(b, t, vel);
+                            if (Math.hypot(vx - vel[0], vy - vel[1]) > ask.under) {
+                                // (a lander hits; an orbiter flies on past)
+                                if (ask.as === "land") want &= ~(1 << l);
+                                continue;
+                            }
+                        }
+                        got |= 1 << l;
+                        want &= ~(1 << l);
+                    }
+                }
+                const ring = rings[i];
+                if ((ring && d > ring.inner && d < ring.outer) || (d < b.r + 0.15 && !(i === start && flight < 0.3))) return got;
+                for (let l = 0; l < levels.length; l++) {
+                    const j = needs[l].indexOf(i);
+                    if (j >= 0 && d < passRadius(levels[l].bodies[i])) passed[l] |= 1 << j;
+                }
+            }
+            if (Math.abs(x) > BOUNDS.x || Math.abs(y) > BOUNDS.y || flight > MAX_TIME) break;
+        }
+        return got;
+    };
+}

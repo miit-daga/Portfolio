@@ -17,7 +17,7 @@
 // every browser plays the very same mission. (The game lays it out itself too,
 // for a challenge link, and when offline.)
 
-import { KMS, RING_OUTER, fly, type Body, type Level } from "./assist-sim";
+import { KMS, RING_OUTER, racer, type Body, type Level } from "./assist-sim";
 import { PLANETS, distanceKm, longitude, moonLongitude, type Planet } from "./ephemeris";
 
 /** Today's key, e.g. "2026-09-24", in UTC. */
@@ -42,16 +42,24 @@ const LOOK: Record<Planet, { r: number; mu: number }> = {
 // The target, turning day by day
 const TARGETS: Planet[] = ["mars", "jupiter", "saturn", "venus", "neptune", "uranus", "mercury"];
 
-/** The share of a spread of shots that arrive: every 3 degrees, powers 0.2 to 1. */
-function winShare(level: Level) {
-    let win = 0;
+// Past this many wins a sky is too easy for any use the search below has for
+// it (over 3% of the spread), so the counting can stop there
+const TOO_MANY = 33;
+
+/** The share of a spread of shots that arrive (every 3 degrees, powers 0.2 to 1), for each of these asks of one sky, each shot flown once. */
+function winShares(levels: Level[]) {
+    const shoot = racer(levels);
+    const wins = levels.map(() => 0);
+    let want = (1 << levels.length) - 1;
     let n = 0;
     for (let a = 0; a < 360; a += 3)
         for (let pw = 0.2; pw <= 1.0001; pw += 0.1) {
             n++;
-            if (fly(level, (a * Math.PI) / 180, pw, 0).state === "arrived") win++;
+            if (!want) continue;
+            const got = shoot((a * Math.PI) / 180, pw, 0, want);
+            for (let i = 0; got >> i; i++) if (got & (1 << i) && ++wins[i] === TOO_MANY) want &= ~(1 << i);
         }
-    return win / n;
+    return wins.map((w) => w / n);
 }
 
 const fmtTime = (s: number) => (s < 3600 ? `${Math.round(s / 60)} minutes` : `${(s / 3600).toFixed(1)} hours`);
@@ -115,10 +123,10 @@ export function dailyMission(key: string): Level {
     for (let k = 0; k < TARGETS.length && !level; k++) {
         const target = TARGETS[(n + k) % TARGETS.length];
         let easier: { level: Level; share: number } | null = null;
-        for (const ask of ASKS) {
-            if (ask.via && target === "jupiter") continue;
-            const l = layout(key, date, target, ask);
-            const share = winShare(l);
+        const asked = ASKS.filter((ask) => !(ask.via && target === "jupiter")).map((ask) => layout(key, date, target, ask));
+        const shares = winShares(asked);
+        for (const [i, l] of asked.entries()) {
+            const share = shares[i];
             if (share >= 0.006 && share <= 0.02) {
                 level = l;
                 break;
