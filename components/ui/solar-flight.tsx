@@ -132,7 +132,11 @@ function Flight({ end }: { end: () => void }) {
         leave.current = clear;
 
         const start = async () => {
-            const [{ gsap }, { buildFlight }] = await load();
+            // (the wait for its code counts too: the black never holds longer than WAIT_MS)
+            const asked = performance.now();
+            const code = await Promise.race([load(), new Promise<null>((r) => later(WAIT_MS, () => r(null)))]);
+            if (!code) return clear();
+            const [{ gsap }, { buildFlight }] = code;
             if (gone || !stage.current || !canvas.current) return;
             const at = { q: 0 };
             let queued = 0;
@@ -155,7 +159,6 @@ function Flight({ end }: { end: () => void }) {
                 cancelAnimationFrame(queued);
                 scene.dispose();
             };
-            const asked = performance.now();
             while (!scene.ready()) {
                 if (gone) return;
                 if (performance.now() - asked > WAIT_MS) {
