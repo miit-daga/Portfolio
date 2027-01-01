@@ -6,11 +6,9 @@ export const metadata: Metadata = {
     title: "In brief",
     description: "Miit Daga on one page: Software Development Engineer and team lead, three projects, the numbers, resume and email.",
     alternates: { canonical: "/brief" },
-    openGraph: {
-        title: "Miit Daga, in brief",
-        description: "Software Development Engineer, Team Lead. Three projects, the numbers, resume and email, on one page.",
-        url: "/brief",
-    },
+    // (setting either replaces the site's own whole, so the picture is named again)
+    openGraph: { url: "/brief", title: "Miit Daga, in brief", description: "Software Development Engineer, Team Lead. Three projects, the numbers, resume and email, on one page.", images: ["/opengraph-image.jpg"] },
+    twitter: { card: "summary_large_image", creator: "@miit_daga", title: "Miit Daga, in brief", description: "Software Development Engineer, Team Lead. Three projects, the numbers, resume and email, on one page.", images: ["/opengraph-image.jpg"] },
 };
 
 // The whole site on one screen, for someone with a minute: no entry screen, no
