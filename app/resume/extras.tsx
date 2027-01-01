@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import type { Phosphor } from "./pdf-screen";
-import type { Section } from "./pdf-screen";
+import type { Phosphor, Section } from "./pdf-screen";
 import { dosColours } from "./dos";
 
 // More of the resume computer (retro-computer.tsx):
