@@ -9,7 +9,7 @@ import { BadgeToast, Logbook } from "./logbook-panel";
 
 // The arcade: its 3D games, each in its own chunk with three.js, loaded only
 // when it is opened, so nothing here costs the rest of the site anything.
-// ?game=run, ?game=stack or ?game=assist opens one straight away.
+// ?game=run, ?game=stack, ?game=assist or ?game=flight opens one straight away.
 
 // Each game's code is its own file, fetched when it's opened. After a new
 // version of the site goes live, a page opened before it asks for the old
