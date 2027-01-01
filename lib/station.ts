@@ -57,7 +57,8 @@ export const targets = (iss: () => { lat: number; lon: number; alt: number } | n
             return s && lookFrom(from, s, s.alt);
         },
     },
-    // (these two keep pace with the Earth, so they're always there: their longitudes from their orbits, 30 December 2026)
+    // (INSAT-3DS, and GSAT-29 at the end of the list, keep pace with the Earth, so they're
+    // always there: their longitudes from their orbits, 30 December 2026)
     { id: "insat", name: "INSAT-3DS", look: () => lookFrom(from, { lat: 0, lon: 82.1 }, 35_786) },
     { id: "moon", name: "the Moon", look: (at) => world("Moon", at, from) },
     // (it keeps to the Sun's side of us, 1.5 million km out)
