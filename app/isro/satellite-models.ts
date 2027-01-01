@@ -6,7 +6,7 @@ import { box, drum, rod, shaded, type Kit, type V3 } from "./craft-parts";
 // its sort looks like, not a portrait of each. In metres: the Earth is down (-y), the
 // solar wings reach out along x and turn about it to face the Sun.
 
-export type Model = { group: THREE.Group; wings: THREE.Group; /** how far off to see it whole */ off: number; kind: string };
+export type Model = { group: THREE.Group; wings: THREE.Group; /** how far off to see it whole */ off: number };
 
 function wing(kit: Kit, wings: THREE.Group, side: number, { from, panels, w, h }: { from: number; panels: number; w: number; h: number }) {
     wings.add(rod([side * (from - 0.75), 0, 0], [side * from, 0, 0], 0.012 + h * 0.018, kit.silver));
@@ -25,7 +25,7 @@ function dish(kit: Kit, size: number, at: V3, lean: V3) {
     all.rotation.set(...lean);
     return all;
 }
-type Build = (kit: Kit, group: THREE.Group, wings: THREE.Group) => { off: number; kind: string };
+type Build = (kit: Kit, group: THREE.Group, wings: THREE.Group) => number; // how far off to see it whole
 
 /** A big box with two long wings and a dish unfolded to either side. */
 const relay: Build = (kit, group, wings) => {
@@ -34,7 +34,7 @@ const relay: Build = (kit, group, wings) => {
         group.add(dish(kit, 1.1, [0, -0.5, s * 2.05], [s * -0.35, 0, 0]), rod([0, -1.1, s * 0.9], [0, -0.7, s * 1.7], 0.04, kit.silver), box([0.3, 0.45, 0.3], [0.4, -1.65, s * 0.4], kit.silver));
         wing(kit, wings, s, { from: 1.9, panels: 4, w: 2.1, h: 2.3 });
     }
-    return { off: 36, kind: "communication satellite" };
+    return 36;
 };
 /** NavIC's: a smaller box, its face to the Earth a plate of aerials. */
 const navigator_: Build = (kit, group, wings) => {
@@ -45,7 +45,7 @@ const navigator_: Build = (kit, group, wings) => {
     }
     group.add(dish(kit, 0.42, [0.5, -0.8, 0.95], [-0.2, 0, 0]));
     for (const s of [-1, 1]) wing(kit, wings, s, { from: 1.55, panels: 2, w: 1.5, h: 1.6 });
-    return { off: 18, kind: "navigation satellite" };
+    return 18;
 };
 /** INSAT's: one wing only, so the instruments' other side stays cold, and a sail to balance it. */
 const watcher: Build = (kit, group, wings) => {
@@ -53,21 +53,21 @@ const watcher: Build = (kit, group, wings) => {
     group.add(rod([-0.85, 0.3, 0], [-6.2, 0.6, 0], 0.03, kit.silver), drum(0.1, 0.55, 1.1, [-6.4, 0.62, 0], kit.silver, 40));
     group.add(dish(kit, 0.5, [0, -0.5, 1.15], [-0.4, 0, 0]));
     wing(kit, wings, 1, { from: 1.6, panels: 3, w: 1.6, h: 1.7 });
-    return { off: 24, kind: "weather satellite" };
+    return 24;
 };
 /** An Earth observer: a telescope looking down through a box, between two wings. */
 const observer: Build = (kit, group, wings) => {
     group.add(drum(0.75, 0.85, 1.7, [0, 0.1, 0], kit.foil, 40), drum(0.5, 0.52, 0.8, [0, -1.1, 0], kit.black, 40), drum(0.54, 0.54, 0.08, [0, -1.48, 0], kit.silver, 40), box([0.5, 0.4, 0.4], [0.35, 1.1, 0.2], kit.silver), box([0.35, 0.3, 0.3], [-0.35, 1.05, -0.2], kit.foil));
     group.add(dish(kit, 0.28, [0.75, -0.95, 0.5], [0, 0, 0]));
     for (const s of [-1, 1]) wing(kit, wings, s, { from: 1.35, panels: 2, w: 1.15, h: 1.5 });
-    return { off: 13.5, kind: "Earth-observation satellite" };
+    return 13.5;
 };
 /** A telescope that looks the other way. */
 const observatory: Build = (kit, group, wings) => {
     group.add(box([1.3, 1.1, 1.3], [0, -0.3, 0], kit.foil));
     for (const [x, z, r] of [[-0.32, 0.3, 0.26], [0.32, 0.3, 0.26], [0, -0.32, 0.3]]) group.add(drum(r, r, 1.5, [x, 0.95, z], kit.white, 40), drum(r * 0.86, r * 0.86, 0.04, [x, 1.71, z], kit.black, 40));
     for (const s of [-1, 1]) wing(kit, wings, s, { from: 1.45, panels: 2, w: 1.2, h: 1.4 });
-    return { off: 14, kind: "space observatory" };
+    return 14;
 };
 /** A small one: a cube, its cells on its own sides and two short wings. */
 const small: Build = (kit, group, wings) => {
@@ -79,7 +79,7 @@ const small: Build = (kit, group, wings) => {
         group.add(cells);
         wing(kit, wings, s, { from: 1.05, panels: 1, w: 0.75, h: 0.7 });
     }
-    return { off: 6.6, kind: "small satellite" };
+    return 6.6;
 };
 /** POEM: the last stage of a PSLV, still up there, with experiments round its top. */
 const stage: Build = (kit, group) => {
@@ -92,7 +92,7 @@ const stage: Build = (kit, group) => {
         group.add(cells);
     }
     for (const s of [-1, 1]) group.add(drum(0.16, 0.42, 0.9, [s * 0.55, -1.4, 0], kit.dark, 40), box([0.3, 0.35, 0.3], [s * 0.4, 1.7, 0.2], kit.black));
-    return { off: 12, kind: "rocket stage turned laboratory" };
+    return 12;
 };
 
 const BUILDS: Record<Category, Build> = { navigation: navigator_, communication: relay, weather: watcher, earth: observer, science: observatory, tech: small, student: small, private: small, other: small };
@@ -106,10 +106,10 @@ export function modelMaker(kit: Kit) {
         const had = made.get(build);
         if (had) return had;
         const [group, wings] = [new THREE.Group(), new THREE.Group()];
-        const about = build(kit, group, wings);
+        const off = build(kit, group, wings);
         group.add(wings);
         shaded(group);
-        const model = { group, wings, ...about };
+        const model = { group, wings, off };
         made.set(build, model);
         return model;
     };
