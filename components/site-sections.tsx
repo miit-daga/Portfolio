@@ -1,5 +1,5 @@
 "use client";
-import { memo, type ReactNode } from "react";
+import { memo, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { aboutme } from "@/constants/about";
 import Paragraph from "@/components/Paragraph";
 import { Stats } from "@/components/Stats";
@@ -19,6 +19,32 @@ import { Fragment as Collectible } from "@/components/ui/collectibles";
 // hero's (components/site-hero.tsx), and shows a part at a time when it can, so
 // building it never holds up the entry or the hero.
 
+type Divider = ComponentProps<typeof SectionDivider>;
+
+/** A divider, then its section with the fragment hidden in it. */
+function part(
+    key: string,
+    variant: Divider["variant"],
+    section: Divider["section"],
+    Body: ComponentType,
+    fragment: string,
+    place: string,
+    after?: ReactNode,
+) {
+    return (
+        <div key={key}>
+            <SectionDivider variant={variant} section={section} />
+            <Reveal>
+                <div className="relative">
+                    <Body />
+                    <Collectible id={fragment} className={place} />
+                </div>
+            </Reveal>
+            {after}
+        </div>
+    );
+}
+
 const PARTS: ReactNode[] = [
     <Reveal key="about">
         <div id="about-me" className="flex flex-col items-center justify-center gap-12 md:gap-16 mx-10 md:mx-20 my-10 md:my-20">
@@ -27,55 +53,17 @@ const PARTS: ReactNode[] = [
             <LastShipped />
         </div>
     </Reveal>,
-    <div key="workex">
-        <SectionDivider variant="comet" section="workex" />
-        <Reveal>
-            <div className="relative">
-                <WorkExp />
-                <Collectible id="workex" className="top-10 right-6 md:right-16" />
-            </div>
-        </Reveal>
-    </div>,
-    <div key="education">
-        <SectionDivider variant="planet" section="education" />
-        <Reveal>
-            <div className="relative">
-                <Education />
-                <Collectible id="education" className="top-12 left-6 md:left-16" />
-            </div>
-        </Reveal>
-    </div>,
-    <div key="skills">
-        <SectionDivider variant="constellation" section="skills-achievements" />
-        <Reveal>
-            <div className="relative">
-                <SkillsAndAchievements />
-                <Collectible id="skills" className="bottom-12 right-8 md:right-20" />
-            </div>
-        </Reveal>
-    </div>,
-    <div key="projects">
-        <SectionDivider variant="nova" section="projects" />
-        <Reveal>
-            <div className="relative">
-                <Projects />
-                <Collectible id="projects" className="top-12 left-8 md:left-20" />
-            </div>
-        </Reveal>
-        {/* the crew arcade, where people will see it */}
+    part("workex", "comet", "workex", WorkExp, "workex", "top-10 right-6 md:right-16"),
+    part("education", "planet", "education", Education, "education", "top-12 left-6 md:left-16"),
+    part("skills", "constellation", "skills-achievements", SkillsAndAchievements, "skills", "bottom-12 right-8 md:right-20"),
+    part(
+        "projects", "nova", "projects", Projects, "projects", "top-12 left-8 md:left-20",
+        // the crew arcade, where people will see it
         <Reveal>
             <ArcadeTeaser />
-        </Reveal>
-    </div>,
-    <div key="publications">
-        <SectionDivider variant="galaxy" section="publications" />
-        <Reveal>
-            <div className="relative">
-                <Publications />
-                <Collectible id="publications" className="bottom-14 right-8 md:right-24" />
-            </div>
-        </Reveal>
-    </div>,
+        </Reveal>,
+    ),
+    part("publications", "galaxy", "publications", Publications, "publications", "bottom-14 right-8 md:right-24"),
     <div key="contact">
         <SectionDivider variant="rocket" section="contact" />
         <Reveal>
