@@ -439,9 +439,6 @@ export function DosPrompt({
             later(1400, "RINGING");
             later(2600, "CONNECT 2400");
             later(3900, "", "Welcome to KOLKATA STATION.", "  Email   miitcodes27@gmail.com", "  Phone   +91 7003816564", "  Link    linkedin.com/in/miit-daga", "", "NO CARRIER", "");
-            out.push({ text: "" });
-            setLines((l) => [...l, ...out].slice(-200));
-            return;
         } else if (cmd === "degauss") {
             onDegauss();
             say("*thwum*");
