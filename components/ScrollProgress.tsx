@@ -235,7 +235,8 @@ export const ScrollProgress = () => {
             finaleArmed.current = false;
             setFinaleActive(true);
             setFinaleKey((k) => k + 1);
-        } else if (v < 0.85) {
+        } else if (v < 0.85 && scrollYProgress.get() < 0.85) {
+            // (the page itself, not only the spring, which starts from 0 on a reload)
             finaleArmed.current = true;
         }
     });
