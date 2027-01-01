@@ -639,7 +639,7 @@
         // A real shell shows no prompt while a command is running. Ours used to
         // leave an empty one sitting below, with output arriving above it.
         function setPromptVisible(visible) {
-            if (promptRow) promptRow.style.display = visible ? '' : 'none';
+            promptRow.style.display = visible ? '' : 'none';
         }
         let isTyping = false;
         let bootSkipped = false; // when true, boot typing fast-forwards instantly
@@ -755,7 +755,7 @@
             }
             return box.content;
         }
-        document.getElementById('terminal').addEventListener('click', () => document.getElementById('input-line').focus());
+        terminal.addEventListener('click', () => inputLine.focus());
         outputContainer.addEventListener('click', (e) => {
             const el = e.target.closest('[data-run]');
             if (el) runCommand(el.dataset.run);
@@ -6849,7 +6849,6 @@
         const handleStart = () => {
             startSystem();
             document.removeEventListener('keydown', handleStart);
-            document.removeEventListener('click', handleStart);
         };
 
         overlay.addEventListener('click', handleStart);
