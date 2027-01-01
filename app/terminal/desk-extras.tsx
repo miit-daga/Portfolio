@@ -97,8 +97,8 @@ export function asciiFrame(video: HTMLVideoElement): string | null {
     const cols = 96;
     const vw = video.videoWidth || 320;
     const vh = video.videoHeight || 240;
-    // characters are about twice as tall as they are wide
-    const rows = Math.round((cols * vh) / vw / 1.25);
+    // as the terminal prints them, characters are about one and a half times as tall as wide
+    const rows = Math.round((cols * vh) / vw / 1.5);
     const c = document.createElement("canvas");
     c.width = cols;
     c.height = rows;
