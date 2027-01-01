@@ -522,7 +522,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         // half off the left edge (more so on a narrow screen), halfway down
         x: (w < 768 ? -r * 0.45 : -r * 0.08) + mouseRef.current.x * 8,
         y: h * 0.5 + mouseRef.current.y * 8,
-        low: 0,
       }
     }
     // in the solar system view: smaller, in the middle of the screen
@@ -530,7 +529,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       r: sunRadius(w, h),
       x: w * 0.5 + mouseRef.current.x * 8,
       y: h * 0.5 + mouseRef.current.y * 8,
-      low: 0,
     })
     // how far into the view (0 to 1, eased), stepped along each frame toward the button's choice
     let skyP = skyViewRef.current ? 1 : 0
@@ -548,7 +546,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       const a = sunLeft(w, h)
       if (skyE <= 0) return a
       const b = sunCentre(w, h)
-      return { r: a.r + (b.r - a.r) * skyE, x: a.x + (b.x - a.x) * skyE, y: a.y + (b.y - a.y) * skyE, low: 0 }
+      return { r: a.r + (b.r - a.r) * skyE, x: a.x + (b.x - a.x) * skyE, y: a.y + (b.y - a.y) * skyE }
     }
     const solar = createSolarSystem()
     solarRef.current = solar
@@ -571,8 +569,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     const keepClearTimer = window.setInterval(keepClear, 250)
     let implode = 1
     let lastSun = sunAt(window.innerWidth, window.innerHeight)
-    const drawSun = (c: CanvasRenderingContext2D, s: { x: number; y: number; r: number; low: number }) => {
-      const { x, y, r, low } = s
+    const drawSun = (c: CanvasRenderingContext2D, s: { x: number; y: number; r: number }) => {
+      const { x, y, r } = s
       // while reading, an ember: dimmed, so the page's words and colours read over it;
       // full bright in the solar system view (brightening as the Sun glides in)
       const ember = SUN_EMBER * (1 - skyE)
@@ -580,8 +578,8 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       // the corona: a wide, soft glow
       c.globalCompositeOperation = "lighter"
       const glow = c.createRadialGradient(x, y, r * 0.95, x, y, r * 2.3)
-      glow.addColorStop(0, `rgba(255, ${Math.round(160 - 50 * low)}, ${Math.round(60 - 40 * low)}, ${0.38 * (1 - ember * 0.6)})`)
-      glow.addColorStop(0.3, `rgba(255, ${Math.round(120 - 40 * low)}, 30, ${0.12 * (1 - ember * 0.6)})`)
+      glow.addColorStop(0, `rgba(255, 160, 60, ${0.38 * (1 - ember * 0.6)})`)
+      glow.addColorStop(0.3, `rgba(255, 120, 30, ${0.12 * (1 - ember * 0.6)})`)
       glow.addColorStop(1, "rgba(255, 100, 30, 0)")
       c.fillStyle = glow
       c.beginPath()
@@ -616,15 +614,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         c.arc(x, y, r + 0.5, 0, Math.PI * 2)
         c.fill()
         c.globalAlpha = 1
-      }
-      // redder when low
-      if (low > 0.05) {
-        c.globalCompositeOperation = "multiply"
-        c.globalAlpha = 0.5 * low
-        c.fillStyle = "rgb(255, 120, 60)"
-        c.beginPath()
-        c.arc(x, y, r, 0, Math.PI * 2)
-        c.fill()
       }
       c.restore()
     }
