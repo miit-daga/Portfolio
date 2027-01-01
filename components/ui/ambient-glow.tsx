@@ -10,10 +10,6 @@ import { offsetTopOf } from "@/lib/offset-top";
 // now shares its palette with the headings, dividers and minimap rather than
 // keeping a private copy that could drift out of step.
 
-type Stop = { id: string; rgb: [number, number, number] }
-
-const STOPS: Stop[] = SECTIONS.map((s) => ({ id: s.id, rgb: s.rgb }))
-
 const PEAK_ALPHA = 0.11
 
 export const AmbientGlow = () => {
@@ -24,7 +20,6 @@ export const AmbientGlow = () => {
     if (!el) return
 
     let anchors: { top: number; rgb: [number, number, number] }[] = []
-
 
     const apply = () => {
       if (!anchors.length) return
@@ -63,7 +58,7 @@ export const AmbientGlow = () => {
     }
 
     const measure = () => {
-      anchors = STOPS.flatMap((s) => {
+      anchors = SECTIONS.flatMap((s) => {
         const target = document.getElementById(s.id)
         return target ? [{ top: offsetTopOf(target), rgb: s.rgb }] : []
       })
