@@ -178,7 +178,8 @@ export function Dig() {
     useEntrance(page);
     const [from, setFrom] = useState<Guess>(KOLKATA);
     const [town, setTown] = useState<Town | null>(null);
-    useEffect(() => void guessPlace().then((p) => p.theirs && setFrom(p)), []);
+    // (a town picked in the meantime stays)
+    useEffect(() => void guessPlace().then((p) => p.theirs && setFrom((was) => (was === KOLKATA ? p : was))), []);
     const way = useMemo(() => wayFrom(from), [from]);
     const { at, falling, jump, stop } = useDescent(way.stops);
     const { list, show } = useWords();
