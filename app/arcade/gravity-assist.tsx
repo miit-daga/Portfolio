@@ -1365,8 +1365,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 if (s.air) (s.air.uniforms.uCenter.value as THREE.Vector3).copy(s.group.position);
                 if (s.body.kind === "sun") (((s.spin as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.uTime.value = now / 1000);
                 if (s.hot) s.hot.uniforms.uTime.value = now / 1000;
-                if (s.ringMat && probe) s.ringMat.color.set(probe.passed[level.bodies.indexOf(s.body)] ? 0x86efac : 0xfbbf24);
-                if (s.ringMat && !probe) s.ringMat.color.set(0xfbbf24);
+                if (s.ringMat) s.ringMat.color.set(probe?.passed[level.bodies.indexOf(s.body)] ? 0x86efac : 0xfbbf24);
                 if (s.goalMat) {
                     const ready = (level.flyby ?? []).every((k) => probe?.passed[k]);
                     s.goalMat.color.set(ready ? 0x5eead4 : 0x6b7280);
