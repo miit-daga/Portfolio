@@ -98,7 +98,7 @@ export const Tower = forwardRef<HTMLDivElement, {
                         exit={{ y: -60, opacity: 0, transition: { duration: 0.25 } }}
                         transition={{ type: "spring", stiffness: 420, damping: 22 }}
                     >
-                        <StickArt stick={stick} upright />
+                        <StickArt stick={stick} />
                     </motion.button>
                 ))}
             </AnimatePresence>
@@ -202,17 +202,10 @@ export const Tower = forwardRef<HTMLDivElement, {
 
 // ---- USB sticks -----------------------------------------------------------
 
-export function StickArt({ stick, upright = false }: { stick: Stick; upright?: boolean }) {
-    // Drawn standing, plug down; upright, as it stands in the block or in a port, without the plug
+export function StickArt({ stick }: { stick: Stick }) {
+    // Drawn standing, as in the block or in a port, where its plug doesn't show
     return (
-        <svg viewBox={upright ? "0 0 30 70" : "0 0 30 78"} width={upright ? 24 : 30} height={upright ? 56 : 78} aria-hidden className="block drop-shadow-[0_3px_4px_rgba(0,0,0,0.5)]">
-            {/* the plug, which is inside the port when it is plugged in */}
-            {!upright && (
-                <>
-                    <rect x="9" y="66" width="12" height="11" rx="3" fill="#c7cbd1" />
-                    <rect x="11" y="68" width="8" height="3" rx="1.5" fill="#6b7280" />
-                </>
-            )}
+        <svg viewBox="0 0 30 70" width={24} height={56} aria-hidden className="block drop-shadow-[0_3px_4px_rgba(0,0,0,0.5)]">
             {/* the body, aluminium */}
             <rect x="3" y="4" width="24" height="64" rx="6" fill="url(#stickAlu)" />
             <defs>

@@ -912,7 +912,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                                     zIndex: d ? 50 : 1,
                                 }}
                             >
-                                <StickArt stick={st} upright />
+                                <StickArt stick={st} />
                             </button>
                         );
                     })}
