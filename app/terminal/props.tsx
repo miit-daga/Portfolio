@@ -813,7 +813,7 @@ export const isChaiTime = () => CHAI_TIME.includes(kolkataNow().mood.label);
 export function useChaiTime() {
     const [hot, setHot] = useState(true);
     useEffect(() => {
-        const check = () => setHot(CHAI_TIME.includes(kolkataNow().mood.label));
+        const check = () => setHot(isChaiTime());
         check();
         const id = window.setInterval(check, 60000);
         return () => window.clearInterval(id);
