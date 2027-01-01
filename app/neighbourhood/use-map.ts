@@ -98,6 +98,7 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
     const drawn = useRef<ReturnType<typeof keepDrawn>>(null);
     const place = useRef(onPlace);
     place.current = onPlace;
+    const running = useRef(false); // (the years)
     useEffect(() => {
         const [a, b] = [under.current, over.current];
         if (!a || !b) return;
@@ -117,7 +118,8 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
     useEffect(() => {
         kept.sky.angles = { ...angles, [PROBE]: PROBE_WAY };
         kept.news = true;
-        windTo(kept, kept.sky.at);
+        // (directions that arrive while the years run leave them running)
+        if (!running.current) windTo(kept, kept.sky.at);
     }, [kept, angles]);
     const stands = useMemo(() => standing({ sun, size, at }, angles), [sun, size, at, angles]);
     useEffect(() => {
@@ -138,8 +140,12 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
         moveSun(kept, sun, s);
         gsap.fromTo(kept.sky, { glow: 0 }, { glow: 1, duration: 0.7, delay: isCalm() ? 0 : 0.4, ease: "power2.out", overwrite: true });
         setOff(kept, to, s);
+        running.current = false;
         windTo(kept, at);
         kept.news = true;
     }, [kept, sun, size, at]);
-    return { under, over, door, stands, sendLight: (onWay: Parameters<typeof lightOut>[1]) => lightOut(kept, onWay), setMoving: (on: boolean, onDay: (days: number) => void) => setMoving(kept, on, onDay) };
+    return { under, over, door, stands, sendLight: (onWay: Parameters<typeof lightOut>[1]) => lightOut(kept, onWay), setMoving: (on: boolean, onDay: (days: number) => void) => {
+        running.current = on;
+        setMoving(kept, on, onDay);
+    } };
 }
