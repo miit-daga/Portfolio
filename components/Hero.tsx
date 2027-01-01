@@ -18,7 +18,7 @@ import { kolkataNow } from "@/lib/kolkata"
 import { useHoloDepth } from "./ui/holo-depth"
 
 // A meteor streaks across the hero every ~20-40s; nothing renders in between.
-type Streak = { top: number; left: number; angle: number; len: number; dur: number; key: number }
+type Streak = { top: number; left: number; angle: number; len: number; dur: number }
 
 const ShootingStar = ({ disabled }: { disabled: boolean }) => {
   const [streak, setStreak] = useState<Streak | null>(null)
@@ -26,28 +26,21 @@ const ShootingStar = ({ disabled }: { disabled: boolean }) => {
   useEffect(() => {
     if (disabled) return
     let t: ReturnType<typeof setTimeout>
-    let alive = true
     const fire = () => {
-      if (!alive) return
       setStreak({
         top: 6 + Math.random() * 30,
         left: 5 + Math.random() * 50,
         angle: 18 + Math.random() * 16,
         len: 200 + Math.random() * 130,
         dur: 0.9 + Math.random() * 0.5,
-        key: Date.now(),
       })
       t = setTimeout(() => {
-        if (!alive) return
         setStreak(null)
         t = setTimeout(fire, 16000 + Math.random() * 24000)
       }, 1800)
     }
     t = setTimeout(fire, 4000 + Math.random() * 4000)
-    return () => {
-      alive = false
-      clearTimeout(t)
-    }
+    return () => clearTimeout(t)
   }, [disabled])
 
   if (disabled || !streak) return null
@@ -59,7 +52,6 @@ const ShootingStar = ({ disabled }: { disabled: boolean }) => {
         style={{ top: `${streak.top}%`, left: `${streak.left}%`, transform: `rotate(${streak.angle}deg)` }}
       >
         <motion.div
-          key={streak.key}
           className="h-[2px] rounded-full"
           style={{
             width: streak.len,
