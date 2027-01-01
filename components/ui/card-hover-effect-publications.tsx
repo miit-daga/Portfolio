@@ -1,9 +1,10 @@
 "use client";
 import { cn } from "@/utils/cn";
-import { AnimatePresence, motion, useMotionValue, useMotionTemplate, useSpring, useTransform, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionTemplate, useTransform, useReducedMotion } from "framer-motion";
+import { useTilt } from "@/lib/use-tilt";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import Link from "next/link";
-import { useState, useRef, useId, useEffect } from "react";
+import { useState, useId, useEffect } from "react";
 import { VisualAbstract, type VisualAbstractKind } from "./visual-abstract";
 import { PopCheck, SwapText } from "./copied-swap";
 import { PAPER } from "./ink";
@@ -192,7 +193,6 @@ const TiltCard = ({
   hoveredIndex: number | null;
   setHoveredIndex: (idx: number | null) => void;
 }) => {
-  const ref = useRef<HTMLDivElement>(null);
   const hasValidLink = item?.link && item.link.trim() !== "";
   const isPatent = item.type === "patent";
   // With a visual abstract the prose collapses to a teaser behind a toggle
@@ -205,14 +205,10 @@ const TiltCard = ({
   // On phones the summary shows its first lines, the rest a tap away
   const [allTldr, setAllTldr] = useState(false);
 
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const mouseXSpring = useSpring(x);
-  const mouseYSpring = useSpring(y);
   // (gentle up and down: these cards are tall, and at 10deg the buttons at the foot
   // slid out from under the pointer, onto the DOI link)
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["3deg", "-3deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-10deg", "10deg"]);
+  const tilt = useTilt(3, 10);
+  const { rotateX, rotateY, x: mouseXSpring, y: mouseYSpring } = tilt;
   // (no tilt under reduced motion; read after mount so the first render matches the server)
   const reduceMotion = useReducedMotion();
   const [reduceTilt, setReduceTilt] = useState(false);
@@ -224,28 +220,14 @@ const TiltCard = ({
   const sheen = useMotionTemplate`radial-gradient(260px circle at ${sheenX} ${sheenY}, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.14) 45%, transparent 70%)`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current) return;
     // Hold still while a paper's demo is being used
-    if ((e.target as Element).closest?.("[data-no-tilt]")) {
-      x.set(0);
-      y.set(0);
-      return;
-    }
-    const rect = ref.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const xPct = mouseX / width - 0.5;
-    const yPct = mouseY / height - 0.5;
-    x.set(xPct);
-    y.set(yPct);
+    if ((e.target as Element).closest?.("[data-no-tilt]")) return tilt.onMouseLeave();
+    tilt.onMouseMove(e);
   };
 
   const handleMouseLeave = () => {
     setHoveredIndex(null);
-    x.set(0);
-    y.set(0);
+    tilt.onMouseLeave();
   };
 
   const Content = (
@@ -380,7 +362,6 @@ const TiltCard = ({
       style={{ perspective: 1000 }}
     >
       <motion.div
-        ref={ref}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         onMouseEnter={() => setHoveredIndex(idx)}

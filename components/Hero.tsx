@@ -1,6 +1,6 @@
 "use client"
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react"
-import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion, useMotionValue, useSpring, useInView } from "framer-motion"
+import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion, useInView } from "framer-motion"
 import { BackgroundGradientAnimation } from "./ui/background-gradient-animation"
 import { HeroNebula } from "./ui/hero-nebula"
 import { HeroTypewriterEffect } from "./ui/hero-typewriter-effect"
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import Image from "next/image"
 import { kolkataNow } from "@/lib/kolkata"
 import { useHoloDepth } from "./ui/holo-depth"
+import { useTilt } from "@/lib/use-tilt"
 
 // A meteor streaks across the hero every ~20-40s; nothing renders in between.
 type Streak = { top: number; left: number; angle: number; len: number; dur: number }
@@ -164,26 +165,7 @@ const Hero = () => {
 
   // Hologram tilt effect
   const hologramRef = useRef<HTMLDivElement>(null)
-  const tiltX = useMotionValue(0)
-  const tiltY = useMotionValue(0)
-  const tiltXSpring = useSpring(tiltX, { stiffness: 150, damping: 20 })
-  const tiltYSpring = useSpring(tiltY, { stiffness: 150, damping: 20 })
-  const hologramRotateX = useTransform(tiltYSpring, [-0.5, 0.5], ["5deg", "-5deg"])
-  const hologramRotateY = useTransform(tiltXSpring, [-0.5, 0.5], ["-5deg", "5deg"])
-  const handleHologramMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!hologramRef.current) return
-    const rect = hologramRef.current.getBoundingClientRect()
-    const xPct = (e.clientX - rect.left) / rect.width - 0.5
-    const yPct = (e.clientY - rect.top) / rect.height - 0.5
-    tiltX.set(xPct)
-    tiltY.set(yPct)
-  }
-
-  const handleHologramMouseLeave = () => {
-    tiltX.set(0)
-    tiltY.set(0)
-  }
-
+  const tilt = useTilt(5, 5, { stiffness: 150, damping: 20 })
   // Avatar click reaction: glitch burst + a rotating one-liner bubble
   const [quote, setQuote] = useState<string | null>(null)
   const quoteIdxRef = useRef(0)
@@ -270,12 +252,12 @@ const Hero = () => {
             <motion.div
               ref={hologramRef}
               data-hologram
-              onMouseMove={handleHologramMouseMove}
-              onMouseLeave={handleHologramMouseLeave}
+              onMouseMove={tilt.onMouseMove}
+              onMouseLeave={tilt.onMouseLeave}
               onClick={handleAvatarClick}
               whileTap={{ scale: 0.97 }}
               // (no tilt under reduced motion)
-              style={shouldReduceMotion ? { transformStyle: "preserve-3d" } : { rotateX: hologramRotateX, rotateY: hologramRotateY, transformStyle: "preserve-3d" }}
+              style={shouldReduceMotion ? { transformStyle: "preserve-3d" } : { rotateX: tilt.rotateX, rotateY: tilt.rotateY, transformStyle: "preserve-3d" }}
               // select-none: repeated clicks for quotes selected the image and
               // drew the browser's blue selection box around it
               className={cn(

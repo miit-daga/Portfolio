@@ -1,10 +1,11 @@
 "use client";
 import { cn } from "@/utils/cn";
-import { AnimatePresence, motion, useMotionValue, useMotionTemplate, useSpring, useTransform, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionTemplate, useTransform, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { TerminalReel } from "./terminal-reel";
 import { CardBackdrop } from "./card-backdrop";
+import { useTilt } from "@/lib/use-tilt";
 import type { Reel } from "@/constants/project-reels";
 
 export type ProjectItem = {
@@ -95,15 +96,9 @@ const TiltCard = ({
   number: number;
 }) => {
   const wide = column === 1;
-  const ref = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const mouseXSpring = useSpring(x);
-  const mouseYSpring = useSpring(y);
-
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], wide ? ["4deg", "-4deg"] : ["10deg", "-10deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], wide ? ["-4deg", "4deg"] : ["-10deg", "10deg"]);
+  const deg = wide ? 4 : 10;
+  const tilt = useTilt(deg, deg);
+  const { rotateX, rotateY, x: mouseXSpring, y: mouseYSpring } = tilt;
   // (no tilt under reduced motion; read after mount so the first render matches the server)
   const reduceMotion = useReducedMotion();
   const [reduceTilt, setReduceTilt] = useState(false);
@@ -114,23 +109,9 @@ const TiltCard = ({
   const sheenY = useTransform(mouseYSpring, [-0.5, 0.5], ["0%", "100%"]);
   const sheen = useMotionTemplate`radial-gradient(260px circle at ${sheenX} ${sheenY}, rgba(255, 255, 255, 0.10), rgba(var(--accent-rgb, 45, 212, 191), 0.05) 45%, transparent 70%)`;
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const xPct = mouseX / width - 0.5;
-    const yPct = mouseY / height - 0.5;
-    x.set(xPct);
-    y.set(yPct);
-  };
-
   const handleMouseLeave = () => {
     setHoveredIndex(null);
-    x.set(0);
-    y.set(0);
+    tilt.onMouseLeave();
   };
 
   let itemResponsiveBasisClasses: string[];
@@ -156,10 +137,9 @@ const TiltCard = ({
         className="h-full w-full"
       >
         <div
-          ref={ref}
           className="relative h-full w-full rounded-3xl"
           onMouseEnter={() => setHoveredIndex(idx)}
-          onMouseMove={handleMouseMove}
+          onMouseMove={tilt.onMouseMove}
           onMouseLeave={handleMouseLeave}
         >
           <AnimatePresence>
