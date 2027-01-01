@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-mot
 import { IconX } from "@tabler/icons-react";
 import { kolkataNow } from "@/lib/kolkata";
 import { cn } from "@/lib/utils";
-import { describeLocation } from "@/lib/locate";
+import { describeLocation, haversineKm } from "@/lib/locate";
 import { LAND_COLS, LAND_MASK, LAND_ROWS, LAND_STEP } from "@/constants/land-mask";
 import { issNow, subscribeIss } from "@/lib/iss";
 import { onBeat } from "@/lib/calm";
@@ -96,15 +96,6 @@ const slerp = (a: Vec3, b: Vec3, t: number): Vec3 => {
     const sb = Math.sin(t * om) / Math.sin(om);
     return [sa * a[0] + sb * b[0], sa * a[1] + sb * b[1], sa * a[2] + sb * b[2]];
 };
-const haversineKm = (aLat: number, aLon: number, bLat: number, bLon: number) => {
-    const r = Math.PI / 180;
-    const dLat = (bLat - aLat) * r;
-    const dLon = (bLon - aLon) * r;
-    const h =
-        Math.sin(dLat / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(dLon / 2) ** 2;
-    return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)));
-};
-
 // Where the sun is overhead right now: declination from the day of the year,
 // longitude from UTC. Ignores the equation of time, so the terminator can sit
 // a few degrees off, which at this size is under a pixel.
@@ -759,11 +750,11 @@ export const SignalGlobe = () => {
                 best = c;
             }
         }
-        const kmHome = haversineKm(lat, lon, BASE.lat, BASE.lon);
+        const kmHome = Math.round(haversineKm(lat, lon, BASE.lat, BASE.lon));
         const far = `${kmHome.toLocaleString()} km from Kolkata · light ${lightMs(kmHome)} ms`;
         if (best && bestKm < 450) {
             const place = `${best.name}, ${regionName(best.cc)}`;
-            const km = haversineKm(best.lat, best.lon, BASE.lat, BASE.lon);
+            const km = Math.round(haversineKm(best.lat, best.lon, BASE.lat, BASE.lon));
             return { x: 0, y: 0, title: place, sub: `${localTime(best.tz)} there · ${km.toLocaleString()} km from Kolkata · light ${lightMs(km)} ms` };
         }
         const where = describeLocation(lat, lon);
@@ -903,7 +894,7 @@ export const SignalGlobe = () => {
         pingTimer.current = window.setTimeout(() => setPing(null), 9000);
     }
 
-    const distance = origin ? haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon) : null;
+    const distance = origin ? Math.round(haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon)) : null;
     // A visitor in Kolkata already has Kolkata's sky
     const yourPlace: Place | null = origin && distance !== null && distance > 60 ? { lat: origin.lat, lon: origin.lon, city: origin.city, kolkata: false } : null;
     const rttMs = distance !== null ? Math.max(1, Math.round((distance / LIGHTSPEED_KM_S) * 1000 * 2)) : null;
