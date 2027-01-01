@@ -418,7 +418,7 @@ const Hero = () => {
           </motion.div>
 
           {/* --- BOTTOM RIGHT: BUTTONS --- */}
-          <div className="absolute bottom-10 right-10 flex flex-col items-end gap-2 pointer-events-auto hidden lg:flex">
+          <div className="absolute bottom-10 right-10 flex-col items-end gap-2 pointer-events-auto hidden lg:flex">
             <MagneticWrapper strength={0.3}>
               <MiniDesk />
             </MagneticWrapper>
