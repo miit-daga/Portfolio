@@ -30,7 +30,7 @@ function sayPressure(gpa: number) {
     if (airs < 1.5) return "just the air's";
     return airs < 1e6 ? `${whole.format(round(airs))} × the air's` : `${(airs / 1e6).toFixed(1)} million × the air's`;
 }
-const sayClock = (s: number) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, "0")} s`;
+export const sayClock = (s: number) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, "0")} s`;
 
 const WIDE = 100;
 const dot = (km: number) => WIDE / 2 + ((km - RADIUS) / RADIUS) * (WIDE / 2 - 3);
