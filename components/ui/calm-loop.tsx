@@ -7,7 +7,7 @@ import { onBeat } from "@/lib/calm";
 // (lib/calm.ts), and only while it's on the screen: one of these on its own used
 // to keep the whole window being redrawn at full speed.
 
-type Frames = { scale?: number[]; scaleX?: number[]; scaleY?: number[]; y?: number[]; rotate?: number[]; opacity?: number[]; /** in % of what it's in */ top?: number[] };
+type Frames = { scale?: number[]; scaleY?: number[]; y?: number[]; rotate?: number[]; opacity?: number[]; /** in % of what it's in */ top?: number[] };
 type Loop = {
     frames: Frames;
     /** Seconds for one pass. */
@@ -43,7 +43,6 @@ export function useCalmLoop(ref: React.RefObject<Element | null>, loop: Loop, on
             const move: string[] = [];
             if (frames.y) move.push(`translateY(${at(frames.y, p, curve).toFixed(3)}px)`);
             if (frames.scale) move.push(`scale(${at(frames.scale, p, curve).toFixed(3)})`);
-            if (frames.scaleX) move.push(`scaleX(${at(frames.scaleX, p, curve).toFixed(3)})`);
             if (frames.scaleY) move.push(`scaleY(${at(frames.scaleY, p, curve).toFixed(3)})`);
             if (frames.rotate) move.push(`rotate(${at(frames.rotate, p, curve).toFixed(3)}deg)`);
             if (move.length) el.style.transform = move.join(" ");
@@ -65,7 +64,7 @@ export function useCalmLoop(ref: React.RefObject<Element | null>, loop: Loop, on
             stop?.();
             // back to rest
             const { frames } = latest.current;
-            if (frames.y || frames.scale || frames.scaleX || frames.scaleY || frames.rotate) el.style.transform = "";
+            if (frames.y || frames.scale || frames.scaleY || frames.rotate) el.style.transform = "";
         };
     }, [ref, on]);
 }
