@@ -27,11 +27,12 @@ const Flame = ({ d, fill, frames, duration, delay }: FlameProps) => (
     <motion.path d={d} fill={fill} animate={frames} transition={{ duration, delay, repeat: Infinity, repeatType: "reverse" }} style={FROM_THE_ENGINE} />
 )
 
-/** A rocket whose engine burns only while it's on the screen, or about to be. */
+/** A rocket whose engine burns only while it's on the screen. */
 export const LitRocket = (props: Omit<RocketIconProps, "isIgnited" | "calm" | "ref">) => {
     const ref = useRef<SVGSVGElement>(null)
-    const near = useInView(ref, { margin: "200px" })
-    return <RocketIcon ref={ref} isIgnited={near} {...props} />
+    // (16px ahead, for its glow: any further and the divider's rocket burnt on unseen above Contact)
+    const seen = useInView(ref, { margin: "16px" })
+    return <RocketIcon ref={ref} isIgnited={seen} {...props} />
 }
 
 // Each rocket names its own gradients: with shared ids every rocket on the page
