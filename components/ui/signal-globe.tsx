@@ -221,6 +221,7 @@ export const SignalGlobe = () => {
     const [issLive, setIssLive] = useState(false);
     const [home, setHome] = useState(false);
     const [weather, setWeather] = useState<{ temp: number; word: string; humidity: number } | null>(null);
+    const [noWeather, setNoWeather] = useState(false);
     // The close-up shows Kolkata's sky, or the visitor's own
     const [station, setStation] = useState<"kolkata" | "you">("kolkata");
     const [yourWeather, setYourWeather] = useState<{ temp: number; word: string; humidity: number } | null>(null);
@@ -301,6 +302,7 @@ export const SignalGlobe = () => {
         const mine = station === "you";
         if (!home || (mine ? yourWeather || !origin : weather)) return;
         const at = mine && origin ? origin : BASE;
+        setNoWeather(false);
         fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at.lat.toFixed(2)}&longitude=${at.lon.toFixed(2)}&current=temperature_2m,weather_code,relative_humidity_2m`)
             .then((r) => (r.ok ? r.json() : null))
             .then((d) => {
@@ -308,9 +310,9 @@ export const SignalGlobe = () => {
                 if (c && Number.isFinite(c.temperature_2m)) {
                     const w = { temp: Math.round(c.temperature_2m), word: weatherWord(c.weather_code), humidity: c.relative_humidity_2m };
                     (mine ? setYourWeather : setWeather)(w);
-                }
+                } else setNoWeather(true);
             })
-            .catch(() => {});
+            .catch(() => setNoWeather(true));
     }, [home, station, origin, weather, yourWeather]);
 
     // Follow the ISS for a while, or stop. One timer: an older one would end a newer follow
@@ -965,12 +967,13 @@ export const SignalGlobe = () => {
                 <AnimatePresence>
                     {home &&
                         (station === "you" && yourPlace ? (
-                            <HomeCard key="you" onClose={() => goHome(false)} weather={yourWeather} clock={clock} place={yourPlace} other={{ label: "Kolkata", onSwitch: () => goHome(true, "kolkata") }} />
+                            <HomeCard key="you" onClose={() => goHome(false)} weather={yourWeather} noWeather={noWeather} clock={clock} place={yourPlace} other={{ label: "Kolkata", onSwitch: () => goHome(true, "kolkata") }} />
                         ) : (
                             <HomeCard
                                 key="kolkata"
                                 onClose={() => goHome(false)}
                                 weather={weather}
+                                noWeather={noWeather}
                                 clock={clock}
                                 other={yourPlace ? { label: yourPlace.city, onSwitch: () => goHome(true, "you") } : null}
                             />
@@ -1553,12 +1556,14 @@ function IssLive({ onClose }: { onClose: () => void }) {
 function HomeCard({
     onClose,
     weather,
+    noWeather,
     clock,
     place = KOLKATA_PLACE,
     other,
 }: {
     onClose: () => void;
     weather: { temp: number; word: string; humidity: number } | null;
+    noWeather: boolean;
     clock: Date | null;
     place?: Place;
     // The other station, to switch to
@@ -1678,7 +1683,7 @@ function HomeCard({
                             <span className="text-neutral-100">{now.time}</span> · <span style={{ color: now.mood.color }}>{now.mood.label}</span>
                         </p>
                     )}
-                    <p>{weather ? `${weather.temp}°C · ${weather.word} · ${weather.humidity}% humidity` : "reading the weather…"}</p>
+                    <p>{weather ? `${weather.temp}°C · ${weather.word} · ${weather.humidity}% humidity` : noWeather ? "the weather is not answering" : "reading the weather…"}</p>
                     {place.kolkata && now && <p className="text-neutral-500">{now.mood.reply}</p>}
                 </div>
             </motion.div>
