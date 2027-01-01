@@ -33,7 +33,9 @@ function Letters({ line, years, look }: { line: string; years: number; look: str
         was.current = fallen;
     }, [ends, years]);
     return (
-        <p ref={box} aria-label={[...line].map((c, i) => (isGone(ends[i], years) ? " " : c)).join("")} className={`text-[clamp(1.25rem,2.3vw,1.9rem)] leading-snug transition-colors duration-700 ${look}`}>
+        <p ref={box} className={`text-[clamp(1.25rem,2.3vw,1.9rem)] leading-snug transition-colors duration-700 ${look}`}>
+            {/* (read out in place of the letters, which are hidden from screen readers) */}
+            <span className="sr-only">{[...line].map((c, i) => (isGone(ends[i], years) ? " " : c)).join("")}</span>
             {line.split(/(?<= )/).map((word, w, words) => {
                 // (each word keeps together, whatever it has lost)
                 const from = [...words.slice(0, w).join("")].length;
