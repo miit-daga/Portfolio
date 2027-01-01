@@ -215,36 +215,34 @@ const CometDivider = ({ isInView, live, a }: VariantProps) => (
   </div>
 )
 
+// The two lines that reach in from the sides towards a divider's centrepiece
+const FlankLines = ({ isInView, a, left, right }: Pick<VariantProps, "isInView" | "a"> & { left: string; right: string }) => (
+  <>
+    {[
+      { place: `${left} right-1/2`, originX: 0, angle: 90 },
+      { place: `${right} left-1/2`, originX: 1, angle: 270 },
+    ].map((l) => (
+      <motion.div
+        key={l.angle}
+        className={`absolute top-1/2 h-px ${l.place}`}
+        initial={{ scaleX: 0 }}
+        animate={isInView ? { scaleX: 1 } : { scaleX: 0 }}
+        transition={{ duration: 0.7, delay: 0.3, ease: "easeOut" }}
+        style={{ originX: l.originX }}
+      >
+        <div className="w-full h-full" style={{ background: `linear-gradient(${l.angle}deg, transparent, ${a.rgba(0.4)}, ${a.rgba(0.6)})` }} />
+      </motion.div>
+    ))}
+  </>
+)
+
 // --- Variant 3: Ringed planet ---
 const PlanetDivider = ({ isInView, live, a }: VariantProps) => {
   const gradId = `dividerPlanetBody-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`
   return (
     <div className="relative flex items-center justify-center h-10">
       {/* Flanking orbital lines */}
-      <motion.div
-        className="absolute left-8 right-1/2 top-1/2 h-px mr-12"
-        initial={{ scaleX: 0 }}
-        animate={isInView ? { scaleX: 1 } : { scaleX: 0 }}
-        transition={{ duration: 0.7, delay: 0.3, ease: "easeOut" }}
-        style={{ originX: 0 }}
-      >
-        <div
-          className="w-full h-full"
-          style={{ background: `linear-gradient(90deg, transparent, ${a.rgba(0.4)}, ${a.rgba(0.6)})` }}
-        />
-      </motion.div>
-      <motion.div
-        className="absolute right-8 left-1/2 top-1/2 h-px ml-12"
-        initial={{ scaleX: 0 }}
-        animate={isInView ? { scaleX: 1 } : { scaleX: 0 }}
-        transition={{ duration: 0.7, delay: 0.3, ease: "easeOut" }}
-        style={{ originX: 1 }}
-      >
-        <div
-          className="w-full h-full"
-          style={{ background: `linear-gradient(270deg, transparent, ${a.rgba(0.4)}, ${a.rgba(0.6)})` }}
-        />
-      </motion.div>
+      <FlankLines isInView={isInView} a={a} left="left-8 mr-12" right="right-8 ml-12" />
 
       {/* Tiny stars flanking the planet */}
       {[
@@ -312,30 +310,7 @@ const PlanetDivider = ({ isInView, live, a }: VariantProps) => {
 const NovaDivider = ({ isInView, live, a }: VariantProps) => (
   <div className="relative flex items-center justify-center h-10">
     {/* Side lines */}
-    <motion.div
-      className="absolute left-6 right-1/2 top-1/2 h-px mr-14"
-      initial={{ scaleX: 0 }}
-      animate={isInView ? { scaleX: 1 } : { scaleX: 0 }}
-      transition={{ duration: 0.7, delay: 0.3, ease: "easeOut" }}
-      style={{ originX: 0 }}
-    >
-      <div
-        className="w-full h-full"
-        style={{ background: `linear-gradient(90deg, transparent, ${a.rgba(0.4)}, ${a.rgba(0.6)})` }}
-      />
-    </motion.div>
-    <motion.div
-      className="absolute right-6 left-1/2 top-1/2 h-px ml-14"
-      initial={{ scaleX: 0 }}
-      animate={isInView ? { scaleX: 1 } : { scaleX: 0 }}
-      transition={{ duration: 0.7, delay: 0.3, ease: "easeOut" }}
-      style={{ originX: 1 }}
-    >
-      <div
-        className="w-full h-full"
-        style={{ background: `linear-gradient(270deg, transparent, ${a.rgba(0.4)}, ${a.rgba(0.6)})` }}
-      />
-    </motion.div>
+    <FlankLines isInView={isInView} a={a} left="left-6 mr-14" right="right-6 ml-14" />
 
     <motion.div
       className="relative z-10 flex items-center justify-center"
