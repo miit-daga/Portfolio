@@ -1108,7 +1108,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             if (px < 6) return;
             drag.pulled = true;
             // your own aim now: the hint's course no longer applies
-            if (hint === "shown") {
+            if (hint === "shown" || hint === "searching") {
                 clearHint();
                 pushHud();
             }
@@ -1183,7 +1183,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(k)) e.preventDefault();
             if (phase === "aim") {
                 const fine = e.shiftKey ? 0.2 : 1;
-                if (hint === "shown" && k.startsWith("arrow")) clearHint();
+                if ((hint === "shown" || hint === "searching") && k.startsWith("arrow")) clearHint();
                 if (k === "arrowleft") angle += (fine * Math.PI) / 180;
                 if (k === "arrowright") angle -= (fine * Math.PI) / 180;
                 if (k === "arrowup") power = Math.min(1, power + 0.02 * fine);
