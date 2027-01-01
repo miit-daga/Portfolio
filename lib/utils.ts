@@ -16,3 +16,12 @@ export const dayKey = (d: Date | number = Date.now()) => new Date(d).toISOString
 
 /** "a", "a and b", "a, b and c". */
 export const listSaid = (names: string[]) => new Intl.ListFormat("en-GB").format(names)
+
+/** A country's name in English from its two letters; the letters, where the browser can't say. */
+export const regionName = (cc: string) => {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(cc) ?? cc
+  } catch {
+    return cc
+  }
+}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { IconX } from "@tabler/icons-react";
 import { kolkataNow } from "@/lib/kolkata";
-import { cn } from "@/lib/utils";
+import { cn, regionName } from "@/lib/utils";
 import { describeLocation, haversineKm } from "@/lib/locate";
 import { LAND_COLS, LAND_MASK, LAND_ROWS, LAND_STEP } from "@/constants/land-mask";
 import { issNow, subscribeIss } from "@/lib/iss";
@@ -155,14 +155,6 @@ const loadCities = () =>
         )
         .catch(() => []));
 
-const regionName = (() => {
-    try {
-        const dn = new Intl.DisplayNames(["en"], { type: "region" });
-        return (cc: string) => dn.of(cc) ?? cc;
-    } catch {
-        return (cc: string) => cc;
-    }
-})();
 const localTime = (tz: string) => {
     try {
         return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date());

@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { SECTIONS } from "@/constants/sections";
 import { postBeacon } from "@/lib/beacon";
 import type { Explorer } from "@/app/api/presence/route";
+import { regionName } from "@/lib/utils";
 
 // Who else is aboard (app/api/presence), for the flight path's other ships,
 // the footer's line and the arrival note (components/ui/explorers.tsx). One
@@ -30,14 +31,7 @@ export const NOWHERE = "somewhere on Earth";
 /** Where someone is, in words: their city, else their country, else just Earth. */
 export function placeOf(e: Explorer) {
     if (e.city) return e.city;
-    if (e.country) {
-        try {
-            return new Intl.DisplayNames(["en"], { type: "region" }).of(e.country) ?? e.country;
-        } catch {
-            return e.country;
-        }
-    }
-    return NOWHERE;
+    return e.country ? regionName(e.country) : NOWHERE;
 }
 
 /** The section in view: the last whose top is above the upper part of the screen. */
