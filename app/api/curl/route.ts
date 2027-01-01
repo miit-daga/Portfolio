@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientIp } from "@/lib/guard";
 
 // Narrow read-only proxy, so the terminal's `curl` can reach the handful of
 // public endpoints this site already talks to. Browsers block cross-origin
@@ -46,14 +47,6 @@ function rateLimited(ip: string): boolean {
   hits.set(ip, recent);
   if (hits.size > 500) hits.clear(); // crude ceiling on memory growth
   return recent.length > RATE_LIMIT;
-}
-
-function clientIp(req: Request): string {
-  return (
-    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    req.headers.get("x-real-ip")?.trim() ||
-    "unknown"
-  );
 }
 
 // Headers worth showing; everything else is noise or fingerprinting.
