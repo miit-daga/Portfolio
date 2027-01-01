@@ -41,10 +41,9 @@ export function DiskProgram(props: Props) {
     const [loading, setLoading] = useState(true);
     // Every disk takes a moment to read
     useEffect(() => {
-        setLoading(true);
         const id = window.setTimeout(() => setLoading(false), 1300);
         return () => window.clearTimeout(id);
-    }, [props.disk]);
+    }, []);
 
     return (
         <DiskScreen disk={props.disk} phosphor={props.phosphor}>
