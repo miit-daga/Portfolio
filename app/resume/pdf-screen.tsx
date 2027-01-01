@@ -16,7 +16,7 @@ export type Tube = "off" | "soft" | "full";
 // How the page is dyed on each phosphor: the white page turns black and the
 // ink glows, as on an old monochrome monitor. Plain paper keeps it as printed
 const PHOSPHOR_FILTER: Record<Phosphor, string> = {
-    paper: "none",
+    paper: "",
     green: "invert(1) sepia(1) saturate(5) hue-rotate(75deg) brightness(1.05) contrast(1.1)",
     amber: "invert(1) sepia(1) saturate(4.5) hue-rotate(-12deg) brightness(1.05) contrast(1.1)",
 };
@@ -210,7 +210,7 @@ export function PdfScreen({
         return <iframe src={fallback} title="Miit Daga resume" className="absolute inset-0 block h-full w-full bg-white" onLoad={onReady} />;
     }
 
-    const filter = PHOSPHOR_FILTER[phosphor] === "none" && tube !== "full" ? "none" : `${PHOSPHOR_FILTER[phosphor] === "none" ? "" : PHOSPHOR_FILTER[phosphor]}${tube === "full" ? BLOOM[phosphor] + FRINGE : ""}`.trim();
+    const filter = `${PHOSPHOR_FILTER[phosphor]}${tube === "full" ? BLOOM[phosphor] + FRINGE : ""}`.trim() || "none";
 
     return (
         <div ref={wrapRef} className={`resume-scroll absolute inset-0 overflow-y-auto overscroll-contain ${zoom > 1 ? "overflow-x-auto" : "overflow-x-hidden"}`}>
