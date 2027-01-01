@@ -31,8 +31,9 @@ function useHere() {
     useEffect(() => {
         void guessPlace().then((p) => {
             if (!p.theirs) return;
-            setSun({ lat: p.lat, lon: p.lon });
-            setOver({ name: p.name, how: "guess" });
+            // (a town or a spot chosen in the meantime stays)
+            setSun((was) => (was === KOLKATA ? { lat: p.lat, lon: p.lon } : was));
+            setOver((was) => (was.how === "home" ? { name: p.name, how: "guess" } : was));
         });
         ask<SolarNow>("/api/solar-system", 12_000).then((n) => setAngles(Object.fromEntries(n.planets.map((p) => [p.name, p.lon]))), () => {});
     }, []);
