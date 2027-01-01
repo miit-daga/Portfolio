@@ -305,6 +305,13 @@ export function Desk() {
 
     // Messages from the terminal
     useEffect(() => {
+        const markUnmounted = (label: string, yes: boolean) =>
+            setUnmounted((u) => {
+                const n = new Set(u);
+                if (yes) n.add(label);
+                else n.delete(label);
+                return n;
+            });
         const onMsg = (e: MessageEvent) => {
             if (e.origin !== window.location.origin || e.data?.source !== "mdos") return;
             const d = e.data as { type: string; on?: boolean; filename?: string; app?: string; text?: string };
@@ -359,20 +366,11 @@ export function Desk() {
             }
             else if (d.type === "unmount" || d.type === "mounted") {
                 const label = (d as { label?: string }).label || "";
-                setUnmounted((u) => {
-                    const n = new Set(u);
-                    if (d.type === "unmount") n.add(label);
-                    else n.delete(label);
-                    return n;
-                });
+                markUnmounted(label, d.type === "unmount");
                 if (d.type === "unmount") pushNote(label === "TIMECAPSULE" ? "Time Capsule" : "USB drive", `${label === "ALIEN" ? "?????" : label} unmounted · safe to remove`, "⏏️");
             } else if (d.type === "eject") {
                 const label = (d as { label?: string }).label;
-                setUnmounted((u) => {
-                    const n = new Set(u);
-                    n.delete(label || "");
-                    return n;
-                });
+                markUnmounted(label || "", false);
                 playUsbOut();
                 if (label === "TIMECAPSULE") {
                     setHdd(false);
