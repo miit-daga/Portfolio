@@ -30,8 +30,8 @@ type Star = {
   originalX: number;
   originalY: number;
   parallaxFactor: number;
-  vx?: number;
-  vy?: number;
+  vx: number;
+  vy: number;
 }
 
 type ShootingStar = {
@@ -45,7 +45,6 @@ type ShootingStar = {
 
 // The implosion's black hole
 const playBlackHoleSound = () => {
-  if (typeof window === 'undefined') return;
   const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
   if (!AudioContext) return;
   const ctx = new AudioContext();
@@ -700,7 +699,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const createShootingStar = () => {
       if (shootingStars.filter(s => s.active).length >= MAX_SHOOTING_STARS) return
-      if (isImploding) return;
 
       const direction = Math.random() < 0.6 ? "horizontal" : "vertical"
       let startX, startY, vx, vy, maxLife
@@ -732,7 +730,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     // A single grand comet for the night owls, once per session - slower and
     // far bigger than a shooting star, crossing high in the sky
     const createComet = () => {
-      if (isImploding) return
       const fromLeft = Math.random() < 0.5
       const vx = (fromLeft ? 1 : -1) * (0.9 + Math.random() * 0.3)
       const maxLife = Math.ceil((canvas.width + 160) / Math.abs(vx)) + 80
@@ -835,9 +832,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
           const ty = ndx;
           const pullStrength = 500 / (distance + 10);
           const speed = (1 + implosionFrame) * pullStrength;
-
-          if (star.vx === undefined) star.vx = 0;
-          if (star.vy === undefined) star.vy = 0;
 
           star.vx += (ndx * speed * 0.5) + (tx * speed * 0.2);
           star.vy += (ndy * speed * 0.5) + (ty * speed * 0.2);
