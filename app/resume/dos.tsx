@@ -450,7 +450,6 @@ export function DosPrompt({
             say("Opening the full terminal in a new tab ...");
         } else if (cmd === "cls" || cmd === "clear") {
             setLines([]);
-            setInput("");
             return;
         } else if (cmd === "ver") {
             say("MIIT-DOS Version 3.30");
