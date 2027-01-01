@@ -156,6 +156,42 @@ async function write(data: Stored): Promise<void> {
 
 const strip = (e: Entry): PublicEntry => ({ name: e.name, score: e.score, at: e.at });
 
+// Whether a post goes on a board, the same for either store: the reply when it
+// doesn't (the name is someone else's, or nothing would change), else the
+// player's rows there
+function judge(board: Entry[], { game, name, score, player, ipHash }: { game: GameKey; name: string; score: number; player?: string; ipHash: string }) {
+  const meta = GAMES[game];
+  const better = (a: number, b: number) => (meta.lower ? a < b : a > b);
+  const bestOf = (xs: number[]) => (meta.lower ? Math.min(...xs) : Math.max(...xs));
+  const worstOf = (xs: number[]) => (meta.lower ? Math.max(...xs) : Math.min(...xs));
+  // One player's rows: by name on the terminal's boards, where a name is a
+  // claimed identity; by player on the arcade's, where initials are not
+  const whose = (e: Entry) => (meta.arcade ? (e.player ?? e.ipHash) === (player ?? ipHash) : e.name.toLowerCase() === name.toLowerCase());
+  const sameName = board.filter(whose);
+  // A name belongs to whoever used it first. Entries predating this field are
+  // treated as unclaimed and adopted by the next writer.
+  const owner = sameName.find((e) => e.player)?.player;
+  if (!meta.arcade && owner && player && owner !== player) {
+    return { reply: NextResponse.json({ error: `"${name}" is taken on this board by someone else. Pick another.`, code: "name_taken" }, { status: 409 }) };
+  }
+  const unchanged = () => ({
+    reply: NextResponse.json({
+      ok: true,
+      improved: false,
+      best: bestOf(sameName.map((e) => e.score)),
+      rank: board.filter((e) => better(e.score, score)).length + 1,
+      board: board.slice(0, TOP_N).map(strip),
+    }),
+  });
+  // Posting the same number twice would just duplicate a row.
+  if (sameName.some((e) => e.score === score)) return unchanged();
+  // Up to PER_NAME rows each: enough to show progress, not enough for one
+  // player to own a board that only sees a handful of visitors.
+  const weakest = sameName.length >= PER_NAME ? worstOf(sameName.map((e) => e.score)) : null;
+  if (weakest !== null && !better(score, weakest)) return unchanged();
+  return { reply: null, whose, sameName, previous: sameName.length ? bestOf(sameName.map((e) => e.score)) : null };
+}
+
 // ---- Redis: collision-proof boards ------------------------------------------
 // Each board is a hash, lbe:<board>, one field per row (a random id, the row's
 // JSON). A post adds only its own field, atomically, then removes the rows
@@ -254,9 +290,6 @@ export async function POST(request: Request) {
     );
   }
   const meta = GAMES[game];
-  const better = (a: number, b: number) => (meta.lower ? a < b : a > b);
-  const bestOf = (xs: number[]) => (meta.lower ? Math.min(...xs) : Math.max(...xs));
-  const worstOf = (xs: number[]) => (meta.lower ? Math.max(...xs) : Math.min(...xs));
 
   // The daily boards take today's (or yesterday's, for a late evening)
   let day: string | undefined;
@@ -347,23 +380,8 @@ export async function POST(request: Request) {
       const key = boardKey(game, day);
       const sort = order(meta.lower);
       const board = (await redisBoards([key]))[0].sort(sort);
-      const whose = (e: Entry) => (meta.arcade ? (e.player ?? e.ipHash) === (player ?? ipHash) : e.name.toLowerCase() === name.toLowerCase());
-      const sameName = board.filter(whose);
-      const owner = sameName.find((e) => e.player)?.player;
-      if (!meta.arcade && owner && player && owner !== player) {
-        return NextResponse.json({ error: `"${name}" is taken on this board by someone else. Pick another.`, code: "name_taken" }, { status: 409 });
-      }
-      const unchanged = () =>
-        NextResponse.json({
-          ok: true,
-          improved: false,
-          best: bestOf(sameName.map((e) => e.score)),
-          rank: board.filter((e) => better(e.score, score)).length + 1,
-          board: board.slice(0, TOP_N).map(strip),
-        });
-      if (sameName.some((e) => e.score === score)) return unchanged();
-      const weakest = sameName.length >= PER_NAME ? worstOf(sameName.map((e) => e.score)) : null;
-      if (weakest !== null && !better(score, weakest)) return unchanged();
+      const judged = judge(board, { game, name, score, player, ipHash });
+      if (judged.reply) return judged.reply;
 
       // the limits: ten seconds between posts, twenty a day (spent only by a
       // post that goes on the board: a refused name can be tried again at once)
@@ -401,7 +419,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         improved: true,
-        previous: sameName.length ? bestOf(sameName.map((e) => e.score)) : null,
+        previous: judged.previous,
         score,
         rank: rank || null,
         board: keep.map(strip),
@@ -429,59 +447,16 @@ export async function POST(request: Request) {
 
     const key = boardKey(game, day);
     const board = data.boards[key] ?? [];
-    // One player's rows: by name on the terminal's boards, where a name is a
-    // claimed identity; by player on the arcade's, where initials are not
-    const whose = (e: Entry) => (meta.arcade ? (e.player ?? e.ipHash) === (player ?? ipHash) : e.name.toLowerCase() === name.toLowerCase());
-    const sameName = board.filter(whose);
-
-    // A name belongs to whoever used it first. Entries predating this field are
-    // treated as unclaimed and adopted by the next writer.
-    const owner = sameName.find((e) => e.player)?.player;
-    if (!meta.arcade && owner && player && owner !== player) {
-      return NextResponse.json(
-        {
-          error: `"${name}" is taken on this board by someone else. Pick another.`,
-          code: "name_taken",
-        },
-        { status: 409 },
-      );
-    }
-
-    // Posting the same number twice would just duplicate a row.
-    if (sameName.some((e) => e.score === score)) {
-      return NextResponse.json({
-        ok: true,
-        improved: false,
-        best: bestOf(sameName.map((e) => e.score)),
-        rank: board.filter((e) => better(e.score, score)).length + 1,
-        board: board.slice(0, TOP_N).map(strip),
-      });
-    }
-
-    // Up to PER_NAME rows each: enough to show progress, not enough for one
-    // player to own a board that only sees a handful of visitors.
-    const weakest = sameName.length >= PER_NAME
-      ? worstOf(sameName.map((e) => e.score))
-      : null;
-    if (weakest !== null && !better(score, weakest)) {
-      return NextResponse.json({
-        ok: true,
-        improved: false,
-        best: bestOf(sameName.map((e) => e.score)),
-        rank: board.filter((e) => better(e.score, score)).length + 1,
-        board: board.slice(0, TOP_N).map(strip),
-      });
-    }
+    const judged = judge(board, { game, name, score, player, ipHash });
+    if (judged.reply) return judged.reply;
 
     const entry: Entry = { name, score, at: new Date().toISOString(), ipHash, player };
-    // Equal scores are ranked by who got there first. Relying on array order
-    // would have re-shuffled ties every time the board was rebuilt.
-    const byScoreThenAge = (a: Entry, b: Entry) =>
-      (meta.lower ? a.score - b.score : b.score - a.score) || Date.parse(a.at) - Date.parse(b.at);
-
-    const kept = [...sameName, entry].sort(byScoreThenAge).slice(0, PER_NAME);
-    const others = board.filter((e) => !whose(e));
-    const next = [...others, ...kept].sort(byScoreThenAge).slice(0, TOP_N);
+    // Equal scores are ranked by who got there first (order() breaks ties by age).
+    // Relying on array order would re-shuffle ties on every rebuild.
+    const sort = order(meta.lower);
+    const kept = [...judged.sameName, entry].sort(sort).slice(0, PER_NAME);
+    const others = board.filter((e) => !judged.whose(e));
+    const next = [...others, ...kept].sort(sort).slice(0, TOP_N);
 
     data.boards[key] = next;
     // (the daily boards of more than a week ago go)
@@ -494,7 +469,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       improved: true,
-      previous: sameName.length ? bestOf(sameName.map((e) => e.score)) : null,
+      previous: judged.previous,
       score,
       rank: next.findIndex((e) => e === entry) + 1,
       board: next.map(strip),
