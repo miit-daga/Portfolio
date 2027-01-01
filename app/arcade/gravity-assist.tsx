@@ -13,7 +13,7 @@ import { dailyMission, dayKey } from "./assist-daily";
 import { decodeChallenge, encodeChallenge, type Challenge } from "./challenge";
 import { isMuted, setMuted, sfxArrive, sfxDeny, sfxFlyby, sfxHit, sfxLaunch, sfxOver } from "./sound";
 import { FullscreenButton, MuteButton } from "./fullscreen";
-import { EDGE, MAX_PIECES, OWN, PALETTE, canBeFlyby, canBeTarget, canMove, decodeMission, loadDraft, pieceName, pieceRadius, pieceRoom, saveDraft, sendable, snap, toLevel, wrongWith, type Piece } from "./own-mission";
+import { EDGE, MAX_PIECES, OWN, PALETTE, canBeFlyby, canBeTarget, canMove, decodeMission, loadDraft, pieceName, pieceRadius, pieceRoom, saveDraft, sendable, snap, toLevel, wrongWith, type Piece, type Shot } from "./own-mission";
 import { award, awardStars, logPlay, paintNow } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
 import { makeQuality } from "./quality";
@@ -36,7 +36,6 @@ const STARS_KEY = "arcade-assist-stars"; // the total, for the arcade's card
 const FULL_PULL = 0.3; // a pull this much of the screen's shorter side is full power
 
 type Phase = "menu" | "aim" | "flying" | "done" | "film" | "edit";
-type Shot = { angle: number; power: number; t: number };
 type Result = {
     kind: "arrived" | "crashed" | "lost";
     body?: string;
