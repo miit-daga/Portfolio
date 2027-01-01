@@ -128,8 +128,6 @@ export function makeGlobe(box: HTMLElement) {
             const n = Math.hypot(v.x, v.y, v.z) || 1;
             camera.position.set((v.x / n) * v.far, (v.y / n) * v.far, (v.z / n) * v.far);
             camera.lookAt(0, 0, 0);
-            earth.update(0);
-            earth.earth.rotation.y = 0;
             renderer.render(scene, camera);
             return true;
         },

@@ -283,8 +283,6 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
             tickAt = t;
             hooks.tick(date);
         }
-        earth.update(0);
-        earth.earth.rotation.y = 0;
         paint(s);
         let near = camera.position.length() - 1;
         for (let i = 0; i < live.length; i++) near = Math.min(near, camera.position.distanceTo(v.fromArray(lights.pos, i * 3)));
