@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { SunNow } from "@/app/api/sun/route";
 import { trackEvent } from "@/lib/track";
 import { cn } from "@/lib/utils";
+import { ago } from "@/lib/ago";
 
 // Low power mode: a short glitch, the page's colour drains away, and it stays
 // black and white until the visitor presses the button. What sets it off:
@@ -43,11 +44,6 @@ function busy(lastPress: number) {
     if (document.documentElement.hasAttribute("data-solar-view") || document.querySelector("[data-defense-mode], [data-no-tilt]:hover, [data-no-tilt]:focus-within")) return true;
     return [...document.querySelectorAll("[role='dialog'], [role='alertdialog'], [aria-modal='true']")].some((e) => e.checkVisibility?.() ?? true);
 }
-
-const ago = (ms: number) => {
-    const min = Math.max(1, Math.round(ms / 60_000));
-    return min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`;
-};
 
 export function LowPower() {
     const reduce = useReducedMotion();
@@ -126,7 +122,7 @@ export function LowPower() {
             if (flare && stored("low-power-flare") !== flare.at) {
                 had = true;
                 stored("low-power-flare", flare.at);
-                return start({ why: "flare", title: `Solar flare, class ${flare.cls}.`, text: `A real one, ${ago(Date.now() - Date.parse(flare.at))}, measured by NOAA. Low power mode.` });
+                return start({ why: "flare", title: `Solar flare, class ${flare.cls}.`, text: `A real one, ${ago(Date.parse(flare.at))}, measured by NOAA. Low power mode.` });
             }
             const now = new Date();
             // (the date it is this night: the same from midnight to 5am)

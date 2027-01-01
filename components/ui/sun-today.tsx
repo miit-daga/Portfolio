@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as A from "astronomy-engine";
 import type { SunNow } from "@/app/api/sun/route";
 import { VIEWS } from "@/lib/sun-views";
+import { ago } from "@/lib/ago";
 
 // The Sun, today, a tab of the contact section's live panel (live-from-space.tsx):
 // - its latest picture from NASA's Solar Dynamics Observatory, in three
@@ -17,12 +18,6 @@ const C_KM_S = 299_792.458;
 const AU_KM = 149_597_870.7;
 const KOLKATA = { lat: 22.57, lon: 88.36, city: "Kolkata" };
 
-const ago = (t: number) => {
-    const m = Math.round((Date.now() - t) / 60_000);
-    if (m < 60) return `${Math.max(1, m)} min ago`;
-    const h = Math.round(m / 60);
-    return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
-};
 const mmss = (s: number) => `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
