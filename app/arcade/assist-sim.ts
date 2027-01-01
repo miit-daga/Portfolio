@@ -260,7 +260,7 @@ export const LEVELS: Level[] = [
     {
         name: "Mangalyaan",
         brief: "ISRO's Mars Orbiter Mission. Reach Mars slowly enough to be caught into orbit, under 15.4 km/s against it; any faster and you fly past.",
-        fact: "India's Mars Orbiter Mission reached Mars on 24 September 2014, the first to get there on a first attempt.",
+        fact: "India's Mars Orbiter Mission reached Mars on 24 September 2014, the first nation to get there on a first attempt.",
         bodies: [
             EARTH(-52, -6),
             { kind: "sun", r: 4.5, mu: 3200, at: [2, 0] },
