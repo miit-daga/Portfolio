@@ -136,6 +136,6 @@ test("chaos breaks one thing at a time, never more than two, and mends them", ()
         most = Math.max(most, broken(b));
     }
     assert.equal(most, 2);
-    while (broken(b)) mendAll(b);
+    mendAll(b);
     assert.deepEqual([broken(b), b.slow()], [0, false]);
 });
