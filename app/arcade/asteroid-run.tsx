@@ -631,6 +631,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const lookWide = new THREE.Vector3();
         const lookChase = new THREE.Vector3();
         const upNow = new THREE.Vector3();
+        const smooth = (x: number) => x * x * (3 - 2 * x);
         const flyby = (dt: number) => {
             if (!intro) return;
             intro.t += dt;
@@ -658,7 +659,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 // (looking down toward the horizon: the Earth's curve fills the lower frame, the ship above it)
                 lookChase.copy(ship.position).addScaledVector(along, 12).addScaledVector(radial, -16);
                 const w = Math.min(1, Math.max(0, (u - 0.15) / 0.3));
-                const ws = w * w * (3 - 2 * w);
+                const ws = smooth(w);
                 camera.position.lerpVectors(wide, chase, ws);
                 // (never close enough to the ground for the map to blur)
                 const off = camera.position.clone().sub(new THREE.Vector3(0, cy, 0));
@@ -672,7 +673,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             } else {
                 // off into the field: the camera settles behind, the Earth drops away
                 const k = Math.min(1, (t - ORBIT_S) / SETTLE_S);
-                const ease = k * k * (3 - 2 * k);
+                const ease = smooth(k);
                 ship.up.set(0, 1, 0);
                 ship.position.set(0, 0, 0);
                 ship.rotation.set(0, 0, 0);
@@ -709,7 +710,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 setCinema(on);
             }
         };
-        const smooth = (x: number) => x * x * (3 - 2 * x);
         const say = (text: string) => setNote({ text, at: Date.now() });
         // how far round the world: the ground under the ship, the sun on it, and the sky
         const turnWorld = (g: THREE.Object3D | null, a: number) => {
@@ -743,11 +743,14 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             passWeight = 0;
             turnWorld(null, 0);
         };
-        const resetPass = () => {
-            hideTour();
+        const stopSwing = () => {
             swing = null;
             timeScale = 1;
             bars(false);
+        };
+        const resetPass = () => {
+            hideTour();
+            stopSwing();
         };
         // what the tour says happened
         const onTour = (stage: TourStage, i: number) => {
@@ -825,19 +828,13 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 : 0;
             timeScale = 1 - (1 - SLOW_MO) * ((1 - Math.cos(swing.phi)) / 2);
             bars(swing.phi > 0.05 && swing.phi < Math.PI * 2 - 0.05);
-            if (t >= 2 * SWING_S + HOLD_S) {
-                swing = null;
-                timeScale = 1;
-                bars(false);
-            }
+            if (t >= 2 * SWING_S + HOLD_S) stopSwing();
         };
         start.current = launch;
         const end = () => {
             phase = "over";
             // (back to full speed at once, the camera behind; the world stays where it was)
-            swing = null;
-            timeScale = 1;
-            bars(false);
+            stopSwing();
             // the pointer back, for the buttons and the board
             unlockPointer();
             pause.clear();
