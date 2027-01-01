@@ -50,7 +50,7 @@ function makeLamps() {
     const { cv, g } = sheet(CELL);
     let was = "";
     let pattern: CanvasPattern | null = null;
-    return (to: G, f: Frame, { dot, colour, view }: Seen) => {
+    return (to: G, f: Frame, { dot, colour }: Seen) => {
         // from far off, only the colour they make together
         const far = colour.map((v) => Math.round(255 * v * 0.92));
         to.fillStyle = `rgb(${far.join(",")})`;
@@ -65,7 +65,7 @@ function makeLamps() {
         }
         if (!pattern) return;
         pattern.setTransform(new DOMMatrix([side / CELL, 0, 0, side / CELL, f.x - side / 2, f.y - side / 2]));
-        to.globalAlpha = near * (view > 0 ? 1 : 0);
+        to.globalAlpha = near;
         to.fillStyle = pattern;
         to.fillRect(0, 0, f.w, f.h);
         to.globalAlpha = 1;
@@ -127,7 +127,7 @@ function drawPhotos(g: G, f: Frame, photos: Record<string, Photo>, { view }: See
         const { soft } = photos[name];
         if (shown <= 0.002) return;
         // what it comes up out of goes dark behind it
-        g.fillStyle = `rgba(4,4,6,${nearing(view, wide * 3.4, wide * 1.1) * (shown > 0 ? 1 : 0)})`;
+        g.fillStyle = `rgba(4,4,6,${nearing(view, wide * 3.4, wide * 1.1)})`;
         g.fillRect(0, 0, f.w, f.h);
         if (!soft) return;
         const side = wide * f.k * 1.15;
