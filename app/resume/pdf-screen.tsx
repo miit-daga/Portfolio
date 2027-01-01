@@ -233,7 +233,7 @@ export function PdfScreen({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={l.url}
-                                className="absolute rounded-sm outline-none ring-emerald-300/0 transition hover:bg-emerald-300/10 focus-visible:ring-2 focus-visible:ring-emerald-300/80"
+                                className="absolute rounded-sm outline-none transition hover:bg-emerald-300/10 focus-visible:ring-2 focus-visible:ring-emerald-300/80"
                                 style={{ left: l.left, top: l.top, width: l.width, height: l.height }}
                             />
                         ))}

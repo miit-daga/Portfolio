@@ -124,7 +124,7 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
                 {state === "ready" ? "Arrows or WASD to steer. Space, or an arrow, to start." : state === "over" ? "GAME OVER. Space, or an arrow, to play again." : "\u00a0"}
             </p>
             {/* on a touch screen, a pad of arrows */}
-            <div className="mt-2 grid w-max grid-cols-3 gap-1 sm:hidden" style={{ borderColor: c.dim }}>
+            <div className="mt-2 grid w-max grid-cols-3 gap-1 sm:hidden">
                 <span />
                 <button type="button" className={pad} style={{ borderColor: c.dim }} onClick={() => turn({ x: 0, y: -1 })} aria-label="Up">↑</button>
                 <span />
