@@ -34,7 +34,7 @@ function env(a: AudioContext, g: GainNode, t: number, peak: number, attack: numb
 }
 
 // A switch's mechanical click
-function click(a: AudioContext, t: number, level = 0.5) {
+function click(a: AudioContext, t: number, level: number) {
     const n = noise(a, 0.03);
     const hp = a.createBiquadFilter();
     hp.type = "highpass";
@@ -142,7 +142,7 @@ export function playDiskTick() {
 }
 
 /** A dot-matrix printer: lines of rasping print-head chatter, each followed by a paper feed. */
-export function playPrinter(lines = 7, lineSeconds = 0.26) {
+export function playPrinter(lines: number, lineSeconds: number) {
     const a = audio();
     if (!a) return;
     let t = a.currentTime + 0.05;
@@ -290,7 +290,7 @@ export function playFloppyInsert() {
 }
 
 /** The drive reading: its motor spinning up and the head stepping across the disk. */
-export function playFloppyRead(seconds = 1.4) {
+export function playFloppyRead(seconds: number) {
     const a = audio();
     if (!a) return;
     const t = a.currentTime + 0.02;
@@ -344,7 +344,7 @@ export function playFloppyEject() {
 }
 
 /** The alien's voice: a run of quick, rising and falling chirps. */
-export function playAlienChirps(count = 6) {
+export function playAlienChirps(count: number) {
     const a = audio();
     if (!a) return;
     let t = a.currentTime + 0.02;
