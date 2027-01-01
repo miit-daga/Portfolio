@@ -3523,11 +3523,12 @@
         const ALIAS_KEY = 'term-aliases';
         const MAX_ALIASES = 50;
         const ALIAS_NAME_RE = /^[a-z][a-z0-9_-]{0,15}$/i;
-        let aliases = {};
+        // (no prototype: "constructor" and the like are not aliases until someone makes them)
+        let aliases = Object.create(null);
         try {
             const parsed = JSON.parse(localStorage.getItem(ALIAS_KEY) || '{}');
-            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) aliases = parsed;
-        } catch (e) { aliases = {}; }
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) Object.assign(aliases, parsed);
+        } catch (e) {}
         function saveAliases() {
             try { localStorage.setItem(ALIAS_KEY, JSON.stringify(aliases)); } catch (e) {}
         }
@@ -3614,7 +3615,7 @@
             }
             if (key === '-a' || key === 'all') {
                 const n = Object.keys(aliases).length;
-                aliases = {};
+                aliases = Object.create(null);
                 saveAliases();
                 SoundFX.enter();
                 await typeLine(`Removed ${n} alias${n === 1 ? '' : 'es'}.`, 10);
