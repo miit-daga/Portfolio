@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { onHand } from "@/lib/hand";
 import { gsap, isCalm } from "@/lib/motion";
+import { AT_ONCE, room, useRide } from "@/lib/use-ride";
 
 // How far in: by scrolling; or let go, falling in by itself till a hand stops it.
 
 const PULL = 7.5; // how hard it's drawn to where it's been scrolled
 const EACH_S = 4.6; // from one thing to the next, falling
 const PAUSE = 0.42; // of each step, spent looking
-const AT_ONCE = "instant" as string as ScrollBehavior; // (missing from the types)
-
-const endOf = () => {
-    const way = document.querySelector<HTMLElement>("[data-way]");
-    return Math.max(1, (way?.offsetHeight ?? 0) - window.innerHeight);
-};
-
 /** Keeps it with the scroll, except while it's falling; `moving` says whether it's on its way. */
 function useFollow(at: { u: number }, last: number, fall: RefObject<gsap.core.Tween | null>, moving: RefObject<boolean>) {
     useEffect(() => {
@@ -40,7 +33,7 @@ function useFollow(at: { u: number }, last: number, fall: RefObject<gsap.core.Tw
             goal.speed = (goal.speed - PULL * push * dt) * left;
         };
         const scrolled = () => {
-            goal.u = Math.max(0, Math.min(1, window.scrollY / endOf())) * last;
+            goal.u = Math.max(0, Math.min(1, window.scrollY / room())) * last;
             if (on) return;
             [was, on] = [gsap.ticker.time, true];
             gsap.ticker.add(follow);
@@ -57,15 +50,9 @@ function useFollow(at: { u: number }, last: number, fall: RefObject<gsap.core.Tw
 
 export function useDive(last: number) {
     const [at] = useState(() => ({ u: 0 }));
-    const [falling, setFalling] = useState(false);
-    const fall = useRef<gsap.core.Tween | null>(null);
+    const { ride: fall, riding: falling, start, stop } = useRide();
     const moving = useRef(false);
     useFollow(at, last, fall, moving);
-    const stop = useCallback(() => {
-        fall.current?.kill();
-        fall.current = null;
-        setFalling(false);
-    }, []);
     const go = useCallback(() => {
         if (at.u > last - 0.05) at.u = 0;
         // (a pause at each, to look)
@@ -76,16 +63,9 @@ export function useDive(last: number) {
             const i = Math.floor(film.t);
             const k = Math.min(1, Math.max(0, (film.t - i - PAUSE) / (1 - PAUSE)));
             at.u = Math.min(last, i + k * k * (3 - 2 * k));
-            window.scrollTo({ top: (at.u / last) * endOf(), behavior: AT_ONCE });
+            window.scrollTo({ top: (at.u / last) * room(), behavior: AT_ONCE });
         };
-        fall.current?.kill();
-        setFalling(true);
-        fall.current = gsap.to(film, { t: last, duration: (last - at.u) * EACH_S, ease: "none", onUpdate: on, onComplete: stop });
-    }, [at, last, stop]);
-    useEffect(() => {
-        if (!falling) return;
-        return onHand(stop);
-    }, [falling, stop]);
-    useEffect(() => () => void fall.current?.kill(), []);
+        start(() => gsap.to(film, { t: last, duration: (last - at.u) * EACH_S, ease: "none", onUpdate: on, onComplete: stop }));
+    }, [at, last, start, stop]);
     return { at, moving, falling, go, stop };
 }
