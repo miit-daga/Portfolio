@@ -6,6 +6,7 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxBoost, sfxCollect, sfxHit, sfxOver, sfxFound, sfxShield, sfxSignal, sfxSmash, sfxStar, sfxWhoosh, stopEngine } from "./sound";
+import { fieldSupplies, neoLabel, type Neo } from "./field";
 import { FullscreenButton, MuteButton } from "./fullscreen";
 import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
 import { encodeTape } from "./tape";
@@ -73,9 +74,6 @@ const DOT: Record<string, [string, number]> = {
 };
 const GLARE: Record<string, number> = { earth: 300, moon: 300, mars: 230, jupiter: 130, saturn: 100, uranus: 75, neptune: 60, pluto: 45, sun: 0, blackhole: 22 };
 const POWER_NAME: Record<Power, string> = { star: "Invincible", boost: "Boost" };
-// Today's real asteroids, from NASA (app/api/space-today)
-type Neo = { name: string; d: number; v: number; ld: number; hazardous: boolean };
-const neoLabel = (n: Neo) => `${n.name} · ≈${n.d} m · ${n.v} km/s${n.hazardous ? " · potentially hazardous" : ""}`;
 type Hud = { dodged: Neo[]; hitBy: Neo | null; coming: Neo | null; daily: boolean; score: number; shields: number; speed: number; best: number; phase: Phase; hitAt: number; newBest: boolean; shieldAt: number; power: Power | null; powerLeft: number; leg: number; style: number; bestStyle: number; close: number; chain: number; chainLeft: number; bestChain: number; riding: boolean; lead: number | null; beatGhost: boolean; goals: { id: string; text: string; done: boolean }[]; goalsLeft: number };
 
 export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; onFlight?: () => void }) {
@@ -360,18 +358,11 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         head.scale.setScalar(16);
         comet.add(head);
 
-        let todays: Neo[] = [];
+        const field = fieldSupplies("run", setNeos);
         // the ones this run was given (today's field)
         let runNeos: Neo[] = [];
         let dodged: Neo[] = [];
         let hitBy: Neo | null = null;
-        fetch("/api/space-today")
-            .then((r) => r.json())
-            .then((d: { asteroids?: Neo[] | null }) => {
-                todays = Array.isArray(d?.asteroids) ? d.asteroids.slice(0, 8) : [];
-                setNeos(todays);
-            })
-            .catch(() => setNeos([]));
         // one of them coming (the run puts it where it goes): its look, sized
         // from its real diameter, red if potentially hazardous
         const styleNamed = (i: number) => {
@@ -471,18 +462,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         let sim: Run | null = null;
         let seed = 0;
         let runDay: string | null = null;
-        // The open field's seed comes from the server, signed (lib/run-seed.ts),
-        // fetched ahead so a run never waits for it; the post carries it back
-        let dealt: { seed: number; token: string } | null = null;
-        let runToken: string | undefined;
-        const fetchSeed = () =>
-            fetch("/api/run-seed?game=run", { cache: "no-store" })
-                .then((r) => (r.ok ? r.json() : null))
-                .then((d: { seed?: unknown; token?: unknown } | null) => {
-                    if (d && typeof d.seed === "number" && typeof d.token === "string") dealt = { seed: d.seed, token: d.token };
-                })
-                .catch(() => {});
-        fetchSeed();
+        let runToken: string | undefined; // (the dealt seed's, posted back with the score)
         let tape: number[][] = [];
         let current = sample(0, 0, false, 0, 0);
         let acc = 0;
@@ -550,13 +530,9 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const begin = (asDaily = daily) => {
             daily = asDaily;
             runDay = daily ? todayKey() : null;
-            runNeos = daily ? todays.slice(0, 8) : [];
+            runNeos = daily ? field.today() : [];
             // (without one, offline say, it flies on a seed of its own, which the board can't check)
-            const d = daily ? null : dealt;
-            if (!daily) {
-                dealt = null;
-                fetchSeed();
-            }
+            const d = daily ? null : field.take();
             seed = d ? d.seed : (Math.random() * 4294967296) >>> 0;
             runToken = d?.token;
             sim = newRun(seed, runDay, runNeos.map((n) => ({ d: n.d, v: n.v, h: n.hazardous })));
@@ -1388,6 +1364,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
 
         return () => {
             window.clearTimeout(giveUp);
+            field.dispose();
             cancelAnimationFrame(raf);
             ro.disconnect();
             window.removeEventListener("keydown", onKey);

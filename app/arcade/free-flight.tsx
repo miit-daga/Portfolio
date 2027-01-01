@@ -6,6 +6,7 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, sfxOver, sfxScrape, sfxShield, sfxSignal, stopEngine } from "./sound";
+import { fieldSupplies, neoLabel, type Neo } from "./field";
 import { FullscreenButton, MuteButton } from "./fullscreen";
 import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
 import { buildShip } from "./ship";
@@ -54,8 +55,6 @@ function raceBests(): (number | null)[] {
 }
 
 type Phase = "ready" | "playing" | "over";
-type Neo = { name: string; d: number; v: number; ld: number; hazardous: boolean };
-const neoLabel = (n: Neo) => `${n.name} · ≈${n.d} m · ${n.v} km/s${n.hazardous ? " · potentially hazardous" : ""}`;
 type Hud = { score: number; best: number; shields: number; speed: number; rings: number; phase: Phase; hitAt: number; newBest: boolean; shieldAt: number; daily: boolean; dodged: Neo[]; hitBy: Neo | null; course: number | null; time: number; gate: number; finished: boolean; lead: number | null; beatGhost: boolean; signal: boolean };
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -243,18 +242,11 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (b.live) k.mesh.position.set(b.x, b.y, b.z);
         };
 
-        let todays: Neo[] = [];
+        const field = fieldSupplies("flight", setNeos);
         // the ones this flight was given (today's field)
         let runNeos: Neo[] = [];
         let dodged: Neo[] = [];
         let hitBy: Neo | null = null;
-        fetch("/api/space-today")
-            .then((r) => r.json())
-            .then((d: { asteroids?: Neo[] | null }) => {
-                todays = Array.isArray(d?.asteroids) ? d.asteroids.slice(0, 8) : [];
-                setNeos(todays);
-            })
-            .catch(() => setNeos([]));
         // one of today's asteroids crossing (the flight puts it where it goes): its look
         const styleNamed = (i: number) => {
             const n = runNeos[i];
@@ -339,18 +331,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         sim.ghost = true;
         let seed = 0;
         let runDay: string | null = null;
-        // The open field's seed comes from the server, signed (lib/run-seed.ts),
-        // fetched ahead so a flight never waits for it; the post carries it back
-        let dealt: { seed: number; token: string } | null = null;
-        let runToken: string | undefined;
-        const fetchSeed = () =>
-            fetch("/api/run-seed?game=flight", { cache: "no-store" })
-                .then((r) => (r.ok ? r.json() : null))
-                .then((d: { seed?: unknown; token?: unknown } | null) => {
-                    if (d && typeof d.seed === "number" && typeof d.token === "string") dealt = { seed: d.seed, token: d.token };
-                })
-                .catch(() => {});
-        fetchSeed();
+        let runToken: string | undefined; // (the dealt seed's, posted back with the score)
         let tape: number[][] = [];
         let current = sample(-1, 0, 0);
         let acc = 0;
@@ -393,13 +374,9 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (course !== null) asDaily = false;
             daily = asDaily;
             runDay = daily ? todayKey() : null;
-            runNeos = daily ? todays.slice(0, 8) : [];
+            runNeos = daily ? field.today() : [];
             // (without a dealt seed, offline say, it flies on one of its own, which the board can't check)
-            const d = daily || course !== null ? null : dealt;
-            if (!daily && course === null) {
-                dealt = null;
-                fetchSeed();
-            }
+            const d = daily || course !== null ? null : field.take();
             seed = d ? d.seed : (Math.random() * 4294967296) >>> 0;
             runToken = d?.token;
             sim = newFlight(seed, runDay, runNeos.map((n) => ({ d: n.d, v: n.v, h: n.hazardous })), course ?? undefined);
@@ -944,6 +921,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
 
         return () => {
             window.clearTimeout(giveUp);
+            field.dispose();
             ahead.forEach((id) => window.clearTimeout(id));
             cancelAnimationFrame(raf);
             ro.disconnect();
