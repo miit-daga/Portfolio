@@ -36,7 +36,8 @@ function calendar(p: Pass, city: string | null) {
         `SUMMARY:ISS pass${city ? ` over ${city}` : ""}`,
         `DESCRIPTION:The International Space Station crosses the sky from the ${p.from} to the ${p.to}\\, ${minutes(p)} min\\, up to ${p.maxElevation}° high. It looks like a bright\\, steady star moving fast. (From miitdaga.in)`,
         "BEGIN:VALARM",
-        "TRIGGER:-PT5M",
+        // (the event itself starts five minutes before the pass)
+        "TRIGGER:PT0S",
         "ACTION:DISPLAY",
         "DESCRIPTION:The ISS passes in 5 minutes",
         "END:VALARM",
