@@ -2,7 +2,6 @@
 import { useContext, useEffect, useState } from "react"
 import { HoverEffect } from "@/components/ui/card-hover-effect"
 import Heading from "./Heading"
-import { cn } from "@/lib/utils"
 import { accentVars, getSection } from "@/constants/sections"
 import { TRY_IT, type CuratedRepo } from "@/constants/projects"
 import { PROJECT_REELS } from "@/constants/project-reels"
@@ -72,18 +71,13 @@ const Projects = () => {
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
-              className={cn(
-                "rounded-2xl h-full w-full p-4 overflow-hidden bg-black/80 border border-white/10 relative z-20",
-                "animate-pulse"
-              )}
+              className="rounded-2xl h-full w-full p-4 overflow-hidden bg-black/80 border border-white/10 relative z-20 animate-pulse"
             >
-              <div className="relative z-50">
-                <div className="p-4">
-                  <div className="h-6 w-2/3 bg-neutral-700/50 rounded mb-4"></div>
-                  <div className="h-4 w-full bg-neutral-800/50 rounded mb-2"></div>
-                  <div className="h-4 w-full bg-neutral-800/50 rounded mb-2"></div>
-                  <div className="h-4 w-3/4 bg-neutral-800/50 rounded"></div>
-                </div>
+              <div className="p-4">
+                <div className="h-6 w-2/3 bg-neutral-700/50 rounded mb-4"></div>
+                <div className="h-4 w-full bg-neutral-800/50 rounded mb-2"></div>
+                <div className="h-4 w-full bg-neutral-800/50 rounded mb-2"></div>
+                <div className="h-4 w-3/4 bg-neutral-800/50 rounded"></div>
               </div>
             </div>
           ))}
