@@ -518,8 +518,6 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 // is the real ISS in Earth's shadow? (the Sun more than ~20 degrees below its horizon)
                 const shadow = placeOnEarth(fix.latitude, fix.longitude).dot(sunLocal) < -0.34;
                 setOver({ lat: fix.latitude, lon: fix.longitude, shadow });
-                // (for checking: where the Earth has been turned to)
-                el.dataset.iss = `${fix.latitude.toFixed(1)},${fix.longitude.toFixed(1)}`;
             });
         };
         // the aurora, riding on the Earth (so its poles turn with it)
