@@ -9,7 +9,7 @@ import { useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 // gradient orbs' mix-blend-mode (see hero-nebula.tsx), so this is an SVG
 // filter on the photo instead: each pixel is displaced by its depth times the
 // pointer offset, which is the same maths a WebGL depth-parallax shader does.
-// The map (public/hero-portrait-dmap.png) packs depth into red (x) and green
+// The map (public/hero-portrait-dmap.webp) packs depth into red (x) and green
 // (y) around a neutral 0.5, with blue held at 0.5 so each pass moves one axis.
 // It was built from a Depth Anything V2 map of the portrait: the head carries
 // most of the range so the face leads the turn, the torso is flattened behind
@@ -19,7 +19,7 @@ import { useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 // SVG filters on HTML are slow) and reduced motion keep the still photo. Idle,
 // the displacement sits at zero and nothing repaints.
 
-const MAP_URL = "/hero-portrait-dmap.png";
+const MAP_URL = "/hero-portrait-dmap.webp";
 // Displacement scale at full turn. Offset = scale * (depth - 0.5); the face
 // sits near 0.78 and the ears near 0.4, so a full turn moves the face ~8px and
 // the ears ~3px the other way. Much past this and the cheek-to-ear step tears

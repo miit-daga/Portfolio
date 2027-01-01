@@ -60,8 +60,8 @@ const nextConfig = {
       // (Next's pages carry small inline scripts of their own, made afresh by each build)
       { source: "/:path((?!terminal\\.html$).*)", headers: [{ key: "Content-Security-Policy", value: policy("'unsafe-inline' 'wasm-unsafe-eval'") }] },
       { source: "/terminal.html", headers: [{ key: "Content-Security-Policy", value: policy(DEV ? "" : terminalScripts) }] },
-      { source: "/:dir(arcade|backdrops|bugs|data|dig|dot|drawing|eclipse|fonts|future|globe|hero|lightspeed|lost|moon|pages|password|patches|sky|time-machine|up)/:file((?!opengraph-image|twitter-image).*\\.(?:jpg|png|webp|svg|mp3|bin|json|woff2))", headers: day },
-      { source: "/:file(favicon\\.ico|apple-touch-icon\\.png|hero-portrait\\.png|hero-portrait-dmap\\.png|crew-portrait\\.png|contact-photo\\.jpg|profile\\.png|craft-cursor\\.svg|craft-cursor-go\\.svg|meow\\.mp3)", headers: day },
+      { source: "/:dir(arcade|backdrops|bugs|data|dig|dot|drawing|eclipse|fonts|future|globe|hero|lightspeed|lost|moon|pages|password|patches|sky|time-machine|up)/:file((?!opengraph-image|twitter-image).*\\.(?:jpg|png|webp|svg|mp3|bin|json|woff2|txt))", headers: day },
+      { source: "/:file(favicon\\.ico|apple-touch-icon\\.png|hero-portrait\\.png|hero-portrait-dmap\\.webp|crew-portrait\\.png|contact-photo\\.jpg|profile\\.png|craft-cursor\\.svg|craft-cursor-go\\.svg|meow\\.mp3)", headers: day },
       { source: "/quick-seed/:file(engine\\.js|sqlite\\.wasm)", has: [{ type: "query", key: "v" }], headers: [{ key: "Cache-Control", value: "public, max-age=31536000" }] },
     ];
   },
