@@ -1542,15 +1542,12 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                 <span className="block text-xs text-neutral-500">{hud.style >= hud.bestStyle ? "Your most stylish run yet" : `Your best is ${hud.bestStyle.toLocaleString()}`}</span>
                             </p>
                         )}
-                        {hud.phase === "over" && (
-                            <div className="pointer-events-auto">
-                                {hud.daily ? (
-                                    <Board key="daily" game="run-daily" day={record?.day ?? todayKey()} score={hud.score} run={record ?? undefined} title="Today's field" />
-                                ) : (
-                                    <Board key="all" game="asteroid-run" score={hud.score} run={record ?? undefined} />
-                                )}
-                            </div>
-                        )}
+                        {hud.phase === "over" &&
+                            (hud.daily ? (
+                                <Board key="daily" game="run-daily" day={record?.day ?? todayKey()} score={hud.score} run={record ?? undefined} title="Today's field" />
+                            ) : (
+                                <Board key="all" game="asteroid-run" score={hud.score} run={record ?? undefined} />
+                            ))}
                         {hud.phase !== "over" && (
                             <p className="mt-3 text-sm leading-relaxed text-neutral-300">
                                 Dodge the rocks and grab the glowing fragments. A blue ring restores a shield, a golden star makes you invincible, a violet arrow boosts you. Skim close past rocks, several in a row, for style.
@@ -1578,7 +1575,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                     start.current(hud.phase === "over" ? undefined : false);
                                     if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current({ x: e.clientX, y: e.clientY });
                                 }}
-                                className="pointer-events-auto rounded-full bg-teal-400 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-teal-300"
+                                className="rounded-full bg-teal-400 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-teal-300"
                             >
                                 {hud.phase === "over" ? "Fly again" : "Launch"}
                             </button>
@@ -1589,14 +1586,14 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                     start.current(!(hud.phase === "over" && hud.daily));
                                     if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current({ x: e.clientX, y: e.clientY });
                                 }}
-                                className="pointer-events-auto rounded-full border border-teal-300/40 px-5 py-2.5 text-sm text-teal-200 hover:border-teal-300/70"
+                                className="rounded-full border border-teal-300/40 px-5 py-2.5 text-sm text-teal-200 hover:border-teal-300/70"
                             >
                                 {hud.phase === "over" && hud.daily ? "Play the open field" : "Today's field"}
                             </button>
                         </div>
                         {/* the same ship, loose in a field all round it */}
                         {onFlight && (
-                            <button type="button" onClick={onFlight} className="pointer-events-auto mt-3 text-xs text-amber-200/90 underline-offset-4 hover:text-amber-100 hover:underline">
+                            <button type="button" onClick={onFlight} className="mt-3 text-xs text-amber-200/90 underline-offset-4 hover:text-amber-100 hover:underline">
                                 Try Free flight: fly anywhere →
                             </button>
                         )}
