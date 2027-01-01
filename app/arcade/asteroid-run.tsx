@@ -303,13 +303,13 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // The rocks, reused as they pass
         const rockGeos = [11, 23, 37, 52, 67, 81, 94, 106].map(rockGeometry);
         const rockMat = rockMaterial();
-        type Rock = { mesh: THREE.Mesh; r: number; spin: THREE.Vector3; live: boolean; neo?: Neo };
+        type Rock = { mesh: THREE.Mesh; spin: THREE.Vector3; live: boolean; neo?: Neo };
         const rocks: Rock[] = [];
         for (let i = 0; i < ROCKS; i++) {
             const mesh = new THREE.Mesh(rockGeos[i % rockGeos.length], rockMat);
             mesh.visible = false;
             scene.add(mesh);
-            rocks.push({ mesh, r: 1, spin: new THREE.Vector3(), live: false });
+            rocks.push({ mesh, spin: new THREE.Vector3(), live: false });
         }
         // Today's field brings today's real asteroids (NASA's list of those
         // passing Earth today), one after another, each sized from its real
@@ -322,7 +322,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             const mesh = new THREE.Mesh(rockGeos[(i * 3) % rockGeos.length], rockMat);
             mesh.visible = false;
             scene.add(mesh);
-            named.push({ mesh, r: 1, spin: new THREE.Vector3(), live: false });
+            named.push({ mesh, spin: new THREE.Vector3(), live: false });
         }
         // The belt: a wall of rocks with one way through, its gap ringed in light
         const wall: Rock[] = [];
@@ -330,7 +330,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             const mesh = new THREE.Mesh(rockGeos[(i * 5) % rockGeos.length], rockMat);
             mesh.visible = false;
             scene.add(mesh);
-            wall.push({ mesh, r: 1, spin: new THREE.Vector3(), live: false });
+            wall.push({ mesh, spin: new THREE.Vector3(), live: false });
         }
         const gapMat = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
         const gapRing = new THREE.Mesh(new THREE.TorusGeometry(GAP_R - 1, 0.05, 8, 64), gapMat);
@@ -377,8 +377,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // The fragments: small glowing gems
         const fragMat = new THREE.MeshStandardMaterial({ color: 0x99f6e4, emissive: 0x2dd4bf, emissiveIntensity: 1.4, metalness: 0.2, roughness: 0.2, flatShading: true });
         const fragGeo = new THREE.OctahedronGeometry(0.42);
-        type Frag = { mesh: THREE.Mesh; live: boolean };
-        const frags: Frag[] = [];
+        const frags: THREE.Mesh[] = [];
         const fragGlow = new THREE.SpriteMaterial({ map: glowTexture("rgba(94,234,212,1)", "rgba(45,212,191,0)"), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 });
         for (let i = 0; i < FRAGS; i++) {
             const mesh = new THREE.Mesh(fragGeo, fragMat);
@@ -387,7 +386,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             mesh.add(glow);
             mesh.visible = false;
             scene.add(mesh);
-            frags.push({ mesh, live: false });
+            frags.push(mesh);
         }
 
         // The shield ring: rare, sky blue, with a white plus in it
@@ -558,7 +557,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 r.neo = undefined;
                 r.mesh.material = rockMat;
             });
-            frags.forEach((f) => ((f.live = false), (f.mesh.visible = false)));
+            frags.forEach((f) => (f.visible = false));
             shieldRing.visible = false;
             starPickup.visible = arrowPickup.visible = false;
             aura.visible = false;
@@ -589,7 +588,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 flownBy = true;
                 phase = "intro";
                 intro = { t: 0, daily: asDaily };
-                [...rocks, ...named, ...wall, ...frags].forEach((r) => (r.mesh.visible = false));
+                [...rocks, ...named, ...wall].forEach((r) => (r.mesh.visible = false));
+                frags.forEach((f) => (f.visible = false));
                 gapRing.visible = comet.visible = ghostShip.visible = trail.group.visible = false;
                 shieldRing.visible = starPickup.visible = arrowPickup.visible = false;
                 resetPass();
@@ -1275,9 +1275,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 }
                 sim.frags.forEach((t, i) => {
                     const f = frags[i];
-                    f.live = t.live;
-                    f.mesh.visible = t.live;
-                    if (t.live) f.mesh.position.set(t.x, t.y, t.z);
+                    f.visible = t.live;
+                    if (t.live) f.position.set(t.x, t.y, t.z);
                 });
                 shieldRing.visible = sim.ring.live;
                 if (sim.ring.live) shieldRing.position.set(sim.ring.x, sim.ring.y, sim.ring.z);
@@ -1292,7 +1291,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     o.position.z += dz;
                     if (o.position.z > 12) o.visible = false;
                 };
-                [...rocks, ...named, ...wall, ...frags].forEach((r) => drift(r.mesh));
+                [...rocks, ...named, ...wall].forEach((r) => drift(r.mesh));
+                frags.forEach(drift);
                 comet.visible = false;
                 [shieldRing, starPickup, arrowPickup, gapRing].forEach(drift);
             }
@@ -1304,9 +1304,9 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 r.mesh.rotation.z += r.spin.z * dt;
             }
             for (const f of frags) {
-                if (!f.mesh.visible) continue;
-                f.mesh.rotation.y += dt * 2.4;
-                f.mesh.rotation.x += dt * 1.1;
+                if (!f.visible) continue;
+                f.rotation.y += dt * 2.4;
+                f.rotation.x += dt * 1.1;
             }
             if (shieldRing.visible) {
                 shieldRing.rotation.y += dt * 1.8;
