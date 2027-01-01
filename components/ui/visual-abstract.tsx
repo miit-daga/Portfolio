@@ -96,7 +96,6 @@ const VerixSvg = ({ play }: Props) => {
 
   return (
     <g>
-      {/* Panel labels */}
       <Label x={49} y={12} fill={BLUE}>HASH TREE</Label>
       <Label x={150} y={12} fill={BLUE}>TRAP ROWS</Label>
       <Label x={252} y={12} fill={BLUE}>XAI FINGERPRINT</Label>
@@ -419,7 +418,6 @@ const PatentSvg = ({ play }: Props) => {
       <Label x={75} y={10} fill={BLUE}>LEAF SCAN</Label>
       <Label x={225} y={10} fill={BLUE}>FIVE CROPS</Label>
 
-      {/* Leaf */}
       <path
         d="M30 100 C 30 55, 70 22, 124 20 C 122 70, 90 102, 30 100 Z"
         fill="rgba(127,207,159,0.16)"
