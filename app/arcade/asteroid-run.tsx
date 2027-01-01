@@ -6,7 +6,8 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxBoost, sfxCollect, sfxHit, sfxOver, sfxFound, sfxShield, sfxSignal, sfxSmash, sfxStar, sfxWhoosh, stopEngine } from "./sound";
-import { fieldSupplies, pointerLock, neoLabel, type Neo } from "./field";
+import { fieldSupplies, pointerLock, type Neo } from "./field";
+import { Flashes, Fuelling, PassingCaption, Shields, usePassing } from "./hud";
 import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
 import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
 import { encodeTape } from "./tape";
@@ -89,7 +90,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
     const lock = useRef<(at: { x: number; y: number }) => void>(() => {});
     // today's asteroids, and the one passing now (its caption)
     const [neos, setNeos] = useState<Neo[] | null>(null);
-    const [passing, setPassing] = useState<{ neo: Neo; at: number } | null>(null);
+    const [passing, setPassing] = usePassing();
     // a line on the way ("Earth ahead", a goal met), for a few seconds
     const [note, setNote] = useState<{ text: string; at: number } | null>(null);
     // the slow-motion shot from the front: bars top and bottom, like a film
@@ -103,11 +104,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const id = window.setTimeout(() => setNote(null), 3500);
         return () => window.clearTimeout(id);
     }, [note]);
-    useEffect(() => {
-        if (!passing) return;
-        const id = window.setTimeout(() => setPassing(null), 4500);
-        return () => window.clearTimeout(id);
-    }, [passing]);
 
     useEffect(() => {
         const el = mount.current;
@@ -1314,19 +1310,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     <circle cx="14" cy="14" r="1.6" fill="#fbbf24" />
                 </svg>
             </div>
-            {!loaded && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <p className="animate-pulse font-mono text-xs uppercase tracking-[0.3em] text-teal-300/80">Fuelling up…</p>
-                </div>
-            )}
-            {/* a red flash when hit */}
-            {hud.hitAt > 0 && <div key={`hit-${hud.hitAt}`} className="pointer-events-none absolute inset-0 animate-[arcade-hit_0.5s_ease-out_forwards] bg-rose-500/25" />}
-            {/* and a blue one, and a word, when a shield comes back */}
-            {hud.shieldAt > 0 && (
-                <div key={`shield-${hud.shieldAt}`} className="pointer-events-none absolute inset-0 flex animate-[arcade-hit_1.2s_ease-out_forwards] items-center justify-center bg-sky-400/10">
-                    <span className="font-mono text-sm uppercase tracking-[0.3em] text-sky-200">+1 shield</span>
-                </div>
-            )}
+            {!loaded && <Fuelling />}
+            <Flashes hitAt={hud.hitAt} shieldAt={hud.shieldAt} />
 
             {/* the slow-motion shot leaving orbit: bars top and bottom, like a film */}
             <div aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 h-[9vh] bg-black transition-transform duration-500 ${cinema ? "translate-y-0" : "-translate-y-full"}`} />
@@ -1377,24 +1362,13 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     )}
                 </div>
                 <div className="text-right">
-                    <p className="text-teal-300/80">Shields</p>
-                    <p className="mt-1 flex justify-end gap-1.5">
-                        {Array.from({ length: SHIELDS }, (_, i) => (
-                            <span key={i} className={`block h-2.5 w-6 rounded-sm ${i < hud.shields ? "bg-teal-300 shadow-[0_0_8px_rgba(45,212,191,0.8)]" : "bg-white/10"}`} />
-                        ))}
-                    </p>
+                    <Shields left={hud.shields} />
                     <p className="mt-2 text-neutral-500">{hud.speed.toLocaleString()} km/s</p>
                 </div>
             </div>
 
             {/* one of today's real asteroids, coming */}
-            {hud.phase === "playing" && passing && (
-                <div key={`neo-${passing.at}`} className="pointer-events-none absolute inset-x-0 top-24 flex animate-[arcade-hit_4.5s_ease-in_forwards] justify-center px-4 sm:top-28">
-                    <p className={`rounded-full border bg-black/60 px-4 py-1.5 text-center font-mono text-[11px] uppercase tracking-[0.15em] backdrop-blur ${passing.neo.hazardous ? "border-rose-400/50 text-rose-200" : "border-sky-300/40 text-sky-100"}`}>
-                        Real asteroid, passing Earth today · {neoLabel(passing.neo)}
-                    </p>
-                </div>
-            )}
+            {hud.phase === "playing" && passing && <PassingCaption {...passing} />}
 
             {/* what's ahead, or just done */}
             {hud.phase === "playing" && note && (
