@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
+import { HomeLink } from "@/components/ui/home-link";
 import { ask as fetchJson } from "@/lib/ask";
 import { momentOf, type BirthStar } from "@/lib/birthday";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
@@ -84,10 +85,7 @@ export function Birthday() {
                 <p ref={year} aria-hidden className="pointer-events-none invisible absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[clamp(7.5rem,19vw,17rem)] font-bold leading-none tabular-nums text-white/90 [text-shadow:0_0_80px_#000] lg:left-[64%]" />
             </div>
             <div className="pointer-events-none relative max-w-xl px-5 pb-16 pt-6 md:px-8 lg:pt-9 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_form]:pointer-events-auto">
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                    ← Miit Daga
-                </a>
+                <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-teal-200" />
                 <h1 data-enter="title" className={`mt-4 font-display text-[clamp(2.3rem,4.8vw,3.9rem)] font-bold leading-[0.98] tracking-tight ${busy || birth ? "max-lg:hidden" : ""}`}>
                     The sky the night you were born
                 </h1>

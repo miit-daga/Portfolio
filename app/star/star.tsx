@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { HomeLink } from "@/components/ui/home-link";
 import { onBeat } from "@/lib/calm";
 import { visitStar } from "@/lib/feed-star";
 import { lasting } from "@/lib/light-mail";
@@ -172,10 +173,7 @@ export function VisitorsStar() {
                 <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
                 {cannot && star && <div aria-hidden className="absolute left-1/2 top-1/2 h-60 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: `radial-gradient(circle, #fff, rgb(${kindOf(star.fed).glow.map((v) => Math.round(v ** 0.45 * 255))}) 60%, transparent 71%)` }} />}
                 <div className="relative flex min-h-[max(100dvh,640px)] max-w-lg flex-col px-5 py-7 [text-shadow:0_1px_10px_#000] md:px-8 lg:py-9">
-                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                        ← Miit Daga
-                    </a>
+                    <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-teal-200" />
                     <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.2rem,4.8vw,3.9rem)] font-bold leading-[0.98] tracking-tight">Kept alive by visitors</h1>
                     <p data-enter className="mt-3 max-w-md text-base leading-snug text-neutral-300">Everyone who comes to this site feeds one star, once a day each. If nobody comes for three days, it dies, for good.</p>
                     <div role="status" data-enter className="mt-auto pt-[46vh] lg:pt-10">

@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { HomeLink } from "@/components/ui/home-link";
 import { SERVERS, startBackend, type Backend, type Part, type Safety } from "@/lib/backend";
 import { gsap, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { HandsOn, PLAIN } from "./hands-on";
@@ -146,10 +147,7 @@ const TABS: Record<Tab, { name: string; line: string }> = {
 function Head({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
     return (
         <header>
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                ← Miit Daga
-            </a>
+            <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-teal-200" />
             <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.3rem,4.4vw,3.6rem)] font-bold leading-[0.98] tracking-tight">
                 Break my server
             </h1>
