@@ -120,7 +120,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             el.className = "absolute rounded-full pointer-events-none";
             Object.assign(el.style, { left: "0", top: "0", width: "6px", height: "6px", opacity: "0" });
             exhaustLayer.appendChild(el);
-            return { el, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, gold: false };
+            return { el, x: 0, y: 0, vx: 0, vy: 0, life: 1, max: 1, gold: false };
         });
         let puffIdx = 0;
         const puff = (x: number, y: number, vx: number, vy: number, gold = false) => {
@@ -280,7 +280,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             if (!leave) {
                 last = performance.now();
                 // (drifting at his post he moves slowly; thrown, dragged or flying back, at every frame)
-                leave = onBeat(step, () => mode !== "idle" || puffs.some((p) => p.life < p.max && p.vx !== 0));
+                leave = onBeat(step, () => mode !== "idle" || puffs.some((p) => p.life < p.max));
             }
         };
 
