@@ -944,7 +944,7 @@
                     snake.unshift(head);
                     if (eats) {
                         score++;
-                        if (typeof SoundFX !== 'undefined') SoundFX.successChime();
+                        SoundFX.successChime();
                         placeFood();
                         if (score % 4 === 0 && tickMs > 75) { tickMs -= 6; restartLoop(); }
                         updateBar();
@@ -956,7 +956,7 @@
 
                 function gameOver() {
                     over = true; clearInterval(loop);
-                    if (typeof SoundFX !== 'undefined') SoundFX.powerDown();
+                    SoundFX.powerDown();
                     if (score > high) { high = score; try { localStorage.setItem('snake-highscore', String(high)); } catch (e) {} }
                     hint.innerHTML = "R to restart &nbsp;&middot;&nbsp; Q to quit";
                     updateBar(); draw();
@@ -1070,7 +1070,7 @@
                     if (keys['arrowright'] || keys['d']) player.x += PSPEED;
                     player.x = Math.max(4, Math.min(W - PW - 4, player.x));
                     const now = Date.now();
-                    if ((keys[' '] || keys['spacebar']) && now - lastShot > 300) { bullets.push({ x: player.x + PW / 2, y: player.y - 6 }); lastShot = now; if (typeof SoundFX !== 'undefined' && SoundFX.playTone) SoundFX.playTone(880, 'square', 0.05, 0.03); }
+                    if ((keys[' '] || keys['spacebar']) && now - lastShot > 300) { bullets.push({ x: player.x + PW / 2, y: player.y - 6 }); lastShot = now; SoundFX.playTone(880, 'square', 0.05, 0.03); }
                     for (const b of bullets) b.y -= BSPEED;
                     bullets = bullets.filter(b => b.y > -10);
                     const aa = alive();
@@ -1081,7 +1081,7 @@
                     if (aa.length && Math.random() < 0.025 + wave * 0.004) { const sh = aa[Math.floor(Math.random() * aa.length)]; ebullets.push({ x: sh.x + sh.w / 2, y: sh.y + sh.h }); }
                     for (const b of ebullets) b.y += EBSPEED;
                     ebullets = ebullets.filter(b => b.y < H + 10);
-                    for (const b of bullets) { for (const a of aa) { if (a.alive && b.x > a.x && b.x < a.x + a.w && b.y > a.y && b.y < a.y + a.h) { a.alive = false; b.y = -999; score += 10; if (typeof SoundFX !== 'undefined' && SoundFX.playTone) SoundFX.playTone(440, 'square', 0.06, 0.04); break; } } }
+                    for (const b of bullets) { for (const a of aa) { if (a.alive && b.x > a.x && b.x < a.x + a.w && b.y > a.y && b.y < a.y + a.h) { a.alive = false; b.y = -999; score += 10; SoundFX.playTone(440, 'square', 0.06, 0.04); break; } } }
                     bullets = bullets.filter(b => b.y > -10);
                     updateBar();
                     for (const b of ebullets) { if (b.x > player.x && b.x < player.x + PW && b.y > player.y && b.y < player.y + PH) { gameOver(); return; } }
@@ -1100,7 +1100,7 @@
                     ctx.shadowBlur = 0;
                     if (over) endText(ctx, W, H, primary, score, high);
                 }
-                function gameOver() { over = true; clearInterval(loop); if (typeof SoundFX !== 'undefined' && SoundFX.powerDown) SoundFX.powerDown(); if (score > high) { high = score; try { localStorage.setItem('invaders-highscore', String(high)); } catch (e) {} } hint.innerHTML = "R to restart &nbsp;&middot;&nbsp; Q to quit"; updateBar(); draw(); }
+                function gameOver() { over = true; clearInterval(loop); SoundFX.powerDown(); if (score > high) { high = score; try { localStorage.setItem('invaders-highscore', String(high)); } catch (e) {} } hint.innerHTML = "R to restart &nbsp;&middot;&nbsp; Q to quit"; updateBar(); draw(); }
                 function onKey(e) { const k = (e.key || '').toLowerCase(); if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', ' ', 'spacebar'].indexOf(k) !== -1) e.preventDefault(); if (k === 'q' || k === 'escape') { e.preventDefault(); cleanup(); return; } if (k === 'r' && over) { e.preventDefault(); reset(); return; } keys[k] = true; }
                 function onKeyUp(e) { keys[(e.key || '').toLowerCase()] = false; }
                 function cleanup() { clearInterval(loop); document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); overlay.remove(); resolve(); }
@@ -1152,7 +1152,7 @@
                     ctx.shadowBlur = 0;
                     if (over) endText(ctx, W, H, primary, score, high);
                 }
-                function gameOver() { over = true; clearInterval(loop); if (typeof SoundFX !== 'undefined' && SoundFX.powerDown) SoundFX.powerDown(); if (score > high) { high = score; try { localStorage.setItem('dodge-highscore', String(high)); } catch (e) {} } hint.innerHTML = "R to restart &nbsp;&middot;&nbsp; Q to quit"; updateBar(); draw(); }
+                function gameOver() { over = true; clearInterval(loop); SoundFX.powerDown(); if (score > high) { high = score; try { localStorage.setItem('dodge-highscore', String(high)); } catch (e) {} } hint.innerHTML = "R to restart &nbsp;&middot;&nbsp; Q to quit"; updateBar(); draw(); }
                 function onKey(e) { const k = (e.key || '').toLowerCase(); if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', ' '].indexOf(k) !== -1) e.preventDefault(); if (k === 'q' || k === 'escape') { e.preventDefault(); cleanup(); return; } if (k === 'r' && over) { e.preventDefault(); reset(); return; } keys[k] = true; }
                 function onKeyUp(e) { keys[(e.key || '').toLowerCase()] = false; }
                 function cleanup() { clearInterval(loop); document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); overlay.remove(); resolve(); }
@@ -1207,7 +1207,7 @@
                 function spawnNext() { cur = makePiece(nextType); nextType = nextFromBag(); holdUsed = false; if (collides(cur)) gameOver(); }
                 function lock() {
                     for (let y = 0; y < cur.m.length; y++) for (let x = 0; x < cur.m[y].length; x++) { if (cur.m[y][x]) { const gy = cur.y + y, gx = cur.x + x; if (gy >= 0) grid[gy][gx] = cur.type; } }
-                    if (typeof SoundFX !== 'undefined' && SoundFX.playTone) SoundFX.playTone(220, 'square', 0.05, 0.03);
+                    SoundFX.playTone(220, 'square', 0.05, 0.03);
                     clearLines();
                     spawnNext();
                 }
@@ -1218,7 +1218,7 @@
                         score += [0, 100, 300, 500, 800][Math.min(cleared, 4)] * level; lines += cleared;
                         const nl = Math.floor(lines / 10) + 1;
                         if (nl !== level) { level = nl; restartLoop(); }
-                        if (typeof SoundFX !== 'undefined') { if (cleared === 4 && SoundFX.successChime) SoundFX.successChime(); else if (SoundFX.playTone) SoundFX.playTone(660, 'square', 0.08, 0.05); }
+                        if (cleared === 4) SoundFX.successChime(); else SoundFX.playTone(660, 'square', 0.08, 0.05);
                         updateBar();
                     }
                 }
@@ -1257,7 +1257,7 @@
                     drawPreview(holdType, PANELX, PADY + 14 + 4 * CELL + 28);
                     if (over) endText(ctx, W, H, primary, score, high);
                 }
-                function gameOver() { over = true; clearInterval(loop); if (typeof SoundFX !== 'undefined' && SoundFX.powerDown) SoundFX.powerDown(); if (score > high) { high = score; try { localStorage.setItem('tetris-highscore', String(high)); } catch (e) {} } hint.innerHTML = "R to restart &nbsp;&middot;&nbsp; Q to quit"; updateBar(); draw(); }
+                function gameOver() { over = true; clearInterval(loop); SoundFX.powerDown(); if (score > high) { high = score; try { localStorage.setItem('tetris-highscore', String(high)); } catch (e) {} } hint.innerHTML = "R to restart &nbsp;&middot;&nbsp; Q to quit"; updateBar(); draw(); }
                 function reset() {
                     grid = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
                     holdType = null; holdUsed = false; score = 0; lines = 0; level = 1; over = false;
@@ -1334,10 +1334,10 @@
                     score += wd.text.length;
                     words = words.filter(w => w !== wd);
                     target = null; typed = 0;
-                    if (typeof SoundFX !== 'undefined' && SoundFX.playTone) SoundFX.playTone(880, 'square', 0.05, 0.04);
+                    SoundFX.playTone(880, 'square', 0.05, 0.04);
                     updateBar();
                 }
-                function miss() { if (typeof SoundFX !== 'undefined' && SoundFX.playTone) SoundFX.playTone(150, 'sawtooth', 0.05, 0.025); }
+                function miss() { SoundFX.playTone(150, 'sawtooth', 0.05, 0.025); }
                 function onChar(ch) {
                     if (over) return;
                     if (!target) {
@@ -1368,7 +1368,7 @@
                     }
                     if (over) endText(ctx, W, H, primary, score, high, 'Enter to restart  ·  Esc to quit');
                 }
-                function gameOver() { over = true; clearInterval(loop); if (typeof SoundFX !== 'undefined' && SoundFX.powerDown) SoundFX.powerDown(); if (score > high) { high = score; try { localStorage.setItem('typing-highscore', String(high)); } catch (e) {} } hint.innerHTML = "Enter to restart &nbsp;&middot;&nbsp; Esc to quit"; updateBar(); draw(); }
+                function gameOver() { over = true; clearInterval(loop); SoundFX.powerDown(); if (score > high) { high = score; try { localStorage.setItem('typing-highscore', String(high)); } catch (e) {} } hint.innerHTML = "Enter to restart &nbsp;&middot;&nbsp; Esc to quit"; updateBar(); draw(); }
                 function onKey(e) {
                     const key = e.key;
                     if (key === 'Escape') { e.preventDefault(); cleanup(); return; }
@@ -1408,7 +1408,7 @@
                     if (over) return;
                     if (waiting) waiting = false;
                     vy = FLAP;
-                    if (typeof SoundFX !== 'undefined' && SoundFX.playTone) SoundFX.playTone(620, 'triangle', 0.06, 0.035);
+                    SoundFX.playTone(620, 'triangle', 0.06, 0.035);
                 }
                 function step() {
                     if (over) return;
@@ -1426,7 +1426,7 @@
                     for (const c of cols) {
                         if (!c.passed && c.x + COLW < RX - RR) {
                             c.passed = true; score++;
-                            if (typeof SoundFX !== 'undefined' && SoundFX.playTone) SoundFX.playTone(880, 'square', 0.05, 0.04);
+                            SoundFX.playTone(880, 'square', 0.05, 0.04);
                             updateBar();
                         }
                         // Circle vs the two column rects
@@ -1489,7 +1489,7 @@
                 }
                 function gameOver() {
                     over = true; clearInterval(loop);
-                    if (typeof SoundFX !== 'undefined' && SoundFX.powerDown) SoundFX.powerDown();
+                    SoundFX.powerDown();
                     if (score > high) { high = score; try { localStorage.setItem('flappy-highscore', String(high)); } catch (e) {} }
                     hint.innerHTML = "R to restart &nbsp;&middot;&nbsp; Q to quit";
                     updateBar(); draw(false);
@@ -3168,10 +3168,8 @@
                 layer.appendChild(art);
                 document.body.appendChild(layer);
 
-                if (typeof SoundFX !== 'undefined') {
-                    SoundFX.dataBurst();
-                    SoundFX.playTone(90, 'sawtooth', 2.6, 0.06);
-                }
+                SoundFX.dataBurst();
+                SoundFX.playTone(90, 'sawtooth', 2.6, 0.06);
 
                 const DURATION = 3200;
                 const start = performance.now();
@@ -3282,7 +3280,7 @@
                     if (k === 'q' || k === 'escape') {
                         e.preventDefault();
                         e.stopPropagation();
-                        if (typeof SoundFX !== 'undefined') SoundFX.powerDown();
+                        SoundFX.powerDown();
                         cleanup();
                     }
                 }
@@ -3887,7 +3885,7 @@
                     ? 4.2e10 + Math.random() * 1e9
                     : 12 + Math.random() * 30;
                 times.push(ms);
-                if (typeof SoundFX !== 'undefined') SoundFX.playTone(880, 'sine', 0.04, 0.03);
+                SoundFX.playTone(880, 'sine', 0.04, 0.03);
                 await typeRaw(
                     `64 bytes from ${safe}: icmp_seq=${i} ttl=${mothership ? 1 : 55} ` +
                     `time=<span class="highlight-value">${mothership ? ms.toExponential(2) : ms.toFixed(1)}</span> ms`
@@ -3990,7 +3988,7 @@
             const rows = SCORE_KEYS.map(([key, label]) => {
                 const v = read(key);
                 const limit = SCORE_LIMITS[key];
-                const impossible = v !== 0 && limit && (v > limit.max || v < 0);
+                const impossible = v !== 0 && (v > limit.max || v < 0);
                 if (impossible) flagged.push({ label, v, limit });
                 const cell = v === 0
                     ? '<span class="highlight-dim">not played</span>'
@@ -4596,7 +4594,7 @@
                 closeBtn.addEventListener('click', cleanup);
                 document.addEventListener('keydown', onKey, true);
 
-                if (typeof SoundFX !== 'undefined') SoundFX.dataBurst();
+                SoundFX.dataBurst();
             });
         }
 
@@ -4624,7 +4622,7 @@
                 // ?embed=1 tells the portfolio to skip its enter screen, which
                 // an iframe would otherwise inherit from this tab's session.
                 const [path, hash] = shorthand.split('#');
-                resolved = new URL(`${path}${path.includes('?') ? '&' : '?'}embed=1${hash ? '#' + hash : ''}`, window.location.origin);
+                resolved = new URL(`${path}?embed=1${hash ? '#' + hash : ''}`, window.location.origin);
             } else {
                 // A bare hostname resolves as a relative path against this
                 // origin, so `open example.com` would have framed
@@ -5160,7 +5158,7 @@
                             logo.style.textShadow = '0 0 26px ' + palette[colourIdx];
                             foot.style.opacity = '1';
                             foot.textContent = `corner hit  ·  ${n} total`;
-                            if (typeof SoundFX !== 'undefined') SoundFX.successChime();
+                            SoundFX.successChime();
                             window.setTimeout(() => { logo.style.textShadow = 'none'; }, 900);
                         }
                     }
