@@ -2,14 +2,16 @@
 import { socials } from "@/constants";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const MagneticIcon = ({ children, url }: { children: React.ReactNode; url: string }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
+  const reduce = useReducedMotion();
 
   const handleMouse = (e: React.MouseEvent) => {
+    if (reduce) return;
     const { clientX, clientY } = e;
     const { height, width, left, top } = ref.current?.getBoundingClientRect() || { height: 0, width: 0, left: 0, top: 0 };
     const middleX = clientX - (left + width / 2);
