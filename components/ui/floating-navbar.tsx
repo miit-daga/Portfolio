@@ -151,15 +151,14 @@ export const FloatingNav = ({
   // --- SCROLL LOGIC (Pixels + Auto-Hide Timer) ---
   useMotionValueEvent(scrollY, "change", (current) => {
     if (typeof current === "number") {
+      // 50px threshold for "Very Top"
+      const isTop = current < 50;
       // Auto-hide is laptop-only. On phones, the address-bar show/hide fires
       // scroll events that would randomly hide the nav and close the menu.
-      if (!isDesktop) return;
+      if (!isDesktop) return setIsAtVeryTop(isTop);
 
       const previous = scrollY.getPrevious() ?? 0;
       const direction = current - previous;
-
-      // 50px threshold for "Very Top"
-      const isTop = current < 50;
 
       // Always clear existing timer on any scroll event
       if (timerRef.current) {
