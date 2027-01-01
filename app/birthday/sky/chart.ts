@@ -63,7 +63,7 @@ export function drawHorizon(c: Chart) {
 }
 
 /** The dark part of a face: its limb on one side, the edge of night on the other. `way`: where the Sun is, on the screen. */
-export function shade(g: CanvasRenderingContext2D, { x, y, r }: { x: number; y: number; r: number }, lit: number, way: number) {
+function shade(g: CanvasRenderingContext2D, { x, y, r }: { x: number; y: number; r: number }, lit: number, way: number) {
     if (lit > 0.985) return;
     g.save();
     g.translate(x, y);
@@ -109,14 +109,6 @@ function drawThing(c: Chart, t: Thing, sun: V3, pictures: Map<string, HTMLImageE
     g.globalAlpha = t.v[2] < 0 ? 0.35 : 1;
     if (im && im.complete && im.naturalWidth) g.drawImage(im, p.x - t.px / 2, p.y - (t.px * im.naturalHeight) / im.naturalWidth / 2, t.px, (t.px * im.naturalHeight) / im.naturalWidth);
     if (t.kind === "moon") shade(g, { x: p.x, y: p.y, r: t.px / 2 }, t.lit, sunward(t, sun, c.basis));
-    if (t.kind === "station") {
-        g.fillStyle = "#fff";
-        g.shadowColor = "#fde68a";
-        g.shadowBlur = 14;
-        g.fillRect(p.x - 7, p.y - 1.2, 14, 2.4);
-        g.fillRect(p.x - 1.5, p.y - 4, 3, 8);
-        g.shadowBlur = 0;
-    }
     name(c, t, p);
     g.globalAlpha = 1;
 }
