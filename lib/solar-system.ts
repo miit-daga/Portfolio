@@ -1131,7 +1131,7 @@ export function createSolarSystem() {
                 const dist = Math.hypot(x - p.x, y - p.y);
                 if (dist > Math.max(12, p.r + 6)) continue;
                 if (p.spec.name === "Earth") return { name: "Earth", detail: "You are here", dist };
-                if (p.spec.name === "Moon") return { name: "Moon", detail: "Circling the Earth, shown at today's phase", dist };
+                if (p.spec.name === "Moon") return { name: "Moon", detail: `Circling the Earth, shown at ${when === "today" ? "today's phase" : `its phase ${when}`}`, dist };
                 if (p.fromEarthAu === null) return { name: p.spec.name, detail: null, dist };
                 const mins = (p.fromEarthAu * 499.005) / 60;
                 return { name: p.spec.name, detail: `${p.fromEarthAu.toFixed(2)} AU from Earth ${when} · its light takes ${mins < 60 ? `${Math.round(mins)} min` : `${(mins / 60).toFixed(1)} h`} to reach you`, dist };
