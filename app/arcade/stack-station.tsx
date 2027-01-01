@@ -855,8 +855,8 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             layers = [];
             moving = null;
         };
-        const addLayer = (l: Layer, n: number) => {
-            l.group = makeModule(l.w, l.d, n);
+        const addLayer = (slab: Omit<Layer, "group">, n: number): Layer => {
+            const l = { ...slab, group: makeModule(slab.w, slab.d, n) };
             l.group.position.set(l.x, l.y, l.z);
             station.add(l.group);
             return l;
@@ -941,7 +941,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             showerAt = clock() + 12 + Math.random() * 25;
             showered = Math.random() < 0.4;
             // the hub
-            layers.push(addLayer({ group: null as unknown as THREE.Group, w: BASE, d: BASE, x: 0, z: 0, y: 0 }, 0));
+            layers.push(addLayer({ w: BASE, d: BASE, x: 0, z: 0, y: 0 }, 0));
             spawnMoving();
             pushHud();
         };
@@ -986,7 +986,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 sfxSlice();
                 sfxPlace();
             }
-            layers.push(addLayer({ group: null as unknown as THREE.Group, ...r.placed }, n));
+            layers.push(addLayer(r.placed, n));
             fitUpTo(layers.length - 1 - FIT_BELOW);
             // the supply ship, if one was waiting: in to dock, or off again
             if (supply) {
@@ -1463,7 +1463,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             warm(renderer, scene, camera);
         }
         // a hub to look at on the title screen
-        layers.push(addLayer({ group: null as unknown as THREE.Group, w: BASE, d: BASE, x: 0, z: 0, y: 0 }, 0));
+        layers.push(addLayer({ w: BASE, d: BASE, x: 0, z: 0, y: 0 }, 0));
         pushHud();
 
         return () => {
