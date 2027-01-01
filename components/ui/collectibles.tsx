@@ -4,6 +4,7 @@ import { m, AnimatePresence, useReducedMotion, useInView } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { CalmLoop, useCalmLoop } from "./calm-loop";
 import { openAudio } from "@/lib/audio";
+import { DESK_FRAGMENT_KEY } from "@/lib/storage";
 
 export const FRAGMENT_IDS = ["workex", "education", "skills", "projects", "publications"] as const;
 const TOTAL = FRAGMENT_IDS.length;
@@ -70,7 +71,7 @@ export function CollectiblesProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const redeem = () => {
             try {
-                if (localStorage.getItem("desk-fragment") !== "1" || sessionStorage.getItem("desk-fragment-counted")) return;
+                if (localStorage.getItem(DESK_FRAGMENT_KEY) !== "1" || sessionStorage.getItem("desk-fragment-counted")) return;
                 sessionStorage.setItem("desk-fragment-counted", "1");
                 setFound((prev) => {
                     const id = FRAGMENT_IDS.find((f) => !prev.has(f));
@@ -86,7 +87,7 @@ export function CollectiblesProvider({ children }: { children: ReactNode }) {
         };
         // after the hydrate above has read the session's progress
         const id = window.setTimeout(redeem, 0);
-        const onStorage = (e: StorageEvent) => e.key === "desk-fragment" && redeem();
+        const onStorage = (e: StorageEvent) => e.key === DESK_FRAGMENT_KEY && redeem();
         window.addEventListener("storage", onStorage);
         return () => {
             window.clearTimeout(id);

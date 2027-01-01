@@ -30,6 +30,7 @@ import {
     stopMusic,
 } from "./desk-sound";
 import { starField } from "@/lib/seeded";
+import { DESK_FRAGMENT_KEY } from "@/lib/storage";
 
 // The terminal on a desk in orbit, for large screens (terminal.html sends them
 // here). The terminal itself is public/terminal.html, untouched in how it
@@ -82,7 +83,6 @@ const PLANT = { x: 1282, y: 616 };
 const POUR = { x: 1262, y: 636 };
 const PLANT_KEY = "desk-plant";
 const CHAI_KEY = "desk-chai";
-const FRAGMENT_KEY = "desk-fragment";
 
 const STICKS: Stick[] = [
     { id: "projects", label: "PROJECTS", color: "#3b82f6", term: "PROJECTS" },
@@ -628,7 +628,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                 localStorage.setItem(PLANT_KEY, JSON.stringify(data));
             }
             setPlant({ stage: 1 + data.visits + data.waterings, droop: data.droop, watered: 0, visits: data.visits });
-            setFragment(localStorage.getItem(FRAGMENT_KEY) !== "1");
+            setFragment(localStorage.getItem(DESK_FRAGMENT_KEY) !== "1");
         } catch {
             /* storage unavailable: a plant for today only */
         }
@@ -775,7 +775,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         playSparkle();
         setFragment(false);
         try {
-            localStorage.setItem(FRAGMENT_KEY, "1");
+            localStorage.setItem(DESK_FRAGMENT_KEY, "1");
         } catch {
             /* ignore */
         }

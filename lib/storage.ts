@@ -20,3 +20,6 @@ const over = (area: () => Storage) => ({
 
 export const store = over(() => localStorage);
 export const visit = over(() => sessionStorage);
+
+/** Set (for good) once the fragment on the terminal's desk has been picked up. */
+export const DESK_FRAGMENT_KEY = "desk-fragment";
