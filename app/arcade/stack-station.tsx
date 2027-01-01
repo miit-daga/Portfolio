@@ -934,9 +934,12 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             clear();
             phase = "playing";
             streak = 0;
+            perfectAt = 0;
             newBest = false;
             climb = 0;
             setNote(null);
+            setBelts(0);
+            setShower(0);
             showerAt = clock() + 12 + Math.random() * 25;
             showered = Math.random() < 0.4;
             // the hub
