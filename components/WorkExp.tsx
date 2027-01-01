@@ -76,7 +76,6 @@ const ExperienceCard = ({
         rotateY: tilt.rotateY,
         rotateX: tilt.rotateX,
         // (on the card itself, or the tilt has no depth)
-        transformPerspective: 1000,
       }}
       className={cn(
         "group relative overflow-hidden rounded-xl bg-neutral-950/80 transition-colors duration-300 hover:bg-neutral-900/85 p-5 md:p-6 meteor-border",
