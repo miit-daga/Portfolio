@@ -1,7 +1,7 @@
 "use client";
 import { motion, useReducedMotion } from "framer-motion";
 import Heading from "./Heading";
-import { TelemetryGauge, type GaugeAccent } from "./ui/telemetry-gauge";
+import { TelemetryGauge } from "./ui/telemetry-gauge";
 import { accentVars, getSection, type SectionMeta } from "@/constants/sections";
 import { scrollToSection } from "@/lib/scroll-to-section";
 
@@ -113,7 +113,6 @@ function Trail({ id, d, section, reduce, upright }: { id: string; d: string; sec
 export function Education() {
     const reduce = useReducedMotion();
     const section = getSection("education");
-    const accent: GaugeAccent = { hex: section.hex, light: section.light, rgb: section.rgb };
     const rgb = section.rgb.join(",");
 
     return (
@@ -264,7 +263,7 @@ export function Education() {
 
                     <div className="relative grid gap-8 p-6 md:grid-cols-[auto,1fr] md:items-center md:gap-10 md:p-9">
                         <div className="flex justify-center">
-                            <TelemetryGauge value={9.22} max={10} decimals={2} label="CGPA · out of 10" caption="orbit·01" index={0} accent={accent} />
+                            <TelemetryGauge value={9.22} max={10} decimals={2} label="CGPA · out of 10" caption="orbit·01" index={0} accent={section} />
                         </div>
                         <div className="text-center md:text-left">
                             <p className="font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color: section.light }}>
