@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
 import { TownField } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
 import type { Guess } from "@/lib/guess-place";
@@ -67,12 +68,8 @@ function useStage(from: Guess | null, at: { u: number }, { readings, passing, pi
     return canvas;
 }
 
-function Card({ first, children }: { first?: boolean; children: ReactNode }) {
-    return <li className={`absolute inset-x-0 bottom-0 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 ${first ? "" : "invisible"}`}><div>{children}</div></li>;
-}
-const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[1.02] tracking-tight";
-const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-50";
-const MAIN = "pointer-events-auto rounded-lg bg-white px-5 py-3 font-semibold text-black transition-colors hover:bg-sky-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const SAYS = `${SHAPE_SAYS} text-neutral-50`;
+const MAIN = `${SHAPE_MAIN} bg-white hover:bg-sky-100`;
 
 function Passed({ stop, children }: { stop: Stop; children?: ReactNode }) {
     return (
@@ -88,7 +85,7 @@ function Passed({ stop, children }: { stop: Stop; children?: ReactNode }) {
 /** Rising, and stopping; from part of the way it goes on. */
 function Ride({ rising, midway, onStop, onLift }: { rising: boolean; midway: boolean; onStop: () => void; onLift: () => void }) {
     if (!rising && !midway) return null;
-    return <button type="button" data-stops onClick={rising ? onStop : onLift} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{rising ? "Stop here" : "Carry on rising"}</button>;
+    return <StopButton going={rising} onStop={onStop} onGo={onLift} goOn="Carry on rising" />;
 }
 
 export function Up() {

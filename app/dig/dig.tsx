@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
 import { TownField } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
 import { RADIUS, THROUGH, isLand, kmAt, landOnBothEnds, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
@@ -126,12 +127,8 @@ function Weight({ onWeigh }: { onWeigh: (kg: number | null) => void }) {
     );
 }
 
-function Card({ first, children }: { first?: boolean; children: ReactNode }) {
-    return <li className={`absolute inset-x-0 bottom-0 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 ${first ? "" : "invisible"}`}><div>{children}</div></li>;
-}
-const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[1.02] tracking-tight";
-const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-100";
-const MAIN = "pointer-events-auto rounded-lg bg-amber-100 px-5 py-3 font-semibold text-black transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const SAYS = `${SHAPE_SAYS} text-neutral-100`;
+const MAIN = `${SHAPE_MAIN} bg-amber-100 hover:bg-white`;
 
 /** What's said at one of the stops on the way. */
 function Passed({ stop, children }: { stop: Stop; children: ReactNode }) {
@@ -167,9 +164,7 @@ function Controls({ loud, onLoud, falling, midway, onStop, onFall }: { loud: boo
     return (
         <>
             <button type="button" aria-pressed={loud} onClick={onLoud} className="absolute right-5 top-5 rounded-lg border border-white/30 bg-black/50 px-3.5 py-2 text-sm transition-colors hover:border-white md:right-8">{loud ? "Sound is on" : "Turn sound on"}</button>
-            {(falling || midway) && (
-                <button type="button" data-stops onClick={falling ? onStop : onFall} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{falling ? "Stop here" : "Carry on falling"}</button>
-            )}
+            {(falling || midway) && <StopButton going={falling} onStop={onStop} onGo={onFall} goOn="Carry on falling" />}
         </>
     );
 }

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
 import { onBeat } from "@/lib/calm";
 import { asIndia, dotWidth, measure, sayWidth, stopsFor, viewAt, type Stop } from "@/lib/dot";
 import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
@@ -78,12 +79,8 @@ function Mixer({ colour, onMix }: { colour: Colour; onMix: (c: Colour) => void }
     );
 }
 
-function Card({ first, children }: { first?: boolean; children: ReactNode }) {
-    return <li className={`absolute inset-x-0 bottom-0 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 ${first ? "" : "invisible"}`}><div>{children}</div></li>;
-}
-const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[1.02] tracking-tight";
-const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-100";
-const MAIN = "pointer-events-auto mt-5 rounded-lg bg-white px-5 py-3 font-semibold text-black transition-colors hover:bg-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const SAYS = `${SHAPE_SAYS} text-neutral-100`;
+const MAIN = `mt-5 ${SHAPE_MAIN} bg-white hover:bg-neutral-200`;
 
 /** The one dot it all goes on in, ringed. (The browser moves the ring by itself: app/experiments.css.) */
 function TheDot() {
@@ -138,7 +135,7 @@ export function InsideADot() {
                 </div>
                 {/* (stopped on the way, it can go on from there) */}
                 {(falling || (on !== 0 && on !== stops.length - 1)) && (
-                    <button type="button" data-stops onClick={falling ? stop : go} className="absolute left-5 top-[4.6rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{falling ? "Stop here" : "Carry on falling"}</button>
+                    <StopButton going={falling} onStop={stop} onGo={go} goOn="Carry on falling" top="top-[4.6rem]" />
                 )}
             </div>
         </div>
