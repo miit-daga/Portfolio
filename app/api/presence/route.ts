@@ -112,7 +112,8 @@ export async function GET(req: Request) {
             all = byTab(flat);
         }
     } catch {
-        return NextResponse.json({ explorers: [] });
+        // not "nobody": the terminal says it couldn't look
+        return NextResponse.json({ explorers: [] }, { status: 502 });
     }
     return NextResponse.json({ explorers: aboard(all, now) }, { headers: { "Cache-Control": "no-store" } });
 }

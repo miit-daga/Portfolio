@@ -2963,7 +2963,7 @@
             let data = null;
             try {
                 const res = await fetch('/api/presence');
-                data = await res.json();
+                if (res.ok) data = await res.json();
             } catch { /* handled below */ }
             if (!data) {
                 SoundFX.error();
