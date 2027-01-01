@@ -27,7 +27,7 @@ const patternFor = (name: string, more?: string, only?: "only") => {
     return only ? `(?:${more})` : `(?:${more}|${esc(name)})`;
 };
 const ALL: Skill[] = SKILLS.map(([name, more, only]) => ({ name, pattern: patternFor(name, more, only) }));
-const whole = (s: Skill, flags: string) => new RegExp(`(?<![A-Za-z0-9])${s.pattern}(?![A-Za-z0-9])`, strict(s) ? flags.replace("i", "") : flags);
+const whole = (s: Skill) => new RegExp(`(?<![A-Za-z0-9])${s.pattern}(?![A-Za-z0-9])`, strict(s) ? "" : "i");
 
 export const SKILL_COUNT = ALL.length;
 
@@ -65,8 +65,8 @@ function markFor(skills: Skill[]): RegExp | null {
 /** Which skills a job description names, and which of them the resume does too, with where. */
 export function matchJob(job: string, resume: Reading): Match {
     const places = placesOf(resume);
-    const asked = ALL.filter((s) => whole(s, "i").test(job)).map((skill) => {
-        const at = places.filter((p) => whole(skill, "i").test(p.text)).map((p) => p.at);
+    const asked = ALL.filter((s) => whole(s).test(job)).map((skill) => {
+        const at = places.filter((p) => whole(skill).test(p.text)).map((p) => p.at);
         return { skill, where: [...new Set(at)] };
     });
     const named = asked.filter((a) => a.where.length);
