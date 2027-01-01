@@ -111,7 +111,7 @@ const SkyPopup = ({ onClose, cardClass, label, children }: { onClose: () => void
     exit={{ opacity: 0 }}
     className="fixed inset-0 z-[9100] flex items-center justify-center px-4"
   >
-    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+    <div data-sky-popup className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
     <motion.div
       role={label ? "dialog" : undefined}
       aria-label={label}
@@ -187,7 +187,7 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
       if (issPausedRef.current || skyDraggedRef.current) return
       const target = e.target as Element | null
       // Ignore interactive elements, the hero, and all clicks while Defense Mode is live
-      if (target?.closest("a, button, input, textarea, select, [role='button'], [data-defense-mode], [data-hero]")) return
+      if (target?.closest("a, button, input, textarea, select, [role='button'], [data-sky-popup], [data-defense-mode], [data-hero]")) return
       if (document.querySelector("[data-defense-mode]")) return
       for (const s of satellitePosRef.current) {
         const dx = e.clientX - s.x
@@ -226,7 +226,7 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
       const target = e.target as Element | null
       // The Sun pressed five times quickly: a (simulated) solar flare, ui/low-power.tsx.
       // The presses count with its fact open too, which the first one opens
-      if (!issPausedRef.current && !target?.closest("a, button, input, textarea, select, label, [data-defense-mode], [data-hero]") && solarRef.current?.hitTest(e.clientX, e.clientY)?.name === "Sun") {
+      if (!issPausedRef.current && !target?.closest("a, button, input, textarea, select, label, [data-sky-popup], [data-defense-mode], [data-hero]") && solarRef.current?.hitTest(e.clientX, e.clientY)?.name === "Sun") {
         const now = performance.now()
         sunPresses.current = [...sunPresses.current.filter((t) => now - t < 4000), now]
         if (sunPresses.current.length >= 5) {
@@ -238,7 +238,7 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
         if (sunPresses.current.length > 1) return
       }
       if (issPausedRef.current || bodyModalRef.current) return
-      if (target?.closest("a, button, input, textarea, select, label, img, svg, p, h1, h2, h3, h4, h5, h6, li, [role='button'], [role='dialog'], [data-defense-mode], [data-hero]")) return
+      if (target?.closest("a, button, input, textarea, select, label, img, svg, p, h1, h2, h3, h4, h5, h6, li, [role='button'], [role='dialog'], [data-sky-popup], [data-defense-mode], [data-hero]")) return
       if (document.querySelector("[data-defense-mode]")) return
       const hit = solarRef.current?.hitTest(e.clientX, e.clientY)
       if (!hit) return
