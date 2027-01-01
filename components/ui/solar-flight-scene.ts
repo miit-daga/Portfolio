@@ -3,6 +3,7 @@ import { buildEarth } from "@/app/arcade/earth";
 import { starPoints, glowTexture } from "@/app/arcade/space";
 import { buildWorld, type WorldKey } from "@/app/arcade/worlds";
 import { KOLKATA } from "@/lib/kolkata";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // The picture behind components/ui/solar-flight.tsx: one path between Pluto (0)
 // and Kolkata at night (1), with the arcade's worlds (their real maps) along it.
@@ -190,11 +191,7 @@ export function buildFlight(canvas: HTMLCanvasElement, changed: () => void) {
             window.clearInterval(arriving);
             worlds.forEach((x) => x.world.dispose());
             earth.dispose();
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((q) => q.dispose());
-            });
+            disposeScene(scene, { maps: false });
             dot.dispose();
             renderer.dispose();
             renderer.forceContextLoss(); // (its graphics memory back now, not whenever the browser gets to it)

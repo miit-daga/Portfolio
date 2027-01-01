@@ -10,6 +10,7 @@ import { MOON_DIST, RADIUS, type Mission, type Scene, type Step } from "./missio
 import { buildMoon } from "./moon";
 import { BIG_SUN, BIG_WORLD, CROSSING, earlier, EARTH_OUT, MARS_OUT, middleOf, tallness, wayOf, type Now, type P3, type Way } from "./replay-ways";
 import { buildTrail, type Trail } from "./trail";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // The replay's pictures (./journeys.tsx), two of them on one canvas: the whole orbit
 // from far off, to scale, and the view from just beside the spacecraft, the worlds
@@ -395,11 +396,7 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
             worlds.dispose();
             close.dispose();
             landing?.dispose();
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((q) => q.dispose());
-            });
+            disposeScene(scene, { maps: false });
             renderer.dispose();
             renderer.forceContextLoss();
         },

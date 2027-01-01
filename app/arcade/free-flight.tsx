@@ -9,7 +9,7 @@ import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, 
 import { fieldSupplies, pointerLock, type Neo } from "./field";
 import { Flashes, Fuelling, PassingCaption, Shields, usePassing } from "./hud";
 import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
-import { rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
+import { rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky } from "./space";
 import { buildGhost, buildShip } from "./ship";
 import { encodeTape } from "./tape";
 import type { RunNeo } from "./run-sim";
@@ -21,6 +21,7 @@ import { award, logPlay, paintNow, readNumber, writeValue } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
 import { makeTrail } from "./trail";
 import { keepGhost, loadGhost } from "./ghost";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // Free flight: Asteroid Run's ship, loose in an asteroid field that surrounds
 // it, to fly anywhere. The mouse steers the nose (the pointer is locked to the

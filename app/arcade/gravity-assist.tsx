@@ -20,6 +20,7 @@ import { PopCheck, SwapText } from "@/components/ui/copied-swap";
 import { PLANET_AIR, PLANET_MAPS, noiseGlsl, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, startSharpening, warm, gameStage, spaceSky } from "./space";
 import { SUN_VERT, diskFrag, photonRing } from "./worlds";
 import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, racer, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe, type Section } from "./assist-sim";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // Gravity Assist: send a probe from Earth to another world, bending its path
 // round the planets on the way. Drag back from anywhere to aim (the further,
@@ -1404,11 +1405,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             cv.removeEventListener("pointercancel", onCancel);
             clearWorld();
             [trail, ghost, aimLine, hintLine, challengeLine].forEach(drop);
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                (m.material as THREE.Material | undefined)?.dispose?.();
-            });
+            disposeScene(scene, { maps: false });
             [trailMat, ghostMat, aimMat, hintMat, challengeMat, rockMat].forEach((m) => m.dispose());
             [planetGeo, airGeo, ...rockGeos].forEach((g) => g.dispose());
             [...maps.values(), ringTex, glowWarm, glowProbe, glowBang, ringGlow, sky].forEach((x) => x.dispose());

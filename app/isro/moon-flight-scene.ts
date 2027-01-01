@@ -8,6 +8,7 @@ import { buildLanding } from "./landing-scene";
 import { buildMoon } from "./moon";
 import { buildRides, type World } from "./rides";
 import { buildTrail } from "./trail";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // The pictures behind ./moon-flight.tsx: Chandrayaan-3's forty days, to scale
 // (./flight-path.ts), seen from far off here, from beside the craft at five moments of
@@ -300,11 +301,7 @@ export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void) 
             landing.dispose();
             dissolve.dispose();
             lights.dispose();
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((q) => q.dispose());
-            });
+            disposeScene(scene, { maps: false });
             renderer.dispose();
             renderer.forceContextLoss();
         },
