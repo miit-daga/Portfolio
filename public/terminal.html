@@ -2688,8 +2688,18 @@
         async function unixCal(args) {
             SoundFX.enter();
             const now = new Date();
+            // A number past 12 on its own is a year, and gets the whole year
+            if (args.length === 1 && Number(args[0]) > 12) {
+                const year = Number(args[0]);
+                await typeRaw(unixPre(Array.from({ length: 12 }, (_, m) => calMonth(m, year)).join('\n\n')));
+                return;
+            }
             const month = args[0] ? Math.min(12, Math.max(1, Number(args[0]) || now.getMonth() + 1)) - 1 : now.getMonth();
             const year = args[1] ? Number(args[1]) || now.getFullYear() : now.getFullYear();
+            await typeRaw(unixPre(calMonth(month, year)));
+        }
+        function calMonth(month, year) {
+            const now = new Date();
             const title = new Date(year, month, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
             const startDay = new Date(year, month, 1).getDay();
             const days = new Date(year, month + 1, 0).getDate();
@@ -2702,7 +2712,7 @@
                 if ((startDay + d) % 7 === 0) { out += line.trimEnd() + '\n'; line = ''; }
             }
             if (line) out += line.trimEnd();
-            await typeRaw(unixPre(out.trimEnd()));
+            return out.trimEnd();
         }
 
         async function unixFinger(args) {
