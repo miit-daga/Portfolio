@@ -182,77 +182,63 @@ function Held({ what, onClose }: { what: "floppy" | "note" | "fragment"; onClose
         };
     }, [onClose]);
     const floppy = what === "floppy";
-    if (what === "fragment") {
-        return (
-            <motion.div
-                ref={ref}
-                role="dialog"
-                aria-label="A cosmic fragment"
-                className="absolute left-1/2 z-40 flex w-[360px] items-center gap-4 rounded-[16px] border border-teal-400/25 bg-[#0d1017]/95 p-4 text-left shadow-[0_30px_60px_-20px_rgba(0,0,0,0.95)] backdrop-blur"
-                style={{ bottom: DRAWER.h + PULL + 14, x: "-50%" }}
-                initial={{ opacity: 0, y: 30, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 30, scale: 0.9 }}
-                transition={{ type: "spring", stiffness: 320, damping: 26 }}
-            >
-                <span className="flex h-[96px] w-[96px] shrink-0 items-center justify-center">
-                    <motion.span
-                        className="block h-[40px] w-[40px] rounded-[6px] bg-gradient-to-br from-teal-100 to-teal-500"
-                        style={{ boxShadow: "0 0 36px rgba(45,212,191,0.9)" }}
-                        animate={{ rotate: [45, 225] }}
-                        transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-                    />
-                </span>
-                <span className="flex min-w-0 flex-col gap-2">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-teal-300/80">cosmic fragment · pocketed</span>
-                    <span className="text-[13px] leading-snug text-neutral-200">
-                        One of five, scattered across the main page. This one counts there: open it and the counter in the bottom-left goes up. Find all five for a secret.
-                    </span>
-                    <span className="flex flex-wrap gap-2">
-                        <a href="/" target="_blank" rel="noopener noreferrer" className="rounded-full bg-teal-400/90 px-3 py-1 text-[12px] font-medium text-black transition-colors hover:bg-teal-300">
-                            Hunt the other four ↗
-                        </a>
-                        <button type="button" onClick={onClose} className="rounded-full border border-white/15 px-3 py-1 text-[12px] text-neutral-300 transition-colors hover:text-white">
-                            Close
-                        </button>
-                    </span>
-                </span>
-            </motion.div>
-        );
-    }
+    const look =
+        what === "fragment"
+            ? {
+                  label: "A cosmic fragment",
+                  frame: "w-[360px] border-teal-400/25",
+                  art: (
+                      <span className="flex h-[96px] w-[96px] shrink-0 items-center justify-center">
+                          <motion.span
+                              className="block h-[40px] w-[40px] rounded-[6px] bg-gradient-to-br from-teal-100 to-teal-500"
+                              style={{ boxShadow: "0 0 36px rgba(45,212,191,0.9)" }}
+                              animate={{ rotate: [45, 225] }}
+                              transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
+                          />
+                      </span>
+                  ),
+                  tag: "cosmic fragment · pocketed",
+                  text: "One of five, scattered across the main page. This one counts there: open it and the counter in the bottom-left goes up. Find all five for a secret.",
+                  href: "/",
+                  link: "Hunt the other four ↗",
+                  close: "Close",
+              }
+            : {
+                  label: floppy ? "A floppy disk" : "A sticky note",
+                  frame: "w-[340px] border-white/10",
+                  art: (
+                      <motion.span className="shrink-0" initial={{ rotate: floppy ? -8 : 5 }} animate={{ rotate: floppy ? -3 : 2 }}>
+                          {floppy ? <FloppyArt size={112} /> : <NoteArt big />}
+                      </motion.span>
+                  ),
+                  tag: floppy ? "3.5-inch floppy" : "sticky note",
+                  text: floppy ? "Nothing on this desk can read it any more. The beige computer on the resume page still can." : "Type it anywhere on the main page. Something big happens.",
+                  href: floppy ? "/resume" : "/",
+                  link: floppy ? "Open the resume page ↗" : "Open the main page ↗",
+                  close: "Put it back",
+              };
     return (
         <motion.div
             ref={ref}
             role="dialog"
-            aria-label={floppy ? "A floppy disk" : "A sticky note"}
-            className="absolute left-1/2 z-40 flex w-[340px] items-center gap-4 rounded-[16px] border border-white/10 bg-[#0d1017]/95 p-4 text-left shadow-[0_30px_60px_-20px_rgba(0,0,0,0.95)] backdrop-blur"
+            aria-label={look.label}
+            className={`absolute left-1/2 z-40 flex ${look.frame} items-center gap-4 rounded-[16px] border bg-[#0d1017]/95 p-4 text-left shadow-[0_30px_60px_-20px_rgba(0,0,0,0.95)] backdrop-blur`}
             style={{ bottom: DRAWER.h + PULL + 14, x: "-50%" }}
             initial={{ opacity: 0, y: 30, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 320, damping: 26 }}
         >
-            <motion.span className="shrink-0" initial={{ rotate: floppy ? -8 : 5 }} animate={{ rotate: floppy ? -3 : 2 }}>
-                {floppy ? <FloppyArt size={112} /> : <NoteArt big />}
-            </motion.span>
+            {look.art}
             <span className="flex min-w-0 flex-col gap-2">
-                <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-teal-300/80">{floppy ? "3.5-inch floppy" : "sticky note"}</span>
-                <span className="text-[13px] leading-snug text-neutral-200">
-                    {floppy
-                        ? "Nothing on this desk can read it any more. The beige computer on the resume page still can."
-                        : "Type it anywhere on the main page. Something big happens."}
-                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-teal-300/80">{look.tag}</span>
+                <span className="text-[13px] leading-snug text-neutral-200">{look.text}</span>
                 <span className="flex flex-wrap gap-2">
-                    <a
-                        href={floppy ? "/resume" : "/"}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-full bg-teal-400/90 px-3 py-1 text-[12px] font-medium text-black transition-colors hover:bg-teal-300"
-                    >
-                        {floppy ? "Open the resume page ↗" : "Open the main page ↗"}
+                    <a href={look.href} target="_blank" rel="noopener noreferrer" className="rounded-full bg-teal-400/90 px-3 py-1 text-[12px] font-medium text-black transition-colors hover:bg-teal-300">
+                        {look.link}
                     </a>
                     <button type="button" onClick={onClose} className="rounded-full border border-white/15 px-3 py-1 text-[12px] text-neutral-300 transition-colors hover:text-white">
-                        Put it back
+                        {look.close}
                     </button>
                 </span>
             </span>
