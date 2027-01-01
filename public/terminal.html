@@ -642,8 +642,9 @@
         }
 
         // When set, the next Enter feeds this resolver instead of running a
-        // command. Used for the masked admin-key prompt, so the key never lands
-        // in commandHistory (which is persisted to localStorage).
+        // command. Used for one-line prompts (the admin key, masked; a board name;
+        // the duck), so the answer never lands in commandHistory, which is
+        // persisted to localStorage.
         let pendingPrompt = null;
 
         // GitHub repo list, fetched once per page load. `projects` is cheap to
@@ -3534,8 +3535,7 @@
 
         // ===================================================================
         // ADDITIONS: aliases, chaining, deep links, find, tree, ping,
-        // fortune, stats, resume --plain. Everything below is additive; no
-        // existing command body is modified.
+        // fortune, stats, resume --plain.
         // ===================================================================
 
         let commandsThisSession = 0;
@@ -4693,7 +4693,7 @@
 
         // The crew arcade's 3D games (miitdaga.in/arcade) keep their boards
         // in the same place: shown after the terminal's own, or alone with
-        // "leaderboard arcade". (Added round the command, which is unchanged.)
+        // "leaderboard arcade".
         const ARCADE_BOARDS = [
             { key: 'asteroid-run', label: 'Asteroid Run', fmt: (n) => n.toLocaleString() },
             { key: 'free-flight', label: 'Free flight', fmt: (n) => n.toLocaleString() },
@@ -4980,7 +4980,7 @@
 
 
         // --- screensaver ---------------------------------------------------
-        // MIIT-DOS bouncing off the walls, changing colour on every bounce, with
+        // A line bouncing off the walls, changing colour on every bounce, with
         // the corner hit everyone actually waits for. Idle only: it never
         // interrupts a command, a game, a prompt or the boot, because all of
         // those hold isTyping.
@@ -6556,8 +6556,8 @@
         });
 
         inputLine.addEventListener('keydown', (e) => {
-            // A masked prompt is open: resolve on Enter, cancel on Escape, and
-            // swallow history/completion so the hidden value cannot be recalled.
+            // A one-shot prompt is open: resolve on Enter, cancel on Escape, and
+            // swallow history/completion so a hidden value cannot be recalled.
             if (pendingPrompt) {
                 if (e.key === 'Enter') { e.preventDefault(); pendingPrompt(inputLine.value); }
                 else if (e.key === 'Escape') { e.preventDefault(); pendingPrompt(null); }
