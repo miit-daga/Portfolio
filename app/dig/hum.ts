@@ -1,4 +1,4 @@
-import { THROUGH, below } from "@/lib/dig";
+import { THROUGH, below, CORE_KM, INNER_CORE_KM, inSea } from "@/lib/dig";
 
 // What it might sound like down there: nobody has ever heard it. Under everything a deep
 // rush, duller in rock and duller still in iron; over it some air, for small speakers that
@@ -22,11 +22,11 @@ const IRON: Place = { deep: [62, 0.45], air: [190, 0.05], swell: 0.15, now: ["ri
 
 function placeAt(km: number, sea: boolean): Place {
     const down = below(km);
-    if (sea && km > THROUGH / 2 && down < 3.7) return down < 0.001 ? OPEN : SEA;
+    if (sea && inSea(km)) return down < 0.001 ? OPEN : SEA;
     if (down < 0.05) return OPEN;
     if (down < 12) return CAVES;
-    if (down < 2891) return ROCK;
-    return down < 5150 ? LIQUID : IRON;
+    if (down < CORE_KM) return ROCK;
+    return down < INNER_CORE_KM ? LIQUID : IRON;
 }
 
 /** Two seconds of noise that can go round and round: deep, or as bright as it comes. */

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
 import { TownField } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
-import { RADIUS, THROUGH, isLand, kmAt, landOnBothEnds, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
+import { RADIUS, THROUGH, isLand, kmAt, landOnBothEnds, otherSide, stopsFor, whereabouts, type Stop, CORE_KM } from "@/lib/dig";
 import type { Guess } from "@/lib/guess-place";
 import { sun } from "@/lib/iss-pass";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
@@ -24,7 +24,6 @@ import { useDescent } from "./use-descent";
 // the other side.
 
 const RAD = Math.PI / 180;
-const CORE_KM = 2891;
 const NEAR = 0.44; // of a stop either side of one, while its words are up
 
 /** How it is where it comes out, now: by day or night, and the hour by the Sun. */

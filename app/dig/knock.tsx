@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { KNOCK_S, SHAKE_DIES_KM, knockAt, knockedTo } from "@/lib/dig";
+import { KNOCK_S, SHAKE_DIES_KM, knockAt, knockedTo, CORE_KM } from "@/lib/dig";
 import { gsap, isCalm, useMotion } from "@/lib/motion";
 import { sayClock, type GaugesHand } from "./gauges";
 
@@ -8,10 +8,9 @@ import { sayClock, type GaugesHand } from "./gauges";
 // side. The push of it gets through; the sideways shake of it dies at the core.
 
 const FAST = 60;
-const CORE = 2891;
 const HEARD = [
     { at: 0, text: "Two waves set off: one pushes, and one shakes from side to side, at little more than half the speed." },
-    { at: knockAt("push", CORE), text: `${sayClock(Math.round(knockAt("push", CORE)))}: the push reaches the core, and goes on through.` },
+    { at: knockAt("push", CORE_KM), text: `${sayClock(Math.round(knockAt("push", CORE_KM)))}: the push reaches the core, and goes on through.` },
     { at: knockAt("shake", SHAKE_DIES_KM), text: `${sayClock(Math.round(knockAt("shake", SHAKE_DIES_KM)))}: the shake gets there, and dies. Only a liquid does that to it.` },
     { at: KNOCK_S, text: `${sayClock(Math.round(KNOCK_S))}: the push comes out on the other side. The shake never does. Earthquakes knock like this, and from them people worked out that there's a core (1906), and that it's liquid (1926).` },
 ];
