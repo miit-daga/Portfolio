@@ -395,7 +395,7 @@ export function Life({ tint }: { tint: string }) {
             grid = next;
             gens++;
             // settled into a loop, or nearly empty: start again
-            const sig = `${alive}:${grid.slice(0, 64).join("")}`;
+            const sig = grid.join("");
             if (alive < cols * rows * 0.02 || seen.includes(sig) || gens > 1500) seed();
             else seen = [...seen.slice(-11), sig];
         };
