@@ -1,4 +1,4 @@
-import { program } from "@/app/eclipse/gl";
+import { program, starMap } from "@/app/eclipse/gl";
 
 // The black hole on the page for addresses that aren't there (app/not-found-page.tsx).
 // Light is bent as a real one bends it (Schwarzschild's). Following every ray at every
@@ -79,23 +79,6 @@ function plainTexture(gl: WebGL2RenderingContext) {
     return t;
 }
 
-/** The Milky Way (NASA's star map), black until it's in. */
-function loadSky(gl: WebGL2RenderingContext, ready: () => void) {
-    const t = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0]));
-    const im = new Image();
-    im.onload = () => {
-        if (gl.isContextLost()) return;
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        ready();
-    };
-    im.src = "/arcade/sky.webp";
-    return t;
-}
-
 /** Fresh sheets, `w` by `h`, for the rays to be written down on. */
 function layOut(gl: WebGL2RenderingContext, book: WebGLFramebuffer | null, sheets: WebGLTexture[], w: number, h: number) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, book);
@@ -115,7 +98,7 @@ export function makeHole(canvas: HTMLCanvasElement, onSky: () => void) {
     if (!trace || !draw) return null;
     const written = TRACED.map(() => plainTexture(gl));
     const book = gl.createFramebuffer();
-    const sky = loadSky(gl, onSky);
+    const sky = starMap(gl, onSky);
     let [strip, k] = [STRIPS, 1];
 
     /** Starts the rays again, for a place on the page. */

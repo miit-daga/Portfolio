@@ -48,3 +48,20 @@ export function photo(gl: WebGL2RenderingContext, unit: number, src: string, { r
     };
     im.src = src;
 }
+
+/** The Milky Way (NASA's star map), black until it's in. */
+export function starMap(gl: WebGL2RenderingContext, ready: () => void) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0]));
+    const im = new Image();
+    im.onload = () => {
+        if (gl.isContextLost()) return;
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        ready();
+    };
+    im.src = "/arcade/sky.webp";
+    return t;
+}
