@@ -127,10 +127,10 @@ function useSky(watching: boolean) {
         return () => window.clearTimeout(t);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [watching, count, id]);
-    const pick = useCallback((to: string) => {
+    const pick = (to: string) => {
         picked.current = true;
         setOn(to);
-    }, []);
+    };
     return { up, current, pick, iss };
 }
 
@@ -256,14 +256,14 @@ export function GroundStation() {
         if (ready && !hearing) station.current?.aim({ az, el });
     }, [ready, hearing, az, el]);
 
-    const hear = useCallback((s: Placed) => {
+    const hear = (s: Placed) => {
         setHearing(readMine().includes(s.id) ? "you" : s.name);
         const it = station.current;
         if (!it) return setOpen(s.id);
         setOpen(null);
         const { at, aim } = it.spot(s.x, s.y);
         it.aim(aim, () => it.signal(at, () => setOpen(s.id)));
-    }, []);
+    };
     const quiet = useCallback(() => {
         setOpen(null);
         setHearing(null);
