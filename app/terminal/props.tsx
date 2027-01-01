@@ -805,9 +805,12 @@ function MusicApp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 
 // ---- Desk touches -----------------------------------------------------------
 
-// Morning and evening in Kolkata (lib/kolkata.ts): 6 to 10 am, and 5 to 6 pm
-const CHAI_TIME = ["waking up slowly", "morning coffee", "evening chai"];
-export const isChaiTime = () => CHAI_TIME.includes(kolkataNow().mood.label);
+// Morning and evening in Kolkata, by the hour: 6 to 10 am, and 5 to 6 pm (at
+// weekends too, when lib/kolkata.ts names the whole day "weekend mode")
+export const isChaiTime = () => {
+    const { hour } = kolkataNow();
+    return (hour >= 6 && hour < 10) || hour === 17;
+};
 /** Is it chai-time in Kolkata? Checked every minute. */
 export function useChaiTime() {
     const [hot, setHot] = useState(true);
