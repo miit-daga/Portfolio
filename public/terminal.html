@@ -3443,14 +3443,9 @@
             );
         }
 
-        // One-shot input, masked or not. Resolves with the text, or null on Esc.
-        function promptFor(label, { masked = false } = {}) {
+        // Hand the input over for one line. Resolves with the text, or null on Esc.
+        function awaitInput() {
             return new Promise((resolve) => {
-                const row = document.createElement('div');
-                row.className = 'output';
-                row.append(cleanHtml(`<span class="highlight-value">${label}</span>`));
-                outputContainer.appendChild(row);
-                if (masked) inputLine.type = 'password';
                 inputLine.value = '';
                 ghostInput.value = '';
                 inputLine.disabled = false;
@@ -3459,13 +3454,24 @@
                 terminal.scrollTop = terminal.scrollHeight;
                 pendingPrompt = (value) => {
                     pendingPrompt = null;
-                    inputLine.type = 'text';
                     inputLine.value = '';
                     inputLine.disabled = true;
                     setPromptVisible(false);
                     resolve(value);
                 };
             });
+        }
+
+        // One-shot input, masked or not
+        async function promptFor(label, { masked = false } = {}) {
+            const row = document.createElement('div');
+            row.className = 'output';
+            row.append(cleanHtml(`<span class="highlight-value">${label}</span>`));
+            outputContainer.appendChild(row);
+            if (masked) inputLine.type = 'password';
+            const value = await awaitInput();
+            inputLine.type = 'text';
+            return value;
         }
 
         // Masked, one-shot input. Never echoed, never stored.
@@ -6365,25 +6371,12 @@
         const duckStyle = document.createElement('style');
         duckStyle.textContent = ".prompt.duck-prompt::before { content: '🦆 duck ›\\00a0'; color: #facc15; }";
         document.head.appendChild(duckStyle);
-        function duckAsk() {
-            return new Promise((resolve) => {
-                const prompt = promptRow.querySelector('.prompt');
-                if (prompt) prompt.classList.add('duck-prompt');
-                inputLine.value = '';
-                ghostInput.value = '';
-                inputLine.disabled = false;
-                setPromptVisible(true);
-                inputLine.focus();
-                terminal.scrollTop = terminal.scrollHeight;
-                pendingPrompt = (value) => {
-                    pendingPrompt = null;
-                    if (prompt) prompt.classList.remove('duck-prompt');
-                    inputLine.value = '';
-                    inputLine.disabled = true;
-                    setPromptVisible(false);
-                    resolve(value);
-                };
-            });
+        async function duckAsk() {
+            const prompt = promptRow.querySelector('.prompt');
+            prompt.classList.add('duck-prompt');
+            const said = await awaitInput();
+            prompt.classList.remove('duck-prompt');
+            return said;
         }
         async function rubberDuck() {
             deskSay('quack');
