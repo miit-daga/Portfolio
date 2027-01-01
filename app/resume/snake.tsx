@@ -45,6 +45,8 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
     // Keys: the arrows or WASD; Space starts
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
+            // (the browser's own shortcuts)
+            if (e.metaKey || e.ctrlKey || e.altKey) return;
             const k = e.key.toLowerCase();
             const m: Record<string, P> = { arrowup: { x: 0, y: -1 }, w: { x: 0, y: -1 }, arrowdown: { x: 0, y: 1 }, s: { x: 0, y: 1 }, arrowleft: { x: -1, y: 0 }, a: { x: -1, y: 0 }, arrowright: { x: 1, y: 0 }, d: { x: 1, y: 0 } };
             if (m[k]) {
