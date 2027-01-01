@@ -51,7 +51,7 @@ export function readKept(json: string): Kept | null {
     }
 }
 
-export type Inbox = { now: number; places: Places; travelling: Mail[]; arrived: Mail[]; sent: number };
+export type Inbox = { now: number; places: Places; travelling: Mail[]; arrived: Mail[] };
 
 export const travelMs = (km: number) => (km / LIGHT_KM_S) * 1000;
 /** How far a message has got, in km. */
