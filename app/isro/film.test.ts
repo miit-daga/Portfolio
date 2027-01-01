@@ -11,6 +11,7 @@ test("the film only moves on, and each close view comes and goes under the far o
     for (let s = 0; s <= FILM; s += 0.004) {
         const f = frameAt(s);
         assert.ok(f.p >= p && (f.q ?? 0) >= q && f.left >= 0 && f.left <= 1, `at ${s}`);
+        assert.ok(s === 0 || f.p - p < 0.01, `a skip at ${s}`);
         // (nothing appears or goes at once: the far view covers it whenever what's close changes)
         if (f.ride?.i !== last.ride?.i || (f.q === undefined) !== (last.q === undefined)) assert.ok(Math.min(f.left, last.left) > 0.95, `a cut at ${s}`);
         if (f.ride) rides.add(f.ride.i);

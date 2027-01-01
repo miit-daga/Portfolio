@@ -31,7 +31,10 @@ const within = (x: number) => Math.min(1, Math.max(0, x));
 /** What's on, `s` screens in. */
 export function frameAt(s: number): Frame {
     const landing = (s - FLIGHT + DISSOLVE) / DISSOLVE;
-    if (landing > 0) return { p: 0.951, q: within((s - FLIGHT + DISSOLVE) / (LANDING + DISSOLVE - 0.1)), left: 1 - within(landing) };
+    // (the far view carries on as the landing dissolves in over it)
+    const way = PIECES[PIECES.length - 1];
+    const p0 = way.p[0] + (way.p[1] - way.p[0]) * within((s - STARTS[PIECES.length - 1]) / way.long);
+    if (landing > 0) return { p: p0, q: within((s - FLIGHT + DISSOLVE) / (LANDING + DISSOLVE - 0.1)), left: 1 - within(landing) };
     const k = Math.max(0, STARTS.findIndex((x) => s < x) - 1);
     const { p, long, ride } = PIECES[k];
     const f = within((s - STARTS[k]) / long);
