@@ -16,21 +16,12 @@ interface TimelineEntry {
   content: React.ReactNode
 }
 
-// Colours the flown path, milestones, exhaust and lit titles. Work Experience
-// passes its section accent; the teal default keeps the old look for any other
-// caller.
+// Colours the flown path, milestones, exhaust and lit titles
 export type TimelineAccent = {
   hex: string
   light: string
   pale: string
   rgb: [number, number, number]
-}
-
-const DEFAULT_ACCENT: TimelineAccent = {
-  hex: "#2dd4bf",
-  light: "#5eead4",
-  pale: "#99f6e4",
-  rgb: [45, 212, 191],
 }
 
 // --- Flight-path geometry (left rail, in pixels) ---
@@ -44,10 +35,10 @@ const ROCKET_H = 36
 
 export const Timeline = ({
   data,
-  accent = DEFAULT_ACCENT,
+  accent,
 }: {
   data: TimelineEntry[]
-  accent?: TimelineAccent
+  accent: TimelineAccent
 }) => {
   const ref = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
