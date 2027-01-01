@@ -1012,6 +1012,15 @@
             const hint = document.createElement('div');
             hint.style.cssText = "color:#888;font-size:11px;text-align:center;";
             overlay.appendChild(title); overlay.appendChild(scoreBar); overlay.appendChild(canvas); overlay.appendChild(hint);
+            // A phone has no Q or Esc key: without this the game could not be left
+            if (matchMedia('(pointer: coarse)').matches) {
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.textContent = 'close';
+                close.style.cssText = "color:" + primary + ";border:1px solid " + primary + ";border-radius:6px;background:none;font:inherit;font-size:13px;padding:8px 20px;";
+                close.onclick = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+                overlay.appendChild(close);
+            }
             document.body.appendChild(overlay);
             return { overlay, canvas, ctx, scoreBar, hint, primary, accent };
         }
