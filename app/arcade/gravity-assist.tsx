@@ -969,7 +969,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                     hintUsed = true;
                     hint = "shown";
                     // the first 40% of its course
-                    const pts = course(level, launch(level, a, pw, at), 0.07, won.flight * 0.4);
+                    const pts = course(level, launch(level, a, pw, at), 0.07, fly(level, a, pw, at).flight * 0.4);
                     if (pts.length >= 6) hintLine = makeLine(pts, hintMat);
                     pushHud();
                     return;
