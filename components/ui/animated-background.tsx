@@ -26,7 +26,6 @@ interface AnimatedBackgroundProps {
 type Star = {
   x: number; y: number; size: number; brightness: number;
   color: { r: number; g: number; b: number };
-  canTwinkle: boolean;
   twinklePhase: number;
   twinkleSpeed: number;
   originalX: number;
@@ -715,7 +714,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
           x, y, originalX: x, originalY: y, size,
           brightness: STAR_BASE_BRIGHTNESS + Math.random() * 0.5,
           color: getStarColor(),
-          canTwinkle,
           twinklePhase: canTwinkle ? Math.random() * Math.PI * 2 : 0,
           twinkleSpeed: canTwinkle ? 0.01 + Math.random() * 0.02 : 0,
           parallaxFactor: size * 15,
