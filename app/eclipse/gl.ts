@@ -28,6 +28,15 @@ export function program(gl: WebGL2RenderingContext, fragment: string, name: stri
     return p;
 }
 
+/** Keeps the canvas as many pixels as it shows, no more than `most` to each of the page's; says how big it is. */
+export function fit(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, most: number) {
+    const [cw, ch, k] = [canvas.clientWidth, canvas.clientHeight, Math.min(window.devicePixelRatio || 1, most)];
+    const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
+    if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+    gl.viewport(0, 0, w, h);
+    return { cw, ch, k, w, h };
+}
+
 type How = { /** a map of a ball, whose two sides meet */ round?: boolean; onCome?: () => void };
 /** A photo on a texture, black till it's in. */
 export function photo(gl: WebGL2RenderingContext, unit: number, src: string, { round, onCome }: How = {}) {

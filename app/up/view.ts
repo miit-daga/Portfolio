@@ -1,4 +1,4 @@
-import { photo, program } from "@/app/eclipse/gl";
+import { fit, photo, program } from "@/app/eclipse/gl";
 import { ACROSS, FINEST, FOV, LEVELS, eyeAt, levelRound } from "@/lib/up";
 import { SIDE, gatherTiles } from "./tiles";
 import { streetsRound } from "./streets-round";
@@ -95,10 +95,7 @@ export function makeView(canvas: HTMLCanvasElement) {
         paint({ km, seconds, now }: Seen) {
             const [cw, ch] = [canvas.clientWidth, canvas.clientHeight];
             if (!town || !cw) return;
-            const k = Math.min(window.devicePixelRatio || 1, 1.5, 1700 / cw);
-            const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { w, h } = fit(gl, canvas, Math.min(1.5, 1700 / cw));
             town.from(km);
             const eye = eyeAt(km);
             const under = { lat: place.lat - eye.back / RAD, lon: place.lon };

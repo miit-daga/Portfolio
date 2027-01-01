@@ -1,4 +1,4 @@
-import { program } from "@/app/eclipse/gl";
+import { fit, program } from "@/app/eclipse/gl";
 
 // The star, painted on a canvas (star.tsx): its surface boiling slowly, its edge darker,
 // as a ball of gas's is, its corona, and how one ends and the next begins.
@@ -121,10 +121,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
     return {
         paint(l: Look, seconds: number) {
             // (its boil is soft: no more pixels than that needs)
-            const k = Math.min(window.devicePixelRatio || 1, 1.25, 1500 / canvas.clientWidth);
-            const [w, h] = [Math.round(canvas.clientWidth * k), Math.round(canvas.clientHeight * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { w, h } = fit(gl, canvas, Math.min(1.25, 1500 / canvas.clientWidth));
             gl.uniform2f(u("size"), w, h);
             gl.uniform2f(u("at"), l.x * w, l.y * h);
             for (const [n, v] of [["time", seconds], ["radius", l.radius], ["failing", l.failing], ["nova", l.nova], ["birth", l.birth], ["violent", l.violent]] as const) gl.uniform1f(u(n), v);

@@ -1,4 +1,4 @@
-import { photo, program } from "@/app/eclipse/gl";
+import { fit, photo, program } from "@/app/eclipse/gl";
 import { arrowTo, eyeOver } from "@/lib/globe-view";
 
 // The Earth at night, and an earthquake's two waves going out over it (WebGL).
@@ -60,10 +60,7 @@ export function makeGlobe(canvas: HTMLCanvasElement) {
         /** whether a picture has come since it was last drawn */
         fresh: () => fresh,
         paint(over: Place, waves: Waves | null) {
-            const [cw, ch, k] = [canvas.clientWidth, canvas.clientHeight, Math.min(window.devicePixelRatio || 1, 1.75)];
-            const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { cw, ch, k, w, h } = fit(gl, canvas, 1.75);
             const { x, y, r } = globeIn(cw, ch);
             const eye = eyeOver(over);
             gl.uniform2f(where.size, w, h);

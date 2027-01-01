@@ -1,4 +1,4 @@
-import { program } from "@/app/eclipse/gl";
+import { fit, program } from "@/app/eclipse/gl";
 import { THROUGH, below, conditions, kmAt, type Stop } from "@/lib/dig";
 
 // The shaft, looking down it (WebGL): walls of real rock, photographed (Poly Haven, CC0),
@@ -247,11 +247,7 @@ export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
             for (const [what, how] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, what, how);
         },
         paint({ u, seconds, day, lamp }: Seen) {
-            const [cw, ch] = [canvas.clientWidth, canvas.clientHeight];
-            const k = Math.min(window.devicePixelRatio || 1, 1.5, 1700 / cw);
-            const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { cw, ch, w, h } = fit(gl, canvas, Math.min(1.5, 1700 / canvas.clientWidth));
             // (the words have the left of a wide screen, and the foot of a narrow one)
             const wide = cw >= 1024;
             gl.uniform2f(where.size, w, h);
