@@ -3721,6 +3721,8 @@
 
             const segments = splitChain(raw);
             if (!segments.length) return;
+            // !! or !5 would run whatever is in this visitor's history
+            if (expandHistory(raw) !== undefined) return;
             if (!segments.every((seg) => urlMayRun(seg.text))) return;
 
             window.setTimeout(() => { if (!isTyping) runCommand(raw); }, 450);
