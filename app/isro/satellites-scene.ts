@@ -96,6 +96,7 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
     };
     const onScreen = (p: THREE.Vector3) => {
         v.copy(p).project(camera);
+        if (v.z > 1) return null; // (behind the eye, it would come out mirrored)
         return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
     };
     const under = (e: PointerEvent) => {
@@ -108,6 +109,7 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
             const p = new THREE.Vector3().fromArray(lights.pos, i * 3);
             if (behindEarth(p)) return;
             const s = onScreen(p);
+            if (!s) return;
             const d = Math.hypot(s.x - x, s.y - y);
             if (d < within) [within, best] = [d, { norad: l.sat.norad, ...s }];
         });
