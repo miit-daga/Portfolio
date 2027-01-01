@@ -62,6 +62,9 @@ describe("matchJob", () => {
         assert.ok(mark);
         assert.deepEqual("POSTGRES c C C++ Review code recoded".match(mark), ["POSTGRES", "C", "Review code"]);
     });
+    test("knows .NET inside ASP.NET", () => {
+        assert.deepEqual(names("ASP.NET Core").missing, [".NET"]);
+    });
     test("finds nothing in nothing", () => {
         assert.deepEqual(match("hello there"), { both: [], missing: [], mark: null });
     });
