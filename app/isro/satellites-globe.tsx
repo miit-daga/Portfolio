@@ -59,6 +59,8 @@ export function SatellitesGlobe() {
     state.current.hidden = hidden;
     state.current.me = me;
     state.current.close = close;
+    state.current.speed = speed;
+    state.current.zoom = zoom;
 
     // The Earth's pictures, fetched while the orbits are, so it's there as
     // soon as the globe is (asked for as three.js will, so they're fetched once)
@@ -95,15 +97,6 @@ export function SatellitesGlobe() {
             .then((d: { lat: number | null; lon: number | null; city: string | null }) => d.lat !== null && d.lon !== null && setMe({ lat: d.lat, lon: d.lon, city: d.city }))
             .catch(() => {});
     }, []);
-
-    // speed and zoom, handed to the running scene
-    useEffect(() => {
-        state.current.speed = speed;
-        if (speed === 1) state.current.simT = Date.now(); // (live is now, however far ahead it had run)
-    }, [speed]);
-    useEffect(() => {
-        state.current.zoom = zoom;
-    }, [zoom]);
 
     // the scene
     useEffect(() => {
@@ -195,7 +188,10 @@ export function SatellitesGlobe() {
                         </div>
                         <div className="absolute left-3 top-12 flex gap-1.5 sm:left-auto sm:right-3 sm:top-3">
                             {SPEEDS.map((sp) => (
-                                <button key={sp} type="button" onClick={() => setSpeed(sp)} className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em] backdrop-blur ${speed === sp ? "border-amber-300/60 bg-amber-300/15 text-amber-100" : "border-white/15 bg-black/50 text-neutral-400 hover:text-white"}`}>
+                                <button key={sp} type="button" onClick={() => {
+                                    setSpeed(sp);
+                                    if (sp === 1) state.current.simT = Date.now(); // (live is now, however far ahead it had run)
+                                }} className={`rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em] backdrop-blur ${speed === sp ? "border-amber-300/60 bg-amber-300/15 text-amber-100" : "border-white/15 bg-black/50 text-neutral-400 hover:text-white"}`}>
                                     {sp === 1 ? "Live" : `×${sp}`}
                                 </button>
                             ))}
