@@ -25,8 +25,6 @@ export type SectionMeta = {
   label: string;
   /** A plain line under the heading, where there's something to say. */
   line?: string;
-  /** Its place in the page's order. Null for About, which has no heading. */
-  index: number | null;
   /** Primary accent. */
   rgb: [number, number, number];
   /** Secondary accent, used as the second stop in gradients and card borders. */
@@ -42,7 +40,6 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "about-me",
     label: "About",
-    index: null,
     rgb: [56, 189, 248],
     rgb2: [45, 212, 191],
     hex: "#38bdf8",
@@ -53,7 +50,6 @@ export const SECTIONS: SectionMeta[] = [
     id: "workex",
     label: "Work Experience",
     line: "Since September 2024, newest first.",
-    index: 1,
     rgb: [251, 146, 60],
     rgb2: [251, 191, 36],
     hex: "#fb923c",
@@ -63,7 +59,6 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "education",
     label: "Education",
-    index: 2,
     rgb: [96, 165, 250],
     rgb2: [56, 189, 248],
     hex: "#60a5fa",
@@ -74,7 +69,6 @@ export const SECTIONS: SectionMeta[] = [
     id: "skills-achievements",
     label: "Skills & Achievements",
     line: "Each skill, next to the work I used it for.",
-    index: 3,
     rgb: [134, 187, 141],
     rgb2: [94, 158, 122],
     hex: "#86bb8d",
@@ -85,7 +79,6 @@ export const SECTIONS: SectionMeta[] = [
     id: "projects",
     label: "Projects",
     line: "All open source, on GitHub.",
-    index: 4,
     rgb: [226, 112, 88],
     rgb2: [214, 146, 92],
     hex: "#e27058",
@@ -95,7 +88,6 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "publications",
     label: "Publications & Patents",
-    index: 5,
     rgb: [227, 207, 164],
     rgb2: [196, 164, 112],
     hex: "#e3cfa4",
@@ -105,7 +97,6 @@ export const SECTIONS: SectionMeta[] = [
   {
     id: "contact",
     label: "Let's Connect",
-    index: 6,
     rgb: [251, 191, 36],
     rgb2: [251, 146, 60],
     hex: "#fbbf24",
