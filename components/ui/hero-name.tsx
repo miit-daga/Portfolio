@@ -297,6 +297,8 @@ export function HeroName({ glitching, reduce }: { glitching: boolean; reduce: bo
                 }
             }}
             onPointerDown={(e) => {
+                // (a long press often ends with no click: the next touch starts clean)
+                suppressKnock.current = false;
                 if (e.pointerType !== "touch") return;
                 clearSayTimer();
                 sayTimer.current = window.setTimeout(() => {
