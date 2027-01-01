@@ -331,7 +331,7 @@ export function starPoints(radius: number, manager: THREE.LoadingManager) {
     const url = ASSET + "stars.bin";
     manager.itemStart(url);
     fetch(url)
-        .then((r) => r.arrayBuffer())
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
         .then((buf) => {
             const b = new Uint8Array(buf);
             const n = Math.floor(b.length / 8);
