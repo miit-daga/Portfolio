@@ -59,7 +59,7 @@ function useStage(way: Way, at: { u: number }, hum: RefObject<Hum | null>, onSto
         const cv = canvas.current;
         if (!cv) return;
         // (made once: only the way down changes with the town)
-        const shaft = (dug.current ??= makeShaft(cv, () => {}));
+        const shaft = (dug.current ??= makeShaft(cv));
         shaft?.lay(way.stops, way.sea);
         let due = -2;
         let was = { u: at.u, now: performance.now() };

@@ -202,7 +202,7 @@ function writeStrip(stops: Stop[], sea: boolean) {
 const PHOTOS: [name: string, file: string, grey: number][] = [["soil", "soil", 90], ["strata", "strata", 90], ["stone", "stone", 70], ["mantle", "mantle", 40], ["high", "heights-a", 128], ["high2", "heights-b", 128]];
 
 /** A photo on a texture, plain grey till it's in. */
-function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: number, onCome: () => void) {
+function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: number) {
     gl.activeTexture(gl.TEXTURE0 + unit);
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -217,7 +217,6 @@ function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: num
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
         if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-        onCome();
     };
     im.src = `/dig/${file}.webp`;
 }
@@ -225,12 +224,12 @@ function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: num
 export type Seen = { u: number; seconds: number; /** where the lamp is held, in the page's own pixels */ lamp: { x: number; y: number }; /** 1 by day on the far side, 0 by night */ day: number };
 
 /** Null where the browser can't draw it. */
-export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
+export function makeShaft(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
     const p = gl && program(gl, FRAGMENT, "the shaft's shader");
     if (!gl || !p) return null;
     PHOTOS.forEach(([name, file, grey], i) => {
-        photo(gl, i + 1, file, grey, onCome);
+        photo(gl, i + 1, file, grey);
         gl.uniform1i(gl.getUniformLocation(p, name), i + 1);
     });
     const strip = gl.createTexture();
