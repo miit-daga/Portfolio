@@ -33,12 +33,9 @@ type PublicEntry = Omit<Entry, "ipHash">;
 async function readEntries(): Promise<Entry[]> {
   const raw = await readFile(GIST_FILE);
   if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed?.entries) ? (parsed.entries as Entry[]) : [];
-  } catch {
-    return [];
-  }
+  // (a damaged file throws, so that it isn't written over)
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed?.entries) ? (parsed.entries as Entry[]) : [];
 }
 
 async function writeEntries(entries: Entry[]): Promise<void> {

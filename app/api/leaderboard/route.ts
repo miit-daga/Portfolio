@@ -124,15 +124,12 @@ async function read(): Promise<Stored> {
   if (LOCAL_MEMORY) return structuredClone(memory ?? empty());
   const raw = await readFile(GIST_FILE);
   if (!raw) return empty();
-  try {
-    const parsed = JSON.parse(raw);
-    return {
-      boards: parsed?.boards && typeof parsed.boards === "object" ? parsed.boards : {},
-      recent: Array.isArray(parsed?.recent) ? parsed.recent : [],
-    };
-  } catch {
-    return empty();
-  }
+  // (a damaged file throws, so that it isn't written over)
+  const parsed = JSON.parse(raw);
+  return {
+    boards: parsed?.boards && typeof parsed.boards === "object" ? parsed.boards : {},
+    recent: Array.isArray(parsed?.recent) ? parsed.recent : [],
+  };
 }
 
 async function write(data: Stored): Promise<void> {
