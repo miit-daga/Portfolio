@@ -19,9 +19,13 @@ export function Presence() {
         if (!arrived || arrived.at - lastNote.current < NOTE_GAP) return;
         setNote(arrived);
         lastNote.current = arrived.at;
+    }, [arrived]);
+    // (its own effect: another arrival mustn't call off the hiding of the one showing)
+    useEffect(() => {
+        if (!note) return;
         const id = window.setTimeout(() => setNote(null), 5000);
         return () => window.clearTimeout(id);
-    }, [arrived]);
+    }, [note]);
     if (!note) return null;
     return (
         // (on phones it would sit on low power mode's notice: low-power.tsx)
