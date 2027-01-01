@@ -1051,6 +1051,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         };
         const pause = makePause({
             playing: () => phase === "playing",
+            escPauses: true,
             onChange: setPaused,
             onStop: () => {
                 keys.clear();

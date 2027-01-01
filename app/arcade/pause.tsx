@@ -16,6 +16,8 @@ export function makePause(opts: {
     /** stopped, and going again (after the countdown) */
     onStop?: () => void;
     onGo?: () => void;
+    /** Esc pauses too, before it can leave the game (arcade.tsx); once paused, the next one leaves */
+    escPauses?: boolean;
 }) {
     let state: Pause = RUNNING;
     let timer = 0;
@@ -55,6 +57,13 @@ export function makePause(opts: {
         if (state.on) set(RUNNING);
     };
     const away = () => document.hidden && pause();
+    // (with the pointer locked or full screen on, the browser takes Esc itself)
+    const esc = (e: KeyboardEvent) => {
+        if (e.key !== "Escape" || !opts.escPauses || !opts.playing() || (state.on && !state.count) || document.pointerLockElement || document.fullscreenElement) return;
+        e.stopPropagation();
+        pause();
+    };
+    window.addEventListener("keydown", esc, true);
     document.addEventListener("visibilitychange", away);
     window.addEventListener("blur", pause);
     return {
@@ -68,6 +77,7 @@ export function makePause(opts: {
             window.clearTimeout(timer);
             document.removeEventListener("visibilitychange", away);
             window.removeEventListener("blur", pause);
+            window.removeEventListener("keydown", esc, true);
         },
     };
 }

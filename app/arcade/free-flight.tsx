@@ -574,6 +574,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         lock.current = lockPointer;
         const pause = makePause({
             playing: () => phase === "playing",
+            escPauses: true,
             onChange: setPaused,
             onStop: () => {
                 keys.clear();
