@@ -183,10 +183,19 @@ export function HeroBlobs({ pace, cursor, goo, still, onFail }: Props) {
             rest = e.isIntersecting && !still ? onBeat(draw) : null;
         });
         io.observe(box);
+        // Held still, the pointer's colour still follows it (a frame later, once it has moved on)
+        let frame = 0;
+        const moved = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(draw);
+        };
+        if (still && cursor) box.addEventListener("mousemove", moved);
         const lost = () => failed.current();
         canvas.addEventListener("webglcontextlost", lost);
         return () => {
             canvas.removeEventListener("webglcontextlost", lost);
+            box.removeEventListener("mousemove", moved);
+            cancelAnimationFrame(frame);
             ro.disconnect();
             io.disconnect();
             rest?.();
