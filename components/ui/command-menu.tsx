@@ -170,7 +170,7 @@ export function CommandMenu() {
     const q = query.trim();
     const terminalCmd = q.startsWith(">") ? q.slice(1).trim() : null;
     const searching = terminalCmd === null && q.length >= 2;
-    const skyParam = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("sky") : null;
+    const skyParam = new URLSearchParams(window.location.search).get("sky");
     // Read when the palette opens
     const found = open ? fragmentsFound() : [];
     const nextFragment = FRAGMENT_IDS.find((f) => !found.includes(f));
