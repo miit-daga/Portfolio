@@ -1235,7 +1235,6 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             const pitch = (62 * Math.PI) / 180;
             const back = tall ? new THREE.Vector3(-Math.cos(pitch), Math.sin(pitch), 0) : new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
             camera.up.set(tall ? 1 : 0, tall ? 0 : 1, 0);
-            camera.fov = 36;
             camera.updateProjectionMatrix();
             // room for the words at the top and the buttons below
             const top = 1 - (phase === "edit" ? 260 : 220) / h;
