@@ -1,7 +1,6 @@
 "use client";
 import { useRef } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
-import { cn } from "@/lib/utils";
 
 // Pull toward the pointer: motion values driven by a "follow" spring (no
 // overshoot, no lag), so moving the mouse never re-renders the component. The
@@ -10,12 +9,10 @@ const FOLLOW = { stiffness: 900, damping: 50 };
 
 export const MagneticWrapper = ({
     children,
-    className,
-    strength = 0.3, // 0 to 1 (Higher = stronger pull)
+    strength, // 0 to 1 (Higher = stronger pull)
 }: {
     children: React.ReactNode;
-    className?: string;
-    strength?: number;
+    strength: number;
 }) => {
     const ref = useRef<HTMLDivElement>(null);
     const reduce = useReducedMotion();
@@ -58,7 +55,6 @@ export const MagneticWrapper = ({
             onMouseMove={onMove}
             onMouseLeave={reset}
             style={{ x, y }}
-            className={cn(className)}
         >
             {children}
         </motion.div>
