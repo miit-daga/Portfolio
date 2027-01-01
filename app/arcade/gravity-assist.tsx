@@ -1050,7 +1050,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
             return ray.ray.intersectPlane(plane, out);
         };
-        let drag: { px: number; py: number; at: THREE.Vector3 } | null = null;
+        let drag: { px: number; py: number; at: THREE.Vector3; pulled?: boolean } | null = null;
         const cur = new THREE.Vector3();
         // laying out: the piece held, and where on it
         let held: { dx: number; dy: number } | null = null;
@@ -1080,7 +1080,6 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 const at = new THREE.Vector3();
                 if (!onPlane(e.clientX, e.clientY, at)) return;
                 drag = { px: e.clientX, py: e.clientY, at };
-                cur.copy(at); // (so a tap isn't read as a drag from last time)
                 renderer.domElement.setPointerCapture(e.pointerId);
             } else if (phase === "flying") fast = true;
         };
@@ -1106,6 +1105,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             const dy = -(drag.at.z - cur.z);
             const px = Math.hypot(e.clientX - drag.px, e.clientY - drag.py);
             if (px < 6) return;
+            drag.pulled = true;
             // your own aim now: the hint's course no longer applies
             if (hint === "shown") {
                 clearHint();
@@ -1138,7 +1138,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             }
             if (pullRef.current) pullRef.current.style.opacity = "0";
             if (!drag) return;
-            const moved = Math.hypot(cur.x - drag.at.x, cur.z - drag.at.z) > 0.01;
+            const moved = drag.pulled;
             drag = null;
             // a drag launches as aimed; a tap, while a hint shows, flies the hint
             if (moved || hint === "shown") fire();
