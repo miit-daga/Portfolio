@@ -6,9 +6,9 @@ import { SKILL_ICONS } from "./skill-icons";
 // The skills, each beside the work it went into. Point at one (or press it) and
 // everywhere else it was used lights up with it.
 
-type Pick = { on: string | null; look: (skill: string | null) => void; keep: (skill: string) => void };
+type Pick = { on: string | null; kept: string | null; look: (skill: string | null) => void; keep: (skill: string) => void };
 
-function Skill({ name, on, look, keep }: Pick & { name: string }) {
+function Skill({ name, on, kept, look, keep }: Pick & { name: string }) {
     const it = SKILL_ICONS[name];
     const Icon = it?.Icon as ComponentType<{ className?: string; style?: CSSProperties }> | undefined;
     const lit = on === name;
@@ -16,7 +16,7 @@ function Skill({ name, on, look, keep }: Pick & { name: string }) {
         <button
             type="button"
             data-skill={name}
-            aria-pressed={lit}
+            aria-pressed={kept === name}
             onMouseEnter={() => look(name)}
             onMouseLeave={() => look(null)}
             onFocus={() => look(name)}
@@ -67,7 +67,7 @@ export function SkillsByPlace({ skills }: { skills: string[] }) {
     const [seen, setSeen] = useState<string | null>(null); // under the pointer
     const [kept, setKept] = useState<string | null>(null); // pressed, and left on
     const on = seen ?? kept;
-    const pick: Pick = { on, look: setSeen, keep: (s) => setKept((was) => (was === s ? null : s)) };
+    const pick: Pick = { on, kept, look: setSeen, keep: (s) => setKept((was) => (was === s ? null : s)) };
     const where = on ? placesOf(on) : [];
     const rest = skills.filter((s) => !placesOf(s).length);
     const list = (title: string, places: Place[]) => (
