@@ -1116,10 +1116,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 for (let i = 0; i < 4; i++) put(arrayTwo, cellsPanel(1.1, 0.3).translate(0.95, 0, 0).rotateY(Math.PI / 4 + (i * Math.PI) / 2), 0, -0.15, 0);
             });
         const ease = (k: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
-        const fly = (v: Visitor) => {
-            flying.push(v);
-            return v;
-        };
+        const fly = (v: Visitor) => flying.push(v);
         // a Crew Dragon, in from the side to the module above the hub, where it stays
         const dockDragon = () => {
             const l = layers[1];
@@ -1146,7 +1143,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         };
         // A supply ship: in from the side to wait near the top; then, on a
         // Perfect, in to the module's side to stay, or away up and out
-        type Supply = { obj: THREE.Object3D; t: number; at: "wait" | "dock" | "leave"; from: THREE.Vector3; v: Visitor };
+        type Supply = { t: number; at: "wait" | "dock" | "leave"; from: THREE.Vector3 };
         let supply: Supply | null = null;
         const hold = new THREE.Vector3();
         const callSupply = () => {
@@ -1177,7 +1174,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 },
             };
             let dockZ = 0;
-            const s: Supply = { obj, t: 0, at: "wait", from: new THREE.Vector3(), v };
+            const s: Supply = { t: 0, at: "wait", from: new THREE.Vector3() };
             fly(v);
             supply = s;
             settle = (l) => {
