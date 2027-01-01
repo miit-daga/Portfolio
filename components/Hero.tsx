@@ -240,7 +240,6 @@ const Hero = () => {
                 ]}
                 className="text-xl md:text-2xl lg:text-4xl font-light"
                 cursorClassName="bg-amber-300"
-                repeatDelay={5000}
                 isGlitching={isGlitching}
               />
             </div>
