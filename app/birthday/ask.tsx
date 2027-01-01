@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
 import { TownField, type Town } from "@/components/ui/town-field";
+import { momentOf } from "@/lib/birthday";
 import { WhenDials, type When } from "./when";
 
 // When and where somebody was born.
 
 export type Asked = When & { town: Town };
-const today = () => new Date().toISOString().slice(0, 10);
 
 export function Ask({ busy, onAsk, onYear }: { busy: boolean; onAsk: (a: Asked) => void; onYear: (y: number) => void }) {
     const [when, setWhen] = useState<When | null>(null);
@@ -14,7 +14,9 @@ export function Ask({ busy, onAsk, onYear }: { busy: boolean; onAsk: (a: Asked) 
     const [says, setSays] = useState("");
     const go = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!when || when.date > today()) return setSays("That day hasn't come yet.");
+        // (by the town's own clock; this one's, till a town is picked)
+        const zone = town?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (!when || momentOf(when.date, when.time, zone) > new Date()) return setSays("That day hasn't come yet.");
         if (!town) return setSays("Pick your town from the list, so I know which sky.");
         setSays("");
         onAsk({ ...when, town });
