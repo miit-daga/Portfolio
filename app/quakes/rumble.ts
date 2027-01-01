@@ -7,11 +7,13 @@ import { gsap, isCalm } from "@/lib/motion";
 export const pushOf = (mag: number) => Math.min(46, 0.35 * 10 ** (mag * 0.255));
 export const lastsOf = (mag: number) => 1.1 + mag * 0.75;
 
+let shaking: gsap.core.Tween | null = null;
 export function shakePage(el: HTMLElement, mag: number) {
-    gsap.killTweensOf(el);
+    // (one at a time: two would fight over the page)
+    shaking?.kill();
     if (isCalm()) return;
     const [far, long, clock] = [pushOf(mag), lastsOf(mag), { t: 0 }];
-    gsap.to(clock, {
+    shaking = gsap.to(clock, {
         t: long, duration: long, ease: "none",
         onUpdate: () => {
             const { t } = clock;
