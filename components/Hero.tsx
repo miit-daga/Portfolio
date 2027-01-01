@@ -310,7 +310,7 @@ const Hero = () => {
 
               {/* (its float: lib/calm.ts; it starts, and rests, 15px up) */}
               <div ref={portraitRef} className="relative w-full h-full" style={{ transform: "translateY(-15px)" }}>
-                {/* 1. The Image: natural colours, cyan rim light (.holo-figure).
+                {/* 1. The Image: natural colours, warm gold rim light (.holo-figure).
                     It used to be hue-shifted until hover, which turned skin
                     blue, and phones can't hover, so they never saw the real
                     colours. Materialises from the base up on load. */}
