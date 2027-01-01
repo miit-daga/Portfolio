@@ -53,12 +53,12 @@ export function PdfScreen({
     fallback,
     phosphor,
     tube,
-    zoom = 1,
+    zoom,
     jump,
     onReady,
     onSections,
-    mark = null,
-    at = 0,
+    mark,
+    at,
     onMarks,
     onReading,
 }: {
@@ -67,16 +67,16 @@ export function PdfScreen({
     phosphor: Phosphor;
     tube: Tube;
     /** 1 fits the page to the screen's width */
-    zoom?: number;
+    zoom: number;
     /** Scroll to this section; `n` changes for each request */
-    jump?: { label: string; n: number } | null;
+    jump: { label: string; n: number } | null;
     onReady: () => void;
-    onSections?: (s: Section[]) => void;
+    onSections: (s: Section[]) => void;
     /** Words to mark on it, and which of them (in reading order) is the one being looked at */
-    mark?: RegExp | null;
-    at?: number;
-    onMarks?: (count: number) => void;
-    onReading?: (r: Reading) => void;
+    mark: RegExp | null;
+    at: number;
+    onMarks: (count: number) => void;
+    onReading: (r: Reading) => void;
 }) {
     const wrapRef = useRef<HTMLDivElement>(null);
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -113,7 +113,7 @@ export function PdfScreen({
                 setText(lines.map((l) => l.text).join("\n"));
                 setLines(lines);
                 try {
-                    onReading?.(readingOf(lines, width));
+                    onReading(readingOf(lines, width));
                 } catch {
                     /* laid out some other way: it can still be seen, and searched */
                 }
@@ -174,7 +174,7 @@ export function PdfScreen({
                 if (!cancelled) {
                     setPages(next);
                     sectionsRef.current = found.sort((a, b) => a.top - b.top);
-                    onSections?.(sectionsRef.current);
+                    onSections(sectionsRef.current);
                     onReady();
                 }
             } catch {
