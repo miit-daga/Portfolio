@@ -41,7 +41,8 @@ function useBackend() {
         const look = () => {
             setState(read(b));
             const heard = b.hear().map((n) => ({ id: id++, ...tell(n) }));
-            if (heard.length) setLines((l) => [...heard.reverse(), ...l].slice(0, KEPT));
+            heard.reverse(); // (newest first)
+            if (heard.length) setLines((l) => [...heard, ...l].slice(0, KEPT));
         };
         const next = window.setInterval(look, LOOK_S * 1000);
         return () => window.clearInterval(next);
