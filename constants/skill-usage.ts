@@ -1,5 +1,3 @@
-import type { SectionId } from "./sections";
-
 // Where each skill in the Skills section was actually used, shown in the
 // panel readout when a visitor hovers or taps a skill.
 //
@@ -8,35 +6,31 @@ import type { SectionId } from "./sections";
 // dependencies, plus what Miit has confirmed directly. A skill with no entry
 // falls back to FALLBACK_USAGE, so add to this rather than guessing.
 
-export type Usage = {
-  label: string;
-  /** Which part of the page it points to; colours its dot to match. */
-  section: SectionId;
-};
+export type Usage = { label: string };
 
-const TALENDY: Usage = { label: "Talendy Holdings", section: "workex" };
-const TATA: Usage = { label: "Tata Power", section: "workex" };
-const AKATSUKI: Usage = { label: "Akatsuki AI", section: "workex" };
-const TECHWIRE: Usage = { label: "TechWire Studio", section: "workex" };
-const SECULINX: Usage = { label: "Seculinx", section: "workex" };
+const TALENDY: Usage = { label: "Talendy Holdings" };
+const TATA: Usage = { label: "Tata Power" };
+const AKATSUKI: Usage = { label: "Akatsuki AI" };
+const TECHWIRE: Usage = { label: "TechWire Studio" };
+const SECULINX: Usage = { label: "Seculinx" };
 
-const QUICK_SEED: Usage = { label: "quick-seed", section: "projects" };
-const FLOWSQUIRE: Usage = { label: "flowsquire", section: "projects" };
-const ENV_GUARD: Usage = { label: "env-guard", section: "projects" };
-const DRIFTGUARD: Usage = { label: "DriftGuard-ETC", section: "projects" };
-const FITAI: Usage = { label: "FitAI-backend", section: "projects" };
-const DISMAN: Usage = { label: "DisMan", section: "projects" };
+const QUICK_SEED: Usage = { label: "quick-seed" };
+const FLOWSQUIRE: Usage = { label: "flowsquire" };
+const ENV_GUARD: Usage = { label: "env-guard" };
+const DRIFTGUARD: Usage = { label: "DriftGuard-ETC" };
+const FITAI: Usage = { label: "FitAI-backend" };
+const DISMAN: Usage = { label: "DisMan" };
 
-const RESEARCH: Usage = { label: "Research papers", section: "publications" };
-const ICSE: Usage = { label: "ICSE · Class X", section: "education" };
-const THIS_SITE: Usage = { label: "This site", section: "about-me" };
+const RESEARCH: Usage = { label: "Research papers" };
+const ICSE: Usage = { label: "ICSE · Class X" };
+const THIS_SITE: Usage = { label: "This site" };
 
 // Tools that run through everything rather than a list of places
-const EVERYWHERE: Usage = { label: "Every project and internship", section: "workex" };
-const DAILY: Usage = { label: "Daily, for everything", section: "about-me" };
+const EVERYWHERE: Usage = { label: "Every project and internship" };
+const DAILY: Usage = { label: "Daily, for everything" };
 
 /** Shown for a skill with no entry below, so the readout is never empty. */
-export const FALLBACK_USAGE: Usage[] = [{ label: "Various projects", section: "projects" }];
+export const FALLBACK_USAGE: Usage[] = [{ label: "Various projects" }];
 
 export const SKILL_USAGE: Record<string, Usage[]> = {
   JavaScript: [FITAI, DISMAN],
