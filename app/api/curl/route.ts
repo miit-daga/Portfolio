@@ -102,16 +102,13 @@ export async function GET(request: Request) {
     );
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
   try {
     const upstream = await fetch(target.toString(), {
       method: "GET",
       // Not followed: a redirect could land on a host that is not allowlisted,
       // and there is no per-hop hook to re-check it. The 3xx is surfaced as-is.
       redirect: "manual",
-      signal: controller.signal,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { accept: "*/*", "user-agent": "miit-daga-portfolio-terminal" },
       cache: "no-store",
     });
@@ -131,13 +128,11 @@ export async function GET(request: Request) {
       truncated: more,
     });
   } catch (error) {
-    const aborted = error instanceof Error && error.name === "AbortError";
-    const detail = aborted
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    const detail = timedOut
       ? `Timed out after ${TIMEOUT_MS / 1000}s.`
       : `Could not reach ${target.hostname}. The host may be down or refusing connections.`;
     return NextResponse.json({ error: detail }, { status: 504 });
-  } finally {
-    clearTimeout(timer);
   }
 }
 
