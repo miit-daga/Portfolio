@@ -18,8 +18,8 @@ import { describeLocation } from "@/lib/locate";
 // the telescopes at L1 and L2 stay close to it, the Moon's orbit opening out.
 //
 // - Where each planet is: its true angle round the Sun today (app/api/solar-system),
-//   the view turned so the Earth always sits front-right, in view; the others
-//   keep their true angles from it. Distances are evenly spaced, not to scale
+//   the whole view turned as one (see below), so
+//   their angles from each other stay true. Distances are evenly spaced, not to scale
 //   (to scale, Mercury would hug the Sun and Pluto be dozens of screens away).
 //   Mercury to Neptune, and Pluto, the dwarf planet.
 // - Each planet spins, from its real map, lit from the Sun: the spins sped up
