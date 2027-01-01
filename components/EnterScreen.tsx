@@ -8,8 +8,8 @@ import { makeSky, whenSteady, type Sky } from "./entry/sky"
 import { openSound, playBigBang, playPorthole, wakeSound } from "./entry/sound"
 import { BANG_AT, COLLAPSE_MS } from "./entry/times"
 
-// The one style for every small label on this screen (the portal's ENTER, the
-// press hint, the entry picker): same face, size and spacing; only colour varies
+// The style of the small labels on this screen (the press hint, the entry picker):
+// same face, size and spacing; only colour varies. ENTER is a step larger
 const LABEL = "font-mono text-[11px] uppercase tracking-[0.25em]";
 
 interface EnterScreenProps {
