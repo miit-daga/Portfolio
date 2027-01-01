@@ -562,18 +562,20 @@ export const SignalGlobe = () => {
 
         };
 
+        /** A point of the signal arc, t from the visitor (0) to the base (1), lifted off the surface. */
+        const arcPoint = (t: number) => {
+            const lift = 1 + 0.22 * Math.sin(Math.PI * t);
+            return slerp(vFrom, vTo, t).map((c) => c * lift) as Vec3;
+        };
+
         /** What goes on over it: the arc and its ends, the ISS, a ping. */
         const drawSignals = (rot: Turn, project: Project, t: number, now: number, follow: Iss | null) => {
             // Signal arc, lifted off the surface
             for (let i = 0; far && i < ARC_N; i++) {
                 const t0 = i / ARC_N;
                 const t1 = (i + 1) / ARC_N;
-                const lift0 = 1 + 0.22 * Math.sin(Math.PI * t0);
-                const lift1 = 1 + 0.22 * Math.sin(Math.PI * t1);
-                const s0 = slerp(vFrom, vTo, t0).map((c) => c * lift0) as Vec3;
-                const s1 = slerp(vFrom, vTo, t1).map((c) => c * lift1) as Vec3;
-                const a = project(rot(s0));
-                const b = project(rot(s1));
+                const a = project(rot(arcPoint(t0)));
+                const b = project(rot(arcPoint(t1)));
                 const front = a.z > 0 && b.z > 0;
                 // Violet at the visitor's end fading to teal at the base
                 const mix = t0;
@@ -670,8 +672,7 @@ export const SignalGlobe = () => {
                 if (u >= 1) pingRef.current = null;
                 else {
                     const leg = u < 0.5 ? u * 2 : 2 - u * 2;
-                    const lift = 1 + 0.22 * Math.sin(Math.PI * leg);
-                    const pp = project(rot(slerp(vFrom, vTo, leg).map((c) => c * lift) as Vec3));
+                    const pp = project(rot(arcPoint(leg)));
                     if (pp.z > -0.05) {
                         ctx.fillStyle = "#fef3c7";
                         ctx.shadowColor = "rgba(252,211,77,1)";
@@ -697,9 +698,7 @@ export const SignalGlobe = () => {
             // The usual ping pulse travelling along the arc
             if (far && !reduce && ps === null) {
                 const u = (t % 2.6) / 2.6;
-                const lift = 1 + 0.22 * Math.sin(Math.PI * u);
-                const pv = slerp(vFrom, vTo, u).map((c) => c * lift) as Vec3;
-                const pp = project(rot(pv));
+                const pp = project(rot(arcPoint(u)));
                 if (pp.z > -0.05) {
                     ctx.fillStyle = "#ffffff";
                     ctx.shadowColor = "rgba(153,246,228,0.95)";
