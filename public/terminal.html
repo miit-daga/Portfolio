@@ -791,7 +791,7 @@
             });
         }
         
-        function typeRaw(html, delay = 20) {
+        function typeRaw(html) {
             throwIfCancelled();
             if (captureBuffer) { captureBuffer.push(html); return Promise.resolve(); }
             return new Promise(resolve => {
@@ -804,7 +804,8 @@
             });
         }
         
-        function typeProgressBar(steps = 20, duration = 1200) {
+        function typeProgressBar(duration) {
+            const steps = 20;
             if (captureBuffer) return Promise.resolve(); // progress chrome is not pipeable output
             return new Promise(resolve => {
                 const p = document.createElement('div');
@@ -6322,7 +6323,7 @@
             if (label === 'TIMECAPSULE') {
                 await typeRaw('<span style="color:var(--term-accent)">cat journey.log</span>');
                 for (const [when, what] of JOURNEY) {
-                    await typeRaw(`  <span class="highlight-date">${escapeHtml(when.padEnd(9))}</span> ${escapeHtml(what)}`, 6);
+                    await typeRaw(`  <span class="highlight-date">${escapeHtml(when.padEnd(9))}</span> ${escapeHtml(what)}`);
                 }
                 await typeRaw(`  <span class="highlight-date">${'next'.padEnd(9)}</span> <span class="highlight-dim">░░░░░░░░ writing...</span>`);
                 await typeRaw('<span style="color:var(--term-accent)">cat coffee.log</span>');
@@ -6817,7 +6818,7 @@
 
             SoundFX.compute();
             await typeLine("Booting MIIT-DAGA-OS v1.0...", 30);
-            await typeProgressBar(20, 1000);
+            await typeProgressBar(1000);
             await new Promise(r => setTimeout(r, bootSkipped ? 0 : 100));
 
             SoundFX.dataBurst();
