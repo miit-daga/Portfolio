@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { describeLocation } from "@/lib/locate"
-import { skyPalette } from "@/lib/sky"
 import { fireDisc } from "@/lib/sun-disc"
 import { createSolarSystem } from "@/lib/solar-system"
 import { nextFact } from "@/lib/space-facts"
@@ -45,26 +44,6 @@ type ShootingStar = {
   size: number; distance: "near" | "medium" | "far";
   comet?: boolean; // the once-a-session night-owl special: bigger, slower, longer tail
 }
-
-type Planet = {
-  x: number;
-  y: number;
-  radius: number;
-  originalRadius: number;
-  color: string;
-  hasRing: boolean;
-  ringColor: string;
-  ringAngle: number;
-  orbitAngle: number;
-  orbitSpeed: number;
-  distanceFromCenter: number;
-  /** How much taller than wide the orbit is: 1 is a circle; tall phone screens stretch it */
-  orbitSquash: number;
-  originalDistance: number;
-  parallaxFactor: number; // NEW: Controls depth perception
-  moon?: boolean; // has a small orbiting satellite-moon
-  moonAngle?: number;
-};
 
 type Satellite = {
   x: number;
@@ -110,180 +89,6 @@ const playBlackHoleSound = () => {
   gain2.gain.linearRampToValueAtTime(0, now + 2.5);
   osc2.start(now);
   osc2.stop(now + 2.5);
-};
-
-// --- Colour helpers for spherical planet shading ---
-const hexToRgb = (hex: string) => {
-  const n = parseInt(hex.replace("#", ""), 16);
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-};
-const shadeRgb = (c: { r: number; g: number; b: number }, f: number) => {
-  const m = (v: number) => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f));
-  return { r: m(c.r), g: m(c.g), b: m(c.b) };
-};
-// Pull a colour toward the sky's key light (lib/sky.ts): gold around dawn and
-// dusk, cool blue-white at night, neutral by day
-const mixRgb = (
-  a: { r: number; g: number; b: number },
-  b: { r: number; g: number; b: number },
-  t: number,
-) => ({
-  r: Math.round(a.r + (b.r - a.r) * t),
-  g: Math.round(a.g + (b.g - a.g) * t),
-  b: Math.round(a.b + (b.b - a.b) * t),
-});
-
-// Concentric ring bands (radius multiple, width, opacity) - note the faint
-// band ~1.6 acts as a Cassini-style gap between the two bright bands.
-const RING_BANDS = [
-  { rad: 1.34, w: 0.05, a: 0.22 },
-  { rad: 1.48, w: 0.11, a: 0.5 },
-  { rad: 1.62, w: 0.04, a: 0.12 },
-  { rad: 1.78, w: 0.13, a: 0.55 },
-  { rad: 1.96, w: 0.06, a: 0.28 },
-];
-
-const drawRing = (ctx: CanvasRenderingContext2D, p: Planet, half: "front" | "back") => {
-  const r = p.radius;
-  const base = hexToRgb(p.color);
-  const tint = shadeRgb(base, 0.65); // icy, light-tinted ring
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate(p.ringAngle);
-  const start = half === "front" ? 0 : Math.PI;
-  const end = half === "front" ? Math.PI : Math.PI * 2;
-  RING_BANDS.forEach((b) => {
-    const a = half === "back" ? b.a * 0.4 : b.a; // back half is dimmer
-    ctx.lineWidth = r * b.w;
-    ctx.strokeStyle = `rgba(${tint.r}, ${tint.g}, ${tint.b}, ${a})`;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * b.rad, r * b.rad * 0.32, 0, start, end);
-    ctx.stroke();
-  });
-  ctx.restore();
-};
-
-const drawPlanet = (
-  ctx: CanvasRenderingContext2D,
-  p: Planet,
-  // Colour of the light on the lit limb and specular; white when not given
-  key?: { r: number; g: number; b: number },
-  // Where the light comes from on the screen (the background's Sun, by day);
-  // upper-left when not given
-  from?: { x: number; y: number },
-) => {
-  const r = p.radius;
-  if (r <= 0.5) return;
-
-  const base = hexToRgb(p.color);
-  const light = key ? mixRgb(shadeRgb(base, 0.55), key, 0.5) : shadeRgb(base, 0.55);
-  const dark = shadeRgb(base, -0.62);
-  // the direction toward the light, as a unit vector (upper-left by default)
-  const fd = from ? Math.hypot(from.x - p.x, from.y - p.y) || 1 : 0;
-  const ux = from ? (from.x - p.x) / fd : -Math.SQRT1_2;
-  const uy = from ? (from.y - p.y) / fd : -Math.SQRT1_2;
-  const lx = p.x + ux * r * 0.566; // light source
-  const ly = p.y + uy * r * 0.566;
-
-  // 1. Atmospheric halo
-  const halo = ctx.createRadialGradient(p.x, p.y, r * 0.85, p.x, p.y, r * 1.95);
-  halo.addColorStop(0, `rgba(${base.r}, ${base.g}, ${base.b}, 0.22)`);
-  halo.addColorStop(1, `rgba(${base.r}, ${base.g}, ${base.b}, 0)`);
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, r * 1.95, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 2. Ring - back half (behind body)
-  if (p.hasRing) drawRing(ctx, p, "back");
-
-  // Orbiting moon - the far (upper) half is drawn behind the body for occlusion
-  const drawMoon = () => {
-    const a = p.moonAngle ?? 0;
-    const md = r * 1.9;
-    const mx = p.x + Math.cos(a) * md;
-    const my = p.y + Math.sin(a) * md * 0.4;
-    const mr = Math.max(1.6, r * 0.18);
-    const mg = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.35, mr * 0.1, mx, my, mr);
-    mg.addColorStop(0, "#e0e7ff"); // icy alien moon - periwinkle highlight
-    mg.addColorStop(0.6, "#818cf8");
-    mg.addColorStop(1, "#312e81"); // deep indigo shadow
-    ctx.fillStyle = mg;
-    ctx.beginPath();
-    ctx.arc(mx, my, mr, 0, Math.PI * 2);
-    ctx.fill();
-  };
-  const moonIsFront = Math.sin(p.moonAngle ?? 0) >= 0;
-  if (p.moon && !moonIsFront) drawMoon(); // behind - the body fill below will occlude it
-
-  // 3. Body - clipped sphere with bands, terminator, ring-shadow & highlight
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-  ctx.clip();
-
-  const body = ctx.createRadialGradient(lx, ly, r * 0.1, p.x, p.y, r * 1.15);
-  body.addColorStop(0, `rgb(${light.r}, ${light.g}, ${light.b})`);
-  body.addColorStop(0.5, `rgb(${base.r}, ${base.g}, ${base.b})`);
-  body.addColorStop(1, `rgb(${dark.r}, ${dark.g}, ${dark.b})`);
-  ctx.fillStyle = body;
-  ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
-
-  // Cloud bands, parallel to the ring plane
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate(p.ringAngle);
-  const bandCount = 7;
-  for (let i = 0; i < bandCount; i++) {
-    const t = i / (bandCount - 1);
-    const by = (t - 0.5) * 2 * r;
-    const bh = r * (0.09 + 0.05 * Math.sin(i * 1.7));
-    const tint = i % 2 === 0 ? shadeRgb(base, 0.2) : shadeRgb(base, -0.24);
-    ctx.fillStyle = `rgba(${tint.r}, ${tint.g}, ${tint.b}, 0.18)`;
-    ctx.beginPath();
-    ctx.ellipse(0, by, r * 1.25, bh, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-
-  // Deepen the terminator (shaded lower-right)
-  const term = ctx.createRadialGradient(lx, ly, r * 0.2, p.x - ux * r * 0.495, p.y - uy * r * 0.495, r * 1.45);
-  term.addColorStop(0, "rgba(0, 0, 0, 0)");
-  term.addColorStop(0.65, "rgba(0, 0, 0, 0)");
-  term.addColorStop(1, "rgba(0, 0, 0, 0.55)");
-  ctx.fillStyle = term;
-  ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
-
-  // Specular sheen near the light source
-  const spec = ctx.createRadialGradient(lx, ly, 0, lx, ly, r * 0.75);
-  spec.addColorStop(0, key ? `rgba(${key.r}, ${key.g}, ${key.b}, 0.45)` : "rgba(255, 255, 255, 0.4)");
-  spec.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = spec;
-  ctx.beginPath();
-  ctx.arc(lx, ly, r * 0.75, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore(); // unclip
-
-  // 4. Rim light along the lit limb
-  ctx.save();
-  ctx.lineWidth = Math.max(1, r * 0.05);
-  const rim = ctx.createLinearGradient(p.x + ux * r * 1.414, p.y + uy * r * 1.414, p.x - ux * r * 1.414, p.y - uy * r * 1.414);
-  rim.addColorStop(0, `rgba(${light.r}, ${light.g}, ${light.b}, 0.85)`);
-  rim.addColorStop(0.55, `rgba(${light.r}, ${light.g}, ${light.b}, 0)`);
-  ctx.strokeStyle = rim;
-  ctx.beginPath();
-  // (the lit limb, centred on the light's side: 0.85 to 1.95 pi for upper-left)
-  const rimAt = from ? Math.atan2(uy, ux) + Math.PI * 0.15 : Math.PI * 1.4;
-  ctx.arc(p.x, p.y, r - ctx.lineWidth * 0.4, rimAt - Math.PI * 0.55, rimAt + Math.PI * 0.55);
-  ctx.stroke();
-  ctx.restore();
-
-  // 5. Ring - front half (over body)
-  if (p.hasRing) drawRing(ctx, p, "front");
-
-  // 6. Orbiting moon - near (lower) half drawn over the body
-  if (p.moon && moonIsFront) drawMoon();
 };
 
 // How long the Sun takes between the page and the solar system view (ms)
@@ -364,7 +169,7 @@ const SUN_EMBER = 0.35
 export const AnimatedBackground = ({ children, className, isImploding = false }: AnimatedBackgroundProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const backgroundCanvasRef = useRef<HTMLCanvasElement>(null)
-  // The still stars, on a layer of their own between the planets and the
+  // The still stars, on a layer of their own between the Sun's and the
   // twinkles: redrawn only when they move (the parallax), a twinkle starts, or
   // the window resizes, not every frame with the orbiting planets
   const starsCanvasRef = useRef<HTMLCanvasElement>(null)
@@ -727,10 +532,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     const isDay = hour >= 7 && hour < 17
     const AREA_PER_STAR = isNight ? 1800 : isDay ? 2800 : 2250
     const STAR_BASE_BRIGHTNESS = isNight ? 0.5 : isDay ? 0.3 : 0.4
-    // The planets' key light follows the same hour (gold around dawn and dusk,
-    // cool at night); the hero nebula reads the same table in lib/sky.ts
-    const keyLight = skyPalette(hour).keyLight
-
     // The Sun: a big half-disc on the left edge, off to the side of the
     // page's content, the centre of the solar system round it (lib/solar-system.ts:
     // the planets where they really are today, each spinning). Always there,
@@ -864,7 +665,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     let potentialTwinklers: Star[] = []
     let activeTwinklers: Star[] = []
     let shootingStars: ShootingStar[] = []
-    let planets: Planet[] = []
     let satellites: Satellite[] = []
     let lastWidth = window.innerWidth;
 
@@ -885,45 +685,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       if (colorType < 0.9) return { r: 255, g: 240, b: 180 }
       return { r: 255, g: 180, b: 200 }
     }
-
-    // NEW: Create Planets
-    const createPlanets = () => {
-      planets = [];
-      // (the two made-up planets that were here are replaced by the real
-      // solar system round the Sun, lib/solar-system.ts)
-      const planetConfigs: { color: string; ring: boolean; distMult: number; size: number; speed: number; parallax: number; moon: boolean }[] = [];
-      // On phones the two orbits, sized to the narrow side, are closer together
-      // than the planets are wide: there the orbits stretch into the screen's
-      // height, and the planets keep to opposite sides, circling together, so
-      // they never pass over each other. Wider screens are as they were
-      const narrow = canvas.width < 768;
-      const squash = narrow && canvas.height > canvas.width ? Math.min(1.8, canvas.height / canvas.width) : 1;
-      const firstAngle = Math.random() * Math.PI * 2;
-      const firstSpeed = (planetConfigs[0]?.speed ?? 0) * (Math.random() > 0.5 ? 1 : -1);
-      planetConfigs.forEach((cfg, i) => {
-        const angle = narrow ? firstAngle + i * Math.PI : Math.random() * Math.PI * 2;
-        const dist = Math.min(canvas.width, canvas.height) * cfg.distMult;
-
-        planets.push({
-          x: 0,
-          y: 0,
-          radius: cfg.size,
-          originalRadius: cfg.size,
-          color: cfg.color,
-          hasRing: cfg.ring,
-          ringColor: "rgba(255, 255, 255, 0.15)", // Slightly more transparent ring
-          ringAngle: Math.PI / 4,
-          orbitAngle: angle,
-          orbitSpeed: narrow ? firstSpeed : cfg.speed * (Math.random() > 0.5 ? 1 : -1),
-          distanceFromCenter: dist,
-          orbitSquash: squash,
-          originalDistance: dist,
-          parallaxFactor: cfg.parallax, // Store individual parallax
-          moon: cfg.moon,
-          moonAngle: Math.random() * Math.PI * 2,
-        });
-      });
-    };
 
     // As big as they're shown: at any other shape the picture is stretched, and the Sun an oval
     const fitCanvases = () => {
@@ -963,9 +724,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         stars.push(star)
         if (canTwinkle) potentialTwinklers.push(star)
       }
-
-      // Generate Planets
-      createPlanets();
     }
 
     // The window a little wider, or only taller (a toolbar comes or goes): the same stars, moved
@@ -1121,7 +879,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         bgCtx.fillRect(0, 0, canvas.width, atmoHeight)
       }
 
-      // 0. The Sun, by day (behind the planets)
+      // 0. The Sun, by day
       stepSky()
       const sunNow = isImploding ? null : sunAt(canvas.width, canvas.height)
       if (sunNow) lastSun = sunNow
@@ -1134,29 +892,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       if (sunNow) drawSun(bgCtx, { ...sunNow, x: sunSeen.x, y: sunSeen.y, r: sunSeen.r })
       const fine = mouseRef.current.x !== 0 || mouseRef.current.y !== 0
       solar.drawFront(bgCtx, tNow, fine && !isImploding && !overHero ? { x: (mouseRef.current.x + 0.5) * canvas.width, y: (mouseRef.current.y + 0.5) * canvas.height } : null)
-
-      // 1. Draw Planets (Behind Stars)
-      planets.forEach(planet => {
-        if (!isImploding) {
-          planet.orbitAngle += planet.orbitSpeed;
-          if (planet.moon) planet.moonAngle = (planet.moonAngle ?? 0) + 0.012;
-        } else {
-          // SUCK IN LOGIC
-          planet.distanceFromCenter *= 0.96;
-          planet.orbitAngle += 0.05;
-          planet.radius *= 0.95;
-        }
-
-        // Calculate Position with INDIVIDUAL PARALLAX
-        const offsetX = mouseRef.current.x * planet.parallaxFactor;
-        const offsetY = mouseRef.current.y * planet.parallaxFactor;
-
-        planet.x = centerX + Math.cos(planet.orbitAngle) * planet.distanceFromCenter + offsetX;
-        planet.y = centerY + Math.sin(planet.orbitAngle) * planet.distanceFromCenter * planet.orbitSquash + offsetY;
-
-        // Draw the planet (shaded body, cloud bands, ring system)
-        drawPlanet(bgCtx, planet, keyLight, sunNow ?? undefined);
-      });
 
       // 2. Draw Stars. Normally on their own layer, and only when they have
       // moved or a twinkle has taken one away; in the implosion, on the
@@ -1467,7 +1202,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
         data-sky
         style={{ position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", pointerEvents: "none", zIndex: -2 }}
       />
-      {/* the still stars: above the planets (same layer, later), under the twinkles */}
+      {/* the still stars: above the solar system (same layer, later), under the twinkles */}
       <canvas
         ref={starsCanvasRef}
         data-sky
