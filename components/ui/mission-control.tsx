@@ -62,6 +62,10 @@ export function MissionControl() {
         }
         scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
     }, [log, busy]);
+    // (the panel is built anew each time it opens: straight to the latest)
+    useEffect(() => {
+        if (open) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+    }, [open]);
 
     const send = useCallback(async (text: string) => {
         const question = text.trim().slice(0, 300);
