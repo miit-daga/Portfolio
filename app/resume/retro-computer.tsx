@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "framer-motion";
 import { PdfScreen, type Phosphor, type Section, type Tube } from "./pdf-screen";
 import { DosBoot, DosPrompt, FKeyBar, HelpBox, dosColours, type FKey } from "./dos";
 import { playDegauss, playDiskTick, playFloppyEject, playFloppyInsert, playFloppyRead, playPowerOff, playPowerOn, playPrinter } from "./crt-sound";
@@ -185,6 +185,19 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         setHelp(false);
         setJumpOpen(true);
     };
+    // The shake is played on what is already there: remounting it would load the resume again
+    const shake = useAnimationControls();
+    useEffect(() => {
+        if (!degauss || reduce) return;
+        shake.start(
+            {
+                skewX: [0, 3, -2.5, 1.6, -0.8, 0],
+                scale: [1, 1.025, 0.99, 1.012, 1],
+                filter: ["hue-rotate(0deg) saturate(1)", "hue-rotate(110deg) saturate(2.2)", "hue-rotate(-70deg) saturate(1.8)", "hue-rotate(35deg) saturate(1.3)", "hue-rotate(0deg) saturate(1)"],
+            },
+            { duration: 1.1, ease: "easeOut" },
+        );
+    }, [degauss, reduce, shake]);
     const doDegauss = () => {
         playDegauss();
         setDegauss((n) => n + 1);
@@ -299,20 +312,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                             }}
                         >
                             {/* Everything on the tube, which a degauss shakes and tints */}
-                            <motion.div
-                                key={degauss}
-                                className="absolute inset-0"
-                                animate={
-                                    degauss && !reduce
-                                        ? {
-                                              skewX: [0, 3, -2.5, 1.6, -0.8, 0],
-                                              scale: [1, 1.025, 0.99, 1.012, 1],
-                                              filter: ["hue-rotate(0deg) saturate(1)", "hue-rotate(110deg) saturate(2.2)", "hue-rotate(-70deg) saturate(1.8)", "hue-rotate(35deg) saturate(1.3)", "hue-rotate(0deg) saturate(1)"],
-                                          }
-                                        : undefined
-                                }
-                                transition={{ duration: 1.1, ease: "easeOut" }}
-                            >
+                            <motion.div className="absolute inset-0" animate={shake}>
                             {/* The resume, above the function-key bar */}
                             {power && (
                                 <div className="absolute inset-x-0 top-0 bottom-[26px]" style={{ visibility: mode === "resume" ? "visible" : "hidden" }}>
