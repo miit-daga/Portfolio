@@ -15,7 +15,7 @@ const MIN_SECTIONS_FOR_WARP = 2;
 
 // Dispatch a warp only when the jump skips several sections, not for hops to a
 // neighbour. Call right before starting the scroll.
-export function warpForJump(targetHash: string, duration = 850) {
+export function warpForJump(targetHash: string, duration: number) {
     const targetIdx = SECTION_IDS.indexOf(targetHash.replace("#", ""));
     if (targetIdx === -1) return;
     // Current section: the last one whose top sits above the viewport centre
@@ -37,12 +37,12 @@ export const WarpOverlay = () => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const endRef = useRef(0);
     const startRef = useRef(0);
-    const durRef = useRef(900);
+    const durRef = useRef(0);
 
     useEffect(() => {
         const onWarp = (e: Event) => {
             if (reduce) return;
-            const dur = (e as CustomEvent).detail?.duration ?? 900;
+            const dur = (e as CustomEvent<{ duration: number }>).detail.duration;
             const now = performance.now();
             durRef.current = dur;
             startRef.current = now;
