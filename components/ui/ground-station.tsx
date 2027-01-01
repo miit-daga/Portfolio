@@ -30,9 +30,10 @@ function place(entries: Signature[]): Placed[] {
     for (const e of [...entries].reverse()) {
         for (let k = 0; k < 40; k++) {
             const [x, y] = [0.05 + hash(e.id, 7 + k * 13) * 0.9, 0.05 + hash(e.id, 3 + k * 17) * 0.56];
-            if (!free(x, y) && k < 39) continue;
-            if (free(x, y)) out.push({ ...e, x, y });
-            break;
+            if (free(x, y)) {
+                out.push({ ...e, x, y });
+                break;
+            }
         }
     }
     return out;
