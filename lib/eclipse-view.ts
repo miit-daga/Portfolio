@@ -1,5 +1,7 @@
 // An eclipse as it's shown (app/eclipse), apart from the working out of it (lib/eclipse.ts).
 
+import { windOf } from "@/lib/telescope";
+
 export type Spot = { lat: number; lon: number };
 /** Which goes dark: the Sun, behind the Moon; or the Moon, in the Earth's shadow. */
 export type Of = "sun" | "moon";
@@ -35,10 +37,9 @@ export function momentOf({ frames }: Eclipse, share: number): Frame {
 }
 export const shareOf = ({ frames }: Eclipse, t: number) => (t - frames[0].t) / (frames[frames.length - 1].t - frames[0].t);
 
-const WINDS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 /** Where to look: a fist held out at arm's length is about ten degrees. */
 export function whereToLook({ alt, az }: Pick<Frame, "alt" | "az">) {
-    const way = WINDS[Math.round(az / 45) % 8];
+    const way = windOf(az).replace("-", "");
     if (alt > 75) return "almost straight up";
     if (alt < 4) return `right on the horizon, in the ${way}`;
     const fists = Math.max(1, Math.round(alt / 10));

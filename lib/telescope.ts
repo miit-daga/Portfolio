@@ -48,7 +48,8 @@ export const altOf = (v: V3) => Math.asin(Math.max(-1, Math.min(1, v[2]))) / RAD
 export const shortWay = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
 
 const WINDS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
-export const windOf = (az: number) => WINDS[Math.round(az / 45) % 8];
+/** The compass point nearest a bearing (degrees from north, through east). */
+export const windOf = (az: number) => WINDS[Math.round((((az % 360) + 360) % 360) / 45) % 8];
 
 /** A view held level, looking that way. */
 export function levelAt(az: number, alt: number): Basis {

@@ -2,6 +2,8 @@
 // a human phrase like "over Cape Town", "640 km northeast of Madagascar" or
 // "over the South Pacific" (no API, just nearest-landmark + ocean fallback).
 
+import { windOf } from "@/lib/telescope";
+
 type Landmark = { name: string; lat: number; lon: number };
 
 // Globally spread, recognizable reference points. Islands matter: the ISS
@@ -121,8 +123,6 @@ export const haversineKm = (aLat: number, aLon: number, bLat: number, bLon: numb
     return R_EARTH * 2 * Math.asin(Math.sqrt(h));
 };
 
-const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
-
 // Initial bearing from the landmark toward the point, snapped to 8 winds
 const bearingWord = (fromLat: number, fromLon: number, toLat: number, toLon: number) => {
     const dLon = (toLon - fromLon) * rad;
@@ -131,7 +131,7 @@ const bearingWord = (fromLat: number, fromLon: number, toLat: number, toLon: num
         Math.cos(fromLat * rad) * Math.sin(toLat * rad) -
         Math.sin(fromLat * rad) * Math.cos(toLat * rad) * Math.cos(dLon);
     const deg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-    return COMPASS[Math.round(deg / 45) % 8];
+    return windOf(deg).replace("-", "");
 };
 
 const oceanName = (lat: number, lon: number) => {
