@@ -148,6 +148,10 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     const PRINT_SECONDS = 2.6;
     const printStart = useRef(0);
 
+    // The drive's read, still to start or stop: a swap or an eject calls it off
+    const driveTimers = useRef<number[]>([]);
+    const stopReading = () => driveTimers.current.forEach((id) => window.clearTimeout(id));
+
     // A disk goes in: the latch, the drive reading, then its program on screen
     const insertDisk = (id: DiskId) => {
         playFloppyInsert();
@@ -155,16 +159,21 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         setInsertKey((k) => k + 1);
         setHelp(false);
         setJumpOpen(false);
-        window.setTimeout(() => {
-            playFloppyRead(1.3);
-            setFloppyBusy(true);
-        }, 250);
-        window.setTimeout(() => setFloppyBusy(false), 1600);
+        stopReading();
+        setFloppyBusy(false);
+        driveTimers.current = [
+            window.setTimeout(() => {
+                playFloppyRead(1.3);
+                setFloppyBusy(true);
+            }, 250),
+            window.setTimeout(() => setFloppyBusy(false), 1600),
+        ];
         if (power && booted) setMode("disk");
     };
     const ejectDisk = () => {
         if (!floppy) return;
         playFloppyEject();
+        stopReading();
         setFloppy(null);
         setFloppyBusy(false);
         setMode((m) => (m === "disk" ? "resume" : m));
