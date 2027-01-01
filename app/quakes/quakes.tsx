@@ -28,7 +28,7 @@ function atHome(q: Quake, home: Guess, now: number) {
     const waits = takes - (now - q.t) / 1000;
     const place = `${home.name} is ${whole.format(Math.round(km / 10) * 10)} km away.`;
     if (q.mag >= CATCHES && waits > 0) return `${place} Its first wave gets there in ${sayTime(waits)}.`;
-    if (q.mag >= CATCHES) return `${place} Its first wave was there ${sayTime(takes)} later: too faint to feel, but not for an instrument.`;
+    if (q.mag >= CATCHES) return `${place} Its first wave was there ${sayTime(takes)} later${km < NEAR_KM ? ". Someone there may have felt it." : ": too faint to feel, but not for an instrument."}`;
     return km < NEAR_KM && q.mag > 3 ? `${place} Someone there may have felt it.` : `${place} Nobody there would know.`;
 }
 
