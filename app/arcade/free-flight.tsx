@@ -1143,10 +1143,10 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                             <span className="sm:hidden">Drag to steer · hold ▲ ▼ for speed</span>
                         </p>
                         <div className="mt-5 flex flex-wrap justify-center gap-2">
-                            <button type="button" onClick={racing && hud.phase === "over" ? go(false, hud.course!) : go(hud.phase === "over" ? hud.daily : false, null)} className="pointer-events-auto rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-amber-200">
+                            <button type="button" onClick={racing && hud.phase === "over" ? go(false, hud.course!) : go(hud.phase === "over" ? hud.daily : false, null)} className="rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-amber-200">
                                 {hud.phase === "over" ? (racing ? "Race again" : "Fly again") : "Launch"}
                             </button>
-                            <button type="button" onClick={go(!racing && !(hud.phase === "over" && hud.daily), null)} className="pointer-events-auto rounded-full border border-amber-300/40 px-5 py-2.5 text-sm text-amber-200 hover:border-amber-300/70">
+                            <button type="button" onClick={go(!racing && !(hud.phase === "over" && hud.daily), null)} className="rounded-full border border-amber-300/40 px-5 py-2.5 text-sm text-amber-200 hover:border-amber-300/70">
                                 {racing || (hud.phase === "over" && hud.daily) ? "Fly the open field" : "Today's field"}
                             </button>
                         </div>
@@ -1169,7 +1169,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                                 })}
                             </div>
                         </div>
-                        <button type="button" onClick={onRunner} className="pointer-events-auto mt-3 text-xs text-neutral-400 underline-offset-4 hover:text-neutral-200 hover:underline">
+                        <button type="button" onClick={onRunner} className="mt-3 text-xs text-neutral-400 underline-offset-4 hover:text-neutral-200 hover:underline">
                             ← Back to Asteroid Run
                         </button>
                         {hud.phase !== "over" && !!neos?.length && (
