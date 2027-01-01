@@ -59,11 +59,18 @@ export const DefenseMode = () => {
         if (!ctx) return;
 
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        let w = 0;
+        let h = 0;
+        // (again when the window changes, or a tap lands somewhere other than it's drawn)
+        const fit = () => {
+            w = window.innerWidth;
+            h = window.innerHeight;
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        fit();
+        window.addEventListener("resize", fit);
 
         document.body.style.overflow = "hidden";
 
@@ -267,6 +274,7 @@ export const DefenseMode = () => {
         return () => {
             cancelAnimationFrame(raf);
             document.body.style.overflow = "";
+            window.removeEventListener("resize", fit);
             window.removeEventListener("pointermove", onMove);
             canvas.removeEventListener("pointerdown", onClick);
             window.removeEventListener("keydown", onKey);
