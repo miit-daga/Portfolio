@@ -505,11 +505,9 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
     // The tower's lattice light and its fans
     const level = !on || asleep ? 0 : game ? 1 : busy ? 0.6 : 0.18;
     useEffect(() => {
-        setFan(!on || asleep ? 0 : game ? 1 : busy ? 0.55 : 0.12);
-    }, [on, asleep, busy, game]);
-    useEffect(() => {
-        // Sound needs a first click or key; bring the fans in then
         const kick = () => setFan(!on || asleep ? 0 : game ? 1 : busy ? 0.55 : 0.12);
+        kick();
+        // Sound needs a first click or key; bring the fans in then
         window.addEventListener("pointerdown", kick, { once: true });
         return () => window.removeEventListener("pointerdown", kick);
     }, [on, asleep, busy, game]);
