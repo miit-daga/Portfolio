@@ -1348,18 +1348,15 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 toWorld(probe.x, probe.y, probeGlow.position).setY(0.1);
                 if (path.length >= 6) drawTrail(probe.x, 0.05, -probe.y);
                 if (probe.state !== "flying") finish();
+            } else if (!film && phase !== "done" && phase !== "edit" && !((hintFreeze || challengeFreeze) && phase === "aim")) t += dt;
+            // the numbers on screen, ten times a second, in flight and in the film
+            if (phase === "flying" || film) {
                 hudTimer -= dt;
                 if (hudTimer <= 0) {
                     hudTimer = 0.1;
                     pushHud();
                 }
-            } else if (film) {
-                hudTimer -= dt;
-                if (hudTimer <= 0) {
-                    hudTimer = 0.1;
-                    pushHud();
-                }
-            } else if (phase !== "done" && phase !== "edit" && !((hintFreeze || challengeFreeze) && phase === "aim")) t += dt;
+            }
             // the worlds, where they are now, turning
             for (const s of shown) {
                 bodyAt(s.body, t, bp);
