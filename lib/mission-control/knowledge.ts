@@ -9,21 +9,19 @@
 // repos in constants/projects.ts (their descriptions are GitHub's), and the
 // pages app/quick-seed and app/brief.
 
-export type SectionId = "about-me" | "workex" | "education" | "skills-achievements" | "projects" | "publications" | "contact" | "arcade" | "quick-seed" | "brief";
+import { SECTIONS, type SectionId as HomeSection } from "@/constants/sections";
+
+export type SectionId = HomeSection | "arcade" | "quick-seed" | "brief";
 
 /** Where each section is, and what it's called, for the answer's buttons. */
-export const PLACES: Record<SectionId, { label: string; href: string }> = {
-    "about-me": { label: "About", href: "#about-me" },
-    workex: { label: "Work Experience", href: "#workex" },
-    education: { label: "Education", href: "#education" },
-    "skills-achievements": { label: "Skills & Achievements", href: "#skills-achievements" },
-    projects: { label: "Projects", href: "#projects" },
-    publications: { label: "Publications & Patents", href: "#publications" },
+export const PLACES = {
+    ...Object.fromEntries(SECTIONS.map((s) => [s.id, { label: s.label, href: `#${s.id}` }])),
+    // (the heading there says more than a button should)
     contact: { label: "Contact", href: "#contact" },
     arcade: { label: "Crew Arcade", href: "/arcade" },
     "quick-seed": { label: "Try Quick Seed", href: "/quick-seed" },
     brief: { label: "One-page version", href: "/brief" },
-};
+} as Record<SectionId, { label: string; href: string }>;
 
 // (`keys`: words people might use for it, for the no-AI search)
 // ("site": about the site itself, with nowhere to fly to)
