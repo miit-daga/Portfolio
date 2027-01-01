@@ -120,7 +120,7 @@ export function Desk() {
     const [unmounted, setUnmounted] = useState<Set<string>>(new Set());
     const [notes, setNotes] = useState<Note[]>([]);
     const [music, setMusic] = useState(false);
-    // Chai: sips left of 4; the mug, dragged or pouring
+    // Chai: sips left of 4; the mug, dragged
     const chaiTime = useChaiTime();
     // A cup brewed with the terminal's refill stays hot a while, chai-time or not
     const [freshUntil, setFreshUntil] = useState(0);
@@ -858,7 +858,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                     }}
                     onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && plantSay("Drag the glass of water onto me 💧")}
                 >
-                    {/* lit up as a drop target while the mug is being carried */}
+                    {/* lit up as a drop target while the glass is being carried */}
                     <AnimatePresence>
                         {glassDrag && (
                             <motion.span
