@@ -65,37 +65,37 @@ const NAV_ITEMS = [
   {
     name: "About Me",
     link: "#about-me",
-    icon: <IconHome className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    icon: <IconHome />,
   },
   {
     name: "Work Experience",
     link: "#workex",
-    icon: <IconBriefcase className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    icon: <IconBriefcase />,
   },
   {
     name: "Education",
     link: "#education",
-    icon: <IconSchool className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    icon: <IconSchool />,
   },
   {
     name: "Skills & Achievements",
     link: "#skills-achievements",
-    icon: <IconAward className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    icon: <IconAward />,
   },
   {
     name: "Projects",
     link: "#projects",
-    icon: <IconCode className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    icon: <IconCode />,
   },
   {
     name: "Publications & Patents",
     link: "#publications",
-    icon: <IconBook className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    icon: <IconBook />,
   },
   {
     name: "Contact",
     link: "#contact",
-    icon: <IconMail className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    icon: <IconMail />,
   },
   {
     name: "Terminal",
@@ -105,12 +105,12 @@ const NAV_ITEMS = [
   {
     name: "Arcade",
     link: "/arcade",
-    icon: <IconDeviceGamepad2 className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    icon: <IconDeviceGamepad2 />,
   },
   {
     name: "ISRO",
     link: "/isro",
-    icon: <IconSatellite className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    icon: <IconSatellite />,
   },
 ];
 
