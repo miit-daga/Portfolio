@@ -8,7 +8,7 @@
 }
 @keyframes enter-anyway { to { visibility: visible; } }
 
-/* The far future's slider */
+/* The slider of /future, /quakes, /break and /dot */
 .future-range { appearance: none; height: 34px; background: transparent; cursor: grab; }
 .future-range:active { cursor: grabbing; }
 .future-range::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
