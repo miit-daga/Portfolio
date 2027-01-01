@@ -730,8 +730,8 @@ export const FloatingNav = ({
                       >
                         <Link
                           href={item.link}
-                          target={item.name === "Terminal" || item.name === "Arcade" ? "_blank" : undefined}
-                          rel={item.name === "Terminal" || item.name === "Arcade" ? "noopener noreferrer" : undefined}
+                          target={item.name === "Arcade" ? "_blank" : undefined}
+                          rel={item.name === "Arcade" ? "noopener noreferrer" : undefined}
                           onClick={(e) => {
                             if (item.name === "Arcade") trackEvent("arcade_link", { from: "phone-menu" });
                             handleNavClick(e, item.link);
