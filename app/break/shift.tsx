@@ -85,7 +85,7 @@ export function ShiftPanel({ shift, button }: { shift: Shift; button: string }) 
     }, state);
     const tone = now.answered > 0.94 ? "text-teal-200" : now.answered > 0.87 ? "text-amber-200" : "text-red-300";
     return (
-        <div ref={box} role="status" className="rounded-xl border border-amber-200/40 bg-[#14110a] p-4 sm:p-5">
+        <div ref={box} className="rounded-xl border border-amber-200/40 bg-[#14110a] p-4 sm:p-5">
             <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
                 <p className={`font-display text-5xl font-bold leading-none tabular-nums ${tone}`}>{percent(now.answered)}</p>
                 <p className="text-[15px] leading-snug text-neutral-300">{state === "on" ? `of visitors answered. ${now.left} s to go.` : `of visitors answered. You put ${now.fixed} ${now.fixed === 1 ? "thing" : "things"} right.`}</p>
@@ -96,10 +96,18 @@ export function ShiftPanel({ shift, button }: { shift: Shift; button: string }) 
                     <p className="mt-3 text-[15px] text-neutral-200">Things will break without warning. Press whatever goes red, or says it&apos;s slow, as fast as you can.</p>
                     <button type="button" onClick={shift.stop} className={`${button} mt-3`}>Give up</button>
                 </>
-            ) : (
+            ) : null}
+            {/* (only how it ended is read out: the counting would talk over everything) */}
+            <div role="status">
+                {state !== "on" && (
+                    <>
+                        <p data-verdict className="mt-3 max-w-2xl text-base leading-snug text-white">{verdict(now.answered)}</p>
+                        <p className="mt-1.5 text-[15px] text-neutral-300">Kept up all year, that would leave the site down for {sayDown(now.answered)}. Your best so far is {percent(best)}.</p>
+                    </>
+                )}
+            </div>
+            {state !== "on" && (
                 <>
-                    <p data-verdict className="mt-3 max-w-2xl text-base leading-snug text-white">{verdict(now.answered)}</p>
-                    <p className="mt-1.5 text-[15px] text-neutral-300">Kept up all year, that would leave the site down for {sayDown(now.answered)}. Your best so far is {percent(best)}.</p>
                     <div className="mt-3 flex gap-2.5">
                         <button type="button" onClick={shift.start} className="h-11 rounded-lg bg-amber-200 px-4 text-[15px] font-semibold text-black hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Another minute</button>
                         <button type="button" onClick={shift.stop} className={button}>That&apos;s enough</button>
