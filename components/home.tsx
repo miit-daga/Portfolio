@@ -349,7 +349,6 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
       {/* Phones: the hero's words from the page as sent, until the hero is there */}
       <HeroFirst />
       <HeroChunk />
-      {/* Progress Bar - Hide during implosion */}
       {!showEnterScreen && !isImploding && built && <ScrollProgress />}
       {/* Pauses the CSS decorations that are out of view */}
       {(awake || sky) && <OffscreenPause />}
@@ -374,7 +373,6 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
 
       <AnimatePresence>
         {(awake || sky) && (
-          // Pass isImploding to background to control stars
           <AnimatedBackground isImploding={isImploding}>
 
             {/* (in a box of its own, there from the start: added straight beside the page,

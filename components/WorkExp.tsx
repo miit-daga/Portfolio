@@ -32,7 +32,6 @@ const MetricChips = ({ metrics }: { metrics: string[] }) => (
   </div>
 );
 
-// --- 3D Tilt Card Logic ---
 const ExperienceCard = ({
   company,
   role,
