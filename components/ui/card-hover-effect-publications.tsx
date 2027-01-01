@@ -232,9 +232,6 @@ const TiltCard = ({
       // (over the DOI link that covers the card, but passing presses through to it:
       // only its own buttons take them)
       <div style={{ transform: "translateZ(20px)" }} className={cn("relative z-20 h-full", hasValidLink && "pointer-events-none")}>
-        {/* With a DOI the whole card is covered by a link (rendered below), so
-            the card itself lets clicks fall through to it; only the abstract
-            toggle opts back in. */}
         <Card className="w-full h-full" isHovered={hoveredIndex === idx} variant="paper" chart={item.title}>
           {/* For the command palette's search (command-menu.tsx): the full
               abstract and summary, whichever is on screen */}
