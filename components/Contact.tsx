@@ -45,6 +45,7 @@ export function Contact() {
     const [showModal, setShowModal] = useState(false);
     const [modalType, setModalType] = useState<ContactType>(null);
     // The phone pop-up behaves as a dialog: focus moves in, Escape closes it,
+    // Tab stays inside,
     // and focus goes back to the row that opened it
     const modalPrimaryRef = useRef<HTMLButtonElement>(null);
     const modalOpener = useRef<HTMLElement | null>(null);
@@ -54,6 +55,15 @@ export function Contact() {
         const focusTimer = window.setTimeout(() => modalPrimaryRef.current?.focus(), 50);
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") setShowModal(false);
+            if (e.key !== "Tab") return;
+            // Tab goes round inside the dialog, not on to the page behind it
+            const dialog = modalPrimaryRef.current?.closest('[role="dialog"]');
+            const items = dialog?.querySelectorAll<HTMLElement>("button");
+            if (!dialog || !items?.length) return;
+            const end = e.shiftKey ? items[0] : items[items.length - 1];
+            if (dialog.contains(document.activeElement) && document.activeElement !== end) return;
+            e.preventDefault();
+            items[e.shiftKey ? items.length - 1 : 0].focus();
         };
         window.addEventListener("keydown", onKey);
         return () => {
