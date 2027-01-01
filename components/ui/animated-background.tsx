@@ -44,17 +44,6 @@ type ShootingStar = {
   comet?: boolean; // the once-a-session night-owl special: bigger, slower, longer tail
 }
 
-type Satellite = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
-  blink: number;
-  active: boolean;
-};
-
 // --- SOUND EFFECT GENERATORS (No changes here) ---
 const playBlackHoleSound = () => {
   if (typeof window === 'undefined') return;
@@ -95,53 +84,7 @@ const SKY_GLIDE = 1400
 // The Sun's radius in the solar system view
 const sunRadius = (w: number, h: number) => Math.max(34, Math.min(w * 0.085, h * 0.16))
 
-// Realistic ISS: central truss, solar-array wings, modules - small & oriented to travel
-const drawISS = (ctx: CanvasRenderingContext2D, x: number, y: number, angle: number) => {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  ctx.scale(1.9, 1.9); // overall ISS size
-
-  // Main truss
-  ctx.strokeStyle = "rgba(205, 215, 235, 0.75)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(-9, 0);
-  ctx.lineTo(9, 0);
-  ctx.stroke();
-
-  // Four solar-array wings (perpendicular to the truss)
-  ctx.fillStyle = "rgba(70, 110, 175, 0.7)";
-  for (const cx of [-7.5, -4.5, 4.5, 7.5]) {
-    ctx.fillRect(cx - 1, -4, 2, 8);
-  }
-  // Faint array sheen
-  ctx.strokeStyle = "rgba(150, 185, 230, 0.4)";
-  ctx.lineWidth = 0.4;
-  for (const cx of [-7.5, -4.5, 4.5, 7.5]) {
-    ctx.beginPath();
-    ctx.moveTo(cx, -4);
-    ctx.lineTo(cx, 4);
-    ctx.stroke();
-  }
-
-  // Central modules
-  ctx.fillStyle = "rgba(225, 230, 240, 0.9)";
-  ctx.fillRect(-3, -1.4, 6, 2.8);
-  // Radiator
-  ctx.fillStyle = "rgba(180, 190, 205, 0.6)";
-  ctx.fillRect(-1.2, -3, 2.4, 6);
-
-  // Specular glint
-  ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-  ctx.beginPath();
-  ctx.arc(-1.5, -0.6, 0.7, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-};
-
-// Shown when the visitor manages to click the drifting ISS
+// Shown when the visitor manages to click the ISS
 const ISS_SARCASM = [
   "Oh great, you poked a space station.",
   "Yes, hello? This is the ISS. We're kind of busy up here.",
@@ -203,7 +146,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     })
   }, [issModalOpen])
 
-  // Easter egg: clicking the drifting ISS halts it mid-orbit and opens a modal.
+  // Easter egg: clicking the ISS halts it mid-orbit and opens a modal.
   // The canvas is pointer-transparent, so hit-test window clicks by position.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -664,7 +607,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     let potentialTwinklers: Star[] = []
     let activeTwinklers: Star[] = []
     let shootingStars: ShootingStar[] = []
-    let satellites: Satellite[] = []
     let lastWidth = window.innerWidth;
 
     // --- Helper Functions ---
@@ -809,30 +751,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       })
     }
 
-    // Occasional artificial satellite drifting slowly across the sky (desktop
-    // only: too small to spot or tap on phones)
-    const createSatellite = () => {
-      if (isImploding) return
-      if (window.innerWidth < 768) return
-      if (satellites.filter((s) => s.active).length >= 1) return
-      const fromLeft = Math.random() < 0.5
-      const startX = fromLeft ? -20 : canvas.width + 20
-      const startY = canvas.height * 0.05 + Math.random() * canvas.height * 0.55
-      const speed = 0.4 + Math.random() * 0.35
-      const vx = (fromLeft ? 1 : -1) * speed
-      const vy = (Math.random() - 0.5) * 0.2
-      satellites.push({
-        x: startX,
-        y: startY,
-        vx,
-        vy,
-        life: 0,
-        maxLife: (canvas.width + 80) / Math.abs(vx),
-        blink: Math.random() * Math.PI * 2,
-        active: true,
-      })
-    }
-
     // Which stars are twinkling now (a set, for the star loop's lookups)
     const twinkling = new Set<Star>()
 
@@ -843,9 +761,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     const eager = () => isImploding || skyViewRef.current || skyP > 0 || performance.now() - movedAt < 250
     let shootingStarTimer = 0
     let shootingStarInterval = SHOOTING_STAR_INTERVAL_MIN + Math.random() * (SHOOTING_STAR_INTERVAL_MAX - SHOOTING_STAR_INTERVAL_MIN)
-    const ROAMING_ISS = false
-    let satelliteTimer = 0
-    let satelliteInterval = 1500 + Math.random() * 2500
     let twinkleIntervalHandle: number
     let implosionFrame = 0;
 
@@ -963,7 +878,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       // Earth in the solar system (held still while the pop-up is open)
       solar.setIssPaused(issPausedRef.current)
       const issDot = solar.issAt()
-      satellitePosRef.current = ROAMING_ISS ? satellites.map((s) => ({ x: s.x, y: s.y })) : issDot ? [issDot] : []
+      satellitePosRef.current = issDot ? [issDot] : []
     }
 
     // The twinkles and the shooting stars, on their own layer: a shooting star is quick
@@ -1073,31 +988,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
           shootingStarTimer = 0
           shootingStarInterval = SHOOTING_STAR_INTERVAL_MIN + Math.random() * (SHOOTING_STAR_INTERVAL_MAX - SHOOTING_STAR_INTERVAL_MIN)
         }
-      }
-
-      // 5. ISS - drifted slowly across the sky. No longer launched: beside a
-      // real solar system a tiny ISS crossing a Sun-sized disc made no sense
-      // of scale, so the ISS now circles the Earth in it (lib/solar-system.ts,
-      // with where it really is on hover). The drift and its telemetry card
-      // are left in place, idle.
-      if (!isImploding && ROAMING_ISS) {
-        satelliteTimer += ticks;
-        if (satelliteTimer > satelliteInterval) {
-          createSatellite()
-          satelliteTimer = 0
-          satelliteInterval = 1500 + Math.random() * 2500
-        }
-      }
-      for (let i = satellites.length - 1; i >= 0; i--) {
-        const sat = satellites[i]
-        // Hold position (and lifetime) while someone is bothering the crew
-        if (!issPausedRef.current) {
-          sat.x += sat.vx * ticks
-          sat.y += sat.vy * ticks
-          sat.life += ticks
-        }
-        drawISS(ctx, sat.x, sat.y, Math.atan2(sat.vy, sat.vx))
-        if (sat.life > sat.maxLife) satellites.splice(i, 1)
       }
 
       ctx.shadowColor = "transparent"; ctx.shadowBlur = 0
