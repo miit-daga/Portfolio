@@ -27,7 +27,7 @@ function tellVisit(r: Readonly<Request>, now: number): { text: string; good: boo
     const server = been.filter((p) => /^s/.test(p)).pop();
     if (r.end === "old") return { text: `You got an older copy of the page, in ${took}. ${nameOf(server ?? "s1")} knew better than to ask the database.`, good: true, over: true };
     if (r.end === "failed") return { text: last === "lb" ? "You got an error: there was no server to send you to." : `You got an error, after ${took}. It went wrong at ${nameOf(last)}.`, good: false, over: true };
-    const twice = r.tries ? " The first server you were sent to was dead, so you were sent on." : "";
+    const twice = r.tries ? ` The first server you were sent to was ${r.full ? "full" : "dead"}, so you were sent on.` : "";
     return { text: `You got your page in ${took}. ${nameOf(server ?? "s1")} took you, and ${last === "cache" ? "the cache had it" : "the cache didn't have it, so the database was asked"}.${twice}`, good: true, over: true };
 }
 
