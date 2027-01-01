@@ -233,7 +233,7 @@ const TiltCard = ({
       // only its own buttons take them)
       <div style={{ transform: "translateZ(20px)" }} className={cn("relative z-20 h-full", hasValidLink && "pointer-events-none")}>
         <Card className="w-full h-full" isHovered={hoveredIndex === idx} variant="paper" chart={item.title}>
-          {/* For the command palette's search (command-menu.tsx): the full
+          {/* For the command palette's search (lib/page-search.ts): the full
               abstract and summary, whichever is on screen */}
           <span hidden data-search={`${item.venue ?? ""} ${item.description} ${item.tldr ?? ""} ${isPatent ? "patent published filed" : "peer reviewed scopus indexed journal paper research"}`} />
           <Masthead venue={item.venue ?? "Paper"} kind={isPatent ? "patent" : "journal article"} />

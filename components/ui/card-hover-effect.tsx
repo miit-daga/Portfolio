@@ -270,7 +270,7 @@ export const Card = ({
           )}
           {children}
 
-          {/* GitHub topics: the repo's own tags, fetched all along but never shown */}
+          {/* GitHub topics: the repo's own tags */}
           {topics && topics.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-x-2 gap-y-1">
               {topics.slice(0, 4).map((t) => (
