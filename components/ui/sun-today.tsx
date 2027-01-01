@@ -68,10 +68,8 @@ export function SunToday() {
     }, [seen]);
 
     // the light's journey: today, and this year's closest and farthest
-    const light = useMemo(() => {
-        const km = A.GeoVector(A.Body.Sun, now, true).Length() * AU_KM;
-        return { km, s: km / C_KM_S };
-    }, [now]);
+    const km = A.GeoVector(A.Body.Sun, now, true).Length() * AU_KM;
+    const light = { km, s: km / C_KM_S };
     const apsides = useMemo(() => {
         const first = A.SearchPlanetApsis(A.Body.Earth, new Date(Date.UTC(now.getUTCFullYear(), 0, 1)));
         const second = A.NextPlanetApsis(A.Body.Earth, first);
