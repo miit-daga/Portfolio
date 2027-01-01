@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { buildEarth } from "@/app/arcade/earth";
 import { glowTexture, starPoints } from "@/app/arcade/space";
 import { craftAt, flat, KM, LEGS, MOON, moonShort, PAD, PAD_AT, PAD_DEG, R_MOON, RAD, roundMoon, SEPARATION, SITE_AT, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
+import { pointOfLight } from "./craft-parts";
 import { hermite } from "./descent";
 import { buildLanding } from "./landing-scene";
 import { buildMoon } from "./moon";
@@ -113,12 +114,7 @@ function buildTrails(scene: THREE.Scene) {
 /** The craft and the rest that's too small to see from here: points of light, and the flare of the engine. */
 function buildLights(scene: THREE.Scene) {
     const dot = glowTexture();
-    const light = (colour: number, size: number) => {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: colour, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-        s.scale.setScalar(size);
-        scene.add(s);
-        return s;
-    };
+    const light = (colour: number, size: number) => pointOfLight(scene, dot, colour, size);
     const halo = light(0xa8cfff, 0.03);
     const flare = light(0xffa257, 0.075);
     const craft = light(0xffffff, 0.0125);

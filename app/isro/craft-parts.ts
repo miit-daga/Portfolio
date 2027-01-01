@@ -104,6 +104,13 @@ export function materials() {
 }
 export type Kit = ReturnType<typeof materials>;
 
+/** A point of light, the same size however far off it is. */
+export function pointOfLight(scene: THREE.Scene, map: THREE.Texture, color: number, size: number) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    s.scale.setScalar(size);
+    scene.add(s);
+    return s;
+}
 export function rod(a: V3, b: V3, thick: number, mat: THREE.Material) {
     const [from, to] = [v(a), v(b)];
     const m = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, from.distanceTo(to), 12), mat);

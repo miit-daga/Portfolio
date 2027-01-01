@@ -3,7 +3,7 @@ import { buildEarth } from "@/app/arcade/earth";
 import { glowTexture, spaceEnvironment, starPoints } from "@/app/arcade/space";
 import { buildWorld } from "@/app/arcade/worlds";
 import { renderSunDisc } from "@/lib/sun-disc";
-import { freeKit, materials } from "./craft-parts";
+import { freeKit, materials, pointOfLight } from "./craft-parts";
 import { buildAditya, buildMangalyaan, buildModule } from "./crafts";
 import { buildLanding, buildSun } from "./landing-scene";
 import { MOON_DIST, RADIUS, type Mission, type Scene } from "./missions";
@@ -193,12 +193,7 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
     const worlds = buildWorlds(renderer, root, !phone, changed);
     const lines = buildLines(root);
     const close = buildCloseUp(renderer, worlds.dot);
-    const light = (colour: number, size: number) => {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: worlds.dot, color: colour, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-        s.scale.setScalar(size);
-        scene.add(s);
-        return s;
-    };
+    const light = (colour: number, size: number) => pointOfLight(scene, worlds.dot, colour, size);
     const [halo, flare, craft, carrier] = [light(0xa8cfff, 0.028), light(0xffa257, 0.04), light(0xffffff, 0.013), light(0xcbd5e1, 0.012)];
     const far = light(0xfff1d6, 0.05); // the Sun, as it is from there
     const map = new THREE.PerspectiveCamera(24, 1, 0.01, 400);
