@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react"
 import { m, AnimatePresence, useReducedMotion } from "framer-motion"
 import { Porthole } from "./ui/porthole"
 import { useLean } from "./entry/lean"
-import { makeSky, whenSteady, type Sky } from "./entry/sky"
+import { makeSky, whenSteady, type Entry, type Sky } from "./entry/sky"
 import { openSound, playBigBang, playPorthole, wakeSound } from "./entry/sound"
 import { BANG_AT, COLLAPSE_MS } from "./entry/times"
 
@@ -17,7 +17,7 @@ interface EnterScreenProps {
     /** Called as the transition starts, so the site can render behind it and be revealed, not swapped in */
     onReveal: () => void
     /** The entry to start on (the Big Bang after a Big Crunch); otherwise the porthole */
-    variant?: "bang" | "porthole"
+    variant?: Entry
 }
 
 const ENTRIES = [
@@ -41,7 +41,7 @@ const LEAVING = {
 
 export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScreenProps) => {
     // The visitor picks the entry under the portal, fresh each time
-    const [choice, setChoice] = useState<"bang" | "porthole">(variant ?? "porthole")
+    const [choice, setChoice] = useState<Entry>(variant ?? "porthole")
     // the page reads what to start on (a Big Crunch just happened) after this
     // screen is already up, as it is in the page from the start
     useEffect(() => {

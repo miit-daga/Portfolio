@@ -15,6 +15,7 @@ import {
   IconSatellite,
 } from "@tabler/icons-react";
 import { EnterScreen } from "@/components/EnterScreen";
+import type { Entry } from "@/components/entry/sky";
 import { CollectiblesProvider, CollectibleHUD, FRAGMENTS_STORAGE_KEY } from "@/components/ui/collectibles";
 import { BlackHoleOverlay } from "@/components/ui/black-hole";
 import { arriveAtSection } from "@/lib/scroll-to-section";
@@ -69,7 +70,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   const [revealing, setRevealing] = useState(false);
   // The entry to start on: the Big Bang after a Big Crunch, otherwise the
   // porthole; the visitor can switch either way before entering
-  const [entry, setEntry] = useState<"bang" | "porthole" | null>(null);
+  const [entry, setEntry] = useState<Entry | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   // Building the page takes a moment, which used to land on the click and freeze the
   // entry. So it's built behind the entry screen, a part at a time while the browser is
