@@ -1053,7 +1053,7 @@ const bboxAt = (lat: number, lon: number) => {
     return `${x - h},${y - h},${x + h},${y + h}`;
 };
 // Daylight there at that moment: the natural-colour view; after dark, infrared
-const sunUpAt = (d: Date, lat = BASE.lat, lon = BASE.lon) => {
+const sunUpAt = (d: Date, lat: number, lon: number) => {
     const s = sunVector(d);
     const k = toVec(lat, lon);
     return s[0] * k[0] + s[1] * k[1] + s[2] * k[2] > 0.1;
@@ -1137,7 +1137,7 @@ async function gibsTimes(layer: string): Promise<Date[]> {
 }
 
 // The newest frame published, from the layer's own capabilities; a guess if that fails
-async function latestFrame(workspace = "msg_iodc"): Promise<Date> {
+async function latestFrame(workspace: string): Promise<Date> {
     try {
         const xml = await fetch(`${EUM}/${workspace}/ir108/ows?service=WMS&request=GetCapabilities`).then((r) => r.text());
         const m = xml.match(/<Dimension name="time"[^>]*default="([^"]+)"/);
