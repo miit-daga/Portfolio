@@ -14,7 +14,7 @@ import type { Match } from "./match";
 import { ANGLE, Dial } from "./dial";
 import { Bezel, Halo } from "./screen-glow";
 import { MissionSticker } from "./sticker";
-import { useSession } from "./storage";
+import { store, useSession } from "./storage";
 import { CalmLoop, useCalmLoop } from "@/components/ui/calm-loop";
 import { trackEvent } from "@/lib/track";
 
@@ -74,11 +74,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     const driveRef = useRef<HTMLDivElement>(null);
     const driveRefSmall = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        try {
-            setFloppyLabel(localStorage.getItem(LABEL_KEY));
-        } catch {
-            /* ignore */
-        }
+        setFloppyLabel(store.get(LABEL_KEY));
     }, []);
     const [help, setHelp] = useState(false);
     // The drive light, busy while the machine reads from its disk
