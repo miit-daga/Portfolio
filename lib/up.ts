@@ -1,6 +1,8 @@
 // Straight up from a town (app/up): what's passed at every height, what the air is like
 // there, and where to look from so the town and the edge of the world are both in sight.
 
+import { onMap as onWorld } from "@/lib/neighbourhood";
+
 export const RADIUS = 6371;
 const RAD = Math.PI / 180;
 
@@ -87,10 +89,7 @@ export const COARSEST = 6;
 export const ACROSS = 4; // tiles to a level's side
 export const LEVELS = FINEST - COARSEST + 1;
 /** Where on the flat map of the world (0 to 1 each way, from the top left) a place is. */
-export function onMap({ lat, lon }: { lat: number; lon: number }) {
-    const s = Math.sin(Math.max(-85, Math.min(85, lat)) * RAD);
-    return { x: lon / 360 + 0.5, y: 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI) };
-}
+export const onMap = (place: { lat: number; lon: number }) => onWorld(place, 85);
 /** The square of tiles round a place at one zoom: its first tile, and where the place is on it, 0 to 1. */
 export function levelRound(place: { lat: number; lon: number }, z: number) {
     const n = 2 ** z;
