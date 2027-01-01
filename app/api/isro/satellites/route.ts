@@ -21,7 +21,7 @@ const KEEP_S = 7 * 86400;
 export type Omm = Record<string, string | number> & { NORAD_CAT_ID: number };
 type Kept = { at: number; sats: Omm[] };
 let memory: Kept | null = null;
-let refreshing = false;
+let refreshing: Promise<void> | null = null;
 
 async function fetchOrbits(): Promise<Kept | null> {
     try {
@@ -41,15 +41,13 @@ async function keep(k: Kept) {
     if (hasKv()) await kv(["SET", KEY, JSON.stringify(k), "EX", KEEP_S]).catch(() => {});
 }
 
-async function refresh() {
-    if (refreshing) return;
-    refreshing = true;
-    try {
-        const k = await fetchOrbits();
-        if (k) await keep(k);
-    } finally {
-        refreshing = false;
-    }
+/** One download at a time: whoever asks during it waits for the same one. */
+function refresh() {
+    return (refreshing ??= fetchOrbits()
+        .then((k) => (k ? keep(k) : undefined))
+        .finally(() => {
+            refreshing = null;
+        }));
 }
 
 export async function GET() {
