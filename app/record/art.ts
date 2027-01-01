@@ -25,7 +25,6 @@ const GROOVES = [0.965, LABEL + 0.055];
 export function drawDisc(g: G, size: number, v: Visit, f: Fonts) {
     const [c, r] = [size / 2, size / 2 - 1];
     const random = chance(`disc${encode(v)}`);
-    g.save();
     g.translate(c, c);
     g.fillStyle = "#0b0b0d";
     g.beginPath();
@@ -52,7 +51,6 @@ export function drawDisc(g: G, size: number, v: Visit, f: Fonts) {
         g.stroke();
     });
     drawLabel(g, r * LABEL, v, f);
-    g.restore();
 }
 
 function drawLabel(g: G, r: number, v: Visit, f: Fonts) {
@@ -218,7 +216,6 @@ export function drawSleeve(g: G, s: number, v: Visit, f: Fonts) {
     }
     PICTURES[Math.floor(random() * PICTURES.length)](g, s, v, random);
     g.textAlign = "left";
-    g.textBaseline = "alphabetic";
     g.shadowColor = "rgba(0,0,0,0.6)";
     g.shadowBlur = s * 0.02;
     g.fillStyle = "#fff";
