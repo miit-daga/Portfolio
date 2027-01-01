@@ -71,6 +71,7 @@ function build(canvas: HTMLCanvasElement) {
             gl.shaderSource(s, code);
             gl.compileShader(s);
             gl.attachShader(p, s);
+            gl.deleteShader(s); // (goes when its program does)
         }
         gl.bindAttribLocation(p, 0, "at");
         gl.linkProgram(p);
@@ -79,7 +80,8 @@ function build(canvas: HTMLCanvasElement) {
     const colours = program(COLOURS);
     const blur = program(BLUR);
     if (!colours || !blur) return null;
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    const corners = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -139,6 +141,7 @@ function build(canvas: HTMLCanvasElement) {
             }
             gl.deleteProgram(colours);
             gl.deleteProgram(blur);
+            gl.deleteBuffer(corners);
         },
     };
 }
