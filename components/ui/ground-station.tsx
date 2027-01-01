@@ -313,6 +313,7 @@ export function GroundStation() {
     }, [hearing, quiet]);
 
     const next = () => {
+        quiet();
         if (up.length > 1 && current) pick(up[(up.findIndex((t) => t.id === current.id) + 1) % up.length].id);
     };
 
