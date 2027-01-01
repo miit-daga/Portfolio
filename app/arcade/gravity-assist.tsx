@@ -737,44 +737,43 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             const hit = p.hit >= 0 ? level.bodies[p.hit] : null;
             // it got to the target too soon: say which flybys it skipped
             const skipped = p.early ? listNames((level.flyby ?? []).filter((k) => !p.passed[k]).map((k) => bareOf(level.bodies[k]))) : undefined;
-            if (p.state === "arrived" && levelIndex === DAILY) {
-                // today's sky: a time, not stars
+            if (p.state === "arrived") {
                 const cs = Math.max(1, Math.round(p.flight * 100));
-                const day = today; // (the day flown, even if it's now past midnight)
-                const had = dailyBest(day);
-                if (had === null || cs < had) {
-                    try {
-                        localStorage.setItem(DAILY_BEST_KEY, JSON.stringify({ day, cs }));
-                    } catch {
-                        /* ignore */
+                const arrived = { kind: "arrived" as const, body: called(level.bodies[level.target]), top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
+                if (levelIndex === DAILY) {
+                    // today's sky: a time, not stars
+                    const day = today; // (the day flown, even if it's now past midnight)
+                    const had = dailyBest(day);
+                    if (had === null || cs < had) {
+                        try {
+                            localStorage.setItem(DAILY_BEST_KEY, JSON.stringify({ day, cs }));
+                        } catch {
+                            /* ignore */
+                        }
                     }
-                }
-                result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
-                trackEvent("gravity_assist_daily", { day, seconds: Math.round(p.flight), launches });
-                sfxArrive();
-            } else if (p.state === "arrived" && levelIndex === OWN) {
-                // an own mission: a time, and if it's yours it can be sent now
-                const cs = Math.max(1, Math.round(p.flight * 100));
-                result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
-                if (ownMine) award("designer");
-                sfxArrive();
-            } else if (p.state === "arrived") {
-                const earned = launches <= level.par ? 3 : launches <= level.par + 2 ? 2 : 1;
-                // (a hint, or a friend's course shown, is worth two stars at most)
-                const s = hintUsed || (challenge && challenge.idx === levelIndex) ? Math.min(2, earned) : earned;
-                const cs = Math.max(1, Math.round(p.flight * 100));
-                if (s > stars[levelIndex]) {
-                    stars[levelIndex] = s;
-                    try {
-                        localStorage.setItem(PROGRESS_KEY, JSON.stringify(stars));
-                        localStorage.setItem(STARS_KEY, String(stars.reduce((a, b) => a + b, 0)));
-                    } catch {
-                        /* ignore */
+                    result = arrived;
+                    trackEvent("gravity_assist_daily", { day, seconds: Math.round(p.flight), launches });
+                } else if (levelIndex === OWN) {
+                    // an own mission: a time, and if it's yours it can be sent now
+                    result = arrived;
+                    if (ownMine) award("designer");
+                } else {
+                    const earned = launches <= level.par ? 3 : launches <= level.par + 2 ? 2 : 1;
+                    // (a hint, or a friend's course shown, is worth two stars at most)
+                    const s = hintUsed || (challenge && challenge.idx === levelIndex) ? Math.min(2, earned) : earned;
+                    if (s > stars[levelIndex]) {
+                        stars[levelIndex] = s;
+                        try {
+                            localStorage.setItem(PROGRESS_KEY, JSON.stringify(stars));
+                            localStorage.setItem(STARS_KEY, String(stars.reduce((a, b) => a + b, 0)));
+                        } catch {
+                            /* ignore */
+                        }
                     }
+                    result = { ...arrived, stars: s };
+                    awardStars(stars, inSection("solar").length);
+                    trackEvent("gravity_assist_arrived", { mission: levelIndex + 1, name: level.name, stars: s, launches });
                 }
-                result = { kind: "arrived", body: called(level.bodies[level.target]), stars: s, top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
-                awardStars(stars, inSection("solar").length);
-                trackEvent("gravity_assist_arrived", { mission: levelIndex + 1, name: level.name, stars: s, launches });
                 sfxArrive();
             } else if (p.state === "crashed") {
                 result = { kind: "crashed", body: hit ? (p.rings ? (hit.name ? `${hit.name}'s rings` : "Saturn's rings") : called(hit)) : "", skipped, rings: p.rings, tooFast: p.tooFast ? p.tooFast * KMS : undefined };
