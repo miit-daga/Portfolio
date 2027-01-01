@@ -228,10 +228,9 @@ const TiltCard = ({
     tilt.onMouseLeave();
   };
 
-  const Content = (
-    <>
-      {/* Over the DOI link that covers the card, but passing presses through to it:
-          only its own buttons take them */}
+  const content = (
+      // (over the DOI link that covers the card, but passing presses through to it:
+      // only its own buttons take them)
       <div style={{ transform: "translateZ(20px)" }} className={cn("relative z-20 h-full", hasValidLink && "pointer-events-none")}>
         {/* With a DOI the whole card is covered by a link (rendered below), so
             the card itself lets clicks fall through to it; only the abstract
@@ -345,7 +344,6 @@ const TiltCard = ({
           transition={{ duration: 0.3 }}
         />
       </div>
-    </>
   );
 
   const wrapperClass = cn(
@@ -366,9 +364,9 @@ const TiltCard = ({
         style={reduceTilt ? { transformStyle: "preserve-3d" } : { rotateX, rotateY, transformStyle: "preserve-3d" }}
         className="h-full w-full"
       >
-        {hasValidLink ? (
-          <div className="relative h-full w-full block">
-            {Content}
+        <div className="relative h-full w-full">
+          {content}
+          {hasValidLink && (
             <Link
               href={item.link}
               target="_blank"
@@ -376,12 +374,8 @@ const TiltCard = ({
               aria-label={`${item.title} (opens the DOI)`}
               className="absolute inset-0 z-10 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e3cfa4] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             />
-          </div>
-        ) : (
-          <div className="h-full w-full block">
-            {Content}
-          </div>
-        )}
+          )}
+        </div>
       </motion.div>
     </motion.div>
   );
