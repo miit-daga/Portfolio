@@ -463,7 +463,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         let runDay: string | null = null;
         let runToken: string | undefined; // (the dealt seed's, posted back with the score)
         let tape: number[][] = [];
-        let current = sample(0, 0, false, 0, 0);
         let acc = 0;
         // your best run on today's field, flown again beside this one
         let ghost: { sim: Run; samples: number[][]; score: number } | null = null;
@@ -1133,6 +1132,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 let n = 0;
                 while (acc >= DT && n < 24 && phase === "playing" && !sim.over) {
                     const fresh = sim.step % INPUT_EVERY === 0;
+                    let current: number[] | null = null;
                     if (fresh) {
                         let tx = 0;
                         let ty = 0;
@@ -1148,7 +1148,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                         const at = ghost.sim.step;
                         stepRun(ghost.sim, at % INPUT_EVERY === 0 ? (ghost.samples[at / INPUT_EVERY] ?? null) : null);
                     }
-                    handle(stepRun(sim, fresh ? current : null));
+                    handle(stepRun(sim, current));
                     acc -= DT;
                     n += 1;
                 }
@@ -1255,15 +1255,14 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     const go = Math.max(0, 1 - cm.left);
                     const headZ = -260 + 190 * (1 - (1 - come) ** 2) - go * go * 420;
                     head.position.set(cm.x, cm.y, headZ);
-                    const from = headZ;
-                    const len = 14 - from;
+                    const len = 14 - headZ;
                     for (let i = 0; i < TAIL; i++) {
                         const q = tailAt[i];
                         q.z = (q.z + (dt * (speed * 1.5 + 40) * q.v) / len) % 1;
                         const wide = COMET_R * (0.25 + Math.min(1, q.z * 2.2) * 0.85);
                         tailPos[i * 3] = cm.x + q.x * wide;
                         tailPos[i * 3 + 1] = cm.y + q.y * wide;
-                        tailPos[i * 3 + 2] = from + q.z * len;
+                        tailPos[i * 3 + 2] = headZ + q.z * len;
                     }
                     tailGeo.attributes.position.needsUpdate = true;
                     tailMat.opacity = (cm.riding ? 1 : 0.7) * come * (1 - go);
@@ -1327,7 +1326,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 // world, a little higher, tilted down to take it in)
                 chaseCam.x += (shipPos.x * 0.55 - chaseCam.x) * Math.min(1, realDt * 4);
                 chaseCam.y += (1.4 + passWeight * 1.2 + shipPos.y * 0.45 - chaseCam.y) * Math.min(1, realDt * 4);
-                chaseCam.z = 7.5;
                 camLook.set(shipPos.x * 0.35, shipPos.y * 0.3 - passWeight * 5, -20);
                 const phi = swing ? swing.phi : 0;
                 if (phi > 0) {
