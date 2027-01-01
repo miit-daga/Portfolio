@@ -87,7 +87,7 @@ export const HeroTypewriterEffect = ({
     cursorClassName,
     isGlitching = false,
 }: {
-    words: { text: string; className?: string }[]
+    words: { text: string; className: string }[]
     className?: string
     cursorClassName?: string
     isGlitching?: boolean
@@ -129,9 +129,7 @@ export const HeroTypewriterEffect = ({
                     {words.map((word, w) => (
                         <span key={w} className="inline-block">
                             {word.text.split("").map((char, i) => (
-                                // A word's own colour replaces the default (dark:text-white
-                                // would otherwise win over it)
-                                <span key={i} data-letter style={UNTYPED} className={cn(!word.className && "dark:text-white text-black", word.className)}>
+                                <span key={i} data-letter style={UNTYPED} className={word.className}>
                                     {char}
                                 </span>
                             ))}
