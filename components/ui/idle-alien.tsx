@@ -240,26 +240,25 @@ export const IdleAlien = () => {
         }
         // Lines that come first, before the mutters: a welcome back, then a
         // wave to the astronaut if the hero is in view
-        const queue: { text: string; hello?: boolean }[] = [];
+        // (`said` marks one as delivered, once it's on the screen: startled first, he says it next time)
+        const queue: { text: string; hello?: boolean; said?: () => void }[] = [];
         if (returning.current) {
-            queue.push({ text: draw("return", RETURN_LINES) });
-            returning.current = false;
-            try {
-                sessionStorage.setItem("alien-welcomed-back", "1");
-            } catch {
-                /* ignore */
-            }
+            queue.push({
+                text: draw("return", RETURN_LINES),
+                said: () => {
+                    returning.current = false;
+                    sessionStorage.setItem("alien-welcomed-back", "1");
+                },
+            });
         }
         // Someone read his floppy on the resume page (app/resume/disks.tsx)
         try {
             if (localStorage.getItem("alien-floppy-read") === "1" && !localStorage.getItem("alien-floppy-thanked")) {
-                queue.push({ text: "You found my floppy! Don't tell the mothership." });
-                localStorage.setItem("alien-floppy-thanked", "1");
+                queue.push({ text: "You found my floppy! Don't tell the mothership.", said: () => localStorage.setItem("alien-floppy-thanked", "1") });
             }
             // ...or plugged in his USB drive on the terminal's desk (public/terminal.html)
             if (localStorage.getItem("alien-usb-read") === "1" && !localStorage.getItem("alien-usb-thanked")) {
-                queue.push({ text: "You plugged in my drive! Very modern of you." });
-                localStorage.setItem("alien-usb-thanked", "1");
+                queue.push({ text: "You plugged in my drive! Very modern of you.", said: () => localStorage.setItem("alien-usb-thanked", "1") });
             }
         } catch {
             /* ignore */
@@ -268,7 +267,7 @@ export const IdleAlien = () => {
             queue.push({ text: "Hey, little buddy!", hello: true });
             greetedAstronaut.current = true;
         }
-        const nextLine = () => {
+        const nextLine = (): (typeof queue)[number] => {
             const q = queue.shift();
             if (q) return q;
             const section = currentSection();
@@ -289,6 +288,11 @@ export const IdleAlien = () => {
                 if (!alive) return;
                 const line = nextLine();
                 setBubble(line.text);
+                try {
+                    line.said?.();
+                } catch {
+                    /* ignore */
+                }
                 if (line.hello) {
                     wave();
                     window.dispatchEvent(new CustomEvent("alien-hello"));
