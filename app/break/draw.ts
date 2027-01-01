@@ -110,6 +110,11 @@ function drawMine(s: Scene, b: Backend) {
     }
 }
 
+/** The waiting rooms come and go gently, whether or not anyone is looking. */
+export function easeRooms(b: Backend, film: Film) {
+    for (const p of Object.keys(PLACES) as Part[]) film.rooms[p] += ((b.queued(p) > 0 ? 1 : 0) - film.rooms[p]) * COME_AND_GO;
+}
+
 export function drawAll(s: Scene, b: Backend, film: Film) {
     const { g, w, h } = s;
     g.clearRect(0, 0, w, h);
@@ -121,11 +126,8 @@ export function drawAll(s: Scene, b: Backend, film: Film) {
     if (film.cache < 1) for (const [from, to] of ROUND) wire(s, from, to, { drawn: 1 - film.cache, alive: Math.min(film[from as Part], film.db) });
     g.setLineDash([]);
     for (const r of b.requests()) if (r.phase === "going") dot(s, along(s, r.from, r.to, Math.min(1, r.went)), COLOUR[r.end ?? "asking"], r.end ? 2.7 : 2.2);
-    for (const p of Object.keys(PLACES) as Part[]) {
-        const taken = b.queued(p);
-        film.rooms[p] += ((taken > 0 ? 1 : 0) - film.rooms[p]) * COME_AND_GO;
-        if (film.rooms[p] > 0.02) room(s, p, taken, film.rooms[p]);
-    }
+    easeRooms(b, film);
+    for (const p of Object.keys(PLACES) as Part[]) if (film.rooms[p] > 0.02) room(s, p, b.queued(p), film.rooms[p]);
     drawMine(s, b);
     drawSparks(g, film.sparks);
 }

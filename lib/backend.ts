@@ -206,8 +206,11 @@ function recent(w: Site) {
     return { answered: 1 - share("failed"), old: share("old"), slow: took[Math.floor(took.length * 0.95)] ?? 0, perSecond: n / Math.min(WINDOW_S, Math.max(w.now, 0.5)) };
 }
 
+/** The share of the latest that were answered. (Asked at every step, so without the sorting `recent` does.) */
+const answeredOf = (w: Site) => 1 - (w.results.length ? w.results.filter((r) => r.end === "failed").length / w.results.length : 0);
+
 function moodOf(w: Site): Mood {
-    const { answered } = recent(w);
+    const answered = answeredOf(w);
     const all = SERVERS.filter((s) => w.up[s]);
     if (!all.length) return "nobody";
     const full = all.every((s) => busy(w, s) >= WORKERS);

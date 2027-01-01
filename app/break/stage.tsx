@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SERVERS, type Backend, type Part } from "@/lib/backend";
 import { gsap, isCalm, useMotion } from "@/lib/motion";
-import { TALL, WIDE, drawAll, type Film } from "./draw";
+import { TALL, WIDE, drawAll, easeRooms, type Film } from "./draw";
 import { throwSparks } from "./sparks";
 import { JOBS, NAMES } from "./say";
 
@@ -23,9 +23,14 @@ function useRunning(b: Backend, visitors: React.RefObject<number>, film: Film) {
         const g = cv?.getContext("2d");
         if (!cv || !g) return;
         let last = gsap.ticker.time;
+        // (scrolled out of sight, the site goes on running and nothing is drawn)
+        let seen = true;
+        const watch = new IntersectionObserver(([e]) => (seen = e.isIntersecting), { rootMargin: "100px" });
+        watch.observe(cv);
         const frame = (now: number) => {
             b.step(Math.min(LIVELY, now - last), visitors.current);
             last = now;
+            if (!seen) return easeRooms(b, film);
             const [w, h, k] = [cv.clientWidth, cv.clientHeight, Math.min(window.devicePixelRatio || 1, 2)];
             if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) Object.assign(cv, { width: Math.round(w * k), height: Math.round(h * k) });
             const isTall = w < WIDE_FROM;
@@ -34,7 +39,10 @@ function useRunning(b: Backend, visitors: React.RefObject<number>, film: Film) {
             drawAll({ g, w, h, shape: isTall ? TALL : WIDE, tall: isTall }, b, film);
         };
         gsap.ticker.add(frame);
-        return () => gsap.ticker.remove(frame);
+        return () => {
+            watch.disconnect();
+            gsap.ticker.remove(frame);
+        };
     }, [b, visitors, film]);
     return { canvas, tall };
 }
