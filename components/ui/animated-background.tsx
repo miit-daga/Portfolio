@@ -162,7 +162,6 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
   // One shared poll with the contact globe (lib/iss.ts); offline or blocked,
   // the modal just skips the strip
   useEffect(() => {
-    if (window.innerWidth < 768) return // the ISS never renders on phones
     return subscribeIss(issModalOpen ? 10000 : 30000, (d) => {
       if (typeof d.altitude !== "number") return
       const t = { alt: d.altitude, vel: d.velocity, lat: d.latitude, lon: d.longitude }
