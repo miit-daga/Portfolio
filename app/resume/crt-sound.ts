@@ -33,17 +33,39 @@ function env(a: AudioContext, g: GainNode, t: number, peak: number, attack: numb
     g.gain.exponentialRampToValueAtTime(0.0001, t + attack + hold + release);
 }
 
+// When a sound starts and stops, and its envelope in between (as env() takes it)
+type Shape = { start: number; stop: number; peak: number; attack: number; hold: number; release: number };
+
+/** A burst of noise through one filter. */
+function hiss(a: AudioContext, s: Shape & { length: number; type: BiquadFilterType; freq: number; q?: number }) {
+    const n = noise(a, s.length);
+    const filter = a.createBiquadFilter();
+    filter.type = s.type;
+    filter.frequency.value = s.freq;
+    if (s.q !== undefined) filter.Q.value = s.q;
+    const g = a.createGain();
+    env(a, g, s.start, s.peak, s.attack, s.hold, s.release);
+    n.connect(filter).connect(g).connect(a.destination);
+    n.start(s.start);
+    n.stop(s.stop);
+}
+
+/** One oscillator gliding from one pitch to another, getting there at `by`. */
+function sweep(a: AudioContext, s: Shape & { type?: OscillatorType; from: number; to: number; by: number }) {
+    const o = a.createOscillator();
+    if (s.type) o.type = s.type;
+    o.frequency.setValueAtTime(s.from, s.start);
+    o.frequency.exponentialRampToValueAtTime(s.to, s.by);
+    const g = a.createGain();
+    env(a, g, s.start, s.peak, s.attack, s.hold, s.release);
+    o.connect(g).connect(a.destination);
+    o.start(s.start);
+    o.stop(s.stop);
+}
+
 // A switch's mechanical click
 function click(a: AudioContext, t: number, level: number) {
-    const n = noise(a, 0.03);
-    const hp = a.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 2200;
-    const g = a.createGain();
-    env(a, g, t, level, 0.001, 0.002, 0.025);
-    n.connect(hp).connect(g).connect(a.destination);
-    n.start(t);
-    n.stop(t + 0.04);
+    hiss(a, { length: 0.03, type: "highpass", freq: 2200, start: t, stop: t + 0.04, peak: level, attack: 0.001, hold: 0.002, release: 0.025 });
 }
 
 /** Power on: the switch, the tube degaussing ("thoom" with a buzz), a faint whine as it warms. */
@@ -67,14 +89,8 @@ export function playPowerOn() {
     hum.start(t + 0.05);
     hum.stop(t + 1);
 
-    const boom = a.createOscillator();
-    boom.frequency.setValueAtTime(70, t + 0.05);
-    boom.frequency.exponentialRampToValueAtTime(35, t + 0.5);
-    const bg = a.createGain();
-    env(a, bg, t + 0.05, 0.5, 0.01, 0.05, 0.45);
-    boom.connect(bg).connect(a.destination);
-    boom.start(t + 0.05);
-    boom.stop(t + 0.6);
+    // the boom under it
+    sweep(a, { from: 70, to: 35, by: t + 0.5, start: t + 0.05, stop: t + 0.6, peak: 0.5, attack: 0.01, hold: 0.05, release: 0.45 });
 
     // the high whine of the flyback, faint and fading in
     const whine = a.createOscillator();
@@ -95,26 +111,9 @@ export function playPowerOff() {
     const t = a.currentTime + 0.02;
     click(a, t, 0.6);
 
-    const zap = a.createOscillator();
-    zap.type = "triangle";
-    zap.frequency.setValueAtTime(1400, t + 0.02);
-    zap.frequency.exponentialRampToValueAtTime(60, t + 0.32);
-    const zg = a.createGain();
-    env(a, zg, t + 0.02, 0.22, 0.005, 0.03, 0.3);
-    zap.connect(zg).connect(a.destination);
-    zap.start(t + 0.02);
-    zap.stop(t + 0.4);
-
-    const crackle = noise(a, 0.35);
-    const bp = a.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 3000;
-    bp.Q.value = 0.7;
-    const cg = a.createGain();
-    env(a, cg, t + 0.02, 0.12, 0.005, 0.02, 0.3);
-    crackle.connect(bp).connect(cg).connect(a.destination);
-    crackle.start(t + 0.02);
-    crackle.stop(t + 0.4);
+    // the zap, then the crackle
+    sweep(a, { type: "triangle", from: 1400, to: 60, by: t + 0.32, start: t + 0.02, stop: t + 0.4, peak: 0.22, attack: 0.005, hold: 0.03, release: 0.3 });
+    hiss(a, { length: 0.35, type: "bandpass", freq: 3000, q: 0.7, start: t + 0.02, stop: t + 0.4, peak: 0.12, attack: 0.005, hold: 0.02, release: 0.3 });
 }
 
 /** The PC speaker's beep when the self test passes. Silent unless sound is already allowed. */
@@ -169,15 +168,7 @@ export function playPrinter(lines: number, lineSeconds: number) {
         head.stop(t + lineSeconds);
         chop.stop(t + lineSeconds);
         // the paper advancing a line
-        const feed = noise(a, 0.08);
-        const lp = a.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.value = 900;
-        const fg = a.createGain();
-        env(a, fg, t + lineSeconds, 0.08, 0.005, 0.03, 0.04);
-        feed.connect(lp).connect(fg).connect(a.destination);
-        feed.start(t + lineSeconds);
-        feed.stop(t + lineSeconds + 0.09);
+        hiss(a, { length: 0.08, type: "lowpass", freq: 900, start: t + lineSeconds, stop: t + lineSeconds + 0.09, peak: 0.08, attack: 0.005, hold: 0.03, release: 0.04 });
         t += lineSeconds + 0.09;
     }
 }
@@ -249,16 +240,7 @@ export function playModem() {
     sq.start(t);
     sq.stop(t + 0.65);
     t += 0.6;
-    const hiss = noise(a, 1.1);
-    const bp = a.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 1800;
-    bp.Q.value = 0.5;
-    const hg = a.createGain();
-    env(a, hg, t, 0.07, 0.05, 0.8, 0.2);
-    hiss.connect(bp).connect(hg).connect(a.destination);
-    hiss.start(t);
-    hiss.stop(t + 1.1);
+    hiss(a, { length: 1.1, type: "bandpass", freq: 1800, q: 0.5, start: t, stop: t + 1.1, peak: 0.07, attack: 0.05, hold: 0.8, release: 0.2 });
 }
 
 /** A disk pushed into the drive: a plastic slide and the latch catching. */
@@ -266,25 +248,11 @@ export function playFloppyInsert() {
     const a = audio();
     if (!a) return;
     const t = a.currentTime + 0.02;
-    const slide = noise(a, 0.18);
-    const lp = a.createBiquadFilter();
-    lp.type = "bandpass";
-    lp.frequency.value = 1200;
-    const g = a.createGain();
-    env(a, g, t, 0.12, 0.02, 0.08, 0.06);
-    slide.connect(lp).connect(g).connect(a.destination);
-    slide.start(t);
-    slide.stop(t + 0.2);
+    // the slide
+    hiss(a, { length: 0.18, type: "bandpass", freq: 1200, start: t, stop: t + 0.2, peak: 0.12, attack: 0.02, hold: 0.08, release: 0.06 });
     click(a, t + 0.17, 0.55);
     // the latch's thunk
-    const thunk = a.createOscillator();
-    thunk.frequency.setValueAtTime(180, t + 0.17);
-    thunk.frequency.exponentialRampToValueAtTime(70, t + 0.25);
-    const tg = a.createGain();
-    env(a, tg, t + 0.17, 0.3, 0.003, 0.02, 0.07);
-    thunk.connect(tg).connect(a.destination);
-    thunk.start(t + 0.17);
-    thunk.stop(t + 0.3);
+    sweep(a, { from: 180, to: 70, by: t + 0.25, start: t + 0.17, stop: t + 0.3, peak: 0.3, attack: 0.003, hold: 0.02, release: 0.07 });
 }
 
 /** The drive reading: its motor spinning up and the head stepping across the disk. */
@@ -330,15 +298,8 @@ export function playFloppyEject() {
     if (!a) return;
     const t = a.currentTime + 0.02;
     click(a, t, 0.5);
-    const boing = a.createOscillator();
-    boing.type = "triangle";
-    boing.frequency.setValueAtTime(260, t + 0.03);
-    boing.frequency.exponentialRampToValueAtTime(120, t + 0.18);
-    const g = a.createGain();
-    env(a, g, t + 0.03, 0.18, 0.004, 0.03, 0.12);
-    boing.connect(g).connect(a.destination);
-    boing.start(t + 0.03);
-    boing.stop(t + 0.22);
+    // the spring's boing
+    sweep(a, { type: "triangle", from: 260, to: 120, by: t + 0.18, start: t + 0.03, stop: t + 0.22, peak: 0.18, attack: 0.004, hold: 0.03, release: 0.12 });
 }
 
 /** The alien's voice: a run of quick, rising and falling chirps. */
@@ -347,15 +308,8 @@ export function playAlienChirps(count: number) {
     if (!a) return;
     let t = a.currentTime + 0.02;
     for (let i = 0; i < count; i++) {
-        const o = a.createOscillator();
         const f = 700 + Math.random() * 900;
-        o.frequency.setValueAtTime(f, t);
-        o.frequency.exponentialRampToValueAtTime(f * (Math.random() > 0.5 ? 1.8 : 0.55), t + 0.09);
-        const g = a.createGain();
-        env(a, g, t, 0.07, 0.005, 0.05, 0.04);
-        o.connect(g).connect(a.destination);
-        o.start(t);
-        o.stop(t + 0.12);
+        sweep(a, { from: f, to: f * (Math.random() > 0.5 ? 1.8 : 0.55), by: t + 0.09, start: t, stop: t + 0.12, peak: 0.07, attack: 0.005, hold: 0.05, release: 0.04 });
         t += 0.1 + Math.random() * 0.06;
     }
 }
