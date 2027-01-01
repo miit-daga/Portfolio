@@ -908,6 +908,8 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                                 key={st.id}
                                 type="button"
                                 onPointerDown={(e) => dragStart(e, st)}
+                                // (a click with no pointer behind it: Enter, Space or a screen reader)
+                                onClick={(e) => e.detail === 0 && plug(st)}
                                 aria-label={`${st.alien ? "An unlabelled drive with an alien sticker" : `${st.label} drive`}. Plug it into the tower`}
                                 title={st.alien ? "An unlabelled drive" : `${st.label}: drag it to the tower, or tap`}
                                 className="absolute cursor-grab touch-none active:cursor-grabbing"
