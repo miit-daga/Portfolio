@@ -4972,7 +4972,10 @@
             if (!score) {
                 SoundFX.error();
                 await typeRaw(`<span class="error-text">No ${escapeHtml(LB_GAMES[game])} score on this machine yet.</span>`);
-                await typeRaw(`Play it first: <span class="nav-link" onclick="runCommandFromClick('play ${game}')">play ${game}</span>`);
+                // Defense Mode is the main site's game: there is no `play defense` here
+                await typeRaw(game === 'defense'
+                    ? 'Play it first: Defense Mode, in the command menu on the main site.'
+                    : `Play it first: <span class="nav-link" onclick="runCommandFromClick('play ${game}')">play ${game}</span>`);
                 return;
             }
             if (termUser === DEFAULT_USER) {
