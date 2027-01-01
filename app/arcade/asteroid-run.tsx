@@ -783,7 +783,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 say(key === "sun" ? "Back in toward the Sun" : key === "blackhole" ? "A black hole ahead · keep clear of the disk" : `${title(TOUR[i].name)} ahead`);
             } else if (stage === "round") say(`In orbit · once round ${TOUR[i].name}`);
             else if (stage === "out") {
-                swing = { t: 0, phi: 0 };
+                if (!reduce) swing = { t: 0, phi: 0 };
                 say(`Once round · leaving ${TOUR[i].name}`);
             }
         };
