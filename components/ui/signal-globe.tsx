@@ -206,6 +206,7 @@ export const SignalGlobe = () => {
     const hoverRef = useRef<{ lat: number; lon: number } | null>(null);
     const pingRef = useRef<number | null>(null);
     const followUntil = useRef(0);
+    const followTimer = useRef(0);
     const homeRef = useRef(false);
     // Where a zoomed-in globe faces: Kolkata, or the visitor's own city
     const homeAt = useRef<{ lat: number; lon: number }>(BASE);
@@ -310,13 +311,19 @@ export const SignalGlobe = () => {
             .catch(() => {});
     }, [home, station, origin, weather, yourWeather]);
 
+    // Follow the ISS for a while, or stop. One timer: an older one would end a newer follow
+    const setFollow = (on: boolean) => {
+        window.clearTimeout(followTimer.current);
+        followUntil.current = on ? performance.now() + FOLLOW_MS : 0;
+        setFollowing(on);
+        if (on) followTimer.current = window.setTimeout(() => setFollowing(false), FOLLOW_MS);
+    };
+
     // From the command menu: watch the ISS live, or open your own sky
     useEffect(() => {
         const onIss = () => {
             if (homeRef.current) goHome(false);
-            followUntil.current = performance.now() + FOLLOW_MS;
-            setFollowing(true);
-            window.setTimeout(() => setFollowing(false), FOLLOW_MS);
+            setFollow(true);
             setIssLive(true);
         };
         const onSky = () => goHome(true, "you");
@@ -841,11 +848,8 @@ export const SignalGlobe = () => {
         const p = pick(e);
         const iss = issOnCanvas();
         if (p && iss && Math.hypot(p.sx - iss.x, p.sy - iss.y) < 12) {
-            const on = !following;
-            followUntil.current = on ? performance.now() + FOLLOW_MS : 0;
-            setFollowing(on);
+            setFollow(!following);
             view.current.lastTouch = performance.now();
-            if (on) window.setTimeout(() => setFollowing(false), FOLLOW_MS);
             return;
         }
         // A second click (or tap) inside the window is a double: zoom in on the
