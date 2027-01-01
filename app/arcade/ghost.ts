@@ -5,7 +5,7 @@ import { decodeTape, encodeTape } from "./tape";
 // by the same simulation. A daily one lasts its day.
 
 type Kept = { field: string; score: number; tape: string };
-export type Ghost = { score: number; samples: number[][] };
+type Ghost = { score: number; samples: number[][] };
 
 const KEY = (game: string) => `arcade-ghost-${game}`;
 

@@ -367,7 +367,7 @@ export const PLANET_AIR: Record<"mars" | "jupiter" | "saturn" | "uranus" | "nept
 };
 
 /** The whole sky, for scene.background: stars and the Milky Way. */
-export function skyTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader) {
+function skyTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader) {
     const t = loadTexture(renderer, loader, "sky.webp", true, true);
     t.mapping = THREE.EquirectangularReflectionMapping;
     // (no sharper copy: three.js draws a background from a cube it makes of the

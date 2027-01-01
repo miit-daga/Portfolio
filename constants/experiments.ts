@@ -5,7 +5,7 @@ import { IconMicroscope, IconMoonStars, IconShovel, IconBallpen, IconMap2, IconR
 
 export type Page = { href: string; event: string; title: string; line: string; Icon: Icon; rgb: string; newTab?: boolean };
 /** `words`: what finds it in the menu; `hint`: what the menu says of it. */
-export type Experiment = Page & { words: string; hint: string };
+type Experiment = Page & { words: string; hint: string };
 
 export const EXPERIMENTS: Experiment[] = [
     { href: "/lightspeed", event: "lightspeed_link", title: "The slowest inbox", line: "Messages to the stars, at the speed of light", Icon: IconMailFast, rgb: "251,191,36", words: "slowest inbox message light speed moon mars voyager star send", hint: "messages at the speed of light" },

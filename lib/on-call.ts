@@ -5,7 +5,7 @@ import { type Backend, type Part, type Safety, PARTS } from "@/lib/backend";
 // database by itself, or there'd be little to do. What counts is how many visitors still got their page.
 
 export const SHIFT_S = 60;
-export type Fault = Part | "slow" | "crowd";
+type Fault = Part | "slow" | "crowd";
 type Due = { at: number; what: Fault };
 const FIRST_S = 2.5;
 /** What the site does for itself meanwhile. */

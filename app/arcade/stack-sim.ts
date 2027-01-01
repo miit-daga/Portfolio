@@ -28,7 +28,7 @@ const EASY_PERFECT = 0.17;
 const SUPPLY = 0.22;
 export type Next = { special: Special | null; slow: boolean; easy: boolean; supply: boolean; debris: boolean };
 
-export type Slab = { w: number; d: number; x: number; z: number; y: number };
+type Slab = { w: number; d: number; x: number; z: number; y: number };
 export type Moving = { axis: "x" | "z"; side: number; speed: number };
 export type Stack = { layers: Slab[]; moving: Moving | null; streak: number; over: boolean; rnd: () => number; daily: boolean; next: Next; first: number };
 export type Drop =

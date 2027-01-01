@@ -5,7 +5,7 @@
 /** Where the city is, to the nearest hundredth of a degree. */
 export const KOLKATA = { lat: 22.57, lon: 88.36 };
 
-export type KolkataMood = {
+type KolkataMood = {
   /** Short status for the hero chip. */
   label: string;
   color: string;

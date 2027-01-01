@@ -8,7 +8,7 @@
 const FALLBACK_ID = "1s1R9I9_M97iFpcxYwwsb490K2puJW4r1";
 const fromEnv = process.env.NEXT_PUBLIC_RESUME_LINK?.match(/\/file\/d\/([^/]+)/)?.[1];
 
-export const RESUME_DRIVE_ID = fromEnv || FALLBACK_ID;
+const RESUME_DRIVE_ID = fromEnv || FALLBACK_ID;
 
 /** Embeddable viewer (Drive allows /preview in an iframe). */
 export const RESUME_PREVIEW_URL = `https://drive.google.com/file/d/${RESUME_DRIVE_ID}/preview`;

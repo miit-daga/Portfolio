@@ -46,7 +46,7 @@ const VCARD_LINES = [
 // The face on the contact: the crew card's headshot, 240px (public/contact-photo.jpg)
 let photoB64: string | null = null;
 let photoLoading: Promise<void> | null = null;
-export function preloadContactPhoto() {
+function preloadContactPhoto() {
     photoLoading ??= fetch("/contact-photo.jpg")
         .then((r) => (r.ok ? r.blob() : Promise.reject()))
         .then(

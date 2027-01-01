@@ -26,7 +26,7 @@ export type GameKey =
   | "flappy"
   | "defense";
 
-export type GameMeta = {
+type GameMeta = {
   label: string;
   max: number;
   /** Shown when a score is rejected, so the limit is never arbitrary. */

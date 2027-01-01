@@ -241,7 +241,7 @@ export function photonRing() {
 }
 
 /** A black hole: its shadow `radius` across, the accretion disk round it, and its photon ring. */
-export function buildBlackHole(radius: number) {
+function buildBlackHole(radius: number) {
     const group = new THREE.Group();
     // the shadow, black
     const hole = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, fog: false }));

@@ -18,7 +18,7 @@ interface TimelineEntry {
 }
 
 // Colours the flown path, milestones, exhaust and lit titles
-export type TimelineAccent = {
+type TimelineAccent = {
   hex: string
   light: string
   pale: string

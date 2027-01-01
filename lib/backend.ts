@@ -6,8 +6,8 @@
 // workers all end up waiting for it, and even what the cache could have answered can't be.
 // And the load balancer finds out that a server has gone only when it next asks.
 
-export const SERVERS = ["s1", "s2", "s3"] as const;
-export type ServerId = (typeof SERVERS)[number];
+const SERVERS = ["s1", "s2", "s3"] as const;
+type ServerId = (typeof SERVERS)[number];
 export type Part = ServerId | "cache" | "db";
 export const PARTS: Part[] = [...SERVERS, "cache", "db"];
 export type Spot = Part | "lb" | "in" | "out";

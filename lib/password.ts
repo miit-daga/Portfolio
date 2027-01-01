@@ -4,7 +4,7 @@
 // guessed soonest, much as Dropbox's zxcvbn does it. It never leaves the page.
 
 export type Part = { text: string; guesses: number; /** what it is, to someone guessing */ says: string; /** nothing to go by: only trying them all */ plain?: boolean };
-export type Ranks = Map<string, number>;
+type Ranks = Map<string, number>;
 /** Every word on the list by its place, and those that make good passphrases, which are starred. */
 export function readList(text: string): { ranks: Ranks; good: string[] } {
     const all = text.split("\n");

@@ -8,7 +8,7 @@ import { SkipFlight, refreshAsPageGrows, useFits } from "@/components/ui/scroll-
 // CSS 3D, public/time-machine/flight). Computers with a mouse or trackpad only, and
 // not under reduced motion: elsewhere it isn't there, and nothing of it is fetched.
 
-export type FlightStop = { id: string; month: string; title: string; what: string };
+type FlightStop = { id: string; month: string; title: string; what: string };
 
 const SCREENS = 5; // how much scroll it takes
 const APART = 2600; // px between one version and the next, into the screen

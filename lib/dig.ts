@@ -11,7 +11,7 @@ export type { Wave };
 
 export const RADIUS = 6371;
 export const THROUGH = RADIUS * 2;
-export const SEA_KM = 3.7; // how deep the sea is, on average
+const SEA_KM = 3.7; // how deep the sea is, on average
 const G = 6.6743e-11;
 
 /** So many grams to the cubic centimetre, by how far it is from the middle. */

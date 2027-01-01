@@ -208,7 +208,7 @@ function paint(sp: Sprite, size: number, spin: number, lx: number, ly: number, k
     return true;
 }
 
-export type SunPlace = { x: number; y: number; r: number };
+type SunPlace = { x: number; y: number; r: number };
 
 /** A small label with a dark outline, so it reads over the Sun as well as over space. */
 function label(c: CanvasRenderingContext2D, text: string, x: number, y: number, align: CanvasTextAlign, alpha: number) {

@@ -78,7 +78,7 @@ void main() {
     colour = mix(sky, vec4(col, 1.0), inside) * uIn;
 }`;
 
-export type Pose = { theta: number; phi: number; radius: number; x: number; y: number; sun: readonly [number, number, number] };
+type Pose = { theta: number; phi: number; radius: number; x: number; y: number; sun: readonly [number, number, number] };
 
 /** Null where there's no WebGL 2. `changed` is called when its pictures are in. */
 export function buildGlobeEarth(canvas: HTMLCanvasElement, changed: () => void) {

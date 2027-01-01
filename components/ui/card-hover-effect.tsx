@@ -9,7 +9,7 @@ import { useTilt } from "@/lib/use-tilt";
 import { CardTitle, CardDescription, HoverBackground } from "./card-hover-effect-publications";
 import type { Reel } from "@/constants/project-reels";
 
-export type ProjectItem = {
+type ProjectItem = {
   title: string;
   description: string;
   link: string;
