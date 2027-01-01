@@ -12,7 +12,7 @@ export type Block =
     | { kind: "entry"; runs: Run[]; right?: string; first: boolean }
     | { kind: "bullet"; runs: Run[] }
     | { kind: "pair"; label: string; runs: Run[] };
-export type Reading = { name: string; contact: Run[]; blocks: Block[]; lines: Line[] };
+export type Reading = { name: string; contact: Run[]; blocks: Block[] };
 
 /** A piece of text as pdf.js gives it: `transform` ends with where it is, across and up. */
 export type Item = { str: string; width: number; height: number; fontName: string; transform: number[] };
@@ -143,7 +143,7 @@ export function readingOf(lines: Line[], pageWidth: number): Reading {
         .map((s) => ({ text: s.str, url: s.url }));
     // (its bold is whatever its section headings are set in)
     const bold = lines[first].spans[0].font;
-    return { name: lines[title].text, contact, blocks: blocksOf(lines.slice(first), bold, pageWidth), lines };
+    return { name: lines[title].text, contact, blocks: blocksOf(lines.slice(first), bold, pageWidth) };
 }
 
 type Hit = { page: number; y: number; h: number; x: number; w: number };

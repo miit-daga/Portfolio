@@ -18,7 +18,7 @@ const BLOCKS: Block[] = [
     { kind: "pair", label: "Languages", runs: runs("TypeScript, C, C++") },
     { kind: "pair", label: "Frameworks", runs: runs("ReactJS, NodeJS") },
 ];
-const RESUME: Reading = { name: "Ada", contact: [], lines: [], blocks: BLOCKS };
+const RESUME: Reading = { name: "Ada", contact: [], blocks: BLOCKS };
 const match = (job: string) => matchJob(job, RESUME);
 const names = (job: string) => ({ both: match(job).both.map((b) => b.name), missing: match(job).missing });
 
