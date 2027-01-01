@@ -495,6 +495,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         let speed = 14;
         let shake = 0;
         let newBest = false;
+        let hitAt = 0;
         const vel = { x: 0, y: 0 };
         const shipPos = { x: 0, y: 0 };
         const powerNow = (): Power | null => (phase === "playing" && sim ? sim.power : null);
@@ -523,7 +524,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 speed: Math.round(speed * (power === "boost" ? 2.2 : 1) * 36),
                 best,
                 phase,
-                hitAt: s && phase === "playing" && s.invulnerable > 0.9 ? Date.now() : 0,
+                hitAt: phase === "playing" ? hitAt : 0,
                 newBest,
                 shieldAt,
                 power,
@@ -586,6 +587,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             dodged = [];
             hitBy = null;
             shieldAt = 0;
+            hitAt = 0;
             newBest = false;
             phase = "playing";
             speed = sim.speed;
@@ -901,6 +903,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     if (e.neo !== null) hitBy = runNeos[e.neo] ?? null;
                     if (sim) did.firstHit = Math.min(did.firstHit, sim.time);
                     shake = reduce ? 0 : 0.5;
+                    hitAt = Date.now();
                     sfxHit();
                     pushHud();
                 } else if (e.kind === "smash") {

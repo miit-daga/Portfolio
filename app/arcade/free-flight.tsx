@@ -355,6 +355,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         let current = sample(-1, 0, 0);
         let acc = 0;
         let shieldAt = 0;
+        let hitAt = 0;
         let newBest = false;
         let shake = 0;
         let bank = 0;
@@ -372,7 +373,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         };
         const flying = () => phase === "playing" && !sim.ghost;
         const pushHud = () =>
-            setHud({ score: flightScore(sim), best, shields: sim.shields, speed: Math.round(sim.speed * 36), rings: sim.rings, phase, hitAt: flying() && sim.invulnerable > 1.2 ? Date.now() : 0, newBest, shieldAt, daily, dodged: dodged.slice(), hitBy, course, time: sim.time, gate: sim.race?.at ?? 0, finished, lead: leadNow(), beatGhost, signal: !!sim.place && !sim.place.found });
+            setHud({ score: flightScore(sim), best, shields: sim.shields, speed: Math.round(sim.speed * 36), rings: sim.rings, phase, hitAt: flying() ? hitAt : 0, newBest, shieldAt, daily, dodged: dodged.slice(), hitBy, course, time: sim.time, gate: sim.race?.at ?? 0, finished, lead: leadNow(), beatGhost, signal: !!sim.place && !sim.place.found });
         // the scene's copy of where the flight is, for drawing (three.js's vectors)
         const syncShip = () => {
             pos.set(sim.pos.x, sim.pos.y, sim.pos.z);
@@ -420,6 +421,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             dodged = [];
             hitBy = null;
             shieldAt = 0;
+            hitAt = 0;
             newBest = false;
             phase = "playing";
             syncShip();
@@ -493,6 +495,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 if (e.kind === "hit") {
                     if (e.neo !== null) hitBy = runNeos[e.neo] ?? null;
                     shake = reduce ? 0 : 0.6;
+                    hitAt = Date.now();
                     sfxHit();
                     pushHud();
                 } else if (e.kind === "ring") {
