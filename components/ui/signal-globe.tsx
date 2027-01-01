@@ -11,6 +11,7 @@ import { onBeat } from "@/lib/calm";
 import { buildGlobeEarth } from "./globe-earth";
 import { KOLKATA } from "@/lib/kolkata";
 import { visitorPlace } from "@/lib/guess-place";
+import { weatherWord } from "@/lib/weather";
 
 // The Earth as it is right now (globe-earth.ts), slowly swaying, with a glowing signal arc from the
 // visitor's location (IP-geolocated by Vercel's edge headers, with a
@@ -166,10 +167,6 @@ const localTime = (tz: string) => {
 const lightMs = (km: number) => Math.max(1, Math.round((km / LIGHTSPEED_KM_S) * 1000));
 
 // WMO weather codes, as Open-Meteo reports them
-const weatherWord = (code: number) =>
-    code === 0 ? "clear" : code <= 2 ? "partly cloudy" : code === 3 ? "overcast" : code <= 48 ? "fog" : code <= 57 ? "drizzle"
-        : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "showers" : code <= 86 ? "snow" : "thunderstorms";
-
 type Hover = { x: number; y: number; title: string; sub: string };
 type Iss = { lat: number; lon: number; alt: number; vel: number };
 

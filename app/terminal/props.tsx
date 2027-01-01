@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion, useTransform, type MotionVal
 import { QRCodeSVG } from "qrcode.react";
 import { kolkataNow } from "@/lib/kolkata";
 import { signGuestbook } from "@/lib/guestbook";
+import { weatherWord } from "@/lib/weather";
 
 // The terminal desk's props (desk.tsx), drawn in the scene's design units
 // (1440 x 900). The display and tower are shaped after a pro desktop's: a thin
@@ -689,8 +690,6 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
 }
 
 // Weather: Kolkata's, now, from the same free service as the globe
-const weatherWord = (code: number) =>
-    code === 0 ? "Clear" : code <= 2 ? "Partly cloudy" : code === 3 ? "Overcast" : code <= 48 ? "Fog" : code <= 57 ? "Drizzle" : code <= 67 ? "Rain" : code <= 77 ? "Snow" : code <= 82 ? "Showers" : "Thunderstorms";
 const weatherIcon = (code: number, day: boolean) =>
     code === 0 ? (day ? "☀️" : "🌙") : code <= 2 ? (day ? "⛅" : "☁️") : code === 3 ? "☁️" : code <= 48 ? "🌫️" : code <= 67 ? "🌧️" : code <= 77 ? "❄️" : code <= 82 ? "🌦️" : "⛈️";
 
@@ -712,7 +711,7 @@ function WeatherApp() {
             {w ? (
                 <>
                     <p className="text-[34px] font-extralight leading-none">{w.temp}°</p>
-                    <p className="text-[7.5px]">{weatherWord(w.code)}</p>
+                    <p className="text-[7.5px]">{weatherWord(w.code).replace(/^./, (c) => c.toUpperCase())}</p>
                     <p className="text-[7px] text-white/80">
                         H:{w.hi}° L:{w.lo}°
                     </p>
