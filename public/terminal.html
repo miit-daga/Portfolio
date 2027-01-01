@@ -422,7 +422,7 @@
                 if (this.isMuted) return;
                 const audio = new Audio('meow.mp3'); 
                 audio.volume = 0.5;
-                audio.play().catch(e => console.log("Missing meow.mp3"));
+                audio.play().catch(() => {});
             },
             
             glitch: function() {
