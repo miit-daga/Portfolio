@@ -208,16 +208,24 @@ export function CollectibleHUD({ isImploding = false, onCosmicReset }: { isImplo
     const { count, total, complete } = useCollectibles();
     const [showReward, setShowReward] = useState(false);
 
-    // Show the reward once on completion, and immediately clear saved progress so
-    // the hunt starts fresh on the next reload (no re-popup every reload).
+    // Show the reward once on completion, and clear saved progress on the way out so
+    // the hunt starts fresh next time (no re-popup every reload). Not before: the
+    // command menu and the footer read it
     useEffect(() => {
         if (!complete) return;
         setShowReward(true);
-        try {
-            sessionStorage.removeItem(FRAGMENTS_STORAGE_KEY);
-        } catch {
-            /* ignore */
-        }
+        const forget = () => {
+            try {
+                sessionStorage.removeItem(FRAGMENTS_STORAGE_KEY);
+            } catch {
+                /* ignore */
+            }
+        };
+        window.addEventListener("pagehide", forget);
+        return () => {
+            window.removeEventListener("pagehide", forget);
+            forget();
+        };
     }, [complete]);
 
     const dismiss = () => setShowReward(false);
