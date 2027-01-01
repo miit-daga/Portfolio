@@ -5,9 +5,9 @@
 // trustworthy; it only keeps a one-line curl from putting 9,999,999 at the top
 // of every board.
 //
-// Two are derived from the games' own mechanics. The rest sit far past any
-// plausible human run, deliberately: rejecting a real score costs more than
-// accepting a fake one.
+// Where a game's own mechanics set a limit, that is the ceiling. The rest sit far
+// past any plausible human run, deliberately: rejecting a real score costs more
+// than accepting a fake one.
 
 export type GameKey =
   | "asteroid-run"
