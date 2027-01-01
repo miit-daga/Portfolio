@@ -36,7 +36,7 @@ const KEYWORDS: Record<string, Keyword> = {
   "backend development": {
     title: "FastAPI · NodeJS · ExpressJS · PostgreSQL · Nginx",
     detail: "hover a skill to see where it was used",
-    target: () => byText("#skills-achievements li", "FastAPI"),
+    target: () => document.querySelector('#skills-achievements [data-skill="FastAPI"]'),
     section: "skills-achievements",
   },
   "information technology": {
@@ -194,7 +194,7 @@ function flyTo(k: Keyword) {
   const el = k.target() ?? document.getElementById(k.section);
   if (!el) return;
   // A skill also opens its readout, as it does when hovered
-  glideTo(el, k.section === "skills-achievements" && el.tagName === "LI" ? () => (el as HTMLElement).click() : undefined);
+  glideTo(el, k.section === "skills-achievements" && el.tagName === "BUTTON" ? () => (el as HTMLElement).click() : undefined);
 }
 
 const Paragraph: React.FC<ParagraphProps> = ({ para, className }) => {
