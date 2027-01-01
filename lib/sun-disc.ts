@@ -1,7 +1,7 @@
 // The Sun's disc, drawn once into a canvas and then only scaled: for the
 // journeys on the ISRO page (app/isro/replay-scene.ts) and the big Sun in the
-// site's background (components/ui/animated-background.tsx). No map exists
-// for it, so its granulation is noise.
+// site's background (components/ui/animated-background.tsx). Drawn without a
+// map, its granulation from noise, so any size and either tone can be made.
 
 /** Value noise, for the Sun's granulation. */
 function noise(seed: number) {
