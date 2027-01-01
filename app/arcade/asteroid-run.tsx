@@ -72,7 +72,7 @@ const DOT: Record<string, [string, number]> = {
     sun: ["#fbbf24", 12],
     blackhole: ["#000000", 10],
 };
-const GLARE: Record<string, number> = { earth: 300, moon: 300, mars: 230, jupiter: 130, saturn: 100, uranus: 75, neptune: 60, pluto: 45, sun: 0, blackhole: 22 };
+const GLARE: Record<(typeof TOUR)[number]["key"], number> = { earth: 300, moon: 300, mars: 230, jupiter: 130, saturn: 100, uranus: 75, neptune: 60, pluto: 45, sun: 0, blackhole: 22 };
 const POWER_NAME: Record<Power, string> = { star: "Invincible", boost: "Boost" };
 type Hud = { dodged: Neo[]; hitBy: Neo | null; coming: Neo | null; daily: boolean; score: number; shields: number; speed: number; best: number; phase: Phase; hitAt: number; newBest: boolean; shieldAt: number; power: Power | null; powerLeft: number; leg: number; style: number; bestStyle: number; close: number; chain: number; chainLeft: number; bestChain: number; riding: boolean; lead: number | null; beatGhost: boolean; goals: { id: string; text: string; done: boolean }[]; goalsLeft: number };
 
@@ -810,7 +810,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             beyond.position.copy(where);
             moon.visible = i === 0;
             (moon.material as THREE.MeshStandardMaterial).opacity = alpha;
-            sunGlare.scale.setScalar(GLARE[w.key] ?? 100);
+            sunGlare.scale.setScalar(GLARE[w.key]);
             warmth(w.key === "sun" ? alpha : 0);
             (sunGlare.material as THREE.SpriteMaterial).opacity = alpha;
             turnWorld(body.group, angle);
@@ -1488,7 +1488,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             )}
 
             {/* the journey: every stop, and how far along it the ship is */}
-            {(hud.phase === "playing" || hud.phase === "over") && hud.leg >= -1 && (
+            {(hud.phase === "playing" || hud.phase === "over") && (
                 <Journey leg={hud.leg} hidden={cinema} />
             )}
 
