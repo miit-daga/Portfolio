@@ -900,7 +900,8 @@ export const SignalGlobe = () => {
                 break;
             }
         }
-        setPing({ ms: Number.isFinite(best) ? Math.round(best) : null });
+        if (!Number.isFinite(best)) return setPing(null); // (it never got there: nothing to report)
+        setPing({ ms: Math.round(best) });
         pingTimer.current = window.setTimeout(() => setPing(null), 9000);
     }
 
