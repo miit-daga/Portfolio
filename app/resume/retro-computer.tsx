@@ -521,8 +521,8 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                     <MissionSticker />
                     {/* On a phone the controls share the whole width; the sticker and grille make room */}
                     <div className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-start sm:gap-5">
-                        <Dial label="tube" value={tube} angle={ANGLE[tubeIdx]} onTurn={() => setTube(TUBES[(tubeIdx + 1) % 3])} />
-                        <Dial label="phosphor" value={phosphor} angle={ANGLE[phIdx]} onTurn={() => setPhosphor(PHOSPHORS[(phIdx + 1) % 3])} />
+                        <Dial label="tube" value={tube} angle={ANGLE[tubeIdx]} onTurn={nextTube} />
+                        <Dial label="phosphor" value={phosphor} angle={ANGLE[phIdx]} onTurn={nextPhosphor} />
                         {/* degauss: a small grey push-button, as on the real thing */}
                         <button type="button" onClick={doDegauss} disabled={!power} aria-label="Degauss the tube" className="group flex flex-col items-center gap-1 focus-visible:outline-none disabled:opacity-50">
                             <span
