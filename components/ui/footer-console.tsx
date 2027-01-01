@@ -72,7 +72,6 @@ export function MissionStatus({ accent }: { accent: string }) {
         const cs = newCallsign();
         store.set("session", "visitor-callsign", cs);
         setCallsign(cs);
-        window.dispatchEvent(new CustomEvent("callsign-changed", { detail: cs }));
     };
 
     return (

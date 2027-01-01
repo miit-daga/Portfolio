@@ -119,7 +119,6 @@ export const GuestbookSignal = () => {
                 /* ignore */
             }
             set({ entries: [entry, ...state.entries].slice(0, 30), total: state.total + 1, fresh: entry.id });
-            window.dispatchEvent(new CustomEvent("guestbook-signed", { detail: { name: entry.name } }));
             setMessage("");
             setEditing(false);
             setStatus({ kind: "sent", text: "Signal received. Yours is the amber one." });
