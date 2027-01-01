@@ -68,7 +68,6 @@ export function playPowerOn() {
     hum.stop(t + 1);
 
     const boom = a.createOscillator();
-    boom.type = "sine";
     boom.frequency.setValueAtTime(70, t + 0.05);
     boom.frequency.exponentialRampToValueAtTime(35, t + 0.5);
     const bg = a.createGain();
@@ -79,7 +78,6 @@ export function playPowerOn() {
 
     // the high whine of the flyback, faint and fading in
     const whine = a.createOscillator();
-    whine.type = "sine";
     whine.frequency.value = 7800;
     const wg = a.createGain();
     wg.gain.setValueAtTime(0.0001, t + 0.3);
@@ -350,7 +348,6 @@ export function playAlienChirps(count: number) {
     let t = a.currentTime + 0.02;
     for (let i = 0; i < count; i++) {
         const o = a.createOscillator();
-        o.type = "sine";
         const f = 700 + Math.random() * 900;
         o.frequency.setValueAtTime(f, t);
         o.frequency.exponentialRampToValueAtTime(f * (Math.random() > 0.5 ? 1.8 : 0.55), t + 0.09);
