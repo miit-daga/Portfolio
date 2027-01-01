@@ -37,6 +37,7 @@ export function takeHold(cv: HTMLCanvasElement, on: On) {
         return { x: e.clientX - b.left, y: e.clientY - b.top };
     };
     const down = (e: PointerEvent) => {
+        if (e.button !== 0) return; // (the other buttons do nothing to the map)
         if (!fingers.size) moved = 0;
         fingers.set(e.pointerId, at(e));
         onHold(true);
