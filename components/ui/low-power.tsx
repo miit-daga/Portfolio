@@ -115,10 +115,11 @@ export function LowPower() {
         let flare: { cls: string; at: string } | null = null;
         let outage = false; // one not yet shown
         let had = false; // night or a flare already, this visit
+        let back = false; // the notice says we're online again
 
         const check = () => {
-            if (outage && !navigator.onLine && on.current !== "offline" && !busy(lastPress)) {
-                outage = false;
+            if (outage && !navigator.onLine && (on.current !== "offline" || back) && !busy(lastPress)) {
+                outage = back = false;
                 return start({ why: "offline", title: "Connection lost.", text: "Running on backup power. What's already loaded still works." });
             }
             if (had || on.current || performance.now() - arrived < SETTLE_MS || busy(lastPress)) return;
@@ -145,6 +146,7 @@ export function LowPower() {
         const online = () => {
             outage = false;
             if (on.current === "offline") {
+                back = true;
                 setNotice({ why: "offline", title: "You're back online.", text: "Main power is ready when you are." });
                 setFolded(false);
             }
