@@ -996,11 +996,8 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
 
     // Pause the twinkle timer while the tab is hidden (rAF already auto-pauses)
     const handleVisibility = () => {
-      if (document.hidden) {
-        if (twinkleIntervalHandle) clearInterval(twinkleIntervalHandle)
-      } else {
-        twinkleIntervalHandle = window.setInterval(manageTwinkling, TWINKLE_INTERVAL)
-      }
+      clearInterval(twinkleIntervalHandle)
+      if (!document.hidden) twinkleIntervalHandle = window.setInterval(manageTwinkling, TWINKLE_INTERVAL)
     }
     document.addEventListener("visibilitychange", handleVisibility)
 
@@ -1042,7 +1039,7 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
       () => eager() || (!unseen && shootingStars.length > 0),
       true,
     )
-    twinkleIntervalHandle = window.setInterval(manageTwinkling, TWINKLE_INTERVAL)
+    handleVisibility()
     window.addEventListener("resize", handleResize)
 
     // The deep-night reward: visitors between 1 and 5 AM get one comet,
@@ -1066,7 +1063,7 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
       stopSky?.()
       window.removeEventListener("scroll", uncover)
       window.clearTimeout(warmTimer)
-      if (twinkleIntervalHandle) clearInterval(twinkleIntervalHandle)
+      clearInterval(twinkleIntervalHandle)
       window.clearInterval(keepClearTimer)
       solar.dispose()
     }
