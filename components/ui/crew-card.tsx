@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import Image from "next/image";
@@ -175,19 +175,16 @@ export const CrewCard = () => {
     const rotateX = useTransform(sy, [0, 1], ["10deg", "-10deg"]);
     const rotateY = useTransform(sx, [0, 1], ["-13deg", "13deg"]);
 
-    const onMouseMove = useCallback(
-        (e: React.MouseEvent<HTMLDivElement>) => {
-            if (reduce || !ref.current) return;
-            const rect = ref.current.getBoundingClientRect();
-            px.set((e.clientX - rect.left) / rect.width);
-            py.set((e.clientY - rect.top) / rect.height);
-        },
-        [reduce, px, py],
-    );
-    const onMouseLeave = useCallback(() => {
+    const onMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+        if (reduce || !ref.current) return;
+        const rect = ref.current.getBoundingClientRect();
+        px.set((e.clientX - rect.left) / rect.width);
+        py.set((e.clientY - rect.top) / rect.height);
+    };
+    const onMouseLeave = () => {
         px.set(0.5);
         py.set(0.5);
-    }, [px, py]);
+    };
     const flip = () => setFlipped((f) => !f);
 
     return (
