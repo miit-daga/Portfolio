@@ -14,7 +14,6 @@ export function buildClose(renderer: THREE.WebGLRenderer, scene: THREE.Scene, su
     const back = new THREE.HemisphereLight(0x000000, 0xffffff, 0.5);
     const sky = spaceEnvironment(renderer, new THREE.Vector3(0.5, 0.75, 0.45), { dir: new THREE.Vector3(0, -1, 0), colour: new THREE.Color(0.3, 0.36, 0.44), cos: 0.25 });
     near.environment = sky.texture;
-    near.environmentIntensity = 1.6;
     near.add(light, light.target, back);
     const camera = new THREE.PerspectiveCamera(32, 1, 0.001, 200);
     let shown: THREE.Object3D | null = null;
