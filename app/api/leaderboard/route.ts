@@ -28,6 +28,12 @@ async function seedFor(token: unknown, seed: number, game: "run" | "flight", tap
   return null;
 }
 
+// The two games whose runs are flown again here: each one's tape and sim
+const REPLAYED = {
+  run: { noun: "run", again: "Play it again?", width: RUN_WIDTH, delta: RUN_DELTA, max: RUN_MAX, replay: replayRun },
+  flight: { noun: "flight", again: "Fly it again?", width: FLIGHT_WIDTH, delta: FLIGHT_DELTA, max: FLIGHT_MAX, replay: replayFlight },
+} as const;
+
 // Today's real asteroids, as a daily run met them: the list the run sent,
 // checked against the one the site fetched from NASA for that day (in Redis,
 // from /api/space-today) when it has it. Null: not today's.
@@ -288,43 +294,27 @@ export async function POST(request: Request) {
     if (counted <= 0) return NextResponse.json({ error: "That build stood no modules." }, { status: 400 });
     rawScore = counted;
   }
-  // Asteroid Run: the run is replayed from its seed and its input, and scored
-  // here (the score sent is ignored); today's field, with today's asteroids
-  if (game === "asteroid-run" || game === "run-daily") {
-    const rec = ((body ?? {}) as { run?: { seed?: unknown; tape?: unknown; neos?: unknown } }).run;
-    const seed = Number(rec?.seed);
-    const samples = rec ? decodeTape(rec.tape, RUN_WIDTH, RUN_DELTA, RUN_MAX) : null;
-    if (!rec || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !samples) {
-      return NextResponse.json({ error: "Send the run: its seed and its input." }, { status: 400 });
-    }
-    if (game === "asteroid-run") {
-      const bad = await seedFor((rec as { token?: unknown }).token, seed, "run", String(rec.tape));
-      if (bad) return NextResponse.json({ error: bad }, { status: 400 });
-    }
-    const neos = game === "run-daily" ? await neosFor(day!, rec.neos) : [];
-    if (!neos) return NextResponse.json({ error: "That wasn't today's field. Play it again?" }, { status: 400 });
-    const scored = replayRun(samples, seed, game === "run-daily" ? day! : null, neos);
-    if (scored === null) return NextResponse.json({ error: "That run doesn't end where it says when it's replayed here." }, { status: 400 });
-    if (scored <= 0) return NextResponse.json({ error: "That run scored nothing." }, { status: 400 });
-    rawScore = scored;
-  }
-  // Free flight: the same, from its flight-sim.ts
-  if (game === "free-flight" || game === "flight-daily") {
+  // Asteroid Run and Free flight: the run is replayed from its seed and its
+  // input, and scored here (the score sent is ignored); today's field, with
+  // today's asteroids
+  const replayed = game === "asteroid-run" || game === "run-daily" ? REPLAYED.run : game === "free-flight" || game === "flight-daily" ? REPLAYED.flight : null;
+  if (replayed) {
+    const daily = DAILY.has(game);
     const rec = ((body ?? {}) as { run?: { seed?: unknown; tape?: unknown; neos?: unknown; token?: unknown } }).run;
     const seed = Number(rec?.seed);
-    const samples = rec ? decodeTape(rec.tape, FLIGHT_WIDTH, FLIGHT_DELTA, FLIGHT_MAX) : null;
+    const samples = rec ? decodeTape(rec.tape, replayed.width, replayed.delta, replayed.max) : null;
     if (!rec || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !samples) {
-      return NextResponse.json({ error: "Send the flight: its seed and its input." }, { status: 400 });
+      return NextResponse.json({ error: `Send the ${replayed.noun}: its seed and its input.` }, { status: 400 });
     }
-    if (game === "free-flight") {
-      const bad = await seedFor(rec.token, seed, "flight", String(rec.tape));
+    if (!daily) {
+      const bad = await seedFor(rec.token, seed, replayed.noun, String(rec.tape));
       if (bad) return NextResponse.json({ error: bad }, { status: 400 });
     }
-    const neos = game === "flight-daily" ? await neosFor(day!, rec.neos) : [];
-    if (!neos) return NextResponse.json({ error: "That wasn't today's field. Fly it again?" }, { status: 400 });
-    const scored = replayFlight(samples, seed, game === "flight-daily" ? day! : null, neos);
-    if (scored === null) return NextResponse.json({ error: "That flight doesn't end where it says when it's replayed here." }, { status: 400 });
-    if (scored <= 0) return NextResponse.json({ error: "That flight scored nothing." }, { status: 400 });
+    const neos = daily ? await neosFor(day!, rec.neos) : [];
+    if (!neos) return NextResponse.json({ error: `That wasn't today's field. ${replayed.again}` }, { status: 400 });
+    const scored = replayed.replay(samples, seed, daily ? day! : null, neos);
+    if (scored === null) return NextResponse.json({ error: `That ${replayed.noun} doesn't end where it says when it's replayed here.` }, { status: 400 });
+    if (scored <= 0) return NextResponse.json({ error: `That ${replayed.noun} scored nothing.` }, { status: 400 });
     rawScore = scored;
   }
 
