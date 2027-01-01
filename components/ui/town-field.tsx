@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 // Finding a town by its name (Open-Meteo's list of places, after GeoNames). Only what's
 // typed here is sent.
@@ -38,6 +38,7 @@ export function TownField({ label, town, onPick }: { label: string; town: Town |
     const [typed, setTyped] = useState("");
     const [hits, setHits] = useState<Town[]>([]);
     const [says, setSays] = useState("");
+    const hitsFor = useRef(""); // the name they were found for
     useEffect(() => {
         const name = typed.trim();
         if (town || name.length < 2) return setHits([]);
@@ -45,6 +46,7 @@ export function TownField({ label, town, onPick }: { label: string; town: Town |
         const wait = window.setTimeout(() => {
             find(name, stop.signal)
                 .then((found) => {
+                    hitsFor.current = name;
                     setHits(found);
                     setSays(found.length ? "" : "No place by that name. Try the nearest big town.");
                 })
@@ -74,7 +76,8 @@ export function TownField({ label, town, onPick }: { label: string; town: Town |
                     onPick(null);
                 }}
                 onKeyDown={(e) => {
-                    if (e.key !== "Enter" || !hits[0]) return;
+                    // (not one found for what was typed a moment ago)
+                    if (e.key !== "Enter" || !hits[0] || hitsFor.current !== typed.trim()) return;
                     e.preventDefault();
                     pick(hits[0]);
                 }}
