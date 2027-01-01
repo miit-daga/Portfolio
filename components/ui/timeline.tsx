@@ -65,9 +65,6 @@ export const Timeline = ({
   }, [])
 
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
-  const setItemRef = useCallback((el: HTMLDivElement | null, index: number) => {
-    itemRefs.current[index] = el
-  }, [])
 
   // One sine bump roughly per item so the rocket weaves down the rail.
   const periods = Math.max(2, data.length * 0.75)
@@ -249,7 +246,9 @@ export const Timeline = ({
             className="flex flex-col md:flex-row justify-start pt-10 md:pt-20 md:gap-10"
           >
             <div
-              ref={(el) => setItemRef(el, index)}
+              ref={(el) => {
+                itemRefs.current[index] = el
+              }}
               className="flex items-center md:w-1/3 pl-20 mb-4 md:mb-0"
             >
               <h3
