@@ -94,7 +94,7 @@ export type Look = {
 };
 
 /** The Sun's face (Solar System Scope, after NASA's), on a texture; grey till it's in. */
-function faceOfTheSun(gl: WebGL2RenderingContext) {
+function faceOfTheSun(gl: WebGL2RenderingContext, came?: () => void) {
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([165, 165, 165]));
     const im = new Image();
@@ -103,12 +103,13 @@ function faceOfTheSun(gl: WebGL2RenderingContext) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
         gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        came?.();
     };
     im.src = "/arcade/planet-sun.webp";
 }
 
 /** Null where the browser can't draw it. */
-export function makePainter(canvas: HTMLCanvasElement) {
+export function makePainter(canvas: HTMLCanvasElement, came?: () => void) {
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" });
     if (!gl) return null;
     const p = gl.createProgram()!;
@@ -129,7 +130,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
     const place = gl.getAttribLocation(p, "p");
     gl.enableVertexAttribArray(place);
     gl.vertexAttribPointer(place, 2, gl.FLOAT, false, 0, 0);
-    faceOfTheSun(gl);
+    faceOfTheSun(gl, came);
     const where = new Map<string, WebGLUniformLocation | null>();
     const u = (n: string) => {
         if (!where.has(n)) where.set(n, gl.getUniformLocation(p, n));

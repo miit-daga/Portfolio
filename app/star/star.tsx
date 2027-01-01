@@ -47,9 +47,10 @@ function usePainting(data: StarNow | null) {
     useEffect(() => {
         const cv = canvas.current;
         if (!cv || !data) return;
-        const painter = makePainter(cv);
-        if (!painter) return setCannot(true);
         const calm = isCalm();
+        // (painted once when it's to hold still, so again once the Sun's picture is in)
+        const painter = makePainter(cv, () => calm && step());
+        if (!painter) return setCannot(true);
         const { film, run } = filmOf(data);
         const [t0, ahead] = [performance.now(), data.now - Date.now()];
         const step = () => {
@@ -57,8 +58,12 @@ function usePainting(data: StarNow | null) {
         };
         step();
         const undo = calm ? () => {} : onBeat(step);
+        // (and at every change of the window's size)
+        const sized = calm ? new ResizeObserver(step) : null;
+        sized?.observe(cv);
         return () => {
             undo();
+            sized?.disconnect();
             run.kill();
             painter.dispose();
         };
