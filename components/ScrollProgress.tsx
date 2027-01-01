@@ -26,7 +26,6 @@ const BAR_SHOWN = "(max-width: 1023.98px), (max-height: 540px)";
 const SHORT: Record<string, string> = { workex: "Work", "skills-achievements": "Skills", publications: "Publications", contact: "Contact" };
 const STOPS = SECTIONS.map((s) => ({ id: s.id, label: SHORT[s.id] ?? s.label }));
 
-// A checkpoint star that dims before the rocket reaches it and pops bright after
 // A small amber "station" bead sitting on the route, brightening as it's passed
 const Checkpoint = ({ progress, frac }: { progress: MotionValue<number>; frac: number }) => {
     const range: [number, number] = [Math.max(0, frac - 0.025), frac];
@@ -270,7 +269,7 @@ export const ScrollProgress = () => {
                 />
             </motion.div>
 
-            {/* Checkpoint stars at each section */}
+            {/* A station bead at each section */}
             {!shouldReduceMotion &&
                 checkpoints.map((c, i) => (
                     <Checkpoint key={`${c.label}-${i}`} progress={scrollYProgress} frac={c.frac} />
