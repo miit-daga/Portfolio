@@ -22,39 +22,23 @@ const useIsMobile = (breakpoint = 768) => {
   return isMobile;
 };
 
-export const BackgroundGradientAnimation = ({
-  gradientBackgroundStart = "rgb(0, 0, 0)",
-  gradientBackgroundEnd = "rgb(0, 0, 0)",
-  firstColor = "180, 120, 255",
-  secondColor = "120, 180, 255",
-  thirdColor = "150, 220, 180",
-  fourthColor = "220, 180, 150",
-  fifthColor = "180, 220, 255",
-  pointerColor = "255, 190, 255",
-  size = "80%",
-  blendingValue = "hard-light",
-  children,
-  className,
-  interactive = true,
-  containerClassName,
-  animationSpeed = 5,
-}: {
-  gradientBackgroundStart?: string;
-  gradientBackgroundEnd?: string;
-  firstColor?: string;
-  secondColor?: string;
-  thirdColor?: string;
-  fourthColor?: string;
-  fifthColor?: string;
-  pointerColor?: string;
-  size?: string;
-  blendingValue?: string;
-  children?: React.ReactNode;
-  className?: string;
-  interactive?: boolean;
-  containerClassName?: string;
-  animationSpeed?: number;
-}) => {
+// (on the box itself, which alone uses them: on <body>, every element of the page
+// inherited them, and all of it was restyled as the hero appeared)
+const COLOURS = {
+  "--gradient-background-start": "rgb(0, 0, 0)",
+  "--gradient-background-end": "rgb(0, 0, 0)",
+  "--first-color": "180, 120, 255",
+  "--second-color": "120, 180, 255",
+  "--third-color": "150, 220, 180",
+  "--fourth-color": "220, 180, 150",
+  "--fifth-color": "180, 220, 255",
+  "--pointer-color": "255, 190, 255",
+  "--size": "80%",
+  "--blending-value": "hard-light",
+} as React.CSSProperties;
+const SPEED = 5;
+
+export const BackgroundGradientAnimation = ({ children }: { children?: React.ReactNode }) => {
   const interactiveRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const gradientsRef = useRef<HTMLDivElement>(null);
@@ -65,23 +49,8 @@ export const BackgroundGradientAnimation = ({
   const cur = useRef({ x: 0, y: 0 });
 
   const isMobile = useIsMobile();
-  const isInteractive = interactive && !isMobile;
-  const baseSpeed = isMobile ? animationSpeed * 2 : animationSpeed;
-
-  // (on the box itself, which alone uses them: on <body>, every element of the page
-  // inherited them, and all of it was restyled as the hero appeared)
-  const colours = {
-    "--gradient-background-start": gradientBackgroundStart,
-    "--gradient-background-end": gradientBackgroundEnd,
-    "--first-color": firstColor,
-    "--second-color": secondColor,
-    "--third-color": thirdColor,
-    "--fourth-color": fourthColor,
-    "--fifth-color": fifthColor,
-    "--pointer-color": pointerColor,
-    "--size": size,
-    "--blending-value": blendingValue,
-  } as React.CSSProperties;
+  const isInteractive = !isMobile;
+  const baseSpeed = isMobile ? SPEED * 2 : SPEED;
 
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
     const el = interactiveRef.current;
@@ -121,11 +90,8 @@ export const BackgroundGradientAnimation = ({
   return (
     <div
       ref={containerRef}
-      style={colours}
-      className={cn(
-        "h-screen w-screen relative overflow-hidden top-0 left-0 bg-[linear-gradient(40deg,var(--gradient-background-start),var(--gradient-background-end))]",
-        containerClassName
-      )}
+      style={COLOURS}
+      className="h-screen w-screen relative overflow-hidden top-0 left-0 bg-[linear-gradient(40deg,var(--gradient-background-start),var(--gradient-background-end))]"
     >
       <svg className="hidden">
         <defs>
@@ -145,7 +111,7 @@ export const BackgroundGradientAnimation = ({
           </filter>
         </defs>
       </svg>
-      <div className={cn("", className)}>{children}</div>
+      <div>{children}</div>
       {!boxes && (
         <>
           <HeroBlobs pace={baseSpeed} cursor={isInteractive ? cur : null} goo={goo} still={reduce} onFail={() => setBoxes(true)} />
