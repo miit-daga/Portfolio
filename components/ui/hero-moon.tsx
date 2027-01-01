@@ -63,7 +63,6 @@ async function visitorPlace(): Promise<Place> {
 
 // A preview with ?moon=1, or alongside the sky's own ?sky= preview
 const forced = () => {
-    if (typeof window === "undefined") return false;
     const q = new URLSearchParams(window.location.search);
     return q.has("moon") || q.has("sky");
 };
