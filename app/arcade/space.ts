@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { reportError } from "@/lib/report-error";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // What both arcade games share: the real sky, and the tools for making
@@ -152,6 +153,54 @@ function stream(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: string, d
             .catch(() => !gone && done(false));
     };
     go();
+}
+
+/**
+ * A game's renderer, on the page, and the loading manager its first pictures
+ * go through: `onIn` once they're in, or it has been long enough. Null where
+ * there are no 3D graphics in this browser.
+ */
+export function gameStage(el: HTMLElement, game: "run" | "flight" | "assist" | "stack", antialias: boolean, onIn: (renderer: THREE.WebGLRenderer, manager: THREE.LoadingManager) => void) {
+    let renderer: THREE.WebGLRenderer;
+    try {
+        renderer = new THREE.WebGLRenderer({ antialias, powerPreference: "high-performance" });
+    } catch (e) {
+        reportError(game, "no-webgl", e);
+        return null;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000);
+    renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
+    rush(renderer, true);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    el.appendChild(renderer.domElement);
+    renderer.domElement.style.display = "block";
+    renderer.domElement.classList.add("game-canvas");
+    let ready = false;
+    const manager = new THREE.LoadingManager(() => {
+        ready = true;
+        onIn(renderer, manager);
+    });
+    // (a stalled download mustn't leave it on the loading screen: after a
+    // while it opens anyway, and anything late appears when it arrives;
+    // and it's reported, with what was still loading)
+    const waiting = new Set<string>();
+    const itemStart = manager.itemStart.bind(manager);
+    const itemEnd = manager.itemEnd.bind(manager);
+    manager.itemStart = (url) => {
+        waiting.add(url.split("/").pop() ?? url);
+        itemStart(url);
+    };
+    manager.itemEnd = (url) => {
+        waiting.delete(url.split("/").pop() ?? url);
+        itemEnd(url);
+    };
+    const giveUp = window.setTimeout(() => {
+        if (!ready) reportError(game, "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
+        onIn(renderer, manager);
+    }, 12_000);
+    return { renderer, manager, cancel: () => window.clearTimeout(giveUp) };
 }
 
 /**

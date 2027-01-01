@@ -8,7 +8,7 @@ import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setMuted, sfxCrackle, sfxDock, sfxFound, sfxSignal, sfxSmash, sfxOver, sfxPlace, sfxPerfect, sfxSlice } from "./sound";
 import { FullscreenButton, MuteButton } from "./fullscreen";
-import { alignStars, fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
+import { alignStars, fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey, warm, gameStage } from "./space";
 import { airFrag, earthFrag, earthVert } from "./earth";
 import { subscribeIss } from "@/lib/iss";
 import { BASE, H, drop as dropModule, movingAt, newStack, roundTime, specialAt, type Special, type Stack } from "./stack-sim";
@@ -303,52 +303,19 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
 
         // ---- the scene -------------------------------------------------------
         // (no 3D graphics in this browser: say so, rather than crash)
-        let renderer: THREE.WebGLRenderer;
-        try {
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-        } catch (e) {
-            reportError("stack", "no-webgl", e);
-            setNoGl(true);
-            return;
-        }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000);
-        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
-        rush(renderer, true);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        el.appendChild(renderer.domElement);
-        renderer.domElement.style.display = "block";
-        renderer.domElement.classList.add("game-canvas");
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 5000);
-        let ready = false;
-        const manager = new THREE.LoadingManager(() => {
-            ready = true;
+        const stage = gameStage(el, "stack", true, (renderer, manager) => {
             setLoaded(true);
             startSharpening(manager, renderer);
         });
-        // (a stalled download mustn't leave it on the loading screen: after a
-        // while it opens anyway, and anything late appears when it arrives;
-        // and it's reported, with what was still loading)
-        const waiting = new Set<string>();
-        const itemStart = manager.itemStart.bind(manager);
-        const itemEnd = manager.itemEnd.bind(manager);
-        manager.itemStart = (url) => {
-            waiting.add(url.split("/").pop() ?? url);
-            itemStart(url);
-        };
-        manager.itemEnd = (url) => {
-            waiting.delete(url.split("/").pop() ?? url);
-            itemEnd(url);
-        };
-        const giveUp = window.setTimeout(() => {
-            if (!ready) reportError("stack", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
-            setLoaded(true);
-            startSharpening(manager, renderer);
-        }, 12_000);
+        if (!stage) {
+            setNoGl(true);
+            return;
+        }
+        const { renderer, manager } = stage;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 5000);
         const loader = new THREE.TextureLoader(manager);
 
         // The sky: the real one, with the Milky Way arching up behind the station
@@ -1370,7 +1337,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         return () => {
             stopIss?.();
             pause.dispose();
-            window.clearTimeout(giveUp);
+            stage.cancel();
             cancelAnimationFrame(raf);
             ro.disconnect();
             window.removeEventListener("keydown", onKey);

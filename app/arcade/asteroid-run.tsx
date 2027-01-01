@@ -8,7 +8,7 @@ import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxBoost, sfxCollect, sfxHit, sfxOver, sfxFound, sfxShield, sfxSignal, sfxSmash, sfxStar, sfxWhoosh, stopEngine } from "./sound";
 import { fieldSupplies, neoLabel, type Neo } from "./field";
 import { FullscreenButton, MuteButton } from "./fullscreen";
-import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
+import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey, warm, gameStage } from "./space";
 import { encodeTape } from "./tape";
 import { buildEarth } from "./earth";
 import { buildStop, type Stop } from "./worlds";
@@ -125,57 +125,23 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
 
         // ---- the scene -------------------------------------------------------
         // (no 3D graphics in this browser: say so, rather than crash)
-        let renderer: THREE.WebGLRenderer;
-        try {
-            renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2, powerPreference: "high-performance" });
-        } catch (e) {
-            reportError("run", "no-webgl", e);
+        let open = false; // (loaded, or long enough waited)
+        const stage = gameStage(el, "run", window.devicePixelRatio < 2, (renderer, manager) => {
+            open = true;
+            setLoaded(true);
+            startSharpening(manager, renderer);
+        });
+        if (!stage) {
             setNoGl(true);
             return;
         }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000);
-        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
-        rush(renderer, true);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        el.appendChild(renderer.domElement);
-        renderer.domElement.style.display = "block";
-        renderer.domElement.classList.add("game-canvas");
+        const { renderer, manager } = stage;
         const scene = new THREE.Scene();
         // far rocks come out of the dark
         scene.fog = new THREE.Fog(0x000000, 70, 185);
         // (seeing far: the Earth, the Moon and the Sun on the pass round the Earth)
         const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 6000);
         camera.position.set(0, 1.4, 7.5);
-        let ready = false;
-        let open = false; // (loaded, or long enough waited)
-        const manager = new THREE.LoadingManager(() => {
-            ready = true;
-            open = true;
-            setLoaded(true);
-            startSharpening(manager, renderer);
-        });
-        // (a stalled download mustn't leave it on the loading screen: after a
-        // while it opens anyway, and anything late appears when it arrives;
-        // and it's reported, with what was still loading)
-        const waiting = new Set<string>();
-        const itemStart = manager.itemStart.bind(manager);
-        const itemEnd = manager.itemEnd.bind(manager);
-        manager.itemStart = (url) => {
-            waiting.add(url.split("/").pop() ?? url);
-            itemStart(url);
-        };
-        manager.itemEnd = (url) => {
-            waiting.delete(url.split("/").pop() ?? url);
-            itemEnd(url);
-        };
-        const giveUp = window.setTimeout(() => {
-            if (!ready) reportError("run", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
-            open = true;
-            setLoaded(true);
-            startSharpening(manager, renderer);
-        }, 12_000);
         const loader = new THREE.TextureLoader(manager);
 
         // The sky: the real one, the Milky Way across the way ahead. It is
@@ -1357,7 +1323,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         pushHud();
 
         return () => {
-            window.clearTimeout(giveUp);
+            stage.cancel();
             field.dispose();
             cancelAnimationFrame(raf);
             ro.disconnect();

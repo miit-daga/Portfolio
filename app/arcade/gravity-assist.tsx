@@ -18,7 +18,7 @@ import { award, awardStars, logPlay, paintNow } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
 import { makeQuality } from "./quality";
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
-import { PLANET_AIR, PLANET_MAPS, noiseGlsl, alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, rush, startSharpening, warm } from "./space";
+import { PLANET_AIR, PLANET_MAPS, noiseGlsl, alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, startSharpening, warm, gameStage } from "./space";
 import { SUN_VERT, diskFrag, photonRing } from "./worlds";
 import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe, type Section } from "./assist-sim";
 
@@ -203,50 +203,17 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
 
         // ---- the scene -------------------------------------------------------
         // (no 3D graphics in this browser: say so, rather than crash)
-        let renderer: THREE.WebGLRenderer;
-        try {
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-        } catch (e) {
-            reportError("assist", "no-webgl", e);
-            setNoGl(true);
-            return;
-        }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000);
-        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
-        rush(renderer, true);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        el.appendChild(renderer.domElement);
-        renderer.domElement.style.display = "block";
-        renderer.domElement.classList.add("game-canvas");
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(36, 1, 1, 3000);
-        let ready = false;
-        const manager = new THREE.LoadingManager(() => {
-            ready = true;
+        const stage = gameStage(el, "assist", true, () => {
             setLoaded(true);
             loadTheRest();
         });
-        // (a stalled download mustn't leave it on the loading screen: after a
-        // while it opens anyway, and anything late appears when it arrives;
-        // and it's reported, with what was still loading)
-        const waiting = new Set<string>();
-        const itemStart = manager.itemStart.bind(manager);
-        const itemEnd = manager.itemEnd.bind(manager);
-        manager.itemStart = (url) => {
-            waiting.add(url.split("/").pop() ?? url);
-            itemStart(url);
-        };
-        manager.itemEnd = (url) => {
-            waiting.delete(url.split("/").pop() ?? url);
-            itemEnd(url);
-        };
-        const giveUp = window.setTimeout(() => {
-            if (!ready) reportError("assist", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
-            setLoaded(true);
-            loadTheRest();
-        }, 12_000);
+        if (!stage) {
+            setNoGl(true);
+            return;
+        }
+        const { renderer, manager } = stage;
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(36, 1, 1, 3000);
         const loader = new THREE.TextureLoader(manager);
 
         const sky = skyTexture(renderer, loader);
@@ -1431,7 +1398,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         raf = requestAnimationFrame(loop);
 
         return () => {
-            window.clearTimeout(giveUp);
+            stage.cancel();
             window.clearTimeout(restGiveUp);
             hintJob++;
             cancelAnimationFrame(raf);

@@ -8,7 +8,7 @@ import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, sfxOver, sfxScrape, sfxShield, sfxSignal, stopEngine } from "./sound";
 import { fieldSupplies, neoLabel, type Neo } from "./field";
 import { FullscreenButton, MuteButton } from "./fullscreen";
-import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
+import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey, warm, gameStage } from "./space";
 import { buildShip } from "./ship";
 import { encodeTape } from "./tape";
 import type { RunNeo } from "./run-sim";
@@ -106,50 +106,18 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         }
 
         // ---- the scene -------------------------------------------------------
-        let renderer: THREE.WebGLRenderer;
-        try {
-            renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2, powerPreference: "high-performance" });
-        } catch (e) {
-            reportError("flight", "no-webgl", e);
-            setNoGl(true);
-            return;
-        }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000);
-        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
-        rush(renderer, true);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        el.appendChild(renderer.domElement);
-        renderer.domElement.style.display = "block";
-        renderer.domElement.classList.add("game-canvas");
-        const scene = new THREE.Scene();
-        scene.fog = new THREE.Fog(0x000000, 60, FIELD + 10);
-        const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 600);
-        let ready = false;
-        const manager = new THREE.LoadingManager(() => {
-            ready = true;
+        const stage = gameStage(el, "flight", window.devicePixelRatio < 2, (renderer, manager) => {
             setLoaded(true);
             startSharpening(manager, renderer);
         });
-        // (as in the other games: a stalled download doesn't hold the loading
-        // screen for ever, and it's reported, with what was still loading)
-        const waiting = new Set<string>();
-        const itemStart = manager.itemStart.bind(manager);
-        const itemEnd = manager.itemEnd.bind(manager);
-        manager.itemStart = (url) => {
-            waiting.add(url.split("/").pop() ?? url);
-            itemStart(url);
-        };
-        manager.itemEnd = (url) => {
-            waiting.delete(url.split("/").pop() ?? url);
-            itemEnd(url);
-        };
-        const giveUp = window.setTimeout(() => {
-            if (!ready) reportError("flight", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
-            setLoaded(true);
-            startSharpening(manager, renderer);
-        }, 12_000);
+        if (!stage) {
+            setNoGl(true);
+            return;
+        }
+        const { renderer, manager } = stage;
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.Fog(0x000000, 60, FIELD + 10);
+        const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 600);
         const loader = new THREE.TextureLoader(manager);
 
         // The real sky, all the way round: here you can turn to see any of it
@@ -922,7 +890,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         pushHud();
 
         return () => {
-            window.clearTimeout(giveUp);
+            stage.cancel();
             field.dispose();
             ahead.forEach((id) => window.clearTimeout(id));
             cancelAnimationFrame(raf);
