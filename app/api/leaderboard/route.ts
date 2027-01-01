@@ -307,7 +307,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Send the ${replayed.noun}: its seed and its input.` }, { status: 400 });
     }
     if (!daily) {
-      const bad = await seedFor(rec.token, seed, replayed.noun, String(rec.tape));
+      let bad: string | null;
+      try {
+        bad = await seedFor(rec.token, seed, replayed.noun, String(rec.tape));
+      } catch (error) {
+        console.error("Leaderboard write failed:", error);
+        return NextResponse.json({ error: "Could not update the leaderboard." }, { status: 502 });
+      }
       if (bad) return NextResponse.json({ error: bad }, { status: 400 });
     }
     const neos = daily ? await neosFor(day!, rec.neos) : [];
