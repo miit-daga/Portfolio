@@ -12,7 +12,7 @@ import { Board } from "./board";
 import { dailyMission, dayKey } from "./assist-daily";
 import { decodeChallenge, encodeChallenge, nameOf as called, type Challenge } from "./challenge";
 import { isMuted, setMuted, sfxArrive, sfxDeny, sfxFlyby, sfxHit, sfxLaunch, sfxOver } from "./sound";
-import { FullscreenButton, MuteButton } from "./fullscreen";
+import { ArcadeButton, TEXT_BUTTON, FullscreenButton, MuteButton } from "./fullscreen";
 import { EDGE, MAX_PIECES, OWN, PALETTE, canBeFlyby, canBeTarget, canMove, decodeMission, loadDraft, pieceName, pieceRadius, pieceRoom, saveDraft, sendable, snap, toLevel, wrongWith, type Piece, type Shot } from "./own-mission";
 import { award, awardStars, logPlay, paintNow } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
@@ -1562,17 +1562,15 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             )}
 
             <div className="absolute bottom-4 left-4 flex gap-2 sm:bottom-6 sm:left-6">
-                <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
-                    ← Arcade
-                </button>
+                <ArcadeButton onClick={onExit} />
                 {hud.phase === "flying" && <PauseButton onClick={() => pauser.current?.pause()} />}
                 {hud.phase !== "menu" && !filming && (
-                    <button type="button" onClick={() => api.current.menu()} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
+                    <button type="button" onClick={() => api.current.menu()} className={TEXT_BUTTON}>
                         Missions
                     </button>
                 )}
                 {hud.phase === "aim" && isOwn && own.mine && (
-                    <button type="button" onClick={() => maker.current.edit()} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
+                    <button type="button" onClick={() => maker.current.edit()} className={TEXT_BUTTON}>
                         Edit
                     </button>
                 )}

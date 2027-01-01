@@ -7,7 +7,7 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setMuted, sfxCrackle, sfxDock, sfxFound, sfxSignal, sfxSmash, sfxOver, sfxPlace, sfxPerfect, sfxSlice } from "./sound";
-import { FullscreenButton, MuteButton } from "./fullscreen";
+import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
 import { fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky } from "./space";
 import { airFrag, earthFrag, earthVert } from "./earth";
 import { subscribeIss } from "@/lib/iss";
@@ -1412,9 +1412,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             {hud.phase !== "ready" && <Altimeter n={hud.score} />}
 
             <div className="absolute bottom-4 left-4 flex gap-2 sm:bottom-6 sm:left-6">
-                <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
-                    ← Arcade
-                </button>
+                <ArcadeButton onClick={onExit} />
                 <MuteButton />
                 <FullscreenButton />
                 {hud.phase === "playing" && <PauseButton onClick={() => pauser.current?.pause()} />}

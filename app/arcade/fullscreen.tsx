@@ -5,6 +5,18 @@ import { isMuted, onMute, setMuted } from "./sound";
 /** The look of the games' round buttons (bottom left). */
 export const GAME_BUTTON = "rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white";
 
+// (the same, wider, for a button with words)
+export const TEXT_BUTTON = "rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white";
+
+/** Back to the arcade, first in every game's row. */
+export function ArcadeButton({ onClick }: { onClick: () => void }) {
+    return (
+        <button type="button" onClick={onClick} className={TEXT_BUTTON}>
+            ← Arcade
+        </button>
+    );
+}
+
 /** The sound button, in every game's row; it follows the mute however it's changed (M too). */
 export function MuteButton() {
     const muted = useSyncExternalStore(onMute, isMuted, () => false);

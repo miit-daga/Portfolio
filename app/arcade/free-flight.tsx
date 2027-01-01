@@ -7,7 +7,7 @@ import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, sfxOver, sfxScrape, sfxShield, sfxSignal, stopEngine } from "./sound";
 import { fieldSupplies, neoLabel, type Neo } from "./field";
-import { FullscreenButton, MuteButton } from "./fullscreen";
+import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
 import { rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
 import { buildShip } from "./ship";
 import { encodeTape } from "./tape";
@@ -1029,9 +1029,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             )}
 
             <div className="absolute bottom-4 left-4 flex gap-2 sm:bottom-6 sm:left-6">
-                <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
-                    ← Arcade
-                </button>
+                <ArcadeButton onClick={onExit} />
                 <MuteButton />
                 <FullscreenButton />
                 {playing && <PauseButton onClick={() => pauser.current?.pause()} />}
