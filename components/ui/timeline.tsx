@@ -99,7 +99,6 @@ export const Timeline = ({
     return d.trim()
   }, [height, pathPoint])
 
-  // Measure overall height
   useEffect(() => {
     const measure = () => {
       if (ref.current) setHeight(ref.current.getBoundingClientRect().height)

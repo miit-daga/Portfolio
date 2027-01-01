@@ -101,7 +101,6 @@ export function TelemetryGauge({
                     />
                     {/* Track */}
                     <circle cx="60" cy="60" r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="3.5" />
-                    {/* Progress arc */}
                     <circle
                         cx="60"
                         cy="60"
@@ -114,7 +113,6 @@ export function TelemetryGauge({
                         strokeDashoffset={CIRC * (1 - swept)}
                         style={{ filter: `drop-shadow(0 0 5px rgba(${rgb},0.45))` }}
                     />
-                    {/* Sweep tip */}
                     {swept > 0.01 && (
                         <circle
                             cx={tipX}
