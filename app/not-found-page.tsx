@@ -67,7 +67,7 @@ function useHole(layer: React.RefObject<HTMLDivElement | null>, address: React.R
             const drawn = hole.step(film, calm ? 40 : 40 + now / 1000);
             still = calm && drawn;
             if (drawn && !begun && !calm) begin();
-        }, () => !begun || gsap.isTweening(film));
+        }, () => (calm ? !still : !begun || gsap.isTweening(film)));
         window.addEventListener("resize", aim);
         const box = layer.current;
         return () => {
