@@ -254,7 +254,8 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
         raf = requestAnimationFrame(loop);
         const t = performance.now();
         const s = wish.current;
-        s.simT += (t - s.last) * s.speed;
+        // (after a long absence, a hidden tab's say, only the time that really passed is added)
+        s.simT += (t - s.last) * (t - s.last > 1000 ? Math.min(1, s.speed) : s.speed);
         s.last = t;
         if (wantSharp || s.selected !== null || camera.position.length() < 8) sharpen();
         if (!settledAt && starsIn && earth.ready()) settledAt = t;
@@ -290,12 +291,13 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
         pixels = canvas.height / (2 * Math.tan((camera.fov / 2) * RAD) * Math.max(near, 0.001));
     };
     raf = requestAnimationFrame(loop);
-    // Rests while scrolled out of view; picks up again (without a jump in the simulated time) when it comes back
+    // Rests while scrolled out of view; picks up again when it comes back: at live speed with the time
+    // away made up, sped up without a jump
     const io = new IntersectionObserver(([e]) => {
         seenHere = e.isIntersecting;
         if (!seenHere || raf) return;
         redraw = true;
-        wish.current.last = performance.now();
+        if (wish.current.speed > 1) wish.current.last = performance.now();
         raf = requestAnimationFrame(loop);
     });
     io.observe(canvas);
