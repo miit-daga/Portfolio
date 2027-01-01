@@ -417,6 +417,9 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             tape = [];
             acc = 0;
             mouseDX = mouseDY = 0;
+            // (a button still down when the last flight ended was never let go)
+            mouseHeld = false;
+            thrust.current = 0;
             clearDrawn();
             dodged = [];
             hitBy = null;
