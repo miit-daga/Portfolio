@@ -90,13 +90,13 @@ export function ShiftPanel({ shift, button }: { shift: Shift; button: string }) 
                 <p className={`font-display text-5xl font-bold leading-none tabular-nums ${tone}`}>{percent(now.answered)}</p>
                 <p className="text-[15px] leading-snug text-neutral-300">{state === "on" ? `of visitors answered. ${now.left} s to go.` : `of visitors answered. You put ${now.fixed} ${now.fixed === 1 ? "thing" : "things"} right.`}</p>
             </div>
-            {state === "on" ? (
+            {state === "on" && (
                 <>
                     <div aria-hidden className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full origin-left bg-amber-200" style={{ transform: `scaleX(${now.left / SHIFT_S})` }} /></div>
                     <p className="mt-3 text-[15px] text-neutral-200">Things will break without warning. Press whatever goes red, or says it&apos;s slow, as fast as you can.</p>
                     <button type="button" onClick={shift.stop} className={`${button} mt-3`}>Give up</button>
                 </>
-            ) : null}
+            )}
             {/* (only how it ended is read out: the counting would talk over everything) */}
             <div role="status">
                 {state !== "on" && (
