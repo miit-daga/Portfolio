@@ -1,20 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import { isLoadFailure, reloadOnce } from "@/lib/chunk-retry";
+import { reportError } from "@/lib/report-error";
 
 // The last resort: when the site's own layout fails, so even app/error.tsx
 // can't show. It has to bring its own <html>, and stays plain; the crash is
-// reported for /stats with a beacon, as lib/report-error.ts would
+// reported for /stats
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
     // (a script that didn't arrive: reload once, quietly, as a visitor would)
     const [retrying, setRetrying] = useState(() => isLoadFailure(error));
     useEffect(() => {
-        try {
-            const body = JSON.stringify({ game: "page", kind: "crash", message: `${error.name}: ${error.message}`.slice(0, 300) });
-            navigator.sendBeacon?.("/api/errors", new Blob([body], { type: "application/json" }));
-        } catch {
-            /* ignore */
-        }
+        reportError("page", "crash", error);
         if (isLoadFailure(error) && !reloadOnce()) setRetrying(false);
     }, [error]);
     return (
