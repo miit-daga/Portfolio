@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
+import { ask as fetchJson } from "@/lib/ask";
 import { momentOf, type BirthStar } from "@/lib/birthday";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
 import type { SkyNow } from "@/lib/telescope";
@@ -18,12 +19,6 @@ async function skyAt(at: Date, { lat, lon, name }: Asked["town"]): Promise<SkyNo
     const { skyOver } = await import("@/lib/sky-over");
     return { ...skyOver(at, { lat, lon }), city: name, iss: null };
 }
-const birthStars = async (): Promise<Record<string, BirthStar>> => {
-    const r = await fetch("/sky/birthday-stars.json", { signal: AbortSignal.timeout(15_000) });
-    if (!r.ok) throw new Error(String(r.status));
-    return r.json();
-};
-
 function useBirth() {
     const [given, setGiven] = useState<SkyNow | null>(null);
     const [birth, setBirth] = useState<Birth | null>(null);
@@ -56,7 +51,7 @@ function useBirth() {
         sky.mark(null);
         try {
             const born = momentOf(asked.date, asked.time, asked.town.zone);
-            const [now, then, stars] = await Promise.all([skyAt(new Date(), asked.town), skyAt(born, asked.town), birthStars()]);
+            const [now, then, stars] = await Promise.all([skyAt(new Date(), asked.town), skyAt(born, asked.town), fetchJson<Record<string, BirthStar>>("/sky/birthday-stars.json")]);
             await wind(asked, now, then);
             const star = starOf(born, stars);
             if (star) sky.mark([star[0], star[2], star[3], star[4], star[5]]);

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { ask } from "@/lib/ask";
 import { onBeat } from "@/lib/calm";
 import { gsap, isCalm } from "@/lib/motion";
 import { altOf, azOf, bodyAt, later, through, type SkyNow } from "@/lib/telescope";
@@ -13,12 +14,6 @@ import { thingsAt, type Names, type Star, type Thing } from "./things";
 // what the view opens on, if it's up: the first of these
 const FIRST = ["Moon", "Jupiter", "Venus", "Saturn", "Mars"];
 const HEIGHT = { phone: 72, wide: 60 }; // degrees of sky, top to bottom
-
-async function ask<T>(url: string): Promise<T> {
-    const r = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-    if (!r.ok) throw new Error(`${url}: ${r.status}`);
-    return (await r.json()) as T;
-}
 
 /** Where to look first. */
 function bestOf(sky: SkyNow) {

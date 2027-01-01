@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TownField, type Town } from "@/components/ui/town-field";
 import type { SolarNow } from "@/app/api/solar-system/route";
+import { ask } from "@/lib/ask";
 import { KOLKATA, guessPlace } from "@/lib/guess-place";
 import { gsap, useEntrance } from "@/lib/motion";
 import { SIZES, type LatLon } from "@/lib/neighbourhood";
@@ -12,12 +13,6 @@ import { useMap } from "./use-map";
 // football of a Sun out to the next star.
 
 const STAY_S = 5;
-
-async function ask<T>(url: string): Promise<T> {
-    const r = await fetch(url, { signal: AbortSignal.timeout(12_000) });
-    if (!r.ok) throw new Error(`${url}: ${r.status}`);
-    return r.json();
-}
 
 /** Where the Sun has been put, as it's said on the page. */
 type Over = { name: string; how: "home" | "guess" | "town" | "spot" };
@@ -39,7 +34,7 @@ function useHere() {
             setSun({ lat: p.lat, lon: p.lon });
             setOver({ name: p.name, how: "guess" });
         });
-        ask<SolarNow>("/api/solar-system").then((n) => setAngles(Object.fromEntries(n.planets.map((p) => [p.name, p.lon]))), () => {});
+        ask<SolarNow>("/api/solar-system", 12_000).then((n) => setAngles(Object.fromEntries(n.planets.map((p) => [p.name, p.lon]))), () => {});
     }, []);
     return { sun, setSun, over, setOver, angles };
 }
