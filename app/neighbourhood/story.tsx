@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { gsap, riseWords, useMotion } from "@/lib/motion";
 import { PROBE, WORLDS, lightTakes, likeThing, metresOut, nextStarKm, pace, probeYear, sayDays, sayMetres, sayPace, sayStar, sayTime, sayWalk, wideMm, type Size } from "@/lib/neighbourhood";
-import { toldOf } from "./orbits";
+import { pictureOf, toldOf } from "./orbits";
 import type { Telling, useMap } from "./use-map";
 
 // What each of them would be here: how far off, how long a walk, and how big.
@@ -74,7 +74,7 @@ function RealSize({ at, size, beside = false }: Pick<Telling, "at" | "size"> & {
     return (
         <figure className={`flex flex-col items-center gap-1.5 text-center ${beside ? "float-right ml-3 pt-1" : "mt-3 max-w-full"}`} style={{ width: beside ? Math.max(96, shown) : undefined }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={w.name === "Earth" ? "/lightspeed/earth.webp" : `/sky/${w.name.toLowerCase()}.webp`} alt={`${w.name}, ${mm(wide)} wide`} className="object-cover" style={{ width: shown, height: w.name === "Saturn" ? shown * 0.62 : undefined }} />
+            <img src={pictureOf(w.name)} alt={`${w.name}, ${mm(wide)} wide`} className="object-cover" style={{ width: shown, height: w.name === "Saturn" ? shown * 0.62 : undefined }} />
             <figcaption className="text-[12px] leading-tight text-neutral-400">its real size, on your screen</figcaption>
         </figure>
     );

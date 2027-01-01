@@ -11,12 +11,14 @@ const ICON: Record<string, number> = { Sun: 40, Mercury: 13, Venus: 18, Earth: 1
 export type Sky = { sun: LatLon; size: Size; angles: Record<string, number>; at: number; glow: number; /** light on its way out: how much of the way to the one told of, 0 when there's none */ light: number; /** how long before or after today it's shown, in days, and how many go by in a second */ days: number; pace: number };
 type G = CanvasRenderingContext2D;
 
+export const pictureOf = (name: string) => (name === "Earth" ? "/lightspeed/earth.webp" : `/sky/${name.toLowerCase()}.webp`);
+
 export function loadIcons(onCome: () => void) {
     const all = new Map<string, HTMLImageElement>();
     for (const n of Object.keys(ICON).filter((name) => name !== PROBE)) {
         const im = new Image();
         im.onload = onCome;
-        im.src = n === "Earth" ? "/lightspeed/earth.webp" : `/sky/${n.toLowerCase()}.webp`;
+        im.src = pictureOf(n);
         all.set(n, im);
     }
     return all;
