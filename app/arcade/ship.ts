@@ -86,3 +86,16 @@ export function buildShip(paint: Paint = PAINTS[0]) {
     const blink = (on: boolean) => parts.forEach((o) => (o.visible = on));
     return { ship, blink, flame, flameMat, engineGlow };
 }
+
+/** Your ghost: the same ship as a pale blue light. */
+export function buildGhost(opacity: number, fog: boolean) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog });
+    const { ship } = buildShip();
+    ship.children.slice().forEach((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) m.material = mat;
+        else ship.remove(o);
+    });
+    ship.visible = false;
+    return { ghostShip: ship, ghostMat: mat };
+}

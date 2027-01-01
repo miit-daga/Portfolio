@@ -12,7 +12,7 @@ import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, space
 import { encodeTape } from "./tape";
 import { buildEarth } from "./earth";
 import { buildStop, type Stop } from "./worlds";
-import { buildShip } from "./ship";
+import { buildGhost, buildShip } from "./ship";
 import { award, logPlay, paintNow, readNumber, writeValue } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
 import { makeTrail } from "./trail";
@@ -241,14 +241,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         scene.add(trail.group);
         const tips: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
         // Your ghost, on today's field: the same ship as a pale blue light
-        const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
-        const ghostShip = buildShip().ship;
-        ghostShip.children.slice().forEach((o) => {
-            const m = o as THREE.Mesh;
-            if (m.isMesh) m.material = ghostMat;
-            else ghostShip.remove(o);
-        });
-        ghostShip.visible = false;
+        const { ghostShip, ghostMat } = buildGhost(0.2, true);
         scene.add(ghostShip);
 
         // The rocks, reused as they pass

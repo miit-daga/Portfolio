@@ -9,7 +9,7 @@ import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, 
 import { fieldSupplies, neoLabel, type Neo } from "./field";
 import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
 import { rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
-import { buildShip } from "./ship";
+import { buildGhost, buildShip } from "./ship";
 import { encodeTape } from "./tape";
 import type { RunNeo } from "./run-sim";
 // The flight's rules: a seeded simulation, stepped here and replayed by the
@@ -137,14 +137,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         scene.add(trail.group);
         const tips: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
         // your ghost: the same ship as a pale blue light
-        const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-        const ghostShip = buildShip().ship;
-        ghostShip.children.slice().forEach((o) => {
-            const m = o as THREE.Mesh;
-            if (m.isMesh) m.material = ghostMat;
-            else ghostShip.remove(o);
-        });
-        ghostShip.visible = false;
+        const { ghostShip, ghostMat } = buildGhost(0.3, false);
         scene.add(ghostShip);
         const craft = new THREE.Group();
         craft.add(ship);
