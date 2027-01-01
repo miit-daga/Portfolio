@@ -886,7 +886,7 @@ export function Plant({ stage, droop, watered }: { stage: number; droop: boolean
     const grow = 0.55 + Math.min(9, stage) * 0.075;
     // Fanned out from the middle; tall in the middle, shorter to the sides
     const leaves = Array.from({ length: n }, (_, i) => {
-        const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
+        const t = (i / (n - 1)) * 2 - 1;
         const len = (78 - Math.abs(t) * 26 + ((i * 13) % 9)) * grow;
         const angle = t * (droop ? 58 : 26);
         return { t, len, angle, w: 7 + ((i * 5) % 3) };
