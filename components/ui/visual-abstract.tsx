@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
 import { calm } from "./calm-motion";
-import { BLUE, BLUE_TOO, GREEN, GREY, INK, OCHRE, PAPER, RULE } from "./ink";
+import { BLUE, BLUE_TOO, GREEN, GREY, INK, OCHRE, RULE } from "./ink";
 import { PAPER_PLAY, PlayArea } from "./paper-play";
 
 // Small animated diagrams that sit on the publication cards, so a visitor gets
@@ -10,15 +10,15 @@ import { PAPER_PLAY, PlayArea } from "./paper-play";
 //
 // Every number drawn here comes straight from the paper's own abstract as
 // quoted in components/Publications.tsx. Where an animation needs motion that
-// the paper does not quantify (which rows disagree, which fish get set aside),
-// it stays deliberately unlabelled rather than inventing a figure.
+// the paper does not quantify (which rows disagree, say), it stays
+// deliberately unlabelled rather than inventing a figure.
 //
 // Each one also opens into a small hands-on version (paper-play.tsx).
 //
 // They loop only while on screen. Reduced motion gets a still of the finished
 // state.
 
-export type VisualAbstractKind = "verix" | "audit" | "aquaselect" | "patent" | "hemocline";
+export type VisualAbstractKind = "verix" | "audit" | "patent" | "hemocline";
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
@@ -418,121 +418,6 @@ const AuditSvg = ({ play }: Props) => {
 };
 
 /* -------------------------------------------------------------------------- */
-/* AquaSelect: learn when to abstain                                           */
-/* -------------------------------------------------------------------------- */
-
-// 10 predictions stream through the selection head; 2 in 10 are set aside,
-// which is what 80% coverage means. Which ones is illustrative.
-const FISH = Array.from({ length: 10 }, (_, i) => ({ i, abstain: i === 3 || i === 7 }));
-const GATE_X = 88;
-
-const Fish = ({ color }: { color: string }) => (
-  <g>
-    <ellipse cx={0} cy={0} rx={4.2} ry={2.4} fill={color} />
-    <path d="M-3.6 0 l-3 -2.4 v4.8 z" fill={color} />
-    <circle cx={2} cy={-0.5} r={0.5} fill={PAPER} />
-  </g>
-);
-
-const AquaSvg = ({ play }: Props) => {
-  // Bars on an axis that starts at 80%, labelled as such
-  const x0 = 170;
-  const w = 118;
-  const toX = (pct: number) => x0 + ((pct - 80) / 20) * w;
-
-  return (
-    <g>
-      <Label x={75} y={10} fill={BLUE}>SELECTION HEAD</Label>
-      <Label x={229} y={10} fill={BLUE}>ACCURACY</Label>
-
-      {/* Stream and gate */}
-      <line x1={6} y1={52} x2={150} y2={52} stroke={RULE} strokeDasharray="2 3" />
-      <line x1={GATE_X} y1={28} x2={GATE_X} y2={76} stroke={BLUE} strokeWidth={1} strokeDasharray="3 2" />
-      <rect x={GATE_X - 5} y={46} width={10} height={12} rx={2} fill="rgba(156,196,228,0.2)" stroke={BLUE} strokeWidth={0.6} />
-      {/* Abstain bin */}
-      <rect x={GATE_X + 14} y={92} width={40} height={14} rx={3} fill="rgba(113,113,122,0.12)" stroke={GREY} strokeWidth={0.6} strokeDasharray="2 2" />
-      <Label x={GATE_X + 34} y={101.5}>ABSTAIN</Label>
-      <Label x={146} y={46} anchor="end" fill={GREEN}>PREDICT</Label>
-
-      {play
-        ? FISH.map((f) => (
-            <calm.g
-              key={f.i}
-              initial={{ x: -8, y: 52, opacity: 0 }}
-              animate={
-                f.abstain
-                  ? { x: [-8, GATE_X, GATE_X + 26, GATE_X + 34], y: [52, 52, 82, 99], opacity: [0, 1, 1, 0] }
-                  : { x: [-8, GATE_X, 150], y: [52, 52, 52], opacity: [0, 1, 0] }
-              }
-              transition={{ duration: 2.4, delay: f.i * 0.45, repeat: Infinity, repeatDelay: 10 * 0.45 - 2.4 + 1.2, ease: "linear" }}
-            >
-              <Fish color={f.abstain ? GREY : GREEN} />
-            </calm.g>
-          ))
-        : [20, 50, 118, 136].map((x, k) => (
-            <g key={k} transform={`translate(${x} 52)`}>
-              <Fish color={GREEN} />
-            </g>
-          ))}
-
-      {/* Accuracy bars: every prediction vs. 80% coverage */}
-      <line x1={x0} y1={30} x2={x0} y2={90} stroke="rgba(236,227,205,0.3)" />
-      <Label x={x0} y={100} anchor="middle">80%</Label>
-      <Label x={x0 + w} y={100} anchor="middle">100%</Label>
-      <line x1={x0 + w} y1={30} x2={x0 + w} y2={90} stroke={RULE} strokeDasharray="2 2" />
-
-      <text x={x0 + 2} y={36} fontSize="6" fill={GREY}>all predictions</text>
-      <calm.rect
-        x={x0}
-        y={39}
-        height={9}
-        rx={2}
-        fill="rgba(156,196,228,0.55)"
-        initial={false}
-        animate={{ width: play ? [0, toX(87.3) - x0, toX(87.3) - x0] : toX(87.3) - x0 }}
-        transition={play ? { duration: 4, times: [0, 0.3, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
-      />
-      {/* Each value lands with its bar rather than floating ahead of it */}
-      <calm.text
-        x={toX(87.3) + 3}
-        y={46}
-        fontSize="7"
-        fill={INK}
-        initial={false}
-        animate={{ opacity: play ? [0, 0, 1, 1] : 1 }}
-        transition={play ? { duration: 4, times: [0, 0.28, 0.33, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
-      >
-        87.3%
-      </calm.text>
-
-      <text x={x0 + 2} y={64} fontSize="6" fill={GREY}>at 80% coverage</text>
-      <calm.rect
-        x={x0}
-        y={67}
-        height={9}
-        rx={2}
-        fill={GREEN}
-        fillOpacity={0.75}
-        initial={false}
-        animate={{ width: play ? [0, 0, toX(94.8) - x0, toX(94.8) - x0] : toX(94.8) - x0 }}
-        transition={play ? { duration: 4, times: [0, 0.3, 0.6, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
-      />
-      <calm.text
-        x={toX(94.8) + 3}
-        y={74}
-        fontSize="7"
-        fill={GREEN}
-        initial={false}
-        animate={{ opacity: play ? [0, 0, 1, 1] : 1 }}
-        transition={play ? { duration: 4, times: [0, 0.58, 0.63, 1], repeat: Infinity, repeatDelay: 0.5 } : { duration: 0 }}
-      >
-        94.8%
-      </calm.text>
-    </g>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
 /* Patent: multi-crop disease detection                                        */
 /* -------------------------------------------------------------------------- */
 
@@ -851,10 +736,6 @@ const FIGURES: Record<VisualAbstractKind, { Svg: (p: Props) => React.ReactElemen
   audit: {
     Svg: AuditSvg,
     caption: "lifetime = row count in 55 of 60 runs · skill 0.379 over age",
-  },
-  aquaselect: {
-    Svg: AquaSvg,
-    caption: "149 FPS · 2.8× faster than Deep Ensembles",
   },
   patent: {
     Svg: PatentSvg,
