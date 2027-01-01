@@ -28,7 +28,6 @@ import {
     IconDatabase,
     IconActivityHeartbeat,
     IconNotebook,
-    IconStars,
     IconMoon,
     IconSunrise,
     IconKeyboard,
@@ -398,19 +397,6 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
                                             <Command.Group heading="Easter eggs">
                                                 <Item value="summon the alien visitor" icon={<IconAlien />} hint="catch him and he pays you a shard" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("alien-summon")))}>
                                                     Summon the alien
-                                                </Item>
-                                                <Item
-                                                    value="trace constellation stars puzzle"
-                                                    icon={<IconStars />}
-                                                    hint="a different one every day"
-                                                    onSelect={() =>
-                                                        runCommand(() => {
-                                                            const sky = document.querySelector("[aria-label^='A hidden constellation']");
-                                                            if (sky) glideTo(sky.parentElement ?? sky);
-                                                        })
-                                                    }
-                                                >
-                                                    Trace today&apos;s constellation
                                                 </Item>
                                                 {skyParam === null ? (
                                                     <>
