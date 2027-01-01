@@ -27,7 +27,6 @@ const useIsMobile = (breakpoint = 768) => {
 const COLOURS = {
   "--gradient-background-start": "rgb(0, 0, 0)",
   "--gradient-background-end": "rgb(0, 0, 0)",
-  "--first-color": "180, 120, 255",
   "--second-color": "120, 180, 255",
   "--third-color": "150, 220, 180",
   "--fourth-color": "220, 180, 150",
@@ -126,16 +125,6 @@ export const BackgroundGradientAnimation = ({ children }: { children?: React.Rea
           isSafari || isMobile ? "blur-2xl" : "[filter:url(#blurMe)_blur(40px)]"
         )}
       >
-        <div
-          className={cn(
-            `absolute [background:radial-gradient(circle_at_center,_var(--first-color)_0,_var(--first-color)_50%)_no-repeat]`,
-            `[mix-blend-mode:var(--blending-value)] w-[var(--size)] h-[var(--size)] top-[calc(50%-var(--size)/2)] left-[calc(50%-var(--size)/2)]`,
-            `[transform-origin:center_center]`,
-            `animate-first`,
-            `opacity-100`
-          )}
-          style={{ animationDuration: `${baseSpeed * 4}s` }}
-        ></div>
         <div
           className={cn(
             `absolute [background:radial-gradient(circle_at_center,_rgba(var(--second-color),_0.8)_0,_rgba(var(--second-color),_0)_50%)_no-repeat]`,

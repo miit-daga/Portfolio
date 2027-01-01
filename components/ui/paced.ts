@@ -8,7 +8,7 @@ import { onBeat } from "@/lib/calm";
 
 // How long each is left between steps, in ms: the nebula crosses two or three pixels
 // a second, and is drawn afresh at each of its sizes; the grain and the cursors jump
-const STEP: Record<string, number> = { "nebula-drift": 100, "nebula-fade": 100, "film-grain": 45, caret: 90, "holo-flicker": 45, ping: 0, pulse: 60, moveVertical: 0, moveHorizontal: 0, moveInCircle: 0 };
+const STEP: Record<string, number> = { "nebula-drift": 100, "nebula-fade": 100, "film-grain": 45, caret: 90, "holo-flicker": 45, ping: 0, pulse: 60, moveHorizontal: 0, moveInCircle: 0 };
 type Held = { it: CSSAnimation; el: Element; last: number; every: number };
 
 /** Out of sight (offscreen-pause.tsx), or in a hero that is (background-gradient-animation.tsx). */
