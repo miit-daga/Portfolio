@@ -472,6 +472,8 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
             // typing into the phone's Messages stays there
             const t = e.target as HTMLElement | null;
             if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+            // and a focused button or link keeps the keys that work it, or move on from it
+            if (["Enter", " ", "Tab", "Shift"].includes(e.key) && t?.closest("a[href], button, [role=button]")) return;
             const i = input();
             if (!i || i.disabled) return;
             refocus();
