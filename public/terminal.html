@@ -884,35 +884,13 @@
         // --- SNAKE mini-game (launched via `play snake`) ---
         function startSnakeGame() {
             return new Promise((resolve) => {
-                const root = document.documentElement;
-                const primary = ((getComputedStyle(root).getPropertyValue('--term-primary') || '#2dd4bf').trim()) || '#2dd4bf';
-                const accent = ((getComputedStyle(root).getPropertyValue('--term-accent') || '#67e8f9').trim()) || '#67e8f9';
                 const GRID = 22, CELL = 16, SIZE = GRID * CELL;
-
-                const overlay = document.createElement('div');
-                overlay.style.cssText = "position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,0.88);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-family:'Roboto Mono',monospace;";
-
-                const title = document.createElement('div');
-                title.style.cssText = "color:" + primary + ";font-weight:700;letter-spacing:0.35em;font-size:18px;";
-                title.textContent = 'S N A K E';
-
-                const scoreBar = document.createElement('div');
-                scoreBar.style.cssText = "color:" + accent + ";font-size:13px;display:flex;gap:28px;";
-
-                const canvas = document.createElement('canvas');
-                canvas.width = SIZE; canvas.height = SIZE;
-                canvas.style.cssText = "border:1px solid " + primary + ";border-radius:8px;box-shadow:0 0 18px " + primary + ";max-width:90vw;height:auto;";
-                const ctx = canvas.getContext('2d');
-
-                const hint = document.createElement('div');
-                hint.style.cssText = "color:#888;font-size:11px;text-align:center;";
-                hint.innerHTML = "Arrows / WASD to move &nbsp;&middot;&nbsp; Q to quit";
-
-                overlay.appendChild(title);
-                overlay.appendChild(scoreBar);
-                overlay.appendChild(canvas);
-                overlay.appendChild(hint);
-                document.body.appendChild(overlay);
+                const ui = makeGameOverlay('S N A K E', SIZE, SIZE);
+                const ctx = ui.ctx, primary = ui.primary, accent = ui.accent, scoreBar = ui.scoreBar, hint = ui.hint, overlay = ui.overlay;
+                // Snake is spaced a little wider than the other games, and never shrinks with the screen's height
+                overlay.firstChild.style.letterSpacing = '0.35em';
+                Object.assign(scoreBar.style, { gap: '28px', flexWrap: 'nowrap' });
+                Object.assign(ui.canvas.style, { maxWidth: '90vw', maxHeight: 'none' });
 
                 let high = 0;
                 try { high = parseInt(localStorage.getItem('snake-highscore') || '0', 10) || 0; } catch (e) {}
@@ -951,15 +929,7 @@
                         ctx.fill();
                     }
                     ctx.shadowBlur = 0;
-                    if (over) {
-                        ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, SIZE, SIZE);
-                        ctx.textAlign = 'center';
-                        ctx.fillStyle = primary; ctx.font = "bold 22px 'Roboto Mono', monospace";
-                        ctx.fillText('GAME OVER', SIZE / 2, SIZE / 2 - 8);
-                        ctx.fillStyle = '#bbbbbb'; ctx.font = "12px 'Roboto Mono', monospace";
-                        ctx.fillText('Score ' + score + '  ·  High ' + Math.max(high, score), SIZE / 2, SIZE / 2 + 16);
-                        ctx.fillText('R to restart  ·  Q to quit', SIZE / 2, SIZE / 2 + 36);
-                    }
+                    if (over) endText(ctx, SIZE, SIZE, primary, score, high);
                 }
 
                 function tick() {
