@@ -1,4 +1,4 @@
-// Which way things are in the sky, and which way a phone points (app/birthday). Directions are
+// Which way things are in the sky, and which way a view of it is turned (app/birthday). Directions are
 // [east, north, up] from where someone stands; places among the stars, right ascension and
 // declination in degrees (of the year 2000).
 
@@ -7,8 +7,6 @@ export type V3 = [number, number, number];
 export type Turn = [V3, V3, V3];
 /** Which way a view is turned: to its right, to its top, and ahead. */
 export type Basis = { right: V3; up: V3; ahead: V3 };
-/** A phone's own account of how it's held (degrees). */
-export type Held = { alpha: number; beta: number; gamma: number };
 
 const RAD = Math.PI / 180;
 const SIDEREAL = 15.041_068_6; // degrees the sky turns in an hour
@@ -55,25 +53,6 @@ export const windOf = (az: number) => WINDS[Math.round((((az % 360) + 360) % 360
 export function levelAt(az: number, alt: number): Basis {
     const ahead = toward(az, alt);
     const right: V3 = [Math.cos(az * RAD), -Math.sin(az * RAD), 0];
-    return { right, up: cross(right, ahead), ahead };
-}
-
-/** What a phone held so has behind it, as its screen shows it (`screen`: how far that's turned; `turn`: what its compass is off by). */
-export function behind({ alpha, beta, gamma }: Held, screen: number, turn: number): Basis {
-    const [a, b, g] = [(alpha + turn) * RAD, beta * RAD, gamma * RAD];
-    const [ca, sa, cb, sb, cg, sg] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b), Math.cos(g), Math.sin(g)];
-    const x: V3 = [ca * cg - sa * sb * sg, cg * sa + ca * sb * sg, -cb * sg];
-    const y: V3 = [-cb * sa, ca * cb, sb];
-    const z: V3 = [cg * sa * sb + ca * sg, sa * sg - ca * cg * sb, cb * cg];
-    const [c, s] = [Math.cos(screen * RAD), Math.sin(screen * RAD)];
-    const mix = (k: number, l: number): V3 => [x[0] * k + y[0] * l, x[1] * k + y[1] * l, x[2] * k + y[2] * l];
-    return { right: mix(c, -s), up: mix(s, c), ahead: [-z[0], -z[1], -z[2]] };
-}
-
-/** Eases one view toward another, which steadies a hand. */
-export function steadied(from: Basis, to: Basis, k: number): Basis {
-    const ahead = partway(from.ahead, to.ahead, k);
-    const right = unit(cross(ahead, partway(from.up, to.up, k)));
     return { right, up: cross(right, ahead), ahead };
 }
 

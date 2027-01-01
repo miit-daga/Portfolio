@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as A from "astronomy-engine";
-import { altOf, apart, azOf, behind, bodyAt, issAt, later, levelAt, onScreen, shortWay, starAt, steadied, through, toward, wayTo, windOf, type Turn, type V3 } from "./telescope";
+import { altOf, apart, azOf, bodyAt, issAt, later, levelAt, onScreen, shortWay, starAt, through, toward, wayTo, windOf, type Turn, type V3 } from "./telescope";
 import { skyOver } from "./sky-over";
 
 const near = (a: V3, b: V3, within = 1e-9) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < within, `${a} is not ${b}`);
-const [EAST, NORTH, UP, SOUTH, WEST]: V3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0]];
+const [EAST, UP]: V3[] = [[1, 0, 0], [0, 0, 1]];
 const TOWN = { lat: 22.57, lon: 88.36 };
 
 test("compass and height, and back", () => {
@@ -15,24 +15,6 @@ test("compass and height, and back", () => {
     assert.deepEqual([azOf(v), altOf(v)].map(Math.round), [215, 40]);
     assert.deepEqual([shortWay(350, 10), shortWay(10, 350), shortWay(0, 180)], [20, -20, -180]);
     assert.deepEqual([0, 44, 91, 350].map(windOf), ["north", "north-east", "east", "north"]);
-});
-
-test("a phone lying flat looks down; stood up, at the horizon; tipped back, up", () => {
-    near(behind({ alpha: 0, beta: 0, gamma: 0 }, 0, 0).ahead, [0, 0, -1]);
-    const upright = behind({ alpha: 0, beta: 90, gamma: 0 }, 0, 0);
-    near(upright.ahead, NORTH);
-    near(upright.up, UP);
-    near(upright.right, EAST);
-    assert.equal(Math.round(altOf(behind({ alpha: 0, beta: 130, gamma: 0 }, 0, 0).ahead)), 40);
-});
-
-test("turned to the left it looks west; on its side, the top of the picture is still up", () => {
-    near(behind({ alpha: 90, beta: 90, gamma: 0 }, 0, 0).ahead, WEST);
-    near(behind({ alpha: 0, beta: 90, gamma: 0 }, 0, 180).ahead, SOUTH);
-    // (its own left edge at the bottom: turned a quarter anticlockwise, which the browser calls 90)
-    const side = behind({ alpha: 90, beta: 0, gamma: -90 }, 90, 0);
-    near(side.up, UP);
-    near(side.right, [side.ahead[1], -side.ahead[0], 0]);
 });
 
 test("a level view has the horizon level, and puts what's ahead in the middle", () => {
@@ -47,14 +29,6 @@ test("a level view has the horizon level, and puts what's ahead in the middle", 
     assert.ok(onScreen(toward(300, -35), b, view).front < 0);
     assert.ok(Math.abs(wayTo(toward(120, 80), b) + Math.PI / 2) < 1e-6);
 });
-
-test("steadying goes partway there, and stays square", () => {
-    const [from, to] = [levelAt(10, 0), levelAt(30, 0)];
-    const b = steadied(from, to, 0.5);
-    assert.ok(Math.abs(azOf(b.ahead) - 20) < 0.01);
-    assert.ok(Math.abs(b.right[0] * b.up[0] + b.right[1] * b.up[1] + b.right[2] * b.up[2]) < 1e-12);
-});
-
 
 test("the pole star stands north, as high as the latitude, all night", () => {
     const t = skyOver(new Date("2026-12-26T15:00:00Z"), TOWN).turn;
