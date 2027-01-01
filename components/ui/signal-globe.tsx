@@ -947,7 +947,7 @@ export const SignalGlobe = () => {
                 {/* The view from the ISS, live */}
                 <AnimatePresence>{issLive && <IssLive onClose={() => setIssLive(false)} />}</AnimatePresence>
 
-                {/* Zoomed in on Kolkata */}
+                {/* Zoomed in: Kolkata or your own sky */}
                 <AnimatePresence>
                     {home &&
                         (station === "you" && yourPlace ? (
