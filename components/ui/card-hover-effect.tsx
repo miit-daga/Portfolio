@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { TerminalReel } from "./terminal-reel";
 import { CardBackdrop } from "./card-backdrop";
 import { useTilt } from "@/lib/use-tilt";
+import { CardTitle, CardDescription } from "./card-hover-effect-publications";
 import type { Reel } from "@/constants/project-reels";
 
 export type ProjectItem = {
@@ -425,41 +426,3 @@ const LANG_COLORS: Record<string, string> = {
 function langColor(lang: string): string {
   return LANG_COLORS[lang] || "#6e7681";
 }
-
-export const CardTitle = ({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) => {
-  return (
-    <h4
-      className={cn(
-        "font-display text-zinc-100 font-bold tracking-wide mt-4 group-hover:text-white transition-colors duration-300",
-        className
-      )}
-    >
-      {children}
-    </h4>
-  );
-};
-
-export const CardDescription = ({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) => {
-  return (
-    <p
-      className={cn(
-        "mt-8 text-zinc-400 tracking-wide leading-relaxed text-sm group-hover:text-zinc-300 transition-colors duration-300",
-        className
-      )}
-    >
-      {children}
-    </p>
-  );
-};
