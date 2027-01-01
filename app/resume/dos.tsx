@@ -5,7 +5,7 @@ import type { Phosphor } from "./pdf-screen";
 import { playModem, playPostBeep } from "./crt-sound";
 import { trackEvent } from "@/lib/track";
 import { LABEL_KEY } from "./floppy";
-import { store } from "./storage";
+import { store } from "@/lib/storage";
 
 // The resume computer's operating system: MIIT-DOS (retro-computer.tsx).
 //   DosBoot    power-on self test, memory count, drives, then C:\> RESUME.EXE

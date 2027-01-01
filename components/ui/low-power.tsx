@@ -6,6 +6,7 @@ import type { SunNow } from "@/app/api/sun/route";
 import { trackEvent } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { ago } from "@/lib/ago";
+import { store } from "@/lib/storage";
 
 // Low power mode: a short glitch, the page's colour drains away, and it stays
 // black and white until the visitor presses the button. What sets it off:
@@ -26,16 +27,6 @@ type Notice = { why: Why; title: string; text: string };
 const SETTLE_MS = 20_000; // nothing by itself this soon after arriving
 const FLARE_HOURS = 6;
 const NOTE_MS = 12_000; // then the notice folds into its button
-
-const stored = (key: string, value?: string) => {
-    try {
-        if (value === undefined) return localStorage.getItem(key);
-        localStorage.setItem(key, value);
-    } catch {
-        /* ignore */
-    }
-    return null;
-};
 
 /** Is the visitor in the middle of something? */
 function busy(lastPress: number) {
@@ -119,17 +110,17 @@ export function LowPower() {
                 return start({ why: "offline", title: "Connection lost.", text: "Running on backup power. What's already loaded still works." });
             }
             if (had || on.current || performance.now() - arrived < SETTLE_MS || busy(lastPress)) return;
-            if (flare && stored("low-power-flare") !== flare.at) {
+            if (flare && store.get("low-power-flare") !== flare.at) {
                 had = true;
-                stored("low-power-flare", flare.at);
+                store.set("low-power-flare", flare.at);
                 return start({ why: "flare", title: `Solar flare, class ${flare.cls}.`, text: `A real one, ${ago(Date.parse(flare.at))}, measured by NOAA. Low power mode.` });
             }
             const now = new Date();
             // (the date it is this night: the same from midnight to 5am)
             const night = now.toDateString();
-            if (now.getHours() < 5 && stored("low-power-night") !== night) {
+            if (now.getHours() < 5 && store.get("low-power-night") !== night) {
                 had = true;
-                stored("low-power-night", night);
+                store.set("low-power-night", night);
                 start({ why: "night", title: "Night shift.", text: `It's ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} where you are. Low power mode.` });
             }
         };

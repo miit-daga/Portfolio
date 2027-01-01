@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { answeredSince, tally, type Backend, type Part } from "@/lib/backend";
 import { gsap, riseWords, useMotion } from "@/lib/motion";
 import { CROWD, ON_CALL, RUSH, SHIFT_S, mend, planShift, sayDown, strike, verdict } from "@/lib/on-call";
+import { store } from "@/lib/storage";
 
 // A minute on call: what goes wrong, when, and how whoever took it did.
 
@@ -11,20 +12,8 @@ const COUNT_IN_S = 3;
 type Now = { left: number; answered: number; fixed: number };
 type Shift = ReturnType<typeof useShift>;
 
-const readBest = () => {
-    try {
-        return Number(localStorage.getItem(BEST)) || 0;
-    } catch {
-        return 0;
-    }
-};
-function keepBest(v: number) {
-    try {
-        localStorage.setItem(BEST, String(v));
-    } catch {
-        // (not remembered, then)
-    }
-}
+const readBest = () => Number(store.get(BEST)) || 0;
+const keepBest = (v: number) => store.set(BEST, String(v));
 
 export function useShift(b: Backend, visitors: RefObject<number>, putRight: () => void, look: () => void) {
     const [state, setState] = useState<"off" | "on" | "over">("off");

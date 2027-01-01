@@ -9,7 +9,7 @@ import type { CuratedRepo } from "@/constants/projects";
 import { saveContact } from "@/components/ui/contact-actions";
 import { playAlienChirps } from "./crt-sound";
 import { Snake } from "./snake";
-import { store } from "./storage";
+import { store } from "@/lib/storage";
 import { useSelection } from "./selection";
 import { SwapText } from "@/components/ui/copied-swap";
 import { MatchDisk } from "./match-disk";
