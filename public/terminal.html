@@ -4393,7 +4393,7 @@
             }
 
             // Strip any user@host: prefix; the local name is what matters here.
-            const source = tokens[0].split(':').pop().split('/').pop().toLowerCase();
+            const source = tokens[0].split(':').pop().replace(/\/+$/, '').split('/').pop().toLowerCase();
 
             if (source === 'resume.pdf' || source === 'resume') {
                 SoundFX.enter();
@@ -4418,7 +4418,7 @@
                 return;
             }
 
-            if (SCP_DIRS.includes(source.replace(/\/$/, ''))) {
+            if (SCP_DIRS.includes(source)) {
                 SoundFX.error();
                 await typeRaw(`<span class="error-text">scp: ${escapeHtml(source)}: not a regular file (use -r, which I have not implemented)</span>`);
                 return;
