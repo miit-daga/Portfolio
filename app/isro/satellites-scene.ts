@@ -5,6 +5,7 @@ import { starPoints } from "@/app/arcade/space";
 import { sun as sunAt } from "@/lib/iss-pass";
 import type { Category } from "@/lib/isro/satellites";
 import { keepsPace, lapOf, placeAt, R_KM, RAD, starsTurn, toScene, whereAt, type Live } from "./orbits";
+import { sayGlobeIn } from "./headed-for";
 import { buildClose } from "./satellites-close";
 import { buildLights, buildLoops, buildMarks, buildMoonlight, buildTails, colourOf } from "./satellites-lights";
 import { buildTrail, type Trail } from "./trail";
@@ -256,7 +257,10 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
         s.simT += (t - s.last) * (t - s.last > 1000 ? Math.min(1, s.speed) : s.speed);
         s.last = t;
         if (wantSharp || s.selected !== null || camera.position.length() < 8) sharpen();
-        if (!settledAt && starsIn && earth.ready()) settledAt = t;
+        if (!settledAt && starsIn && earth.ready()) {
+            settledAt = t;
+            sayGlobeIn(); // (what's further down can start)
+        }
         // (this also carries on the glide after a drag)
         controls.update();
         if (still(s, t)) return;

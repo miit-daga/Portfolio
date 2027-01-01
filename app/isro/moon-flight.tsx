@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { SkipFlight, refreshAsPageGrows, useFits } from "@/components/ui/scroll-flight";
 import { FILM, frameAt, STOPS } from "./film";
 import { dayAt } from "./flight-day";
+import { whenHeadedFor } from "./headed-for";
 import type { Frame, Spot } from "./moon-flight-scene";
 
 // Chandrayaan-3, flown by the scroll: the screen holds still and the page's scroll
@@ -11,7 +12,7 @@ import type { Frame, Spot } from "./moon-flight-scene";
 // ./moon-flight-scene.ts, to scale, and ./landing-scene.ts). Computers with a
 // mouse or trackpad only, and not under reduced motion: elsewhere the section isn't
 // there, and the replay below it (./journeys.tsx) tells the same story. Its code and
-// pictures come as the visitor gets near.
+// pictures come once the globe above is in, or as the visitor sets off down the page.
 
 const km = (n: number) => (n < 1000 ? Math.round(n) : n < 10_000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100).toLocaleString("en-US");
 /** The height, in words: finer as it comes down. */
@@ -124,7 +125,11 @@ export function MoonFlight() {
             const warm = window.setInterval(() => {
                 if (!scene.ready()) return;
                 window.clearInterval(warm);
-                if (!near) scene.warm();
+                // (set off only just now, it may be on the screen already, not yet flying: then
+                // it's warmed all the same, and its own picture put back before the screen is drawn)
+                if (near && flight.s > 0) return;
+                scene.warm();
+                paint();
             }, 200);
 
             const still = refreshAsPageGrows(ScrollTrigger);
@@ -146,9 +151,11 @@ export function MoonFlight() {
             },
             { rootMargin: "150% 0px" },
         );
-        io.observe(el);
+        // (the picture fades in from "top 80%", so that's where it's first in sight)
+        const waiting = whenHeadedFor(el, () => io.observe(el), { margin: "0px 0px -20% 0px" });
         return () => {
             gone = true;
+            waiting();
             io.disconnect();
             undo?.();
         };

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { whenHeadedFor } from "./headed-for";
 import { MISSIONS, type Mission, type Scene } from "./missions";
 import { BIG_SUN, BIG_WORLD, CROSSING, LOW_LIFT } from "./replay-ways";
 import type { Label, Rect } from "./replay-scene";
@@ -122,7 +123,7 @@ function run(canvas: HTMLCanvasElement, over: HTMLCanvasElement, live: { current
     const wake = () => {
         if (!raf) raf = requestAnimationFrame(draw);
     };
-    // its code and pictures come once it's within a screen or so
+    // its code and pictures come within a screen or so, once the globe is in or the visitor has set off
     const near = new IntersectionObserver(
         ([e]) => {
             if (!e.isIntersecting) return;
@@ -137,7 +138,7 @@ function run(canvas: HTMLCanvasElement, over: HTMLCanvasElement, live: { current
         },
         { rootMargin: "1000px 0px" },
     );
-    near.observe(canvas);
+    const waiting = whenHeadedFor(canvas, () => near.observe(canvas), { pause: 1000 });
     const io = new IntersectionObserver(([e]) => {
         onScreen = e.isIntersecting;
         if (onScreen) wake();
@@ -147,6 +148,7 @@ function run(canvas: HTMLCanvasElement, over: HTMLCanvasElement, live: { current
         gone = true;
         cancelAnimationFrame(raf);
         io.disconnect();
+        waiting();
         near.disconnect();
         replay?.dispose();
     };

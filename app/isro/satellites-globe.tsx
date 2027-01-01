@@ -4,6 +4,7 @@ import { ecfToLookAngles, json2satrec, type OMMJsonObject } from "satellite.js";
 import { EARTH_MAPS_HALF } from "@/app/arcade/earth";
 import { CATEGORY, SATELLITES, SITES, type Category } from "@/lib/isro/satellites";
 import type { Omm } from "@/app/api/isro/satellites/route";
+import { sayGlobeIn } from "./headed-for";
 import { keepsPace, R_KM, RAD, whereAt, type Live } from "./orbits";
 import { buildSatellites, INSET, type Wish } from "./satellites-scene";
 
@@ -130,6 +131,11 @@ export function SatellitesGlobe() {
             setFailed(true); // (no WebGL here)
         }
     }, [live]);
+
+    // (no satellites, or no WebGL: nothing further down should wait for the globe)
+    useEffect(() => {
+        if (failed) sayGlobeIn();
+    }, [failed]);
 
     // for a low satellite, when it next rises above 10° where the visitor is
     const sel = live?.find((l) => l.sat.norad === selected) ?? null;
