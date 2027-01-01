@@ -139,7 +139,6 @@ const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Land dots, evenly spaced: every 2° cell of land, thinned toward the poles
 const LAND_DOTS: Vec3[] = (() => {
-    if (typeof atob === "undefined") return [];
     const raw = atob(LAND_MASK);
     const dots: Vec3[] = [];
     for (let r = 0; r < LAND_ROWS; r++) {
