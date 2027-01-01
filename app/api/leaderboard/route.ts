@@ -461,7 +461,8 @@ export async function POST(request: Request) {
     data.boards[key] = next;
     // (the daily boards of more than a week ago go)
     for (const k of Object.keys(data.boards)) {
-      if (k.startsWith("assist-daily:") && k.slice(13) < dayKey(new Date(Date.now() - 7 * 86_400_000))) delete data.boards[k];
+      const [g, d] = k.split(":");
+      if (DAILY.has(g as GameKey) && d < dayKey(new Date(Date.now() - 7 * 86_400_000))) delete data.boards[k];
     }
     data.recent = [...data.recent, { ipHash, at: new Date().toISOString() }].slice(-RECENT_CAP);
     await write(data);
