@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { glowTexture, loadTexture, spaceEnvironment } from "@/app/arcade/space";
 import { freeKit, materials } from "./craft-parts";
 import { buildModule, buildRocket } from "./crafts";
-import { flat, KM, MOON, PAD, PAD_DEG, R_MOON, roundEarth, roundMoon, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
+import { flat, KM, MOON, PAD, PAD_DEG, R_MOON, RAD, roundEarth, roundMoon, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
 import { buildSun } from "./landing-scene";
 
 // Five moments of ./moon-flight.tsx from beside the craft: the climb, a burn low over
@@ -12,7 +12,6 @@ import { buildSun } from "./landing-scene";
 // (NASA EOSDIS GIBS: Suomi NPP on 14 July 2023, NOAA-20 on the 18th), the Moon from
 // LROC's map.
 
-const RAD = Math.PI / 180;
 const mix = THREE.MathUtils.lerp;
 const EARTH = new THREE.Vector3();
 /** A place on the Earth or the Moon, `high` of its own radii from its middle. */
