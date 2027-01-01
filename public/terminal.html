@@ -3155,8 +3155,7 @@
 
         function runSl() {
             return new Promise((resolve) => {
-                const primary = (getComputedStyle(document.documentElement)
-                    .getPropertyValue('--term-primary') || '#2dd4bf').trim();
+                const { primary } = themeColors();
 
                 const layer = document.createElement('div');
                 layer.style.cssText = "position:fixed;inset:0;z-index:9000;pointer-events:none;overflow:hidden;";
