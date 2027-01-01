@@ -383,6 +383,23 @@ const SHEET = {
   boxShadow: "inset 0 0 0 1px rgba(236,227,205,0.16), 0 1px 0 #2c3f54, 0 3px 0 -1px #14222f, 0 4px 0 -1px #2a3c50, 0 6px 0 -2px #111d29, 0 7px 0 -2px #263749, 0 26px 44px -14px rgba(0,0,0,0.8)",
 };
 
+/** The wash that glides from card to card under the pointer. Each grid has its own layoutId. */
+export const HoverBackground = ({ layoutId }: { layoutId: string }) => (
+  <motion.span
+    className="absolute inset-0 h-full w-full block rounded-3xl"
+    layoutId={layoutId}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: 0.2 }}
+    style={{
+      transform: "translateZ(-10px)", // Push background slightly back
+      background:
+        "linear-gradient(to bottom right, rgba(var(--accent-rgb, 45, 212, 191), 0.2), rgba(var(--accent-rgb-2, 59, 130, 246), 0.16), rgba(var(--accent-rgb, 45, 212, 191), 0.08))",
+    }}
+  />
+);
+
 export const Card = ({
   className,
   children,

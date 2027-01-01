@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 import { TerminalReel } from "./terminal-reel";
 import { CardBackdrop } from "./card-backdrop";
 import { useTilt } from "@/lib/use-tilt";
-import { CardTitle, CardDescription } from "./card-hover-effect-publications";
+import { CardTitle, CardDescription, HoverBackground } from "./card-hover-effect-publications";
 import type { Reel } from "@/constants/project-reels";
 
 export type ProjectItem = {
@@ -144,19 +144,7 @@ const TiltCard = ({
         >
           <AnimatePresence>
             {hoveredIndex === idx && (
-              <motion.span
-                className="absolute inset-0 h-full w-full block rounded-3xl"
-                layoutId={`hoverBackground-${groupId}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                style={{
-                  transform: "translateZ(-10px)", // Push background slightly back
-                  background:
-                    "linear-gradient(to bottom right, rgba(var(--accent-rgb, 45, 212, 191), 0.2), rgba(var(--accent-rgb-2, 59, 130, 246), 0.16), rgba(var(--accent-rgb, 45, 212, 191), 0.08))",
-                }}
-              />
+              <HoverBackground layoutId={`hoverBackground-${groupId}`} />
             )}
           </AnimatePresence>
 

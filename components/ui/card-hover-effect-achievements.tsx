@@ -5,7 +5,7 @@ import { CardBackdrop } from "./card-backdrop";
 import { useTilt } from "@/lib/use-tilt";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Card, CardTitle, CardDescription } from "./card-hover-effect-publications";
+import { Card, CardTitle, CardDescription, HoverBackground } from "./card-hover-effect-publications";
 import { AwardPicture, type Award } from "./medal";
 
 type AchievementItem = {
@@ -95,19 +95,7 @@ const TiltCard = ({
                 >
                     <AnimatePresence>
                         {hoveredIndex === idx && (
-                            <motion.span
-                                className="absolute inset-0 h-full w-full block rounded-3xl"
-                                layoutId="hoverBackgroundAchievements"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                transition={{ duration: 0.2 }}
-                                style={{
-                                    transform: "translateZ(-10px)",
-                                    background:
-                                        "linear-gradient(to bottom right, rgba(var(--accent-rgb, 45, 212, 191), 0.2), rgba(var(--accent-rgb-2, 59, 130, 246), 0.16), rgba(var(--accent-rgb, 45, 212, 191), 0.08))",
-                                }}
-                            />
+                            <HoverBackground layoutId="hoverBackgroundAchievements" />
                         )}
                     </AnimatePresence>
                     <div style={{ transform: "translateZ(20px)" }} className="h-full">
