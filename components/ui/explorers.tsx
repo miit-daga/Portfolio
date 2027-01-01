@@ -25,7 +25,7 @@ export function Presence() {
     if (!note) return null;
     return (
         // (on phones it would sit on low power mode's notice: low-power.tsx)
-        <div key={note.at} role="status" className="[[data-low-power=on]_&]:max-sm:hidden pointer-events-none fixed inset-x-4 top-20 z-[5000] flex justify-center animate-in fade-in slide-in-from-bottom-2 duration-500 sm:bottom-28 sm:top-auto">
+        <div key={note.at} role="status" className="[[data-low-power=on]_&]:max-sm:hidden pointer-events-none fixed inset-x-4 top-20 z-[5000] flex justify-center duration-500 sm:bottom-28 sm:top-auto">
             <p className="rounded-2xl border border-sky-200/25 bg-black/80 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-center text-sky-100 sm:rounded-full">
                 <span aria-hidden className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-sky-200 align-middle shadow-[0_0_6px_rgba(165,214,240,0.9)]" />
                 {note.place === NOWHERE ? "Someone just came aboard" : `Someone in ${note.place} just came aboard`}

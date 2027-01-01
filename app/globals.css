@@ -456,8 +456,7 @@ html[data-solar-view] [data-hide-in-solar-view] {
 }
 
 /* Mission Control's panel opens with a short rise from its button (bottom right).
-   (It used tailwindcss-animate classes, but that plugin isn't loaded, so the
-   panel used to pop in with no motion at all.) */
+   (Written out here: no animation plugin is loaded.) */
 @keyframes mc-enter {
   from {
     opacity: 0;

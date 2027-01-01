@@ -181,10 +181,10 @@ export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) 
             <Dialog.Root open={open} onOpenChange={setOpen}>
                 <Dialog.Portal>
                     {/* Backdrop */}
-                    <Dialog.Overlay className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+                    <Dialog.Overlay className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-sm" />
 
                     {/* Dialog Content */}
-                    <Dialog.Content className="fixed left-[50%] top-[20%] z-[9999] w-full max-w-lg translate-x-[-50%] outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 slide-in-from-top-2 px-4">
+                    <Dialog.Content className="fixed left-[50%] top-[20%] z-[9999] w-full max-w-lg translate-x-[-50%] outline-none px-4">
                         <Dialog.Title className="hidden">Global Command Menu</Dialog.Title>
                         <Dialog.Description className="hidden">Quick navigation, search and actions</Dialog.Description>
 
