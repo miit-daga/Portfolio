@@ -4,8 +4,8 @@ import { gsap, isCalm } from "@/lib/motion";
 // large one, and the sound of it. Only ever when someone asks.
 
 /** How far it moves, in pixels, and for how long, in seconds. */
-export const pushOf = (mag: number) => Math.min(46, 0.35 * 10 ** (mag * 0.255));
-export const lastsOf = (mag: number) => 1.1 + mag * 0.75;
+const pushOf = (mag: number) => Math.min(46, 0.35 * 10 ** (mag * 0.255));
+const lastsOf = (mag: number) => 1.1 + mag * 0.75;
 
 let shaking: gsap.core.Tween | null = null;
 export function shakePage(el: HTMLElement, mag: number) {

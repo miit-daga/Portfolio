@@ -7,7 +7,7 @@ import { globeIn } from "./globe";
 const POP_MS = 1400;
 /** From yellow for the small to red for the great. */
 const inkOf = (mag: number) => `hsl(${Math.max(0, 52 - mag * 8)} 96% ${Math.max(54, 70 - mag * 2)}%)`;
-export const sizeOf = (mag: number, r: number) => (1.6 + Math.max(0, mag) ** 1.75 * 0.62) * Math.max(0.75, r / 380);
+const sizeOf = (mag: number, r: number) => (1.6 + Math.max(0, mag) ** 1.75 * 0.62) * Math.max(0.75, r / 380);
 
 export type Shown = { quakes: Quake[]; /** those before it have happened */ upTo: number; /** when each was lit, on the page's clock */ lit: Map<string, number>; picked: Quake | null; home: Place & { name: string } };
 
