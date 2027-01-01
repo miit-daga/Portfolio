@@ -505,16 +505,9 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     // page's content, the centre of the solar system round it (lib/solar-system.ts:
     // the planets where they really are today, each spinning). Always there,
     // so it no longer rises and sets; the time of day shows in the sky's
-    // colours. (sunPhase stays for reference: 0 at 6 am to 1 at 6 pm.)
-    // Where it is along its day, 0 at sunrise to 1 at sunset
-    const sunPhase = () => {
-      const d = new Date()
-      const h = skyOverride ? hour + 0.5 : d.getHours() + d.getMinutes() / 60
-      return (h - 6) / 12
-    }
+    // colours.
     // its disc, drawn once, the first time it's up (granulation, limb darkening; lib/sun-disc.ts), then scaled
     let sunDisc: HTMLCanvasElement | null = null
-    void sunPhase
     const sunLeft = (w: number, h: number) => {
       const r = Math.min(h * 0.42, w * 0.34)
       return {
