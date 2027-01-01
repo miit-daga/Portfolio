@@ -6,6 +6,7 @@ import { eyeOver, onDisc, type Eye } from "@/lib/globe-view";
 import { gsap, useMotion } from "@/lib/motion";
 import { useHand, useSize } from "@/lib/use-globe";
 import { globeIn, makeGlobe } from "./globe";
+import { SAME_MS } from "./use-eclipses";
 
 // The Moon's shadow going over the Earth: the line its middle takes, where it is now, and
 // the place that was asked for. It can be turned, and pressed anywhere to look from there.
@@ -57,7 +58,10 @@ export function Earth({ crossing, t, place, covered, onPick }: Props) {
     const [come, setCome] = useState(0);
     const size = useSize(box);
     const globe = useMemo(() => size && globeIn(size.w, size.h), [size]);
-    const { over, hand } = useHand(crossing.heart, globe, onPick);
+    // (the same eclipse seen from somewhere else leaves it turned as it was)
+    const first = useRef(crossing);
+    if (Math.abs(crossing.whole.peak - first.current.whole.peak) > SAME_MS) first.current = crossing;
+    const { over, hand } = useHand(first.current.heart, globe, onPick);
     const eye = useMemo(() => eyeOver(over), [over]);
     useMotion(box, (el) => void gsap.from(el, { opacity: 0, duration: 0.7, ease: "power2.out" }));
     useEffect(() => void (canvas.current && setDrawn(makeGlobe(canvas.current, () => setCome((n) => n + 1)))), []);

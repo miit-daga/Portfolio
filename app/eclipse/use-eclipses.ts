@@ -15,7 +15,7 @@ export const DARK: Place[] = [
 
 const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const SAME_MS = 6 * 3_600_000; // no two are as near as this
+export const SAME_MS = 6 * 3_600_000; // no two are as near as this
 /** The next few of the Sun's and the Moon's over a place, and the year the Sun next goes dark there (undefined till it's known). */
 export function useEclipses() {
     const [place, setPlace] = useState<Place>(HOME);
