@@ -121,7 +121,6 @@ export function buildLanding(renderer: THREE.WebGLRenderer, changed: () => void)
         vikram.group.rotation.x = leanAt(t) * RAD;
         sun.target.position.set(0, y + 1.2, z);
         sun.position.copy(GROUND_SUN).multiplyScalar(14).add(sun.target.position);
-        return y;
     };
 
     return {
