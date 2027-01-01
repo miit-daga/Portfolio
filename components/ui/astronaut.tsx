@@ -317,7 +317,8 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
                 onClickBody();
                 return;
             }
-            const s = d.samples;
+            // (only the moves just before letting go: a pointer held still throws nothing)
+            const s = d.samples.filter((m) => now - m.t < 90);
             if (s.length >= 2) {
                 const a = s[0];
                 const z = s[s.length - 1];
