@@ -134,6 +134,28 @@ const SkyPopup = ({ onClose, cardClass, label, children }: { onClose: () => void
   </motion.div>
 )
 
+// The soft edge round a dot of a shooting star's trail: the canvas's own blur, made once
+// for each colour and size. Blurring every dot at every step was most of what a star cost
+const glows = new Map<string, HTMLCanvasElement>()
+const glowOf = (rgb: string, radius: number) => {
+  const r = Math.round(radius * 10) / 10
+  const key = `${rgb} ${r}`
+  let glow = glows.get(key)
+  if (!glow) {
+    const half = Math.ceil(r) + 3
+    glow = document.createElement("canvas")
+    glow.width = glow.height = half * 2
+    const g = glow.getContext("2d")!
+    // the dot itself is drawn off to the side, and only its blur lands here
+    g.shadowColor = `rgb(${rgb})`
+    g.shadowBlur = 2
+    g.shadowOffsetX = half * 4
+    g.beginPath(); g.arc(half - half * 4, half, r, 0, Math.PI * 2); g.fill()
+    glows.set(key, glow)
+  }
+  return glow
+}
+
 export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBackgroundProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const backgroundCanvasRef = useRef<HTMLCanvasElement>(null)
@@ -954,11 +976,17 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
         // (a frame between two steps: as faded as it was)
         if (!steps && ss.life > ss.fadeOutStart) fadeFactor = 1 - (ss.life - 1 - ss.fadeOutStart) / (ss.maxLife - ss.fadeOutStart)
 
+        const rgb = `${ss.color.r}, ${ss.color.g}, ${ss.color.b}`
+        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0
         ss.trail.forEach((p, index) => {
           const trailOpacity = (index / ss.trail.length) * p.opacity * 0.5
           const trailSize = (index / ss.trail.length) * (ss.size * 0.4) + 0.2
-          ctx.shadowColor = `rgba(${ss.color.r}, ${ss.color.g}, ${ss.color.b}, ${trailOpacity})`
-          ctx.shadowBlur = 2; ctx.fillStyle = `rgba(${ss.color.r}, ${ss.color.g}, ${ss.color.b}, ${trailOpacity})`
+          // first the glow, as faint as the canvas's own shadow of a see-through dot, then the dot
+          const glow = glowOf(rgb, trailSize)
+          ctx.globalAlpha = trailOpacity * trailOpacity
+          ctx.drawImage(glow, p.x - glow.width / 2, p.y - glow.height / 2)
+          ctx.globalAlpha = 1
+          ctx.fillStyle = `rgba(${rgb}, ${trailOpacity})`
           ctx.beginPath(); ctx.arc(p.x, p.y, trailSize, 0, Math.PI * 2); ctx.fill()
         })
 
