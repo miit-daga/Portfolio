@@ -102,8 +102,10 @@ async function read(): Promise<Tally> {
         });
         return out;
     }
+    // (a failed read throws: taken for an empty tally, the next save would wipe the file)
+    const raw = await readFile(FILE);
     try {
-        const parsed = JSON.parse((await readFile(FILE)) || "{}");
+        const parsed = JSON.parse(raw || "{}");
         return { days: parsed?.days && typeof parsed.days === "object" ? parsed.days : {} };
     } catch {
         return { days: {} };
