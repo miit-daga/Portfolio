@@ -829,7 +829,7 @@ export function useChaiTime() {
 }
 
 /** Chai, seen from the chair: the front of the mug, and the chai inside, `level` sips of 4 left. */
-export function Mug({ level, hot, pouring }: { level: number; hot: boolean; pouring: boolean }) {
+export function Mug({ level, hot }: { level: number; hot: boolean }) {
     const reduce = useReducedMotion();
     // (the steam comes once the page is running: the server can't know who has asked for less motion)
     const [running, setRunning] = useState(false);
@@ -872,7 +872,6 @@ export function Mug({ level, hot, pouring }: { level: number; hot: boolean; pour
                 level > 0 &&
                 running &&
                 !reduce &&
-                !pouring &&
                 [0, 1, 2].map((i) => (
                     <motion.span
                         key={i}

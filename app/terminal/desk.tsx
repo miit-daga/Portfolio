@@ -964,7 +964,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                     animate={mugDrag ? { x: mugDrag.dx, y: mugDrag.dy } : { x: 0, y: 0 }}
                     transition={mugDrag ? { duration: 0 } : { type: "spring", stiffness: 220, damping: 24 }}
                 >
-                    <Mug level={chai} hot={hot} pouring={false} />
+                    <Mug level={chai} hot={hot} />
                 </motion.div>
 
                 <Drawer
