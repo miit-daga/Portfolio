@@ -322,7 +322,6 @@ function inTheWay(f: Flight) {
     let behind = Infinity;
     for (let i = 0; i < f.active; i++) {
         const k = f.rocks[i];
-        if (!k.live) continue;
         const d = (k.x - f.pos.x) * f.fwd.x + (k.y - f.pos.y) * f.fwd.y + (k.z - f.pos.z) * f.fwd.z;
         if (d < behind) {
             behind = d;
