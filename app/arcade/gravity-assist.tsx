@@ -1151,7 +1151,6 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const onCancel = () => {
             if (phase === "aim") drag = null;
             onUp();
-            if (pullRef.current) pullRef.current.style.opacity = "0";
         };
         const cv = renderer.domElement;
         cv.style.touchAction = "none";
