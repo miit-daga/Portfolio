@@ -158,10 +158,10 @@ function Papers({ phosphor }: Props) {
                             )}
                             {cite && (
                                 <>
-                                    <button type="button" className="underline decoration-dotted" onClick={() => copy(cite.bibtex, `bib${i}`)}>
+                                    <button type="button" onClick={() => copy(cite.bibtex, `bib${i}`)}>
                                         <SwapText id={copied === `bib${i}` ? "copied" : "label"} className="inline-block underline decoration-dotted">{copied === `bib${i}` ? "[copied]" : "[BibTeX]"}</SwapText>
                                     </button>
-                                    <button type="button" className="underline decoration-dotted" onClick={() => copy(cite.apa, `apa${i}`)}>
+                                    <button type="button" onClick={() => copy(cite.apa, `apa${i}`)}>
                                         <SwapText id={copied === `apa${i}` ? "copied" : "label"} className="inline-block underline decoration-dotted">{copied === `apa${i}` ? "[copied]" : "[APA]"}</SwapText>
                                     </button>
                                 </>
