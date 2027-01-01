@@ -187,7 +187,11 @@ async function work() {
     if (working) return;
     working = true;
     for (let job = nextJob(); job; job = nextJob()) {
-        job();
+        try {
+            job();
+        } catch {
+            // (nothing to draw on just now: left for the next asking, and the rest goes on)
+        }
         // (a breath between, for a newer asking to be heard)
         await new Promise((r) => setTimeout(r));
     }
