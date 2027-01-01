@@ -1,6 +1,7 @@
 "use client";
 import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useMedia } from "@/lib/use-media";
 
 export const Reveal = ({
   children,
@@ -12,18 +13,10 @@ export const Reveal = ({
   className?: string;
 }) => {
   const shouldReduceMotion = useReducedMotion();
-  const [isDesktop, setIsDesktop] = useState(false);
-
   // Only run the scroll-reveal on laptop-and-up. On smaller screens sections
   // stack into a tall single column, where `whileInView` can fail to fire and
   // leave a section stuck invisible/blank - so there we render it plainly.
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const update = () => setIsDesktop(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
+  const isDesktop = useMedia("(min-width: 1024px)");
 
   if (!isDesktop || shouldReduceMotion) {
     return <div className={className}>{children}</div>;
