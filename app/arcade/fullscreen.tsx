@@ -46,5 +46,5 @@ export function FullscreenButton() {
 
 /** Leave full screen, if the page is in it (on leaving a game). */
 export function leaveFullscreen() {
-    if (typeof document !== "undefined" && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
 }
