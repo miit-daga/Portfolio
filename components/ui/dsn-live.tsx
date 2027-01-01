@@ -93,7 +93,7 @@ export function DsnLive() {
                         title={dsn ? `${s}, ${WHERE[s]}: talking to ${per(s)} spacecraft right now` : `${s}, ${WHERE[s]}`}
                         className="rounded-full border border-white/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-400"
                     >
-                        {s} <span className="hidden text-neutral-400 sm:inline">{WHERE[s]}</span> <span className="text-neutral-200">{dsn ? per(s) : "·"}</span>
+                        {s} <span className="hidden sm:inline">{WHERE[s]}</span> <span className="text-neutral-200">{dsn ? per(s) : "·"}</span>
                     </span>
                 ))}
             </div>
@@ -123,7 +123,7 @@ export function DsnLive() {
 
             <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.15em] text-neutral-400">
                 NASA&apos;s three dish sites, spaced round the globe so one can always see each spacecraft · the number is who each is talking to now · data from{" "}
-                <a href="https://eyes.nasa.gov/dsn/dsn.html" target="_blank" rel="noopener noreferrer" className="underline decoration-neutral-700 underline-offset-2 hover:text-neutral-400">
+                <a href="https://eyes.nasa.gov/dsn/dsn.html" target="_blank" rel="noopener noreferrer" className="underline decoration-neutral-700 underline-offset-2">
                     DSN Now
                 </a>
             </p>
