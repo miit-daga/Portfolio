@@ -383,7 +383,7 @@ export const Timeline = ({
               style={{
                 width: ROCKET_W,
                 height: ROCKET_H,
-                filter: isMobile ? "none" : `drop-shadow(0 0 6px ${glow(0.5)})`,
+                filter: `drop-shadow(0 0 6px ${glow(0.5)})`,
               }}
             />
           </motion.div>
