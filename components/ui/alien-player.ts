@@ -112,7 +112,7 @@ export function createAlien(canvas: HTMLCanvasElement, place: (x: number) => voi
     const draw = ({ clip, frame }: Shown, much: number) => {
         const { s, f } = m.clips[clip];
         const img = sheets[s];
-        const at = f[((frame % f.length) + f.length) % f.length];
+        const at = f[frame % f.length];
         if (!img || !at || much <= 0) return;
         c.globalAlpha = much;
         c.drawImage(img, at[0], at[1], at[2], at[3], PAD + at[4] * k, at[5] * k, at[2] * k, at[3] * k);
@@ -137,7 +137,7 @@ export function createAlien(canvas: HTMLCanvasElement, place: (x: number) => voi
         if (mixed >= 1) before = null;
         if (!night) return;
         const t = m.clips[shown.clip].t;
-        const [hx, hy, angle] = t[Math.min(t.length - 1, Math.round(shown.frame) % t.length)];
+        const [hx, hy, angle] = t[Math.round(shown.frame) % t.length];
         torch(c, PAD + hx * m.w * k, hy * TALL, angle);
     };
 
