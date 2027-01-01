@@ -94,6 +94,7 @@ const LIGHT =
 /** The vinyl's movements: out of its sleeve and up to speed as a turntable is, and slowing to a stop before it goes back. */
 function useVinyl(disc: Canvas, slide: React.RefObject<HTMLDivElement | null>, on: boolean) {
     const spin = useRef<gsap.core.Tween | null>(null);
+    const out = useRef(false); // (whether the vinyl has been brought out to play)
     useEffect(() => {
         spin.current = gsap.to(disc.current, { rotation: 360, duration: 1.8, ease: "none", repeat: -1, paused: true });
         // (it comes partway out as the page opens)
@@ -102,7 +103,8 @@ function useVinyl(disc: Canvas, slide: React.RefObject<HTMLDivElement | null>, o
     }, [disc, slide]);
     useEffect(() => {
         const [turn, calm] = [spin.current, isCalm()];
-        if (!turn || (!on && turn.paused())) return;
+        if (!turn || (!on && !out.current)) return;
+        out.current = on;
         gsap.to(slide.current, { xPercent: on ? 0 : IN_SLEEVE, duration: calm ? 0 : 1.1, delay: on || calm ? 0 : 0.7, ease: "power3.inOut", overwrite: true });
         if (calm) return;
         // (from all but still: at exactly 0, GSAP makes up the wait in one jump)
