@@ -126,7 +126,6 @@ function loadMap(file: string, w: number): Promise<Map> {
             g.drawImage(img, 0, 0, w, w / 2);
             resolve({ w, h: w / 2, d: g.getImageData(0, 0, w, w / 2).data });
         };
-        img.onerror = reject;
         img.src = ASSET + file;
         img.decode().then(ready, reject);
     });
@@ -160,8 +159,7 @@ function makeTable(size: number, tilt: number): Table {
             k++;
         }
     }
-    t.idx = t.idx.slice(0, k);
-    return { ...t, nx: t.nx.slice(0, k), ny: t.ny.slice(0, k), nz: t.nz.slice(0, k), lat: t.lat.slice(0, k), lon: t.lon.slice(0, k), edge: t.edge.slice(0, k) };
+    return { ...t, idx: t.idx.slice(0, k), nx: t.nx.slice(0, k), ny: t.ny.slice(0, k), nz: t.nz.slice(0, k), lat: t.lat.slice(0, k), lon: t.lon.slice(0, k), edge: t.edge.slice(0, k) };
 }
 
 /**
@@ -978,7 +976,6 @@ export function createSolarSystem() {
                     const at = spot(`marker:${p.spec.name}`, text, [o, { ...o, y: o.y + (o.y > h / 2 ? -14 : 14) }, { ...o, y: o.y + (o.y > h / 2 ? -28 : 28) }], true);
                     label(c, text, at.x, at.y, at.align, 0.5 * k * at.alpha);
                 }
-                c.textAlign = "left";
             };
             // what's pointed at, if anything: the nearest planet or spacecraft under the pointer,
             // or a Voyager's arrow; everything else's label fades away meanwhile
@@ -1036,7 +1033,7 @@ export function createSolarSystem() {
                         { x: p.x - p.r - 6, y: p.y - p.r - 2, align: "right" },
                         { x: p.x - p.r - 6, y: p.y + p.r + 10, align: "right" },
                     ],
-                    p.spec.name === "Earth" || !!hovered,
+                    p.spec.name === "Earth" || hovered,
                 );
                 if (!at) continue;
                 const { x: lx, y: ly, align } = at;
@@ -1051,7 +1048,6 @@ export function createSolarSystem() {
                     const text = `${p.fromEarthAu.toFixed(2)} AU from Earth ${when} · light ${mins < 60 ? `${Math.round(mins)} min` : `${(mins / 60).toFixed(1)} h`} · click for a fact`;
                     more(lines(text, { x: lx, y: ly + 13, align }), "rgba(148,163,184,0.95)");
                 }
-                c.textAlign = "left";
             }
             // the spacecraft: named faintly, and more on hover; labels to the side away from the Earth
             const ex = (earth as Placed | null)?.x ?? 0;
@@ -1068,7 +1064,7 @@ export function createSolarSystem() {
                 const short = d.spec.name === "James Webb Space Telescope" && !hovered ? "JWST" : d.spec.name;
                 const near: Spot = leftSide ? { x: d.x - 8, y: d.y - 5, align: "right" } : { x: d.x + 8, y: d.y - 5, align: "left" };
                 const far: Spot = leftSide ? { x: d.x + 8, y: d.y - 5, align: "left" } : { x: d.x - 8, y: d.y - 5, align: "right" };
-                const at = spot(d.spec.name, short, [near, { ...near, y: d.y + 12 }, far, { ...far, y: d.y + 12 }], !!hovered);
+                const at = spot(d.spec.name, short, [near, { ...near, y: d.y + 12 }, far, { ...far, y: d.y + 12 }], hovered);
                 if (!at) continue;
                 const named = fit(short, at);
                 label(c, short, named.x, named.y, "left", hovered ? 0.98 : 0.42 * at.alpha * others);
