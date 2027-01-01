@@ -432,6 +432,17 @@ export { todayKey } from "./seed";
 
 // ---- noise ------------------------------------------------------------------
 
+/** 3D value noise for a shader: a hash and the noise made of it, under these names. */
+export const noiseGlsl = (hash: string, noise: string) => `
+    float ${hash}(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float ${noise}(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(${hash}(i), ${hash}(i + vec3(1, 0, 0)), f.x), mix(${hash}(i + vec3(0, 1, 0)), ${hash}(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(${hash}(i + vec3(0, 0, 1)), ${hash}(i + vec3(1, 0, 1)), f.x), mix(${hash}(i + vec3(0, 1, 1)), ${hash}(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+    }`;
+
 /**
  * Ken Perlin's improved gradient noise, seeded. `period` makes it repeat
  * every so many units along x and y, for textures that tile.
@@ -589,14 +600,7 @@ export function rockMaterial() {
                 "#include <common>",
                 `#include <common>
                 varying vec3 vRock;
-                float rockHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-                float rockNoise(vec3 x) {
-                    vec3 i = floor(x);
-                    vec3 f = fract(x);
-                    f = f * f * (3.0 - 2.0 * f);
-                    return mix(mix(mix(rockHash(i), rockHash(i + vec3(1, 0, 0)), f.x), mix(rockHash(i + vec3(0, 1, 0)), rockHash(i + vec3(1, 1, 0)), f.x), f.y),
-                               mix(mix(rockHash(i + vec3(0, 0, 1)), rockHash(i + vec3(1, 0, 1)), f.x), mix(rockHash(i + vec3(0, 1, 1)), rockHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-                }
+                ${noiseGlsl("rockHash", "rockNoise")}
                 float rockGrit(vec3 p) { return rockNoise(p * 5.0) * 0.55 + rockNoise(p * 13.0) * 0.3 + rockNoise(p * 31.0) * 0.15; }
                 vec3 rockBump(vec3 pos, vec3 n, vec2 dh, float face) {
                     vec3 sx = normalize(dFdx(pos));
