@@ -2,7 +2,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import Heading from "./Heading";
 import { TelemetryGauge, type GaugeAccent } from "./ui/telemetry-gauge";
-import { accentVars, getSection } from "@/constants/sections";
+import { accentVars, getSection, type SectionMeta } from "@/constants/sections";
 import { scrollToSection } from "@/lib/scroll-to-section";
 
 // Education as a launch: school was the pad and the first stage, VIT the orbit.
@@ -76,12 +76,45 @@ const WHILE_STUDYING = [
 
 const COURSEWORK = ["Backend engineering", "DBMS", "Cloud computing", "AI / ML"];
 
+const DRAW = 1.8;
+/** Each marker lights as the trail reaches it. */
+const lit = (i: number) => (i / (STAGES.length - 1)) * DRAW * 0.92;
+
+/** The planned path, then the flown one drawing over it. Upright (phones), the
+ *  box is stretched to the rows, so the strokes must not scale with it. */
+function Trail({ id, d, section, reduce, upright }: { id: string; d: string; section: SectionMeta; reduce: boolean | null; upright?: boolean }) {
+    const effect = upright ? "non-scaling-stroke" : undefined;
+    return (
+        <>
+            <defs>
+                <linearGradient id={id} x1="0" y1={upright ? "1" : "0"} x2={upright ? "0" : "1"} y2="0">
+                    <stop offset="0" stopColor={section.hex} stopOpacity="0.25" />
+                    <stop offset="1" stopColor={section.light} stopOpacity="1" />
+                </linearGradient>
+            </defs>
+            <path d={d} fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth="2" strokeDasharray="3 8" strokeLinecap="round" vectorEffect={effect} />
+            <motion.path
+                d={d}
+                fill="none"
+                stroke={`url(#${id})`}
+                strokeWidth="3"
+                strokeLinecap="round"
+                vectorEffect={effect}
+                initial={reduce ? false : { pathLength: 0 }}
+                whileInView={{ pathLength: 1 }}
+                viewport={{ once: true, margin: "-80px" }}
+                transition={{ duration: DRAW, ease: [0.45, 0, 0.2, 1] }}
+                style={{ filter: `drop-shadow(0 0 6px rgba(${section.rgb.join(",")},0.55))` }}
+            />
+        </>
+    );
+}
+
 export function Education() {
     const reduce = useReducedMotion();
     const section = getSection("education");
     const accent: GaugeAccent = { hex: section.hex, light: section.light, rgb: section.rgb };
     const rgb = section.rgb.join(",");
-    const DRAW = 1.8;
 
     return (
         <div className="relative w-full overflow-clip py-16" id="education" style={accentVars(section)}>
@@ -91,26 +124,7 @@ export function Education() {
                 {/* ---------------- Trajectory ---------------- */}
                 <div className="relative">
                     <svg viewBox="0 0 1000 200" className="hidden h-auto w-full overflow-visible md:block" aria-hidden>
-                        <defs>
-                            <linearGradient id="edu-trail" x1="0" y1="0" x2="1" y2="0">
-                                <stop offset="0" stopColor={section.hex} stopOpacity="0.25" />
-                                <stop offset="1" stopColor={section.light} stopOpacity="1" />
-                            </linearGradient>
-                        </defs>
-                        {/* The planned path, then the flown one drawing over it */}
-                        <path d={PATH} fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth="2" strokeDasharray="3 8" strokeLinecap="round" />
-                        <motion.path
-                            d={PATH}
-                            fill="none"
-                            stroke="url(#edu-trail)"
-                            strokeWidth="3"
-                            strokeLinecap="round"
-                            initial={reduce ? false : { pathLength: 0 }}
-                            whileInView={{ pathLength: 1 }}
-                            viewport={{ once: true, margin: "-80px" }}
-                            transition={{ duration: DRAW, ease: [0.45, 0, 0.2, 1] }}
-                            style={{ filter: `drop-shadow(0 0 6px rgba(${rgb},0.55))` }}
-                        />
+                        <Trail id="edu-trail" d={PATH} section={section} reduce={reduce} />
                         {/* Launch pad under the first marker */}
                         <g stroke="rgba(148,163,184,0.5)" strokeWidth="2" strokeLinecap="round">
                             <path d="M 44 190 L 96 190" />
@@ -124,8 +138,7 @@ export function Education() {
                                     initial={reduce ? false : { opacity: 0, scale: 0.4 }}
                                     whileInView={{ opacity: 1, scale: 1 }}
                                     viewport={{ once: true, margin: "-80px" }}
-                                    // Each marker lights as the trail reaches it
-                                    transition={{ duration: 0.4, delay: reduce ? 0 : (i / (STAGES.length - 1)) * DRAW * 0.92 }}
+                                    transition={{ duration: 0.4, delay: reduce ? 0 : lit(i) }}
                                     style={{ transformOrigin: `${s.at.x}px ${s.at.y}px`, transformBox: "view-box" }}
                                 >
                                     {orbit && (
@@ -149,7 +162,7 @@ export function Education() {
                                     initial={reduce ? false : { opacity: 0, y: 8 }}
                                     whileInView={{ opacity: 1, y: 0 }}
                                     viewport={{ once: true, margin: "-80px" }}
-                                    transition={{ duration: 0.45, delay: reduce ? 0 : (i / (STAGES.length - 1)) * DRAW * 0.92 + 0.15 }}
+                                    transition={{ duration: 0.45, delay: reduce ? 0 : lit(i) + 0.15 }}
                                     data-sky-avoid
                                     className={
                                         // Pinned beside its marker. The orbit label sits above it:
@@ -180,26 +193,7 @@ export function Education() {
                     <div className="relative mt-8 md:hidden">
                         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
                             {/* its own gradient: the desktop one is in a hidden svg on phones */}
-                            <defs>
-                                <linearGradient id="edu-trail-phone" x1="0" y1="1" x2="0" y2="0">
-                                    <stop offset="0" stopColor={section.hex} stopOpacity="0.25" />
-                                    <stop offset="1" stopColor={section.light} stopOpacity="1" />
-                                </linearGradient>
-                            </defs>
-                            <path d={PHONE_PATH} fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth="2" strokeDasharray="3 8" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                            <motion.path
-                                d={PHONE_PATH}
-                                fill="none"
-                                stroke="url(#edu-trail-phone)"
-                                strokeWidth="3"
-                                strokeLinecap="round"
-                                vectorEffect="non-scaling-stroke"
-                                initial={reduce ? false : { pathLength: 0 }}
-                                whileInView={{ pathLength: 1 }}
-                                viewport={{ once: true, margin: "-80px" }}
-                                transition={{ duration: DRAW, ease: [0.45, 0, 0.2, 1] }}
-                                style={{ filter: `drop-shadow(0 0 6px rgba(${rgb},0.55))` }}
-                            />
+                            <Trail id="edu-trail-phone" d={PHONE_PATH} section={section} reduce={reduce} upright />
                         </svg>
                         {/* newest at the top: the orbit, then stage 2, then the launch */}
                         <div className="relative flex flex-col-reverse">
@@ -216,7 +210,7 @@ export function Education() {
                                             initial={reduce ? false : { opacity: 0, scale: 0.4 }}
                                             whileInView={{ opacity: 1, scale: 1 }}
                                             viewport={{ once: true, margin: "-80px" }}
-                                            transition={{ duration: 0.4, delay: reduce ? 0 : (i / (STAGES.length - 1)) * DRAW * 0.92 }}
+                                            transition={{ duration: 0.4, delay: reduce ? 0 : lit(i) }}
                                         >
                                             <svg width="64" height="40" viewBox="-32 -20 64 40" className="block overflow-visible">
                                                 {orbit && <ellipse cx="0" cy="0" rx="26" ry="9" fill="none" stroke={section.light} strokeOpacity="0.6" strokeWidth="1.5" transform="rotate(-14)" />}
@@ -237,7 +231,7 @@ export function Education() {
                                             initial={reduce ? false : { opacity: 0, y: 8 }}
                                             whileInView={{ opacity: 1, y: 0 }}
                                             viewport={{ once: true, margin: "-80px" }}
-                                            transition={{ duration: 0.45, delay: reduce ? 0 : (i / (STAGES.length - 1)) * DRAW * 0.92 + 0.15 }}
+                                            transition={{ duration: 0.45, delay: reduce ? 0 : lit(i) + 0.15 }}
                                         >
                                             <p className="font-mono text-[11px] uppercase tracking-[0.14em]" style={{ color: section.light }}>
                                                 <span className="block">{s.tag}</span>
