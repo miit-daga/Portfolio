@@ -1439,6 +1439,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         return () => {
             window.clearTimeout(giveUp);
             window.clearTimeout(restGiveUp);
+            hintJob++;
             cancelAnimationFrame(raf);
             pause.dispose();
             haloMat.dispose();
