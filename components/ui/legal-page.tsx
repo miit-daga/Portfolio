@@ -5,7 +5,7 @@ import { PageHead } from "./page-head";
 // The layout of the site's privacy policy and terms (app/privacy, app/terms):
 // the engineering log's plain page, with headed sections.
 
-export const LEGAL_UPDATED = "31 December 2026";
+const LEGAL_UPDATED = "31 December 2026";
 
 export function LegalPage({ title, intro, children }: { title: string; intro: React.ReactNode; children: React.ReactNode }) {
     return (
