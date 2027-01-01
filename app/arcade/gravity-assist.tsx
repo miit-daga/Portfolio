@@ -20,7 +20,7 @@ import { makeQuality } from "./quality";
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
 import { PLANET_AIR, PLANET_MAPS, noiseGlsl, alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, rush, startSharpening, warm } from "./space";
 import { SUN_VERT, diskFrag, photonRing } from "./worlds";
-import { KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe } from "./assist-sim";
+import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe } from "./assist-sim";
 
 // Gravity Assist: send a probe from Earth to another world, bending its path
 // round the planets on the way. Drag back from anywhere to aim (the further,
@@ -846,7 +846,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 f.acc += dt * f.rate;
                 while (f.acc > 0 && f.p.state === "flying") {
                     step(level, f.p);
-                    f.acc -= 1 / 120;
+                    f.acc -= DT;
                     if (++f.k % 3 === 0) path.push(f.p.x, 0.05, -f.p.y);
                 }
             } else {
@@ -1336,7 +1336,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 const wasEarly = probe.early;
                 while (stepAcc > 0 && probe.state === "flying") {
                     step(level, probe);
-                    stepAcc -= 1 / 120;
+                    stepAcc -= DT;
                     if (++sinceTrail >= 3) {
                         sinceTrail = 0;
                         path.push(probe.x, 0.05, -probe.y);
