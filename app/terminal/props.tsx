@@ -633,6 +633,13 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
                 setState("error");
                 return;
             }
+            // It shows in amber over the station, as a signature made from the main page does
+            try {
+                const mine = JSON.parse(localStorage.getItem("guestbook-mine") || "[]");
+                localStorage.setItem("guestbook-mine", JSON.stringify([...mine, data?.entry?.id].filter(Boolean).slice(-20)));
+            } catch {
+                /* ignore */
+            }
             setSent((s) => [...s, message]);
             setText("");
             setState("sent");
