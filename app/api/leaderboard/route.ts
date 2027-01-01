@@ -255,7 +255,7 @@ export async function POST(request: Request) {
   // The daily boards take today's (or yesterday's, for a late evening)
   let day: string | undefined;
   if (DAILY.has(game) && game !== "assist-daily") {
-    if (!isDayKey(rawDay) || (rawDay !== today() && rawDay !== yesterday())) {
+    if (rawDay !== today() && rawDay !== yesterday()) {
       return NextResponse.json({ error: "That day's board has closed." }, { status: 400 });
     }
     day = rawDay;
@@ -327,7 +327,7 @@ export async function POST(request: Request) {
   }
   // The mission of the day: fly the shot again, and time it here
   if (game === "assist-daily") {
-    if (!isDayKey(rawDay) || (rawDay !== today() && rawDay !== yesterday())) {
+    if (rawDay !== today() && rawDay !== yesterday()) {
       return NextResponse.json({ error: "That mission of the day has closed." }, { status: 400 });
     }
     day = rawDay;
