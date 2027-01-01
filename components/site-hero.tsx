@@ -1,6 +1,6 @@
 "use client";
 // The first screen after the entry, and what floats over every section: the first
-// of the page's two chunks (app/page.tsx), so the hero doesn't wait for the
+// of the page's two chunks (components/home.tsx), so the hero doesn't wait for the
 // sections below it (components/site-sections.tsx).
 export { default as Hero } from "@/components/Hero";
 export { warmHero } from "@/components/hero-warm";

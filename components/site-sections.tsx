@@ -15,7 +15,7 @@ import { SectionDivider } from "@/components/ui/section-divider";
 import { Reveal } from "@/components/ui/reveal";
 import { Fragment as Collectible } from "@/components/ui/collectibles";
 
-// Everything below the hero, in one chunk that app/page.tsx loads after the
+// Everything below the hero, in one chunk that components/home.tsx loads after the
 // hero's (components/site-hero.tsx), and shows a part at a time when it can, so
 // building it never holds up the entry or the hero.
 
