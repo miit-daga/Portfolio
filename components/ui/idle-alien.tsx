@@ -116,11 +116,23 @@ export const IdleAlien = () => {
         events.forEach((ev) => window.addEventListener(ev, onActivity, { passive: true }));
 
         const isNight = () => kolkataNow().mood.label === "probably asleep";
+        // After a failed fetch, longer each time before the next: not once a second for ever
+        let pause = 5000;
+        let retryAt = 0;
+        const fetchHim = async (dark: boolean) => {
+            if (Date.now() < retryAt) return false;
+            const here = await loadAlien(dark);
+            if (!here) {
+                retryAt = Date.now() + pause;
+                pause = Math.min(pause * 2, 300_000);
+            }
+            return here;
+        };
         const beginVisit = async () => {
             const dark = isNight();
             if (coming) return;
             coming = true;
-            const here = await loadAlien(dark);
+            const here = await fetchHim(dark);
             coming = false;
             if (!here) return;
             // (gone back to work while his pictures were on their way)
@@ -139,7 +151,7 @@ export const IdleAlien = () => {
             const p = phaseRef.current;
             if (p === "hidden" && !coming) summoned.current = false;
             const quiet = Date.now() - lastActivity.current;
-            if (p === "hidden" && quiet >= FETCH_MS && quiet < IDLE_MS && !document.hidden) void loadAlien(isNight());
+            if (p === "hidden" && quiet >= FETCH_MS && quiet < IDLE_MS && !document.hidden) void fetchHim(isNight());
             if (p === "hidden" && quiet >= IDLE_MS && !document.hidden) {
                 void beginVisit();
             } else if (p === "idle" && Date.now() - idleSince.current >= (summoned.current ? SUMMONED_STAY_MS : BEAM_AFTER_MS)) {
@@ -150,6 +162,7 @@ export const IdleAlien = () => {
         const onSummon = () => {
             if (phaseRef.current !== "hidden") return;
             summoned.current = true;
+            retryAt = 0; // (asked for by name: try now)
             void beginVisit();
         };
         window.addEventListener("alien-summon", onSummon);
