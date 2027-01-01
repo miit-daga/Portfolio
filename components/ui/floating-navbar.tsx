@@ -277,8 +277,6 @@ export const FloatingNav = ({
     return () => clearTimeout(id);
   }, [activeSection]);
 
-  // The on-site resume page (lib/resume.ts), not the raw Drive file
-  const resumeLink = RESUME_PAGE;
   const toggleMenu = () => setIsMenuOpen((prev) => !prev);
 
   // In-page links glide via the shared eased window scroll (lib/scroll-to-section)
@@ -589,7 +587,7 @@ export const FloatingNav = ({
 
         <MagneticWrapper strength={0.2}>
           <Link
-            href={resumeLink!}
+            href={RESUME_PAGE}
             target="_blank"
             rel="noopener noreferrer"
             onMouseEnter={() => setPreview("resume")}
@@ -763,7 +761,7 @@ export const FloatingNav = ({
                   transition={{ delay: 0.35 }}
                 >
                   <Link
-                    href={resumeLink!}
+                    href={RESUME_PAGE}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={toggleMenu}
