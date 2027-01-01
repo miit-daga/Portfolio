@@ -18,7 +18,6 @@ const YearRing = dynamic(() => import("@/components/ui/year-ring").then((m) => m
 
 interface AnimatedBackgroundProps {
   children: React.ReactNode
-  className?: string
   isImploding?: boolean
 }
 
@@ -135,7 +134,7 @@ const SkyPopup = ({ onClose, cardClass, label, children }: { onClose: () => void
   </motion.div>
 )
 
-export const AnimatedBackground = ({ children, className, isImploding = false }: AnimatedBackgroundProps) => {
+export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBackgroundProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const backgroundCanvasRef = useRef<HTMLCanvasElement>(null)
   // The still stars, on a layer of their own between the Sun's and the
@@ -1075,7 +1074,7 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
   }, [isImploding])
 
   return (
-    <div className={cn("relative overflow-hidden", className)}>
+    <div className="relative overflow-hidden">
       <canvas
         ref={backgroundCanvasRef}
         data-sky
