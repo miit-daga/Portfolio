@@ -225,7 +225,6 @@ export function Education() {
                                             </svg>
                                         </motion.span>
                                         <motion.div
-                                            data-edu-phone-label
                                             data-sky-avoid
                                             className={right ? "col-start-2 text-left" : "col-start-1 text-right"}
                                             initial={reduce ? false : { opacity: 0, y: 8 }}
