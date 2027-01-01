@@ -112,7 +112,6 @@ export function buildWorld(renderer: THREE.WebGLRenderer, key: WorldKey, radius:
         },
     };
 }
-export type World = ReturnType<typeof buildWorld>;
 
 // ---- the last two stops: the Sun, and a black hole --------------------------
 // Their looks are Gravity Assist's (its disk and photon ring are these; its

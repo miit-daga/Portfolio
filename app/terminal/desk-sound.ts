@@ -240,10 +240,6 @@ export function playSparkle() {
 
 let music: { stop: () => void } | null = null;
 
-export function musicPlaying() {
-    return !!music;
-}
-
 export function playMusic(): boolean {
     const a = audio();
     if (!a || music) return !!music;

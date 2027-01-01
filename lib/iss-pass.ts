@@ -1,4 +1,4 @@
-import { degreesLat, degreesLong, ecfToLookAngles, eciToEcf, gstime, propagate, twoline2satrec } from "satellite.js";
+import { ecfToLookAngles, eciToEcf, gstime, propagate, twoline2satrec } from "satellite.js";
 import { windOf } from "@/lib/telescope";
 
 // When the ISS will next be visible from a place (app/api/iss-pass). It's
@@ -105,18 +105,4 @@ export function visiblePasses(tle: [string, string], lat: number, lon: number, f
         }
     }
     return passes;
-}
-
-/** Where the station is right now, for a sanity check. */
-export function whereNow(tle: [string, string], date = new Date()) {
-    const pv = propagate(twoline2satrec(tle[0], tle[1]), date);
-    const pos = pv?.position;
-    if (!pos) return null;
-    const gd = (() => {
-        const ecf = eciToEcf(pos, gstime(date));
-        const lonR = Math.atan2(ecf.y, ecf.x);
-        const latR = Math.atan2(ecf.z, Math.hypot(ecf.x, ecf.y));
-        return { lat: degreesLat(latR), lon: degreesLong(lonR) };
-    })();
-    return gd;
 }
