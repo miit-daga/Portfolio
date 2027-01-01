@@ -23,13 +23,15 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mon
 
 const baseUrl = "https://miitdaga.in"
 
+const description = "Miit Daga is a software development engineer and team lead in Kolkata, India: backend and full stack with Python, FastAPI, Node.js, PostgreSQL and AWS."
+
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
     default: "Miit Daga · Software Development Engineer, backend and full stack",
     template: "%s | Miit Daga",
   },
-  description: "Miit Daga is a software development engineer and team lead in Kolkata, India: backend and full stack with Python, FastAPI, Node.js, PostgreSQL and AWS.",
+  description,
   icons: {
     icon: "/favicon.ico",
     shortcut: "/favicon.ico",
@@ -44,15 +46,13 @@ export const metadata: Metadata = {
     url: baseUrl,
     siteName: "Miit Daga",
     title: "Miit Daga · Software Development Engineer",
-    description: "Miit Daga is a software development engineer and team lead in Kolkata, India: backend and full stack with Python, FastAPI, Node.js, PostgreSQL and AWS.",
+    description,
     // (the share picture is opengraph-image.jpg, beside this file)
   },
   twitter: {
     card: "summary_large_image",
     site: "@miit_daga",
     creator: "@miit_daga",
-    title: "Miit Daga · Software Development Engineer",
-    description: "Miit Daga is a software development engineer and team lead in Kolkata, India: backend and full stack with Python, FastAPI, Node.js, PostgreSQL and AWS.",
   },
 }
 
