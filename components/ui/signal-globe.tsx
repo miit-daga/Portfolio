@@ -1310,6 +1310,7 @@ function IsroView() {
                         src={img.url}
                         alt=""
                         onLoad={() => setLoaded(true)}
+                        onError={() => setImg("failed")}
                         className="absolute max-w-none transition-opacity duration-300"
                         style={{ width: INSAT.w * k, left: -(INSAT.kx - INSAT.window / 2) * k, top: -(INSAT.ky - INSAT.window / 2) * k, opacity: loaded ? 1 : 0 }}
                     />
