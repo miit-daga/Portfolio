@@ -1159,16 +1159,16 @@ async function frameTimes(sat: Sat): Promise<Date[]> {
 
 function LiveLoop({
     reduce,
-    sat = IODC,
-    lat = BASE.lat,
-    lon = BASE.lon,
-    clockOf = kolkataClock,
+    sat,
+    lat,
+    lon,
+    clockOf,
 }: {
     reduce: boolean | null;
-    sat?: Sat;
-    lat?: number;
-    lon?: number;
-    clockOf?: (d: Date) => string;
+    sat: Sat;
+    lat: number;
+    lon: number;
+    clockOf: (d: Date) => string;
 }) {
     const [frames, setFrames] = useState<{ t: Date; url: string; ok: boolean | null }[]>([]);
     const [idx, setIdx] = useState(0);
@@ -1605,7 +1605,7 @@ function HomeCard({
 
                 {/* The view from orbit, centred on the city: live and moving, or today's sharp one */}
                 <div className="relative overflow-hidden rounded-lg bg-slate-900" style={{ width: IMG, height: IMG }}>
-                    {tab === "live" && (place.kolkata ? <LiveLoop reduce={reduce} /> : sat && <LiveLoop reduce={reduce} sat={sat} lat={place.lat} lon={place.lon} clockOf={localClock} />)}
+                    {tab === "live" && sat && <LiveLoop reduce={reduce} sat={sat} lat={place.lat} lon={place.lon} clockOf={place.kolkata ? kolkataClock : localClock} />}
                     {tab === "isro" && <IsroView />}
                     {tab === "today" && !failed && (
                         <div className="absolute left-0 top-0 origin-top-left" style={{ width: VIEW, height: VIEW, transform: `scale(${scale})` }}>
