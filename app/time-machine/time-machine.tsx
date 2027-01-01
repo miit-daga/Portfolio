@@ -24,11 +24,8 @@ type Version = {
     title: string;
     /** the version's own live site, or null for today */
     url: string | null;
-    /** what the frame loads */
-    frame: string;
     /** a word on getting past its launch screen, if it has one */
     hint?: string;
-    host: string;
     commits: string;
     /** the page's length at 1440 px wide, for the bars */
     height: number;
@@ -41,8 +38,6 @@ const VERSIONS: Version[] = [
         month: "Mar 2025",
         title: "First launch",
         url: "https://portfolio-march-2025-two.vercel.app",
-        frame: "https://portfolio-march-2025-two.vercel.app",
-        host: "portfolio-march-2025-two.vercel.app",
         commits: "9 commits, in a week",
         height: 4586,
         what: "A gradient hero, a short About, projects pulled live from GitHub, and the first publications.",
@@ -52,8 +47,6 @@ const VERSIONS: Version[] = [
         month: "May 2025",
         title: "Work Experience",
         url: "https://portfolio-may-2025-eight.vercel.app",
-        frame: "https://portfolio-may-2025-eight.vercel.app",
-        host: "portfolio-may-2025-eight.vercel.app",
         commits: "14 commits since",
         height: 5826,
         what: "The Work Experience timeline arrives, with publication cards that link out, social icons and a calmer gradient.",
@@ -63,8 +56,6 @@ const VERSIONS: Version[] = [
         month: "Jun 2025",
         title: "The full picture",
         url: "https://portfolio-june-2025-ashen.vercel.app",
-        frame: "https://portfolio-june-2025-ashen.vercel.app",
-        host: "portfolio-june-2025-ashen.vercel.app",
         commits: "19 commits since",
         height: 9624,
         what: "Education, Skills & Achievements and a Contact section join; the site moves to Next.js 15 and gets tuned for phones.",
@@ -74,9 +65,7 @@ const VERSIONS: Version[] = [
         month: "Aug 2025",
         title: "Ready for liftoff",
         url: "https://portfolio-august-2025.vercel.app",
-        frame: "https://portfolio-august-2025.vercel.app",
         hint: "Click Blast off to enter",
-        host: "portfolio-august-2025.vercel.app",
         commits: "7 commits since",
         height: 9764,
         what: "A launch screen with a rocket before the site, analytics, and a faster first paint.",
@@ -86,9 +75,7 @@ const VERSIONS: Version[] = [
         month: "Nov 2025",
         title: "Into the cosmos",
         url: "https://portfolio-november-2025.vercel.app",
-        frame: "https://portfolio-november-2025.vercel.app",
         hint: "Click Begin journey to enter",
-        host: "portfolio-november-2025.vercel.app",
         commits: "18 commits since",
         height: 9889,
         what: "A full redesign: a portrait in the hero, 3D interactions, terminal mode, the Big Crunch easter egg, a 404 game and a back-to-top rocket.",
@@ -98,9 +85,6 @@ const VERSIONS: Version[] = [
         month: "Today",
         title: "Mission control",
         url: null,
-        // (the terminal's embed mode: straight to the site, past the entry screen)
-        frame: "/?embed=1",
-        host: "miitdaga.in",
         commits: "369 commits since",
         height: 15222,
         what: "The crew arcade with three 3D games, Mission Control to ask about my work, live NASA data, the flight-path minimap, and research cards that explain themselves.",
@@ -108,6 +92,9 @@ const VERSIONS: Version[] = [
 ];
 const TALLEST = Math.max(...VERSIONS.map((v) => v.height));
 const DESKTOP = 1440;
+// (today's is this site in the terminal's embed mode: straight to it, past the entry screen)
+const frameOf = (v: Version) => v.url ?? "/?embed=1";
+const hostOf = (v: Version) => v.url?.replace("https://", "") ?? "miitdaga.in";
 
 /** One version, running live, sized as a desktop would see it (or a phone, on a phone). */
 function LiveScreen({ v }: { v: Version }) {
@@ -146,7 +133,7 @@ function LiveScreen({ v }: { v: Version }) {
         <div ref={box} className="relative h-[62vh] overflow-hidden bg-black md:h-[68vh]">
             {size.w > 0 && near && (
                 <iframe
-                    src={v.frame}
+                    src={frameOf(v)}
                     title={v.url ? `miitdaga.in as it was in ${v.month}, running live` : "miitdaga.in as it is today, running live"}
                     onLoad={() => window.setTimeout(() => setLoaded(true), 700)}
                     className="absolute left-0 top-0 origin-top-left border-0"
@@ -315,7 +302,7 @@ export function TimeMachine() {
                         <span className="h-2.5 w-2.5 rounded-full bg-amber-300/70" />
                         <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
                     </span>
-                    <span className="min-w-0 flex-1 truncate rounded-md bg-black/40 px-3 py-1 font-mono text-[11px] text-neutral-400">{v.host}</span>
+                    <span className="min-w-0 flex-1 truncate rounded-md bg-black/40 px-3 py-1 font-mono text-[11px] text-neutral-400">{hostOf(v)}</span>
                     {v.hint && <span className="hidden shrink-0 font-mono text-[10px] uppercase tracking-[0.15em] text-amber-200/80 sm:inline">{v.hint}</span>}
                 </div>
                 {/* (keyed, so moving on starts the next version fresh, and only one runs at a time) */}
