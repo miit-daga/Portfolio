@@ -9,7 +9,7 @@ export const whereOf = (path: string) =>
     path === "/" ? "home" : path.startsWith("/terminal") ? "desk" : path.startsWith("/resume") ? "resume" : path.startsWith("/stats") ? "stats" : "page";
 
 export function ErrorReporter() {
-    const path = usePathname() ?? "/";
+    const path = usePathname();
     useEffect(() => {
         if (path.startsWith("/arcade")) return;
         const where = whereOf(path);
