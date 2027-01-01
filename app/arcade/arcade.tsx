@@ -135,14 +135,9 @@ export function Arcade() {
 
     useEffect(() => {
         const q = new URLSearchParams(window.location.search).get("game");
-        // (the docking game this replaced was ?game=dock)
         if (q === "run" || q === "stack" || q === "assist" || q === "flight") {
             setGame(q);
             trackEvent("arcade_game_open", { game: q, via: "link" });
-        }
-        else if (q === "dock") {
-            setGame("stack");
-            window.history.replaceState(null, "", "/arcade?game=stack");
         }
     }, []);
     // the scores, read again each time a game is closed
