@@ -193,7 +193,6 @@ export function HeroName({ glitching, reduce }: { glitching: boolean; reduce: bo
 
     const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
     const say = () => {
-        if (!canSpeak) return;
         const u = new SpeechSynthesisUtterance(SAY.spoken);
         const voice = window.speechSynthesis.getVoices().find((v) => v.lang === "en-IN");
         if (voice) u.voice = voice;
