@@ -152,12 +152,14 @@ export function useHoloDepth(holoRef: RefObject<HTMLElement | null>) {
         holo.addEventListener("pointerdown", onDown);
         window.addEventListener("pointermove", onMove, { passive: true });
         window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
         document.documentElement.addEventListener("pointerleave", onLeave);
         return () => {
             io.disconnect();
             holo.removeEventListener("pointerdown", onDown);
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
             document.documentElement.removeEventListener("pointerleave", onLeave);
         };
     }, [enabled, holoRef, retarget]);
