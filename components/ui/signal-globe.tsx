@@ -256,6 +256,7 @@ export const SignalGlobe = () => {
         if (!inView) return;
         return subscribeIss(following ? 5000 : 15000, (d) => {
             issRef.current = { lat: d.latitude, lon: d.longitude, alt: d.altitude, vel: d.velocity };
+            redraw.current(); // (with reduced motion nothing else draws it)
         });
     }, [inView, following]);
 
@@ -317,7 +318,12 @@ export const SignalGlobe = () => {
         window.clearTimeout(followTimer.current);
         followUntil.current = on ? performance.now() + FOLLOW_MS : 0;
         setFollowing(on);
-        if (on) followTimer.current = window.setTimeout(() => setFollowing(false), FOLLOW_MS);
+        if (on)
+            followTimer.current = window.setTimeout(() => {
+                setFollowing(false);
+                redraw.current();
+            }, FOLLOW_MS);
+        redraw.current();
     };
 
     // From the command menu: watch the ISS live, or open your own sky
@@ -900,6 +906,9 @@ export const SignalGlobe = () => {
                 break;
             }
         }
+        // With reduced motion there is no loop to finish the arc: take its dot away
+        if (reduce) pingRef.current = null;
+        redraw.current();
         if (!Number.isFinite(best)) return setPing(null); // (it never got there: nothing to report)
         setPing({ ms: Math.round(best) });
         pingTimer.current = window.setTimeout(() => setPing(null), 9000);
@@ -927,6 +936,7 @@ export const SignalGlobe = () => {
                     onPointerLeave={() => {
                         hoverRef.current = null;
                         setHover(null);
+                        redraw.current();
                     }}
                 />
 
