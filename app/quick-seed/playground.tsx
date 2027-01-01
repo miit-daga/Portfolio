@@ -48,7 +48,9 @@ function refsOf(schema: ReturnType<typeof parse>) {
         for (const [field, value] of Object.entries(def?.fields ?? {})) {
             const target = (value as { references?: unknown } | null)?.references;
             if (typeof target !== "string") continue;
-            const [t, column] = target.split(".");
+            // (a table may have a dot in its name; the package reads it from the last one)
+            const dot = target.lastIndexOf(".");
+            const [t, column] = [target.slice(0, dot), target.slice(dot + 1)];
             (refs[table] ??= {})[field] = { table: t, column };
         }
     }
