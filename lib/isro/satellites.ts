@@ -137,9 +137,9 @@ function categoryOf(name: string): Category {
     if (/^INSAT-3D/.test(n)) return "weather";
     if (/^(GSAT|CMS)/.test(n)) return "communication";
     if (/^(IRS|CARTOSAT|OCEANSAT|RESOURCESAT|EOS|RISAT|HYSIS|SCATSAT|EMISAT|SARAL|NISAR)/.test(n)) return "earth";
-    if (/^(ASTROSAT|XPOSAT)/.test(n)) return "science";
+    if (/^(ASTROSAT|XPOSAT|YOUTHSAT)/.test(n)) return "science"; // (YouthSat: ISRO's, with Russia; students took part)
     if (/^(POEM|SDX)/.test(n)) return "tech";
-    if (/^(YOUTHSAT|JUGNU|SRMSAT|PISAT)/.test(n)) return "student";
+    if (/^(JUGNU|SRMSAT|PISAT)/.test(n)) return "student";
     if (/^(FIREFLY|FFLY|LEAP|AFR|TSAT|DRISHTI)/.test(n)) return "private";
     return "other";
 }
