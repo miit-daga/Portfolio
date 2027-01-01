@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { brake, readJson, refuseUnlessAdmin } from "@/lib/guard";
-import { hasKv, kv, kvPipeline } from "@/lib/store";
+import { hasKv, kv, kvPipeline, LOCAL_MEMORY } from "@/lib/store";
+import { dayKey } from "@/lib/utils";
 
 // Crash reports from the site (lib/report-error.ts, and terminal.html's own), so problems show on
 // /stats before anyone has to send a screenshot. Kept: which game, what went
@@ -19,7 +20,6 @@ const MAX_PROBLEMS = 400; // different ones kept in a day
 // where it happened: an arcade game, the arcade page, or another page of the site
 const GAMES = new Set(["assist", "run", "stack", "flight", "arcade", "home", "desk", "resume", "stats", "page", "terminal"]);
 const KINDS = new Set(["crash", "no-webgl", "load-failed", "error", "rejection", "stuck-loading"]);
-const MEMORY = process.env.NODE_ENV !== "production" && process.env.LEADERBOARD_MEMORY === "1";
 const memory = { days: {} as Record<string, Record<string, number>>, latest: [] as string[] };
 
 const BROWSERS: [string, RegExp][] = [
@@ -53,7 +53,7 @@ const clean = (s: unknown, n: number) =>
         .slice(0, n);
 
 export async function POST(request: Request) {
-    if (!MEMORY && !hasKv()) return NextResponse.json({ ok: false }, { status: 503 });
+    if (!LOCAL_MEMORY && !hasKv()) return NextResponse.json({ ok: false }, { status: 503 });
     const body = (await readJson(request, 4_000)) as Record<string, unknown> | null | undefined;
     if (!body) return NextResponse.json({ ok: false }, { status: 400 });
     const game = String(body.game);
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     const problem = `${game}|${kind}|${message}|${browser}`;
     const day = `errors:${at.slice(0, 10)}`;
     const entry = JSON.stringify({ at, game, kind, message, browser });
-    if (MEMORY) {
+    if (LOCAL_MEMORY) {
         const d = (memory.days[at.slice(0, 10)] ??= {});
         d[problem] = (d[problem] ?? 0) + 1;
         memory.latest = [entry, ...memory.latest].slice(0, 50);
@@ -91,8 +91,8 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
     const refused = await refuseUnlessAdmin(request, request.headers.get("x-admin-key"));
     if (refused) return refused;
-    const days = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10));
-    if (MEMORY) return NextResponse.json({ days: memory.days, latest: memory.latest.map((e) => JSON.parse(e)) }, { headers: { "Cache-Control": "no-store" } });
+    const days = Array.from({ length: 14 }, (_, i) => dayKey(Date.now() - i * 86_400_000));
+    if (LOCAL_MEMORY) return NextResponse.json({ days: memory.days, latest: memory.latest.map((e) => JSON.parse(e)) }, { headers: { "Cache-Control": "no-store" } });
     if (!hasKv()) return NextResponse.json({ error: "No Redis configured." }, { status: 503 });
     try {
         const res = await kvPipeline<unknown>([...days.map((d) => ["HGETALL", `errors:${d}`]), ["LRANGE", "errors:latest", 0, 49]]);

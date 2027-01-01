@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import * as A from "astronomy-engine";
 import { Partly, kept } from "@/lib/kept";
 import { hasKv, kv } from "@/lib/store";
+import { dayKey } from "@/lib/utils";
 
 // Where the planets are today, for the solar system in the site's background
 // (lib/solar-system.ts): each one's heliocentric ecliptic longitude (its true
@@ -76,7 +77,7 @@ async function horizons(id: string, day: string, next: string): Promise<{ lon: n
 
 /** Today's tracks from Horizons, kept for the day. `spare`: yesterday's are serving meanwhile. */
 async function fetchCraft(day: string, spare = false): Promise<Craft[]> {
-    const next = new Date(Date.parse(day) + 2 * 86_400_000).toISOString().slice(0, 10);
+    const next = dayKey(Date.parse(day) + 2 * 86_400_000);
     // (one after another: Horizons turns away several at once)
     const out: Craft[] = [];
     for (const c of CRAFT) {
@@ -106,10 +107,10 @@ function fromYesterday(raw: string | null, day: string): Craft[] | null {
 
 async function craftToday(): Promise<Craft[]> {
     const now = Date.now();
-    const day = new Date(now).toISOString().slice(0, 10);
+    const day = dayKey(now);
     if (hasKv()) {
         try {
-            const yesterday = new Date(now - 86_400_000).toISOString().slice(0, 10);
+            const yesterday = dayKey(now - 86_400_000);
             const [kept, before] = await kv<(string | null)[]>(["MGET", craftKey(day), craftKey(yesterday)]);
             if (kept) return JSON.parse(kept) as Craft[];
             const spare = fromYesterday(before, day);

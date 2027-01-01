@@ -1,7 +1,9 @@
 // The arcade's daily seed, shared by the games and the server (no three.js here).
 
+import { dayKey } from "@/lib/utils";
+
 /** Today, in UTC ("2026-09-25"): the key for the arcade's daily games. */
-export const todayKey = () => new Date().toISOString().slice(0, 10);
+export const todayKey = () => dayKey();
 
 /** A random number generator that gives the same sequence for the same key
  * (mulberry32, seeded from the key's hash): the daily games use it so that

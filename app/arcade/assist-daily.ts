@@ -19,11 +19,9 @@
 
 import { KMS, RING_OUTER, racer, type Body, type Level } from "./assist-sim";
 import { PLANETS, distanceKm, longitude, moonLongitude, type Planet } from "./ephemeris";
+import { dayKey } from "@/lib/utils";
 
-/** Today's key, e.g. "2026-09-24", in UTC. */
-export function dayKey(d = new Date()) {
-    return d.toISOString().slice(0, 10);
-}
+export { dayKey };
 export const isDayKey = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 const NAME: Record<Planet, string> = { mercury: "Mercury", venus: "Venus", earth: "Earth", mars: "Mars", jupiter: "Jupiter", saturn: "Saturn", uranus: "Uranus", neptune: "Neptune" };

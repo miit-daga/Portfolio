@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export function GET(request: Request) {
     const asked = new URL(request.url).searchParams.get("day");
     const today = dayKey();
-    const yesterday = dayKey(new Date(Date.now() - 86_400_000));
+    const yesterday = dayKey(Date.now() - 86_400_000);
     const day = asked === yesterday ? yesterday : today;
     return NextResponse.json(
         { day, level: dailyMission(day) },

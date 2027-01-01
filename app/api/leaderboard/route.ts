@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isCrude, plainText } from "@/lib/words";
 import { clientIp, limited, readJson, refuseUnlessAdmin, salt } from "@/lib/guard";
-import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/store";
+import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile, LOCAL_MEMORY } from "@/lib/store";
 import { GAMES, GAME_KEYS, isGameKey, type GameKey } from "@/constants/games";
 import { dailyMission, dayKey, isDayKey } from "@/app/arcade/assist-daily";
 import { LEVELS, fly } from "@/app/arcade/assist-sim";
@@ -112,12 +112,11 @@ type PublicEntry = { name: string; score: number; at: string };
 
 // For trying the boards locally without the gist: LEADERBOARD_MEMORY=1 keeps
 // them in this process's memory instead (never in production)
-const MEMORY = process.env.NODE_ENV !== "production" && process.env.LEADERBOARD_MEMORY === "1";
 let memory: Stored | null = null;
 
 // (anywhere to keep the boards: Redis, the gist, or this process's memory)
 function gistId(): string | undefined {
-  if (MEMORY) return "memory";
+  if (LOCAL_MEMORY) return "memory";
   return storeReady() ? "store" : undefined;
 }
 
@@ -133,7 +132,7 @@ async function hashIp(ip: string): Promise<string> {
 const empty = (): Stored => ({ boards: {}, recent: [] });
 
 async function read(): Promise<Stored> {
-  if (MEMORY) return structuredClone(memory ?? empty());
+  if (LOCAL_MEMORY) return structuredClone(memory ?? empty());
   const raw = await readFile(GIST_FILE);
   if (!raw) return empty();
   try {
@@ -148,7 +147,7 @@ async function read(): Promise<Stored> {
 }
 
 async function write(data: Stored): Promise<void> {
-  if (MEMORY) {
+  if (LOCAL_MEMORY) {
     memory = structuredClone(data);
     return;
   }
@@ -199,7 +198,7 @@ function judge(board: Entry[], { game, name, score, player, ipHash }: { game: Ga
 // that fell off (past the top ten, or past three for one player): removing a
 // named field is safe however many posts land at once, so no post can undo
 // another. The rate limits are Redis counters with expiry, atomic too.
-const REDIS = () => hasKv() && !MEMORY;
+const REDIS = () => hasKv() && !LOCAL_MEMORY;
 type Row = Entry & { id: string };
 const rowsOf = (flat: string[] | null): Row[] => {
   const out: Row[] = [];
@@ -222,7 +221,7 @@ async function redisBoards(keys: string[]): Promise<Row[][]> {
 // The daily mission's board key, for today or yesterday (someone's evening
 // can be the next day in UTC); reading any past day is allowed
 const today = () => dayKey();
-const yesterday = () => dayKey(new Date(Date.now() - 86_400_000));
+const yesterday = () => dayKey(Date.now() - 86_400_000);
 // A daily board, one per day; Gravity Assist's missions, one board each
 const DAILY = new Set<GameKey>(["assist-daily", "run-daily", "stack-daily", "flight-daily"]);
 const isMission = (m: unknown) => typeof m === "string" && /^\d{1,2}$/.test(m) && Number(m) < LEVELS.length;
@@ -465,7 +464,7 @@ export async function POST(request: Request) {
     // (the daily boards of more than a week ago go)
     for (const k of Object.keys(data.boards)) {
       const [g, d] = k.split(":");
-      if (DAILY.has(g as GameKey) && d < dayKey(new Date(Date.now() - 7 * 86_400_000))) delete data.boards[k];
+      if (DAILY.has(g as GameKey) && d < dayKey(Date.now() - 7 * 86_400_000)) delete data.boards[k];
     }
     data.recent = [...data.recent, { ipHash, at: new Date().toISOString() }].slice(-RECENT_CAP);
     await write(data);

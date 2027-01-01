@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { kept } from "@/lib/kept";
+import { dayKey } from "@/lib/utils";
 
 // The newest image from INSAT-3DS, ISRO's weather satellite over the Indian
 // Ocean, for the contact globe's Kolkata close-up (signal-globe.tsx).
@@ -20,7 +21,7 @@ async function newest(day: Date): Promise<string | null> {
     const res = await fetch(LIST, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prod: PRODUCT, st_date: day.toISOString().slice(0, 10), count: 1 }),
+        body: JSON.stringify({ prod: PRODUCT, st_date: dayKey(day), count: 1 }),
         cache: "no-store",
         signal: AbortSignal.timeout(6000),
     });

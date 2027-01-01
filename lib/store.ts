@@ -15,6 +15,9 @@ const kvUrl = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_RES
 const kvToken = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 export const hasKv = () => !!(kvUrl() && kvToken());
 const gistId = () => process.env.LEADERBOARD_GIST_ID || process.env.GUESTBOOK_GIST_ID;
+/** For trying things locally without the live store: LEADERBOARD_MEMORY=1 keeps
+ *  them in this process's memory instead (never in production). */
+export const LOCAL_MEMORY = process.env.NODE_ENV !== "production" && process.env.LEADERBOARD_MEMORY === "1";
 /** Whether there is anywhere to keep things. */
 export const storeReady = () => hasKv() || !!gistId();
 

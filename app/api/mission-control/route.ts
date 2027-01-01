@@ -3,6 +3,7 @@ import { createHash } from "crypto";
 import { FACTS, KNOWLEDGE, PLACES, type SectionId } from "@/lib/mission-control/knowledge";
 import { clientIp, readJson, salt } from "@/lib/guard";
 import { ask, bump, getMany, markAnswered, setFor } from "@/lib/mission-control/chain";
+import { dayKey } from "@/lib/utils";
 
 // Mission Control: a visitor asks about Miit, and the answer comes from the
 // site's own content (lib/mission-control/knowledge.ts) through a chain of free
@@ -169,7 +170,7 @@ export async function POST(req: Request) {
     // a few questions an hour, and a day, for each visitor
     const who = ipHash(clientIp(req));
     const hour = Math.floor(Date.now() / 3_600_000);
-    const day = new Date().toISOString().slice(0, 10);
+    const day = dayKey();
     try {
         const [h, d] = await Promise.all([bump(`mc:rl:h:${who}:${hour}`, 3600), bump(`mc:rl:d:${who}:${day}`, 86400)]);
         if (h > PER_HOUR || d > PER_DAY) {

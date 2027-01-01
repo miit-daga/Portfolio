@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Partly, kept } from "@/lib/kept";
 import { hasKv, kv } from "@/lib/store";
+import { dayKey } from "@/lib/utils";
 
 // What's really happening in space today, for the arcade's daily games:
 // - the asteroids passing Earth today, from NASA's Near Earth Object web
@@ -74,7 +75,7 @@ export async function GET() {
     let out: Today;
     let s = 1800;
     try {
-        out = await spaceOn(new Date().toISOString().slice(0, 10));
+        out = await spaceOn(dayKey());
     } catch (error) {
         if (!(error instanceof Partly)) throw error;
         out = error.value as Today;
