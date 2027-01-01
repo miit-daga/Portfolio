@@ -26,7 +26,7 @@ import type { Reading } from "./reading";
 //   blank     sign the guestbook (the ground station on the main page) by writing to it
 //   alien     the alien's disk: a message, and a clue for the fragment hunt
 
-type Props = { disk: DiskId; phosphor: Phosphor; onDisk: (busy: boolean) => void; onLabel: (name: string) => void; resume: Reading | null; onShow: (m: Match) => void; covered: boolean };
+type Props = { disk: DiskId; phosphor: Phosphor; onDisk: (busy: boolean) => void; onLabel: (name: string) => void; resume: Reading | null; onShow: (m: Match) => void; covered: boolean; ready: boolean };
 
 // Enter on a focused button or link is that one's own, but for the disk just put in
 const theirs = (control: Element) => !control.hasAttribute("data-in");

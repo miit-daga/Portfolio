@@ -367,7 +367,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                             {power && booted && mode === "disk" && floppy && (
                                 <div className="absolute inset-x-0 top-0 bottom-[26px]">
                                     <Suspense fallback={<DiskScreen disk={floppy} phosphor={phosphor} />}>
-                                        <DiskProgram key={`${floppy}-${insertKey}`} disk={floppy} phosphor={phosphor} onDisk={setFloppyBusy} onLabel={setFloppyLabel} resume={reading} onShow={showMatch} covered={help || saver} />
+                                        <DiskProgram key={`${floppy}-${insertKey}`} disk={floppy} phosphor={phosphor} onDisk={setFloppyBusy} onLabel={setFloppyLabel} resume={reading} onShow={showMatch} covered={help || saver} ready={ready} />
                                     </Suspense>
                                 </div>
                             )}
