@@ -3053,7 +3053,7 @@
             base64:       { syn: 'base64 [-d] <text>',       sum: 'Encode, or with -d decode, for real.' },
             sha256sum:    { syn: 'sha256sum <text>',         sum: 'A real SHA-256 digest of the text plus a newline, matching echo text | sha256sum.' },
             tree:         { syn: 'tree',                     sum: 'The home directory, drawn out. Still read-only.' },
-            curl:         { syn: 'curl [-i|-I] [-s] [-X <method>] [-d <data>] <url>', sum: 'Real HTTP. Paths on this origin are fetched directly, so -X and -d work against them. api.github.com and api.wheretheiss.at are proxied read-only; every other host is refused, because browsers cannot fetch arbitrary origins. JSON is pretty-printed. HTML responses are summarised (title, size, first few lines) rather than dumped, since a page of markup is noise here; -i still shows the headers. A payload containing | or ; should be avoided, as this shell has no quoting outside -d.' },
+            curl:         { syn: 'curl [-i|-I] [-s] [-X <method>] [-d <data>] <url>', sum: 'Real HTTP. Paths on this origin are fetched directly, so -X and -d work against them. A short list of public APIs (api.github.com, api.wheretheiss.at, ll.thespacedevs.com, api.spaceflightnewsapi.net, services.swpc.noaa.gov, images-api.nasa.gov, api.sunrise-sunset.org, api.open-meteo.com, api.ipify.org) is proxied read-only; every other host is refused, because browsers cannot fetch arbitrary origins. JSON is pretty-printed. HTML responses are summarised (title, size, first few lines) rather than dumped, since a page of markup is noise here; -i still shows the headers. A payload containing | or ; should be avoided, as this shell has no quoting outside -d.' },
             ping:         { syn: 'ping <host>',              sum: 'Four simulated packets. Nothing leaves your browser. One host answers more slowly than the rest.' },
             fortune:      { syn: 'fortune',                  sum: 'One piece of hard-won engineering wisdom, no repeats until the pool runs dry.' },
             logbook:      { syn: 'logbook',                  sum: "Your pilot's logbook from the 3D arcade: rank, badges, days in a row, and what's still to earn. Kept in this browser." },
@@ -4056,7 +4056,7 @@
 
         // --- curl ----------------------------------------------------------
         // Real requests, not theatre. Same-origin paths are fetched directly;
-        // the two allowlisted external hosts go through /api/curl, because a
+        // the allowlisted external hosts go through /api/curl, because a
         // browser cannot fetch arbitrary origins and no client-side trick
         // changes that. Anything else says so plainly.
         const CURL_MAX_DISPLAY = 4000;
