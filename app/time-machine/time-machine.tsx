@@ -147,7 +147,7 @@ function LiveScreen({ v }: { v: Version }) {
             {size.w > 0 && near && (
                 <iframe
                     src={v.frame}
-                    title={`miitdaga.in as it was in ${v.month}, running live`}
+                    title={v.url ? `miitdaga.in as it was in ${v.month}, running live` : "miitdaga.in as it is today, running live"}
                     onLoad={() => window.setTimeout(() => setLoaded(true), 700)}
                     className="absolute left-0 top-0 origin-top-left border-0"
                     style={{ width, height, transform: `scale(${scale})` }}
