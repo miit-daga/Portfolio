@@ -795,7 +795,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
     }
 
     const light = { tint, on: on && !asleep, busy: busy || game };
-    const glow = game ? tint : busy ? `${tint}99` : "transparent";
+    const glow = game ? tint : busy ? `color-mix(in srgb, ${tint} 60%, transparent)` : "transparent";
 
     return (
         <main className="fixed inset-0 select-none overflow-hidden bg-[#03040a] text-white">
