@@ -1,5 +1,5 @@
-// The arcade's sounds (asteroid-run.tsx, stack-station.tsx), synthesised with the
-// Web Audio API. Browsers allow sound only after a click or key, which starting
+// The arcade's sounds (every game's, and music.ts shares their context),
+// synthesised with the Web Audio API. Browsers allow sound only after a click or key, which starting
 // a game always is.
 
 let ctx: AudioContext | null = null;
@@ -14,12 +14,13 @@ export function onMute(f: () => void) {
 
 export function setMuted(m: boolean) {
     muted = m;
-    if (engine) engine.gain.gain.setTargetAtTime(m ? 0 : engineLevel, audio()?.currentTime ?? 0, 0.05);
+    if (engine) engine.gain.gain.setTargetAtTime(m ? 0 : engineLevel, audioContext()?.currentTime ?? 0, 0.05);
     muteListeners.forEach((f) => f());
 }
 export const isMuted = () => muted;
 
-function audio(): AudioContext | null {
+/** The one audio context the arcade's sounds share (null without Web Audio). */
+export function audioContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
@@ -28,11 +29,8 @@ function audio(): AudioContext | null {
     return ctx;
 }
 
-/** The one audio context the arcade's sounds share (null without Web Audio). */
-export const audioContext = () => audio();
-
 function tone(f: number, at: number, dur: number, level: number, type: OscillatorType = "sine", slideTo?: number) {
-    const a = audio();
+    const a = audioContext();
     if (!a || muted) return;
     const t = a.currentTime + at;
     const o = a.createOscillator();
@@ -48,15 +46,21 @@ function tone(f: number, at: number, dur: number, level: number, type: Oscillato
     o.stop(t + dur + 0.05);
 }
 
-function noiseBurst(dur: number, level: number, from: number, to: number) {
-    const a = audio();
-    if (!a || muted) return;
-    const t = a.currentTime;
-    const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+// white noise, this many seconds of it
+function noise(a: AudioContext, seconds: number) {
+    const buf = a.createBuffer(1, Math.floor(a.sampleRate * seconds), a.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const src = a.createBufferSource();
     src.buffer = buf;
+    return src;
+}
+
+function noiseBurst(dur: number, level: number, from: number, to: number) {
+    const a = audioContext();
+    if (!a || muted) return;
+    const t = a.currentTime;
+    const src = noise(a, dur);
     const lp = a.createBiquadFilter();
     lp.type = "lowpass";
     lp.frequency.setValueAtTime(from, t);
@@ -102,7 +106,7 @@ export const sfxOver = () => {
     tone(220, 0.25, 0.5, 0.08, "square", 110);
 };
 /** A module set down: a soft clunk. */
-export const sfxPlace = (step = 0) => tone(220 + step * 30, 0, 0.12, 0.12, "triangle", 150);
+export const sfxPlace = () => tone(220, 0, 0.12, 0.12, "triangle", 150);
 /** A perfect drop: a bright note, higher with each one in a row. */
 export const sfxPerfect = (streak: number) => {
     const f = 523 * Math.pow(2, Math.min(streak - 1, 12) / 12);
@@ -146,15 +150,11 @@ export const sfxDock = () => {
 let engine: { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode } | null = null;
 let engineLevel = 0;
 export function setEngine(level: number, speed = 0) {
-    const a = audio();
+    const a = audioContext();
     if (!a) return;
     engineLevel = level;
     if (!engine && level > 0) {
-        const buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        const src = a.createBufferSource();
-        src.buffer = buf;
+        const src = noise(a, 2);
         src.loop = true;
         const lp = a.createBiquadFilter();
         lp.type = "lowpass";
@@ -172,7 +172,7 @@ export function setEngine(level: number, speed = 0) {
 }
 export function stopEngine() {
     if (!engine) return;
-    const a = audio();
+    const a = audioContext();
     engine.gain.gain.setTargetAtTime(0, a?.currentTime ?? 0, 0.1);
     const e = engine;
     engine = null;
@@ -181,14 +181,10 @@ export function stopEngine() {
 
 // A rock skimmed past: air (well) rushing by, and a note that climbs with the chain
 export const sfxWhoosh = (chain: number) => {
-    const a = audio();
+    const a = audioContext();
     if (!a || muted) return;
     const t = a.currentTime;
-    const buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.32), a.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = a.createBufferSource();
-    src.buffer = buf;
+    const src = noise(a, 0.32);
     const bp = a.createBiquadFilter();
     bp.type = "bandpass";
     bp.Q.value = 1.4;

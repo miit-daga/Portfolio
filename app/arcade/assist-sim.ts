@@ -10,7 +10,7 @@
 // (after any flybys the mission asks for) and it has arrived.
 
 export type Kind = "sun" | "mercury" | "venus" | "earth" | "moon" | "mars" | "jupiter" | "saturn" | "uranus" | "neptune" | "rock" | "blackhole";
-export type Orbit = { around: [number, number]; R: number; period: number; phase: number };
+type Orbit = { around: [number, number]; R: number; period: number; phase: number };
 // (pass: how close counts as a flyby, where a mission wants it closer than
 // usual; name: what it's called, where it isn't a planet of ours)
 export type Body = { kind: Kind; r: number; mu: number; at?: [number, number]; orbit?: Orbit; pass?: number; name?: string };
@@ -39,15 +39,17 @@ const SLOW = 1.9;
 export const VMAX = 30 / SLOW;
 const G = 1 / (SLOW * SLOW);
 export const DT = 1 / 120;
-export const MAX_TIME = 40;
-export const BOUNDS = { x: 60, y: 36 };
+const MAX_TIME = 40;
+const BOUNDS = { x: 60, y: 36 };
 const SOFT = 0.25;
 /** How close counts as a flyby, and as arriving, for a body of radius r. */
-export const flybyRadius = (r: number) => r * 3.2 + 1.5;
-export const captureRadius = (r: number) => r * 1.8 + 2;
+const flybyRadius = (r: number) => r * 3.2 + 1.5;
+const captureRadius = (r: number) => r * 1.8 + 2;
 export const passRadius = (b: Body) => b.pass ?? flybyRadius(b.r);
 // Saturn's rings are solid: a probe that crosses them is lost
-export const ringsOf = (b: Body) => (b.kind === "saturn" ? { inner: b.r * 1.24, outer: b.r * 2.3 } : null);
+/** How far out Saturn's rings reach, in its radius. */
+export const RING_OUTER = 2.3;
+export const ringsOf = (b: Body) => (b.kind === "saturn" ? { inner: b.r * 1.24, outer: b.r * RING_OUTER } : null);
 /** How close to the target counts as arriving (for Saturn, reaching its rings' edge). */
 export const arriveRadius = (level: Level, b: Body) => level.capture ?? (ringsOf(b) ? ringsOf(b)!.outer + 1.5 : captureRadius(b.r));
 /** Units of speed in km/s, as the game shows them. */
@@ -66,7 +68,7 @@ export function bodyAt(b: Body, t: number, out: [number, number] = [0, 0]): [num
     return out;
 }
 /** How fast a body is moving at time t. */
-export function bodyVel(b: Body, t: number, out: [number, number] = [0, 0]): [number, number] {
+function bodyVel(b: Body, t: number, out: [number, number] = [0, 0]): [number, number] {
     if (!b.orbit) {
         out[0] = out[1] = 0;
         return out;
@@ -79,7 +81,7 @@ export function bodyVel(b: Body, t: number, out: [number, number] = [0, 0]): [nu
 }
 
 // A wall of rocks along a line, with a little scatter: the same every time
-export function belt(from: [number, number], to: [number, number], count: number, seed: number): Body[] {
+function belt(from: [number, number], to: [number, number], count: number, seed: number): Body[] {
     let s = seed;
     const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     return Array.from({ length: count }, (_, i) => {
@@ -94,7 +96,7 @@ export function belt(from: [number, number], to: [number, number], count: number
 }
 
 // A ring of rocks round a point, with a gap (angles in degrees)
-export function ringBelt(around: [number, number], R: number, count: number, gapAt: number, gapWidth: number, seed: number): Body[] {
+function ringBelt(around: [number, number], R: number, count: number, gapAt: number, gapWidth: number, seed: number): Body[] {
     let s = seed;
     const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     const out: Body[] = [];
@@ -258,7 +260,7 @@ export const LEVELS: Level[] = [
     {
         name: "Mangalyaan",
         brief: "ISRO's Mars Orbiter Mission. Reach Mars slowly enough to be caught into orbit, under 15.4 km/s against it; any faster and you fly past.",
-        fact: "India's Mars Orbiter Mission reached Mars on 24 September 2014, the first to get there on a first attempt.",
+        fact: "India's Mars Orbiter Mission reached Mars on 24 September 2014, the first nation to get there on a first attempt.",
         bodies: [
             EARTH(-52, -6),
             { kind: "sun", r: 4.5, mu: 3200, at: [2, 0] },
@@ -459,7 +461,7 @@ export const LEVELS: Level[] = [
 // above (rocks 1.2), and what you see is what you hit
 for (const l of LEVELS) for (const b of l.bodies) b.r *= b.kind === "rock" ? 1.2 : 1.5;
 
-export type Outcome = "flying" | "crashed" | "arrived" | "lost";
+type Outcome = "flying" | "crashed" | "arrived" | "lost";
 export type Probe = {
     x: number;
     y: number;
@@ -577,7 +579,7 @@ export function step(level: Level, p: Probe) {
     if (Math.abs(p.x) > BOUNDS.x || Math.abs(p.y) > BOUNDS.y || p.flight > MAX_TIME) p.state = "lost";
 }
 
-/** Flies a probe to the end; for the checking script. */
+/** Flies a probe to the end: the game, the links and the server's check. */
 export function fly(level: Level, angle: number, power: number, t: number) {
     const p = launch(level, angle, power, t);
     while (p.state === "flying") step(level, p);

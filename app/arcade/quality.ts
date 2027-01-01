@@ -45,7 +45,7 @@ export function makeQuality(renderer: THREE.WebGLRenderer, onChange?: (ratio: nu
             if (before) {
                 // did the last step help?
                 if (avg > before * 0.93) {
-                    step = Math.max(0, step - 1);
+                    step--;
                     settled = step;
                     done = true;
                     apply();
@@ -59,9 +59,6 @@ export function makeQuality(renderer: THREE.WebGLRenderer, onChange?: (ratio: nu
                 settled = step;
                 apply();
             }
-        },
-        get step() {
-            return step;
         },
     };
 }

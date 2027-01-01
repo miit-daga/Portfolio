@@ -9,14 +9,14 @@ import { BadgeToast, Logbook } from "./logbook-panel";
 
 // The arcade: its 3D games, each in its own chunk with three.js, loaded only
 // when it is opened, so nothing here costs the rest of the site anything.
-// ?game=run, ?game=stack or ?game=assist opens one straight away.
+// ?game=run, ?game=stack, ?game=assist or ?game=flight opens one straight away.
 
 // Each game's code is its own file, fetched when it's opened. After a new
 // version of the site goes live, a page opened before it asks for the old
 // file, which is gone, and the page would fail. Then it reloads, once, into
 // the new version (and forgets it did, once a game loads)
 const RELOADED = "arcade-reloaded-for-new-version";
-function freshOnFail<T>(game: "run" | "stack" | "assist" | "flight", load: () => Promise<T>) {
+function freshOnFail<T>(game: Game, load: () => Promise<T>) {
     return () =>
         load().then(
             (m) => {
@@ -125,7 +125,8 @@ export function Arcade() {
     useEffect(() => {
         const go = () => wantMusic(true);
         const events = ["pointerup", "keydown", "touchend"] as const;
-        events.forEach((e) => window.addEventListener(e, go, { once: true }));
+        // every one, not only the first: a browser may not take the first for sound
+        events.forEach((e) => window.addEventListener(e, go));
         return () => {
             events.forEach((e) => window.removeEventListener(e, go));
             wantMusic(false);
@@ -134,14 +135,9 @@ export function Arcade() {
 
     useEffect(() => {
         const q = new URLSearchParams(window.location.search).get("game");
-        // (the docking game this replaced was ?game=dock)
         if (q === "run" || q === "stack" || q === "assist" || q === "flight") {
             setGame(q);
             trackEvent("arcade_game_open", { game: q, via: "link" });
-        }
-        else if (q === "dock") {
-            setGame("stack");
-            window.history.replaceState(null, "", "/arcade?game=stack");
         }
     }, []);
     // the scores, read again each time a game is closed

@@ -6,18 +6,19 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, sfxOver, sfxScrape, sfxShield, sfxSignal, stopEngine } from "./sound";
-import { FullscreenButton } from "./fullscreen";
-import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
-import { buildShip } from "./ship";
+import { fieldSupplies, pointerLock, type Neo } from "./field";
+import { Flashes, Fuelling, PassingCaption, Shields, usePassing } from "./hud";
+import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
+import { rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
+import { buildGhost, buildShip } from "./ship";
 import { encodeTape } from "./tape";
 import type { RunNeo } from "./run-sim";
 // The flight's rules: a seeded simulation, stepped here and replayed by the
 // server to score a posted flight (the board doesn't take the browser's word)
 import { COURSES, DT, FIELD, INPUT_EVERY, MAX_SAMPLES, RING_R, ROCKS, SHIELDS, TAPE_DELTA, TAPE_WIDTH, flightScore, medalFor, newFlight, sample, stepFlight, type Body, type Flight, type FlightEvent, type PlaceKind } from "./flight-sim";
 import { PLACE_SAYS, buildPlace, type Built } from "./places";
-import { award, logPlay, paintNow } from "./logbook";
+import { award, logPlay, paintNow, readNumber, writeValue } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
-import { makeQuality } from "./quality";
 import { makeTrail } from "./trail";
 import { keepGhost, loadGhost } from "./ghost";
 
@@ -54,20 +55,17 @@ function raceBests(): (number | null)[] {
 }
 
 type Phase = "ready" | "playing" | "over";
-type Neo = { name: string; d: number; v: number; ld: number; hazardous: boolean };
-const neoLabel = (n: Neo) => `${n.name} · ≈${n.d} m · ${n.v} km/s${n.hazardous ? " · potentially hazardous" : ""}`;
 type Hud = { score: number; best: number; shields: number; speed: number; rings: number; phase: Phase; hitAt: number; newBest: boolean; shieldAt: number; daily: boolean; dodged: Neo[]; hitBy: Neo | null; course: number | null; time: number; gate: number; finished: boolean; lead: number | null; beatGhost: boolean; signal: boolean };
 
 const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
 
-export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; onRunner?: () => void }) {
+export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; onRunner: () => void }) {
     const mount = useRef<HTMLDivElement>(null);
     const radar = useRef<HTMLCanvasElement>(null);
     const reticle = useRef<HTMLDivElement>(null);
     const ringMark = useRef<HTMLDivElement>(null);
     const [hud, setHud] = useState<Hud>({ score: 0, best: 0, shields: SHIELDS, speed: 0, rings: 0, phase: "ready", hitAt: 0, newBest: false, shieldAt: 0, daily: false, dodged: [], hitBy: null, course: null, time: 0, gate: 0, finished: false, lead: null, beatGhost: false, signal: false });
-    const [muted, setMutedState] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
     const start = useRef<(daily?: boolean, course?: number | null) => void>(() => {});
@@ -77,8 +75,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
     const signalMark = useRef<HTMLDivElement>(null);
     const signalFar = useRef<HTMLSpanElement>(null);
     const [found, setFound] = useState<{ kind: PlaceKind; at: number } | null>(null);
-    const [bests, setBests] = useState<(number | null)[]>(() => COURSES.map(() => null));
-    useEffect(() => setBests(raceBests()), []);
+    const [bests, setBests] = useState<(number | null)[]>(raceBests);
     useEffect(() => {
         if (!found) return;
         const id = window.setTimeout(() => setFound(null), 9000);
@@ -90,81 +87,31 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
     // the phone's speed buttons: +1 faster, -1 slower
     const thrust = useRef<0 | 1 | -1>(0);
     const [neos, setNeos] = useState<Neo[] | null>(null);
-    const [passing, setPassing] = useState<{ neo: Neo; at: number } | null>(null);
-    useEffect(() => {
-        if (!passing) return;
-        const id = window.setTimeout(() => setPassing(null), 4500);
-        return () => window.clearTimeout(id);
-    }, [passing]);
+    const [passing, setPassing] = usePassing();
 
     useEffect(() => {
         const el = mount.current;
         if (!el) return;
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let best = 0;
-        try {
-            best = Number(localStorage.getItem(BEST_KEY)) || 0;
-        } catch {
-            /* ignore */
-        }
+        let best = readNumber(BEST_KEY);
 
         // ---- the scene -------------------------------------------------------
-        let renderer: THREE.WebGLRenderer;
-        try {
-            renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2, powerPreference: "high-performance" });
-        } catch (e) {
-            reportError("flight", "no-webgl", e);
-            setNoGl(true);
-            return;
-        }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000);
-        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
-        rush(renderer, true);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        el.appendChild(renderer.domElement);
-        renderer.domElement.style.display = "block";
-        renderer.domElement.classList.add("game-canvas");
-        const scene = new THREE.Scene();
-        scene.fog = new THREE.Fog(0x000000, 60, FIELD + 10);
-        const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 600);
-        let ready = false;
-        const manager = new THREE.LoadingManager(() => {
-            ready = true;
+        const stage = gameStage(el, "flight", window.devicePixelRatio < 2, (renderer, manager) => {
             setLoaded(true);
             startSharpening(manager, renderer);
         });
-        // (as in the other games: a stalled download doesn't hold the loading
-        // screen for ever, and it's reported, with what was still loading)
-        const waiting = new Set<string>();
-        const itemStart = manager.itemStart.bind(manager);
-        const itemEnd = manager.itemEnd.bind(manager);
-        manager.itemStart = (url) => {
-            waiting.add(url.split("/").pop() ?? url);
-            itemStart(url);
-        };
-        manager.itemEnd = (url) => {
-            waiting.delete(url.split("/").pop() ?? url);
-            itemEnd(url);
-        };
-        const giveUp = window.setTimeout(() => {
-            if (!ready) reportError("flight", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
-            setLoaded(true);
-            startSharpening(manager, renderer);
-        }, 12_000);
+        if (!stage) {
+            setNoGl(true);
+            return;
+        }
+        const { renderer, manager } = stage;
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.Fog(0x000000, 60, FIELD + 10);
+        const camera = new THREE.PerspectiveCamera(66, 1, 0.1, 600);
         const loader = new THREE.TextureLoader(manager);
 
         // The real sky, all the way round: here you can turn to see any of it
-        const sky = skyTexture(renderer, loader);
-        scene.background = sky;
-        scene.backgroundIntensity = 0.7;
-        scene.backgroundRotation.set(2.503, 0.244, -3.006);
-        const stars = starPoints(350, manager);
-        alignStars(stars, scene.backgroundRotation);
-        (stars.material as THREE.ShaderMaterial).uniforms.uScale.value = renderer.getPixelRatio();
-        scene.add(stars);
-        const quality = makeQuality(renderer, (ratio) => ((stars.material as THREE.ShaderMaterial).uniforms.uScale.value = ratio));
+        const { sky, stars, quality } = spaceSky(renderer, loader, manager, scene, 0.7, [2.503, 0.244, -3.006], 350);
 
         const SUN = new THREE.Vector3(6, 7, 5).normalize();
         scene.add(new THREE.AmbientLight(0x8090c0, 0.1));
@@ -182,18 +129,11 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         // inside it only banks into turns, for the look of it
         const paint = paintNow();
         const { ship, blink, flame, flameMat, engineGlow } = buildShip(paint);
-        const trail = makeTrail(paint.trail, 0.03, 0.025);
+        const trail = makeTrail(paint.trail, 0.025);
         scene.add(trail.group);
         const tips: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
         // your ghost: the same ship as a pale blue light
-        const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-        const ghostShip = buildShip().ship;
-        ghostShip.children.slice().forEach((o) => {
-            const m = o as THREE.Mesh;
-            if (m.isMesh) m.material = ghostMat;
-            else ghostShip.remove(o);
-        });
-        ghostShip.visible = false;
+        const { ghostShip, ghostMat } = buildGhost(0.3, false);
         scene.add(ghostShip);
         const craft = new THREE.Group();
         craft.add(ship);
@@ -220,7 +160,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const hazardMat = rockMaterial();
         hazardMat.emissive.set(0x991b1b);
         hazardMat.emissiveIntensity = 0.8;
-        type Rock = { mesh: THREE.Mesh; spin: THREE.Vector3; live: boolean; neo?: Neo };
+        type Rock = { mesh: THREE.Mesh; spin: THREE.Vector3; live: boolean };
         const makeRock = (i: number): Rock => {
             const mesh = new THREE.Mesh(rockGeos[i % rockGeos.length], rockMat);
             mesh.visible = false;
@@ -244,24 +184,16 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (b.live) k.mesh.position.set(b.x, b.y, b.z);
         };
 
-        let todays: Neo[] = [];
+        const field = fieldSupplies("flight", setNeos);
         // the ones this flight was given (today's field)
         let runNeos: Neo[] = [];
         let dodged: Neo[] = [];
         let hitBy: Neo | null = null;
-        fetch("/api/space-today")
-            .then((r) => r.json())
-            .then((d: { asteroids?: Neo[] | null }) => {
-                todays = Array.isArray(d?.asteroids) ? d.asteroids.slice(0, 8) : [];
-                setNeos(todays);
-            })
-            .catch(() => setNeos([]));
         // one of today's asteroids crossing (the flight puts it where it goes): its look
         const styleNamed = (i: number) => {
             const n = runNeos[i];
             const k = named[i];
             if (!n || !k) return;
-            k.neo = n;
             k.mesh.material = n.hazardous ? hazardMat : rockMat;
             k.live = false;
             setPassing({ neo: n, at: Date.now() });
@@ -340,22 +272,12 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         sim.ghost = true;
         let seed = 0;
         let runDay: string | null = null;
-        // The open field's seed comes from the server, signed (lib/run-seed.ts),
-        // fetched ahead so a flight never waits for it; the post carries it back
-        let dealt: { seed: number; token: string } | null = null;
-        let runToken: string | undefined;
-        const fetchSeed = () =>
-            fetch("/api/run-seed?game=flight", { cache: "no-store" })
-                .then((r) => (r.ok ? r.json() : null))
-                .then((d: { seed?: unknown; token?: unknown } | null) => {
-                    if (d && typeof d.seed === "number" && typeof d.token === "string") dealt = { seed: d.seed, token: d.token };
-                })
-                .catch(() => {});
-        fetchSeed();
+        let runToken: string | undefined; // (the dealt seed's, posted back with the score)
         let tape: number[][] = [];
         let current = sample(-1, 0, 0);
         let acc = 0;
         let shieldAt = 0;
+        let hitAt = 0;
         let newBest = false;
         let shake = 0;
         let bank = 0;
@@ -371,9 +293,9 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (course !== null) return finished ? ghost.score / 100 - sim.time : (sim.race?.at ?? 0) - (ghost.sim.race?.at ?? 0);
             return flightScore(sim) - (ghost.sim.over || phase === "over" ? ghost.score : flightScore(ghost.sim));
         };
-        const flying = () => phase === "playing" && !sim.ghost;
+        const flying = () => phase === "playing"; // (a ghost flies only between flights)
         const pushHud = () =>
-            setHud({ score: flightScore(sim), best, shields: sim.shields, speed: Math.round(sim.speed * 36), rings: sim.rings, phase, hitAt: flying() && sim.invulnerable > 1.2 ? Date.now() : 0, newBest, shieldAt, daily, dodged: dodged.slice(), hitBy, course, time: sim.time, gate: sim.race?.at ?? 0, finished, lead: leadNow(), beatGhost, signal: !!sim.place && !sim.place.found });
+            setHud({ score: flightScore(sim), best, shields: sim.shields, speed: Math.round(sim.speed * 36), rings: sim.rings, phase, hitAt: flying() ? hitAt : 0, newBest, shieldAt, daily, dodged: dodged.slice(), hitBy, course, time: sim.time, gate: sim.race?.at ?? 0, finished, lead: leadNow(), beatGhost, signal: !!sim.place && !sim.place.found });
         // the scene's copy of where the flight is, for drawing (three.js's vectors)
         const syncShip = () => {
             pos.set(sim.pos.x, sim.pos.y, sim.pos.z);
@@ -384,7 +306,6 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             [...rocks, ...named].forEach((k) => {
                 k.live = false;
                 k.mesh.visible = false;
-                k.neo = undefined;
                 k.mesh.material = rockMat;
             });
 
@@ -393,13 +314,9 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (course !== null) asDaily = false;
             daily = asDaily;
             runDay = daily ? todayKey() : null;
-            runNeos = daily ? todays.slice(0, 8) : [];
+            runNeos = daily ? field.today() : [];
             // (without a dealt seed, offline say, it flies on one of its own, which the board can't check)
-            const d = daily || course !== null ? null : dealt;
-            if (!daily && course === null) {
-                dealt = null;
-                fetchSeed();
-            }
+            const d = daily || course !== null ? null : field.take();
             seed = d ? d.seed : (Math.random() * 4294967296) >>> 0;
             runToken = d?.token;
             sim = newFlight(seed, runDay, runNeos.map((n) => ({ d: n.d, v: n.v, h: n.hazardous })), course ?? undefined);
@@ -417,10 +334,14 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             tape = [];
             acc = 0;
             mouseDX = mouseDY = 0;
+            // (a button still down when the last flight ended was never let go)
+            mouseHeld = false;
+            thrust.current = 0;
             clearDrawn();
             dodged = [];
             hitBy = null;
             shieldAt = 0;
+            hitAt = 0;
             newBest = false;
             phase = "playing";
             syncShip();
@@ -429,7 +350,14 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             // (a race starts on the count)
             if (course !== null) pause.countIn();
         };
-        start.current = begin;
+        // (a flight waits for what it needs, if that isn't here or has gone stale)
+        const launch = (asDaily = daily, asCourse: number | null = course) => {
+            const go = () => {
+                if (phase !== "playing") begin(asDaily, asCourse);
+            };
+            if (asCourse !== null || !field.later(asDaily, go)) begin(asDaily, asCourse);
+        };
+        start.current = launch;
         const end = () => {
             phase = "over";
             unlockPointer();
@@ -474,11 +402,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (s > best) {
                 best = s;
                 newBest = true;
-                try {
-                    localStorage.setItem(BEST_KEY, String(s));
-                } catch {
-                    /* ignore */
-                }
+                writeValue(BEST_KEY, s);
             }
             setRecord({ seed, day: runDay, tape: encodeTape(tape, TAPE_DELTA), neos: sim.neos, token: runToken });
             sfxOver();
@@ -494,6 +418,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 if (e.kind === "hit") {
                     if (e.neo !== null) hitBy = runNeos[e.neo] ?? null;
                     shake = reduce ? 0 : 0.6;
+                    hitAt = Date.now();
                     sfxHit();
                     pushHud();
                 } else if (e.kind === "ring") {
@@ -542,10 +467,9 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                     if (!e.repeat) pause.resume();
                     return;
                 }
-                if ((k === " " || k === "enter") && phase !== "playing") begin();
+                if ((k === " " || k === "enter") && phase !== "playing") launch();
                 if (k === "m") {
                     setMuted(!isMuted());
-                    setMutedState(isMuted());
                 }
                 keys.add(k);
             } else keys.delete(k);
@@ -554,22 +478,11 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         // movement turns the nose. Unlocked (after Esc), the nose turns toward
         // wherever the pointer is, away from the middle of the screen.
         const cv = renderer.domElement;
-        const locked = () => document.pointerLockElement === cv;
-        const lockPointer = () => {
-            if (locked() || !cv.requestPointerLock) return;
-            try {
-                const p = cv.requestPointerLock() as unknown as Promise<void> | undefined;
-                p?.catch?.(() => {});
-            } catch {
-                /* not allowed here: steer with the pointer instead */
-            }
-        };
-        const unlockPointer = () => {
-            if (locked()) document.exitPointerLock();
-        };
+        const { locked, lockPointer, unlockPointer } = pointerLock(cv);
         lock.current = lockPointer;
         const pause = makePause({
             playing: () => phase === "playing",
+            escPauses: true,
             onChange: setPaused,
             onStop: () => {
                 keys.clear();
@@ -596,7 +509,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const onPointer = (e: PointerEvent) => {
             if (e.pointerType === "mouse") {
                 if (e.type === "pointerdown") {
-                    if (phase !== "playing") begin();
+                    if (phase !== "playing") launch();
                     else if (locked()) mouseHeld = true;
                     lockPointer();
                 } else if (e.type === "pointerup" || e.type === "pointercancel") mouseHeld = false;
@@ -615,7 +528,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             }
             // a finger: drag from where it went down, like a joystick
             if (e.type === "pointerdown") {
-                if (phase !== "playing") begin();
+                if (phase !== "playing") launch();
                 touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
             } else if (touch && e.pointerId === touch.id) {
                 if (e.type === "pointermove") {
@@ -766,7 +679,6 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         let heldFrames = 0;
         const camTarget = new THREE.Vector3();
         const lookAt = new THREE.Vector3();
-        const ringAt = new THREE.Vector3();
         const T = INPUT_EVERY * DT;
         const dead = (x: number) => (Math.sign(x) * Math.max(0, Math.abs(x) - 0.08)) / 0.92;
         // this sample's input: the mouse's movement since the last (locked),
@@ -829,14 +741,14 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                     stepFlight(ghost.sim, at % INPUT_EVERY === 0 ? (ghost.samples[at / INPUT_EVERY] ?? null) : null);
                 }
                 const ev = stepFlight(sim, fresh ? current : null);
-                if (flying() || phase === "playing") handle(ev);
+                if (flying()) handle(ev);
                 acc -= DT;
                 n += 1;
             }
             // (far behind, after a stall: the lost time goes, rather than racing to catch up)
             if (n >= 24) acc = 0;
             const playing = flying();
-            if (playing) setEngine(0.05, sim.speed / 46);
+            if (playing && !pause.held()) setEngine(0.05, sim.speed / 46);
             syncShip();
 
             craft.position.copy(pos);
@@ -909,9 +821,8 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 k.mesh.rotation.y += k.spin.y * dt;
                 k.mesh.rotation.z += k.spin.z * dt;
             }
-            ringAt.set(sim.ring.x, sim.ring.y, sim.ring.z);
-            ring.position.copy(ringAt);
-            ringLight.position.copy(ringAt);
+            ring.position.set(sim.ring.x, sim.ring.y, sim.ring.z);
+            ringLight.position.copy(ring.position);
             ring.lookAt(tmp.set(sim.ring.x + sim.ring.n.x, sim.ring.y + sim.ring.n.y, sim.ring.z + sim.ring.n.z));
             ring.rotateZ(now / 1600);
             ring.visible = !finished;
@@ -930,7 +841,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 pushHud();
             }
             drawRadar();
-            if (ready) renderer.render(scene, camera);
+            renderer.render(scene, camera);
             markHeading();
         };
         raf = requestAnimationFrame(loop);
@@ -938,7 +849,8 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         pushHud();
 
         return () => {
-            window.clearTimeout(giveUp);
+            stage.cancel();
+            field.dispose();
             ahead.forEach((id) => window.clearTimeout(id));
             cancelAnimationFrame(raf);
             ro.disconnect();
@@ -949,13 +861,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             pause.dispose();
             unlockPointer();
             stopEngine();
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                const mat = m.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined;
-                mat?.map?.dispose();
-                mat?.dispose();
-            });
+            disposeScene(scene);
             sky.dispose();
             env.dispose();
             renderer.dispose();
@@ -965,12 +871,8 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
 
     if (noGl) return <NoWebGL onExit={onExit} title="Free flight" />;
     const playing = hud.phase === "playing";
-    const launch = (daily: boolean) => (e: React.MouseEvent) => {
-        start.current(daily, null);
-        if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current();
-    };
-    const race = (course: number) => (e: React.MouseEvent) => {
-        start.current(false, course);
+    const go = (daily: boolean, course: number | null) => (e: React.MouseEvent) => {
+        start.current(daily, course);
         if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current();
     };
     const racing = hud.course !== null ? COURSES[hud.course] : null;
@@ -978,17 +880,8 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
     return (
         <div className="fixed inset-0 z-50 bg-black text-white">
             <div ref={mount} className={`absolute inset-0 transition-opacity duration-700 ${loaded ? "opacity-100" : "opacity-0"}`} aria-label="Free flight: a 3D game" role="application" />
-            {!loaded && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <p className="animate-pulse font-mono text-xs uppercase tracking-[0.3em] text-teal-300/80">Fuelling up…</p>
-                </div>
-            )}
-            {hud.hitAt > 0 && <div key={hud.hitAt} className="pointer-events-none absolute inset-0 animate-[arcade-hit_0.5s_ease-out_forwards] bg-rose-500/25" />}
-            {hud.shieldAt > 0 && (
-                <div key={hud.shieldAt} className="pointer-events-none absolute inset-0 flex animate-[arcade-hit_1.2s_ease-out_forwards] items-center justify-center bg-sky-400/10">
-                    <span className="font-mono text-sm uppercase tracking-[0.3em] text-sky-200">+1 shield</span>
-                </div>
-            )}
+            {!loaded && <Fuelling />}
+            <Flashes hitAt={hud.hitAt} shieldAt={hud.shieldAt} />
 
             {/* where the nose points, and the ring (or an arrow toward it) */}
             <div ref={reticle} aria-hidden className={`pointer-events-none absolute left-0 top-0 h-6 w-6 ${playing ? "" : "hidden"}`}>
@@ -1059,24 +952,13 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                     </div>
                 )}
                 <div className="text-right">
-                    <p className="text-teal-300/80">Shields</p>
-                    <p className="mt-1 flex justify-end gap-1.5">
-                        {Array.from({ length: SHIELDS }, (_, i) => (
-                            <span key={i} className={`block h-2.5 w-6 rounded-sm ${i < hud.shields ? "bg-teal-300 shadow-[0_0_8px_rgba(45,212,191,0.8)]" : "bg-white/10"}`} />
-                        ))}
-                    </p>
+                    <Shields left={hud.shields} of={SHIELDS} />
                     <p className="mt-2 text-neutral-500">{hud.speed.toLocaleString()} km/s</p>
                     <p className="mt-1 text-amber-300/90">Rings {racing ? `${hud.gate}/${racing.gates}` : hud.rings}</p>
                 </div>
             </div>
 
-            {playing && passing && (
-                <div key={passing.at} className="pointer-events-none absolute inset-x-0 top-24 flex animate-[arcade-hit_4.5s_ease-in_forwards] justify-center px-4 sm:top-28">
-                    <p className={`rounded-full border bg-black/60 px-4 py-1.5 text-center font-mono text-[11px] uppercase tracking-[0.15em] backdrop-blur ${passing.neo.hazardous ? "border-rose-400/50 text-rose-200" : "border-sky-300/40 text-sky-100"}`}>
-                        Real asteroid, passing Earth today · {neoLabel(passing.neo)}
-                    </p>
-                </div>
-            )}
+            {playing && passing && <PassingCaption {...passing} />}
 
             {/* the radar: what's near, behind in amber */}
             <div className="pointer-events-none absolute bottom-4 right-4 sm:bottom-6 sm:right-6">
@@ -1104,21 +986,9 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             )}
 
             <div className="absolute bottom-4 left-4 flex gap-2 sm:bottom-6 sm:left-6">
-                <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
-                    ← Arcade
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setMuted(!isMuted());
-                        setMutedState(isMuted());
-                    }}
-                    aria-label={muted ? "Sound on" : "Mute"}
-                    className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white"
-                >
-                    {muted ? "🔇" : "🔊"}
-                </button>
-                <FullscreenButton className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white" />
+                <ArcadeButton onClick={onExit} />
+                <MuteButton />
+                <FullscreenButton />
                 {playing && <PauseButton onClick={() => pauser.current?.pause()} />}
             </div>
             <PauseScreen
@@ -1171,10 +1041,10 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                             <span className="sm:hidden">Drag to steer · hold ▲ ▼ for speed</span>
                         </p>
                         <div className="mt-5 flex flex-wrap justify-center gap-2">
-                            <button type="button" onClick={racing && hud.phase === "over" ? race(hud.course!) : launch(hud.phase === "over" ? hud.daily : false)} className="pointer-events-auto rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-amber-200">
+                            <button type="button" onClick={racing && hud.phase === "over" ? go(false, hud.course!) : go(hud.phase === "over" ? hud.daily : false, null)} className="rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-amber-200">
                                 {hud.phase === "over" ? (racing ? "Race again" : "Fly again") : "Launch"}
                             </button>
-                            <button type="button" onClick={launch(!racing && !(hud.phase === "over" && hud.daily))} className="pointer-events-auto rounded-full border border-amber-300/40 px-5 py-2.5 text-sm text-amber-200 hover:border-amber-300/70">
+                            <button type="button" onClick={go(!racing && !(hud.phase === "over" && hud.daily), null)} className="rounded-full border border-amber-300/40 px-5 py-2.5 text-sm text-amber-200 hover:border-amber-300/70">
                                 {racing || (hud.phase === "over" && hud.daily) ? "Fly the open field" : "Today's field"}
                             </button>
                         </div>
@@ -1186,7 +1056,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                                     const t = bests[i];
                                     const m = t === null ? null : medalFor(i, t);
                                     return (
-                                        <button key={c.name} type="button" onClick={race(i)} title={c.say} className={`rounded-lg border px-2 py-2 text-left hover:border-amber-300/60 ${hud.course === i ? "border-amber-300/50" : "border-white/10"}`}>
+                                        <button key={c.name} type="button" onClick={go(false, i)} title={c.say} className={`rounded-lg border px-2 py-2 text-left hover:border-amber-300/60 ${hud.course === i ? "border-amber-300/50" : "border-white/10"}`}>
                                             <span className="block text-sm text-white">{c.name}</span>
                                             <span className="mt-0.5 flex items-center gap-1 font-mono text-[10px] text-neutral-400">
                                                 {m !== null && <span className="block h-2 w-2 rounded-full" style={{ background: MEDALS[m].colour }} />}
@@ -1197,11 +1067,9 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                                 })}
                             </div>
                         </div>
-                        {onRunner && (
-                            <button type="button" onClick={onRunner} className="pointer-events-auto mt-3 text-xs text-neutral-400 underline-offset-4 hover:text-neutral-200 hover:underline">
-                                ← Back to Asteroid Run
-                            </button>
-                        )}
+                        <button type="button" onClick={onRunner} className="mt-3 text-xs text-neutral-400 underline-offset-4 hover:text-neutral-200 hover:underline">
+                            ← Back to Asteroid Run
+                        </button>
                         {hud.phase !== "over" && !!neos?.length && (
                             <p className="mt-3 text-xs leading-snug text-sky-200/80">
                                 Today&apos;s field brings the {neos.length} real asteroids passing Earth today, from NASA, across your way.

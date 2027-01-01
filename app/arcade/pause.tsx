@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { GAME_BUTTON } from "./fullscreen";
 
 // Pausing, the same in every arcade game: the button, P, or leaving the tab (or
 // the window) stops the game, and coming back counts down from three first, so
@@ -15,6 +16,8 @@ export function makePause(opts: {
     /** stopped, and going again (after the countdown) */
     onStop?: () => void;
     onGo?: () => void;
+    /** Esc pauses too, before it can leave the game (arcade.tsx); once paused, the next one leaves */
+    escPauses?: boolean;
 }) {
     let state: Pause = RUNNING;
     let timer = 0;
@@ -25,7 +28,8 @@ export function makePause(opts: {
     const pause = () => {
         window.clearTimeout(timer);
         if (!opts.playing()) return;
-        const was = state.on;
+        // (counting in is going again: stop it all over)
+        const was = state.on && !state.count;
         set({ on: true, count: 0 });
         if (!was) opts.onStop?.();
     };
@@ -53,6 +57,13 @@ export function makePause(opts: {
         if (state.on) set(RUNNING);
     };
     const away = () => document.hidden && pause();
+    // (with the pointer locked or full screen on, the browser takes Esc itself)
+    const esc = (e: KeyboardEvent) => {
+        if (e.key !== "Escape" || !opts.escPauses || !opts.playing() || (state.on && !state.count) || document.pointerLockElement || document.fullscreenElement) return;
+        e.stopPropagation();
+        pause();
+    };
+    window.addEventListener("keydown", esc, true);
     document.addEventListener("visibilitychange", away);
     window.addEventListener("blur", pause);
     return {
@@ -66,6 +77,7 @@ export function makePause(opts: {
             window.clearTimeout(timer);
             document.removeEventListener("visibilitychange", away);
             window.removeEventListener("blur", pause);
+            window.removeEventListener("keydown", esc, true);
         },
     };
 }
@@ -83,7 +95,7 @@ export function PauseButton({ onClick }: { onClick: () => void }) {
             }}
             aria-label="Pause"
             title="Pause (P)"
-            className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white"
+            className={GAME_BUTTON}
         >
             <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor">
                 <rect x="3.5" y="2.5" width="3" height="11" rx="1" />

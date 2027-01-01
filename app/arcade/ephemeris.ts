@@ -25,7 +25,7 @@ const D2R = Math.PI / 180;
 const daysSinceJ2000 = (date: Date) => (date.getTime() - Date.UTC(2000, 0, 1, 12)) / 86_400_000;
 
 /** A planet's heliocentric ecliptic position, in AU. */
-export function planetAt(p: Planet, date: Date) {
+function planetAt(p: Planet, date: Date) {
     const T = daysSinceJ2000(date) / 36525;
     const [a, e, I, L, wbar, node] = ELEMENTS[p].map(([v, rate]) => v + rate * T);
     const w = (wbar - node) * D2R;

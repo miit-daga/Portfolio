@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { glowTexture, loadTexture } from "./space";
+import { PLANET_AIR, PLANET_MAPS, noiseGlsl, glowTexture, loadTexture } from "./space";
 
 // The worlds past the Earth on Asteroid Run's tour (the Earth itself is
 // earth.ts): the Moon, Mars, Jupiter, Saturn with its rings, Uranus, Neptune
@@ -12,22 +12,10 @@ import { glowTexture, loadTexture } from "./space";
 
 export type WorldKey = "moon" | "mars" | "jupiter" | "saturn" | "uranus" | "neptune" | "pluto";
 
-const MAPS: Record<WorldKey, string> = {
-    moon: "planet-moon.webp",
-    mars: "planet-mars.jpg",
-    jupiter: "planet-jupiter.jpg",
-    saturn: "planet-saturn.jpg",
-    uranus: "planet-uranus.jpg",
-    neptune: "planet-neptune.jpg",
-    pluto: "planet-pluto.jpg",
-};
+const MAPS: Record<WorldKey, string> = { ...PLANET_MAPS, pluto: "planet-pluto.jpg" };
 // the colour and strength of each one's air at the rim (as Gravity Assist draws them)
 const AIR: Partial<Record<WorldKey, [number, number, number, number]>> = {
-    mars: [1, 0.65, 0.45, 0.35],
-    jupiter: [0.95, 0.85, 0.7, 0.35],
-    saturn: [0.95, 0.88, 0.7, 0.3],
-    uranus: [0.6, 0.9, 1, 0.7],
-    neptune: [0.4, 0.7, 1, 0.9],
+    ...PLANET_AIR,
     // (Pluto's thin air: the blue haze New Horizons saw layered over it)
     pluto: [0.55, 0.72, 1, 0.3],
 };
@@ -108,7 +96,6 @@ export function buildWorld(renderer: THREE.WebGLRenderer, key: WorldKey, radius:
     }
     return {
         group,
-        radius,
         ready: () => loaded,
         setAlpha(a: number) {
             mat.uniforms.uAlpha.value = a;
@@ -128,13 +115,14 @@ export function buildWorld(renderer: THREE.WebGLRenderer, key: WorldKey, radius:
 export type World = ReturnType<typeof buildWorld>;
 
 // ---- the last two stops: the Sun, and a black hole --------------------------
-// Their looks are Gravity Assist's (its shaders, copied, so that game is left
-// as it is), with a fade in and out for the tour.
+// Their looks are Gravity Assist's (its disk and photon ring are these; its
+// Sun is drawn its own way, without the close-up), with a fade in and out for
+// the tour.
 
 // A black hole's accretion disk: gas swirling in, faster toward the middle,
 // white-hot at its inner edge and cooling to orange, and brighter on the side
 // coming toward you (the pattern is read round a circle, so it has no seam)
-const diskFrag = /* glsl */ `
+export const diskFrag = /* glsl */ `
     uniform float uTime;
     uniform float uAlpha;
     uniform float uIn;
@@ -170,14 +158,7 @@ const sunFrag = /* glsl */ `
     varying vec3 vP;
     varying vec3 vN;
     varying vec3 vW;
-    float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-    float n3(vec3 x) {
-        vec3 i = floor(x);
-        vec3 f = fract(x);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
-                   mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-    }
+    ${noiseGlsl("h3", "n3")}
     void main() {
         float mu = max(dot(normalize(vN), normalize(cameraPosition - vW)), 0.0);
         vec3 p = normalize(vP);
@@ -194,7 +175,7 @@ const sunFrag = /* glsl */ `
         #include <colorspace_fragment>
     }`;
 
-const SUN_VERT = "varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
+export const SUN_VERT = "varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
 
 /** The Sun, `radius` across: churning granules, its glow, and the corona beyond. */
 export function buildSun(radius: number) {
@@ -220,7 +201,6 @@ export function buildSun(radius: number) {
     let alpha = 1;
     return {
         group,
-        radius,
         ready: () => true,
         setAlpha(a: number) {
             alpha = a;
@@ -241,6 +221,24 @@ export function buildSun(radius: number) {
             warm.dispose();
         },
     };
+}
+
+/** A black hole's photon ring: light bent all the way round, a thin bright circle. */
+export function photonRing() {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d")!;
+    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(0.6, "rgba(0,0,0,0)");
+    grad.addColorStop(0.69, "rgba(255,236,200,0.95)");
+    grad.addColorStop(0.75, "rgba(255,160,70,0.45)");
+    grad.addColorStop(1, "rgba(255,120,40,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
 }
 
 /** A black hole: its shadow `radius` across, the accretion disk round it, and its photon ring. */
@@ -264,27 +262,13 @@ export function buildBlackHole(radius: number) {
     const disk = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 180, 8), hot);
     disk.rotation.x = -Math.PI / 2 + 0.35;
     group.add(disk);
-    // light bent all the way round: a thin bright circle round the shadow
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const g = c.getContext("2d")!;
-    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(0.6, "rgba(0,0,0,0)");
-    grad.addColorStop(0.69, "rgba(255,236,200,0.95)");
-    grad.addColorStop(0.75, "rgba(255,160,70,0.45)");
-    grad.addColorStop(1, "rgba(255,120,40,0)");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 256, 256);
-    const ringTex = new THREE.CanvasTexture(c);
-    ringTex.colorSpace = THREE.SRGBColorSpace;
+    const ringTex = photonRing();
     const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
     ring.scale.setScalar(radius * 3.6);
     group.add(ring);
     let t = 0;
     return {
         group,
-        radius,
         ready: () => true,
         setAlpha(a: number) {
             (hole.material as THREE.MeshBasicMaterial).opacity = a;

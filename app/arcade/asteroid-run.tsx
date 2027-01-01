@@ -6,21 +6,22 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxBoost, sfxCollect, sfxHit, sfxOver, sfxFound, sfxShield, sfxSignal, sfxSmash, sfxStar, sfxWhoosh, stopEngine } from "./sound";
-import { FullscreenButton } from "./fullscreen";
-import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
+import { fieldSupplies, pointerLock, type Neo } from "./field";
+import { Flashes, Fuelling, PassingCaption, Shields, usePassing } from "./hud";
+import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
+import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
 import { encodeTape } from "./tape";
 import { buildEarth } from "./earth";
 import { buildStop, type Stop } from "./worlds";
-import { buildShip } from "./ship";
-import { award, logPlay, paintNow } from "./logbook";
+import { buildGhost, buildShip } from "./ship";
+import { award, logPlay, paintNow, readNumber, writeValue } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
-import { makeQuality } from "./quality";
 import { makeTrail } from "./trail";
 import { keepGhost, loadGhost } from "./ghost";
 import { GOALS, goalsDone, goalsNow, markGoal, nothingYet, type Did } from "./goals";
 // The run's rules: a seeded simulation, stepped here and replayed by the server
 // to score a posted run (the leaderboard doesn't take the browser's word for it)
-import { BOUNDS, CHAIN_TIME, COMET_R, COMET_TIME, DT, FAR, FRAGS, GAP_R, INPUT_EVERY, MAX_SAMPLES, POWER_TIME, ROCKS, SHIELDS, STORM_TIME, TAPE_DELTA, TAPE_WIDTH, TOUR, TOUR_FIRST, TOUR_GAP, TOUR_IN, TOUR_OUT, WALL, neoScale, newRun, runScore, runStyle, sample, stepRun, type Power, type Run, type RunEvent, type RunNeo, type Thing, type TourStage } from "./run-sim";
+import { BOOST, BOUNDS, NEOS, NEO_FIRST, ROCK_R, STYLE, CHAIN_TIME, COMET_R, COMET_TIME, DT, FAR, FRAGS, GAP_R, INPUT_EVERY, MAX_SAMPLES, POWER_TIME, ROCKS, SHIELDS, STORM_TIME, TAPE_DELTA, TAPE_WIDTH, TOUR, TOUR_FIRST, TOUR_GAP, TOUR_IN, TOUR_OUT, WALL, neoScale, newRun, runScore, runStyle, sample, stepRun, type Power, type Run, type RunEvent, type RunNeo, type Thing, type TourStage } from "./run-sim";
 
 // Asteroid Run: fly a small ship forward through an asteroid field, dodging
 // rocks and picking up glowing fragments. It gets faster the longer you last.
@@ -57,7 +58,6 @@ const SWING_S = 0.8;
 const HOLD_S = 2.6;
 const SLOW_MO = 0.2;
 const X_AXIS = new THREE.Vector3(1, 0, 0);
-// the Sun's glare at each world: smaller the further out
 // the journey bar's stops: each one's colour, and size
 const DOT: Record<string, [string, number]> = {
     earth: ["#60a5fa", 8],
@@ -71,11 +71,9 @@ const DOT: Record<string, [string, number]> = {
     sun: ["#fbbf24", 12],
     blackhole: ["#000000", 10],
 };
-const GLARE: Record<string, number> = { earth: 300, moon: 300, mars: 230, jupiter: 130, saturn: 100, uranus: 75, neptune: 60, pluto: 45, sun: 0, blackhole: 22 };
+// the Sun's glare at each world: smaller the further out
+const GLARE: Record<(typeof TOUR)[number]["key"], number> = { earth: 300, moon: 300, mars: 230, jupiter: 130, saturn: 100, uranus: 75, neptune: 60, pluto: 45, sun: 0, blackhole: 22 };
 const POWER_NAME: Record<Power, string> = { star: "Invincible", boost: "Boost" };
-// Today's real asteroids, from NASA (app/api/space-today)
-type Neo = { name: string; d: number; v: number; ld: number; hazardous: boolean };
-const neoLabel = (n: Neo) => `${n.name} · ≈${n.d} m · ${n.v} km/s${n.hazardous ? " · potentially hazardous" : ""}`;
 type Hud = { dodged: Neo[]; hitBy: Neo | null; coming: Neo | null; daily: boolean; score: number; shields: number; speed: number; best: number; phase: Phase; hitAt: number; newBest: boolean; shieldAt: number; power: Power | null; powerLeft: number; leg: number; style: number; bestStyle: number; close: number; chain: number; chainLeft: number; bestChain: number; riding: boolean; lead: number | null; beatGhost: boolean; goals: { id: string; text: string; done: boolean }[]; goalsLeft: number };
 
 export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; onFlight?: () => void }) {
@@ -83,7 +81,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
     // where the ship is steering while the pointer is locked (there's no pointer then)
     const sight = useRef<HTMLDivElement>(null);
     const [hud, setHud] = useState<Hud>({ dodged: [], hitBy: null, coming: null, daily: false, score: 0, shields: SHIELDS, speed: 0, best: 0, phase: "ready", hitAt: 0, newBest: false, shieldAt: 0, power: null, powerLeft: 0, leg: -1, style: 0, bestStyle: 0, close: 0, chain: 0, chainLeft: 0, bestChain: 0, riding: false, lead: null, beatGhost: false, goals: [], goalsLeft: GOALS.length });
-    const [muted, setMutedState] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
     const start = useRef<(daily?: boolean) => void>(() => {});
@@ -93,8 +90,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
     const lock = useRef<(at: { x: number; y: number }) => void>(() => {});
     // today's asteroids, and the one passing now (its caption)
     const [neos, setNeos] = useState<Neo[] | null>(null);
-    const [passing, setPassing] = useState<{ neo: Neo; at: number } | null>(null);
-    // a line on the pass round the Earth ("Earth ahead"), for a few seconds
+    const [passing, setPassing] = usePassing();
+    // a line on the way ("Earth ahead", a goal met), for a few seconds
     const [note, setNote] = useState<{ text: string; at: number } | null>(null);
     // the slow-motion shot from the front: bars top and bottom, like a film
     const [cinema, setCinema] = useState(false);
@@ -107,88 +104,38 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const id = window.setTimeout(() => setNote(null), 3500);
         return () => window.clearTimeout(id);
     }, [note]);
-    useEffect(() => {
-        if (!passing) return;
-        const id = window.setTimeout(() => setPassing(null), 4500);
-        return () => window.clearTimeout(id);
-    }, [passing]);
 
     useEffect(() => {
         const el = mount.current;
         if (!el) return;
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let best = 0;
-        let bestStyle = 0;
-        try {
-            bestStyle = Number(localStorage.getItem(STYLE_KEY)) || 0;
-            best = Number(localStorage.getItem(BEST_KEY)) || 0;
-        } catch {
-            /* ignore */
-        }
+        let best = readNumber(BEST_KEY);
+        let bestStyle = readNumber(STYLE_KEY);
 
         // ---- the scene -------------------------------------------------------
         // (no 3D graphics in this browser: say so, rather than crash)
-        let renderer: THREE.WebGLRenderer;
-        try {
-            renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2, powerPreference: "high-performance" });
-        } catch (e) {
-            reportError("run", "no-webgl", e);
+        let open = false; // (loaded, or long enough waited)
+        const stage = gameStage(el, "run", window.devicePixelRatio < 2, (renderer, manager) => {
+            open = true;
+            setLoaded(true);
+            startSharpening(manager, renderer);
+        });
+        if (!stage) {
             setNoGl(true);
             return;
         }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000);
-        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
-        rush(renderer, true);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        el.appendChild(renderer.domElement);
-        renderer.domElement.style.display = "block";
-        renderer.domElement.classList.add("game-canvas");
+        const { renderer, manager } = stage;
         const scene = new THREE.Scene();
         // far rocks come out of the dark
         scene.fog = new THREE.Fog(0x000000, 70, 185);
         // (seeing far: the Earth, the Moon and the Sun on the pass round the Earth)
         const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 6000);
         camera.position.set(0, 1.4, 7.5);
-        let ready = false;
-        const manager = new THREE.LoadingManager(() => {
-            ready = true;
-            setLoaded(true);
-            startSharpening(manager, renderer);
-        });
-        // (a stalled download mustn't leave it on the loading screen: after a
-        // while it opens anyway, and anything late appears when it arrives;
-        // and it's reported, with what was still loading)
-        const waiting = new Set<string>();
-        const itemStart = manager.itemStart.bind(manager);
-        const itemEnd = manager.itemEnd.bind(manager);
-        manager.itemStart = (url) => {
-            waiting.add(url.split("/").pop() ?? url);
-            itemStart(url);
-        };
-        manager.itemEnd = (url) => {
-            waiting.delete(url.split("/").pop() ?? url);
-            itemEnd(url);
-        };
-        const giveUp = window.setTimeout(() => {
-            if (!ready) reportError("run", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
-            setLoaded(true);
-            startSharpening(manager, renderer);
-        }, 12_000);
         const loader = new THREE.TextureLoader(manager);
 
         // The sky: the real one, the Milky Way across the way ahead. It is
         // so far off that flying doesn't move it.
-        const sky = skyTexture(renderer, loader);
-        scene.background = sky;
-        scene.backgroundIntensity = 0.7;
-        scene.backgroundRotation.set(2.503, 0.244, -3.006);
-        const stars = starPoints(350, manager);
-        alignStars(stars, scene.backgroundRotation);
-        (stars.material as THREE.ShaderMaterial).uniforms.uScale.value = renderer.getPixelRatio();
-        scene.add(stars);
-        const quality = makeQuality(renderer, (ratio) => ((stars.material as THREE.ShaderMaterial).uniforms.uScale.value = ratio));
+        const { sky, stars, quality } = spaceSky(renderer, loader, manager, scene, 0.7, [2.503, 0.244, -3.006], 350);
 
         // Light: the sun, hard, from over the right shoulder; a faint cold
         // glow from the other side; and reflections of the sun for the ship
@@ -285,31 +232,24 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const paint = paintNow();
         const { ship, blink, flame, flameMat, engineGlow } = buildShip(paint);
         scene.add(ship);
-        const trail = makeTrail(paint.trail, 0.03, 0.02);
+        const trail = makeTrail(paint.trail, 0.02);
         trail.group.visible = false;
         scene.add(trail.group);
         const tips: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
         // Your ghost, on today's field: the same ship as a pale blue light
-        const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
-        const ghostShip = buildShip().ship;
-        ghostShip.children.slice().forEach((o) => {
-            const m = o as THREE.Mesh;
-            if (m.isMesh) m.material = ghostMat;
-            else ghostShip.remove(o);
-        });
-        ghostShip.visible = false;
+        const { ghostShip, ghostMat } = buildGhost(0.2, true);
         scene.add(ghostShip);
 
         // The rocks, reused as they pass
         const rockGeos = [11, 23, 37, 52, 67, 81, 94, 106].map(rockGeometry);
         const rockMat = rockMaterial();
-        type Rock = { mesh: THREE.Mesh; r: number; spin: THREE.Vector3; live: boolean; neo?: Neo };
+        type Rock = { mesh: THREE.Mesh; spin: THREE.Vector3; live: boolean; neo?: Neo };
         const rocks: Rock[] = [];
         for (let i = 0; i < ROCKS; i++) {
             const mesh = new THREE.Mesh(rockGeos[i % rockGeos.length], rockMat);
             mesh.visible = false;
             scene.add(mesh);
-            rocks.push({ mesh, r: 1, spin: new THREE.Vector3(), live: false });
+            rocks.push({ mesh, spin: new THREE.Vector3(), live: false });
         }
         // Today's field brings today's real asteroids (NASA's list of those
         // passing Earth today), one after another, each sized from its real
@@ -318,11 +258,11 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         hazardMat.emissive.set(0x991b1b);
         hazardMat.emissiveIntensity = 0.8;
         const named: Rock[] = [];
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < NEOS; i++) {
             const mesh = new THREE.Mesh(rockGeos[(i * 3) % rockGeos.length], rockMat);
             mesh.visible = false;
             scene.add(mesh);
-            named.push({ mesh, r: 1, spin: new THREE.Vector3(), live: false });
+            named.push({ mesh, spin: new THREE.Vector3(), live: false });
         }
         // The belt: a wall of rocks with one way through, its gap ringed in light
         const wall: Rock[] = [];
@@ -330,7 +270,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             const mesh = new THREE.Mesh(rockGeos[(i * 5) % rockGeos.length], rockMat);
             mesh.visible = false;
             scene.add(mesh);
-            wall.push({ mesh, r: 1, spin: new THREE.Vector3(), live: false });
+            wall.push({ mesh, spin: new THREE.Vector3(), live: false });
         }
         const gapMat = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
         const gapRing = new THREE.Mesh(new THREE.TorusGeometry(GAP_R - 1, 0.05, 8, 64), gapMat);
@@ -358,18 +298,11 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         head.scale.setScalar(16);
         comet.add(head);
 
-        let todays: Neo[] = [];
+        const field = fieldSupplies("run", setNeos);
         // the ones this run was given (today's field)
         let runNeos: Neo[] = [];
         let dodged: Neo[] = [];
         let hitBy: Neo | null = null;
-        fetch("/api/space-today")
-            .then((r) => r.json())
-            .then((d: { asteroids?: Neo[] | null }) => {
-                todays = Array.isArray(d?.asteroids) ? d.asteroids.slice(0, 8) : [];
-                setNeos(todays);
-            })
-            .catch(() => setNeos([]));
         // one of them coming (the run puts it where it goes): its look, sized
         // from its real diameter, red if potentially hazardous
         const styleNamed = (i: number) => {
@@ -384,8 +317,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // The fragments: small glowing gems
         const fragMat = new THREE.MeshStandardMaterial({ color: 0x99f6e4, emissive: 0x2dd4bf, emissiveIntensity: 1.4, metalness: 0.2, roughness: 0.2, flatShading: true });
         const fragGeo = new THREE.OctahedronGeometry(0.42);
-        type Frag = { mesh: THREE.Mesh; live: boolean };
-        const frags: Frag[] = [];
+        const frags: THREE.Mesh[] = [];
         const fragGlow = new THREE.SpriteMaterial({ map: glowTexture("rgba(94,234,212,1)", "rgba(45,212,191,0)"), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 });
         for (let i = 0; i < FRAGS; i++) {
             const mesh = new THREE.Mesh(fragGeo, fragMat);
@@ -394,7 +326,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             mesh.add(glow);
             mesh.visible = false;
             scene.add(mesh);
-            frags.push({ mesh, live: false });
+            frags.push(mesh);
         }
 
         // The shield ring: rare, sky blue, with a white plus in it
@@ -469,20 +401,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         let sim: Run | null = null;
         let seed = 0;
         let runDay: string | null = null;
-        // The open field's seed comes from the server, signed (lib/run-seed.ts),
-        // fetched ahead so a run never waits for it; the post carries it back
-        let dealt: { seed: number; token: string } | null = null;
-        let runToken: string | undefined;
-        const fetchSeed = () =>
-            fetch("/api/run-seed?game=run", { cache: "no-store" })
-                .then((r) => (r.ok ? r.json() : null))
-                .then((d: { seed?: unknown; token?: unknown } | null) => {
-                    if (d && typeof d.seed === "number" && typeof d.token === "string") dealt = { seed: d.seed, token: d.token };
-                })
-                .catch(() => {});
-        fetchSeed();
+        let runToken: string | undefined; // (the dealt seed's, posted back with the score)
         let tape: number[][] = [];
-        let current = sample(0, 0, false, 0, 0);
         let acc = 0;
         // your best run on today's field, flown again beside this one
         let ghost: { sim: Run; samples: number[][]; score: number } | null = null;
@@ -496,6 +416,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         let speed = 14;
         let shake = 0;
         let newBest = false;
+        let hitAt = 0;
         const vel = { x: 0, y: 0 };
         const shipPos = { x: 0, y: 0 };
         const powerNow = (): Power | null => (phase === "playing" && sim ? sim.power : null);
@@ -521,10 +442,10 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 daily,
                 score: s ? runScore(s) : 0,
                 shields: s ? s.shields : SHIELDS,
-                speed: Math.round(speed * (power === "boost" ? 2.2 : 1) * 36),
+                speed: Math.round(speed * (power === "boost" ? BOOST : 1) * 36),
                 best,
                 phase,
-                hitAt: s && phase === "playing" && s.invulnerable > 0.9 ? Date.now() : 0,
+                hitAt: phase === "playing" ? hitAt : 0,
                 newBest,
                 shieldAt,
                 power,
@@ -547,13 +468,9 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const begin = (asDaily = daily) => {
             daily = asDaily;
             runDay = daily ? todayKey() : null;
-            runNeos = daily ? todays.slice(0, 8) : [];
+            runNeos = daily ? field.today() : [];
             // (without one, offline say, it flies on a seed of its own, which the board can't check)
-            const d = daily ? null : dealt;
-            if (!daily) {
-                dealt = null;
-                fetchSeed();
-            }
+            const d = daily ? null : field.take();
             seed = d ? d.seed : (Math.random() * 4294967296) >>> 0;
             runToken = d?.token;
             sim = newRun(seed, runDay, runNeos.map((n) => ({ d: n.d, v: n.v, h: n.hazardous })));
@@ -579,7 +496,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 r.neo = undefined;
                 r.mesh.material = rockMat;
             });
-            frags.forEach((f) => ((f.live = false), (f.mesh.visible = false)));
+            frags.forEach((f) => (f.visible = false));
             shieldRing.visible = false;
             starPickup.visible = arrowPickup.visible = false;
             aura.visible = false;
@@ -587,6 +504,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             dodged = [];
             hitBy = null;
             shieldAt = 0;
+            hitAt = 0;
             newBest = false;
             phase = "playing";
             speed = sim.speed;
@@ -601,13 +519,16 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // swings in behind it. Any key, click or tap skips it. Scenery only:
         // the run (and its simulation) starts after it.
         let intro: { t: number; daily: boolean } | null = null;
-        const launch = (asDaily = daily) => {
-            if (phase === "playing" || phase === "intro") return;
+        const launch = (asDaily = daily, supplied = false) => {
+            // (not while it's still fuelling up: the field can't be seen yet)
+            if (!open || phase === "playing" || phase === "intro") return;
+            if (!supplied && field.later(asDaily, () => launch(asDaily, true))) return;
             if (!flownBy && !reduce && earthFx.ready()) {
                 flownBy = true;
                 phase = "intro";
                 intro = { t: 0, daily: asDaily };
-                [...rocks, ...named, ...wall, ...frags].forEach((r) => (r.mesh.visible = false));
+                [...rocks, ...named, ...wall].forEach((r) => (r.mesh.visible = false));
+                frags.forEach((f) => (f.visible = false));
                 gapRing.visible = comet.visible = ghostShip.visible = trail.group.visible = false;
                 shieldRing.visible = starPickup.visible = arrowPickup.visible = false;
                 resetPass();
@@ -649,6 +570,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const lookWide = new THREE.Vector3();
         const lookChase = new THREE.Vector3();
         const upNow = new THREE.Vector3();
+        const smooth = (x: number) => x * x * (3 - 2 * x);
         const flyby = (dt: number) => {
             if (!intro) return;
             intro.t += dt;
@@ -676,7 +598,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 // (looking down toward the horizon: the Earth's curve fills the lower frame, the ship above it)
                 lookChase.copy(ship.position).addScaledVector(along, 12).addScaledVector(radial, -16);
                 const w = Math.min(1, Math.max(0, (u - 0.15) / 0.3));
-                const ws = w * w * (3 - 2 * w);
+                const ws = smooth(w);
                 camera.position.lerpVectors(wide, chase, ws);
                 // (never close enough to the ground for the map to blur)
                 const off = camera.position.clone().sub(new THREE.Vector3(0, cy, 0));
@@ -690,7 +612,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             } else {
                 // off into the field: the camera settles behind, the Earth drops away
                 const k = Math.min(1, (t - ORBIT_S) / SETTLE_S);
-                const ease = k * k * (3 - 2 * k);
+                const ease = smooth(k);
                 ship.up.set(0, 1, 0);
                 ship.position.set(0, 0, 0);
                 ship.rotation.set(0, 0, 0);
@@ -727,9 +649,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 setCinema(on);
             }
         };
-        const smooth = (x: number) => x * x * (3 - 2 * x);
         const say = (text: string) => setNote({ text, at: Date.now() });
-        const title = (name: string) => name[0].toUpperCase() + name.slice(1);
         // how far round the world: the ground under the ship, the sun on it, and the sky
         const turnWorld = (g: THREE.Object3D | null, a: number) => {
             if (g) g.rotation.x = a;
@@ -762,11 +682,14 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             passWeight = 0;
             turnWorld(null, 0);
         };
-        const resetPass = () => {
-            hideTour();
+        const stopSwing = () => {
             swing = null;
             timeScale = 1;
             bars(false);
+        };
+        const resetPass = () => {
+            hideTour();
+            stopSwing();
         };
         // what the tour says happened
         const onTour = (stage: TourStage, i: number) => {
@@ -778,7 +701,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 say(key === "sun" ? "Back in toward the Sun" : key === "blackhole" ? "A black hole ahead · keep clear of the disk" : `${title(TOUR[i].name)} ahead`);
             } else if (stage === "round") say(`In orbit · once round ${TOUR[i].name}`);
             else if (stage === "out") {
-                swing = { t: 0, phi: 0 };
+                if (!reduce) swing = { t: 0, phi: 0 };
                 say(`Once round · leaving ${TOUR[i].name}`);
             }
         };
@@ -826,7 +749,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             beyond.position.copy(where);
             moon.visible = i === 0;
             (moon.material as THREE.MeshStandardMaterial).opacity = alpha;
-            sunGlare.scale.setScalar(GLARE[w.key] ?? 100);
+            sunGlare.scale.setScalar(GLARE[w.key]);
             warmth(w.key === "sun" ? alpha : 0);
             (sunGlare.material as THREE.SpriteMaterial).opacity = alpha;
             turnWorld(body.group, angle);
@@ -844,19 +767,13 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 : 0;
             timeScale = 1 - (1 - SLOW_MO) * ((1 - Math.cos(swing.phi)) / 2);
             bars(swing.phi > 0.05 && swing.phi < Math.PI * 2 - 0.05);
-            if (t >= 2 * SWING_S + HOLD_S) {
-                swing = null;
-                timeScale = 1;
-                bars(false);
-            }
+            if (t >= 2 * SWING_S + HOLD_S) stopSwing();
         };
         start.current = launch;
         const end = () => {
             phase = "over";
             // (back to full speed at once, the camera behind; the world stays where it was)
-            swing = null;
-            timeScale = 1;
-            bars(false);
+            stopSwing();
             // the pointer back, for the buttons and the board
             unlockPointer();
             pause.clear();
@@ -866,11 +783,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 const style = runStyle(sim);
                 if (style > bestStyle) {
                     bestStyle = style;
-                    try {
-                        localStorage.setItem(STYLE_KEY, String(style));
-                    } catch {
-                        /* ignore */
-                    }
+                    writeValue(STYLE_KEY, style);
                 }
                 if (runDay) {
                     beatGhost = !!ghost && s > ghost.score;
@@ -883,11 +796,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             if (s > best) {
                 best = s;
                 newBest = true;
-                try {
-                    localStorage.setItem(BEST_KEY, String(s));
-                } catch {
-                    /* ignore */
-                }
+                writeValue(BEST_KEY, s);
             }
             if (sim) setRecord({ seed, day: runDay, tape: encodeTape(tape, TAPE_DELTA), neos: sim.neos, token: runToken });
             aura.visible = false;
@@ -902,6 +811,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     if (e.neo !== null) hitBy = runNeos[e.neo] ?? null;
                     if (sim) did.firstHit = Math.min(did.firstHit, sim.time);
                     shake = reduce ? 0 : 0.5;
+                    hitAt = Date.now();
                     sfxHit();
                     pushHud();
                 } else if (e.kind === "smash") {
@@ -924,7 +834,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     if (e.clean) {
                         did.belts += 1;
                         sfxFound();
-                        say("Clean through the gap · +150 style");
+                        say(`Clean through the gap · +${STYLE.belt} style`);
                     }
                 } else if (e.kind === "charged") did.charged += 1;
                 else if (e.kind === "shield") {
@@ -975,7 +885,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // a rock where the run has it; one just come gets a spin of its own
         const show = (k: { mesh: THREE.Mesh; spin: THREE.Vector3; live: boolean }, t: Thing) => {
             if (t.live && !k.live) {
-                k.mesh.scale.setScalar(t.r / 0.92);
+                k.mesh.scale.setScalar(t.r / ROCK_R);
                 k.mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
                 k.spin.set((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.6);
             }
@@ -1006,7 +916,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 } else if ((k === " " || k === "enter") && phase !== "playing") launch();
                 if (k === "m") {
                     setMuted(!isMuted());
-                    setMutedState(isMuted());
                 }
                 keys.add(k);
                 aim.active = false;
@@ -1023,7 +932,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // steering can't carry it off the field or out of the window; the
         // mouse's movement moves a sight, kept inside the game, that the ship
         // heads for. Esc (the browser's) or the run ending lets it go.
-        const locked = () => document.pointerLockElement === renderer.domElement;
+        const { locked, lockPointer, unlockPointer } = pointerLock(renderer.domElement);
         const sightAt = { x: 0, y: 0 };
         const placeSight = () => {
             const s = sight.current;
@@ -1032,20 +941,9 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             s.style.left = `${sightAt.x}px`;
             s.style.top = `${sightAt.y}px`;
         };
-        const lockPointer = () => {
-            if (locked() || !renderer.domElement.requestPointerLock) return;
-            try {
-                const p = renderer.domElement.requestPointerLock() as unknown as Promise<void> | undefined;
-                p?.catch?.(() => {});
-            } catch {
-                /* not allowed here: steer with the pointer as before */
-            }
-        };
-        const unlockPointer = () => {
-            if (locked()) document.exitPointerLock();
-        };
         const pause = makePause({
             playing: () => phase === "playing",
+            escPauses: true,
             onChange: setPaused,
             onStop: () => {
                 keys.clear();
@@ -1154,6 +1052,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 let n = 0;
                 while (acc >= DT && n < 24 && phase === "playing" && !sim.over) {
                     const fresh = sim.step % INPUT_EVERY === 0;
+                    let current: number[] | null = null;
                     if (fresh) {
                         let tx = 0;
                         let ty = 0;
@@ -1169,7 +1068,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                         const at = ghost.sim.step;
                         stepRun(ghost.sim, at % INPUT_EVERY === 0 ? (ghost.samples[at / INPUT_EVERY] ?? null) : null);
                     }
-                    handle(stepRun(sim, fresh ? current : null));
+                    handle(stepRun(sim, current));
                     acc -= DT;
                     n += 1;
                 }
@@ -1202,7 +1101,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             engineGlow.scale.setScalar(1 + Math.random() * 0.2 + (power === "boost" ? 0.6 : 0));
 
             // the field comes at you
-            const dz = speed * dt * (power === "boost" ? 2.2 : 1);
+            const dz = speed * dt * (power === "boost" ? BOOST : 1);
             // the boost widens the view; the aura flickers in its last second
             const fovTo = baseFov + (power === "boost" ? 16 : 0);
             if (Math.abs(camera.fov - fovTo) > 0.05) {
@@ -1276,15 +1175,14 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     const go = Math.max(0, 1 - cm.left);
                     const headZ = -260 + 190 * (1 - (1 - come) ** 2) - go * go * 420;
                     head.position.set(cm.x, cm.y, headZ);
-                    const from = headZ;
-                    const len = 14 - from;
+                    const len = 14 - headZ;
                     for (let i = 0; i < TAIL; i++) {
                         const q = tailAt[i];
                         q.z = (q.z + (dt * (speed * 1.5 + 40) * q.v) / len) % 1;
                         const wide = COMET_R * (0.25 + Math.min(1, q.z * 2.2) * 0.85);
                         tailPos[i * 3] = cm.x + q.x * wide;
                         tailPos[i * 3 + 1] = cm.y + q.y * wide;
-                        tailPos[i * 3 + 2] = from + q.z * len;
+                        tailPos[i * 3 + 2] = headZ + q.z * len;
                     }
                     tailGeo.attributes.position.needsUpdate = true;
                     tailMat.opacity = (cm.riding ? 1 : 0.7) * come * (1 - go);
@@ -1292,9 +1190,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 }
                 sim.frags.forEach((t, i) => {
                     const f = frags[i];
-                    f.live = t.live;
-                    f.mesh.visible = t.live;
-                    if (t.live) f.mesh.position.set(t.x, t.y, t.z);
+                    f.visible = t.live;
+                    if (t.live) f.position.set(t.x, t.y, t.z);
                 });
                 shieldRing.visible = sim.ring.live;
                 if (sim.ring.live) shieldRing.position.set(sim.ring.x, sim.ring.y, sim.ring.z);
@@ -1309,7 +1206,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     o.position.z += dz;
                     if (o.position.z > 12) o.visible = false;
                 };
-                [...rocks, ...named, ...wall, ...frags].forEach((r) => drift(r.mesh));
+                [...rocks, ...named, ...wall].forEach((r) => drift(r.mesh));
+                frags.forEach(drift);
                 comet.visible = false;
                 [shieldRing, starPickup, arrowPickup, gapRing].forEach(drift);
             }
@@ -1321,9 +1219,9 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 r.mesh.rotation.z += r.spin.z * dt;
             }
             for (const f of frags) {
-                if (!f.mesh.visible) continue;
-                f.mesh.rotation.y += dt * 2.4;
-                f.mesh.rotation.x += dt * 1.1;
+                if (!f.visible) continue;
+                f.rotation.y += dt * 2.4;
+                f.rotation.x += dt * 1.1;
             }
             if (shieldRing.visible) {
                 shieldRing.rotation.y += dt * 1.8;
@@ -1341,15 +1239,13 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
 
             if (phase === "intro") flyby(dt);
             else {
-                // the pass round the Earth, some way into a run
                 // the tour past the worlds, as the run has it
                 updateSwing(realDt);
                 if (sim && phase !== "ready") drawTour(sim, dt);
-                // the camera follows, a little behind and above (and on the pass,
-                // a little higher, tilted down to take the Earth in)
+                // the camera follows, a little behind and above (and passing a
+                // world, a little higher, tilted down to take it in)
                 chaseCam.x += (shipPos.x * 0.55 - chaseCam.x) * Math.min(1, realDt * 4);
                 chaseCam.y += (1.4 + passWeight * 1.2 + shipPos.y * 0.45 - chaseCam.y) * Math.min(1, realDt * 4);
-                chaseCam.z = 7.5;
                 camLook.set(shipPos.x * 0.35, shipPos.y * 0.3 - passWeight * 5, -20);
                 const phi = swing ? swing.phi : 0;
                 if (phi > 0) {
@@ -1381,7 +1277,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         pushHud();
 
         return () => {
-            window.clearTimeout(giveUp);
+            stage.cancel();
+            field.dispose();
             cancelAnimationFrame(raf);
             ro.disconnect();
             window.removeEventListener("keydown", onKey);
@@ -1390,13 +1287,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             pause.dispose();
             unlockPointer();
             stopEngine();
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                const mat = m.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined;
-                mat?.map?.dispose();
-                mat?.dispose();
-            });
+            disposeScene(scene);
             sky.dispose();
             earthFx.dispose();
             worlds.forEach((w) => w?.dispose());
@@ -1419,19 +1310,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     <circle cx="14" cy="14" r="1.6" fill="#fbbf24" />
                 </svg>
             </div>
-            {!loaded && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <p className="animate-pulse font-mono text-xs uppercase tracking-[0.3em] text-teal-300/80">Fuelling up…</p>
-                </div>
-            )}
-            {/* a red flash when hit */}
-            {hud.hitAt > 0 && <div key={`hit-${hud.hitAt}`} className="pointer-events-none absolute inset-0 animate-[arcade-hit_0.5s_ease-out_forwards] bg-rose-500/25" />}
-            {/* and a blue one, and a word, when a shield comes back */}
-            {hud.shieldAt > 0 && (
-                <div key={`shield-${hud.shieldAt}`} className="pointer-events-none absolute inset-0 flex animate-[arcade-hit_1.2s_ease-out_forwards] items-center justify-center bg-sky-400/10">
-                    <span className="font-mono text-sm uppercase tracking-[0.3em] text-sky-200">+1 shield</span>
-                </div>
-            )}
+            {!loaded && <Fuelling />}
+            <Flashes hitAt={hud.hitAt} shieldAt={hud.shieldAt} />
 
             {/* the slow-motion shot leaving orbit: bars top and bottom, like a film */}
             <div aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 h-[9vh] bg-black transition-transform duration-500 ${cinema ? "translate-y-0" : "-translate-y-full"}`} />
@@ -1477,37 +1357,20 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                     {hud.lead === 0 ? "Level with your ghost" : hud.lead > 0 ? `Ahead of your ghost by ${hud.lead.toLocaleString()}` : `Your ghost leads by ${(-hud.lead).toLocaleString()}`}
                                 </p>
                             )}
-                            <ul className="mt-3 hidden space-y-1 text-[11px] normal-case tracking-normal sm:block">
-                                {hud.goals.map((g) => (
-                                    <li key={g.id} className={g.done ? "text-emerald-300" : "text-neutral-400"}>
-                                        {g.done ? "✓" : "○"} {g.text}
-                                    </li>
-                                ))}
-                            </ul>
+                            <GoalList goals={hud.goals} list="mt-3 hidden space-y-1 text-[11px] normal-case tracking-normal sm:block" undone="text-neutral-400" />
                         </>
                     )}
                 </div>
                 <div className="text-right">
-                    <p className="text-teal-300/80">Shields</p>
-                    <p className="mt-1 flex justify-end gap-1.5">
-                        {Array.from({ length: SHIELDS }, (_, i) => (
-                            <span key={i} className={`block h-2.5 w-6 rounded-sm ${i < hud.shields ? "bg-teal-300 shadow-[0_0_8px_rgba(45,212,191,0.8)]" : "bg-white/10"}`} />
-                        ))}
-                    </p>
+                    <Shields left={hud.shields} of={SHIELDS} />
                     <p className="mt-2 text-neutral-500">{hud.speed.toLocaleString()} km/s</p>
                 </div>
             </div>
 
             {/* one of today's real asteroids, coming */}
-            {hud.phase === "playing" && passing && (
-                <div key={`neo-${passing.at}`} className="pointer-events-none absolute inset-x-0 top-24 flex animate-[arcade-hit_4.5s_ease-in_forwards] justify-center px-4 sm:top-28">
-                    <p className={`rounded-full border bg-black/60 px-4 py-1.5 text-center font-mono text-[11px] uppercase tracking-[0.15em] backdrop-blur ${passing.neo.hazardous ? "border-rose-400/50 text-rose-200" : "border-sky-300/40 text-sky-100"}`}>
-                        Real asteroid, passing Earth today · {neoLabel(passing.neo)}
-                    </p>
-                </div>
-            )}
+            {hud.phase === "playing" && passing && <PassingCaption {...passing} />}
 
-            {/* the pass round the Earth: where you are */}
+            {/* what's ahead, or just done */}
             {hud.phase === "playing" && note && (
                 <div key={`note-${note.at}`} className="pointer-events-none absolute inset-x-0 top-36 flex animate-[arcade-hit_3.5s_ease-in_forwards] justify-center px-4 sm:top-40">
                     <p className="rounded-full border border-sky-300/30 bg-black/50 px-4 py-1.5 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-sky-100 backdrop-blur">{note.text}</p>
@@ -1515,7 +1378,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             )}
 
             {/* the journey: every stop, and how far along it the ship is */}
-            {(hud.phase === "playing" || hud.phase === "over") && hud.leg >= -1 && (
+            {(hud.phase === "playing" || hud.phase === "over") && (
                 <Journey leg={hud.leg} hidden={cinema} />
             )}
 
@@ -1534,21 +1397,9 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
 
             {/* the buttons */}
             <div className="absolute bottom-4 left-4 flex gap-2 sm:bottom-6 sm:left-6">
-                <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
-                    ← Arcade
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setMuted(!isMuted());
-                        setMutedState(isMuted());
-                    }}
-                    aria-label={muted ? "Sound on" : "Mute"}
-                    className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white"
-                >
-                    {muted ? "🔇" : "🔊"}
-                </button>
-                <FullscreenButton className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white" />
+                <ArcadeButton onClick={onExit} />
+                <MuteButton />
+                <FullscreenButton />
                 {hud.phase === "playing" && <PauseButton onClick={() => pauser.current?.pause()} />}
             </div>
             <PauseScreen
@@ -1578,15 +1429,12 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                 <span className="block text-xs text-neutral-500">{hud.style >= hud.bestStyle ? "Your most stylish run yet" : `Your best is ${hud.bestStyle.toLocaleString()}`}</span>
                             </p>
                         )}
-                        {hud.phase === "over" && (
-                            <div className="pointer-events-auto">
-                                {hud.daily ? (
-                                    <Board key="daily" game="run-daily" day={record?.day ?? todayKey()} score={hud.score} run={record ?? undefined} title="Today's field" />
-                                ) : (
-                                    <Board key="all" game="asteroid-run" score={hud.score} run={record ?? undefined} />
-                                )}
-                            </div>
-                        )}
+                        {hud.phase === "over" &&
+                            (hud.daily ? (
+                                <Board key="daily" game="run-daily" day={record?.day ?? todayKey()} score={hud.score} run={record ?? undefined} title="Today's field" />
+                            ) : (
+                                <Board key="all" game="asteroid-run" score={hud.score} run={record ?? undefined} />
+                            ))}
                         {hud.phase !== "over" && (
                             <p className="mt-3 text-sm leading-relaxed text-neutral-300">
                                 Dodge the rocks and grab the glowing fragments. A blue ring restores a shield, a golden star makes you invincible, a violet arrow boosts you. Skim close past rocks, several in a row, for style.
@@ -1598,13 +1446,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                 <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">
                                     Goals <span className="text-neutral-600">{GOALS.length - hud.goalsLeft}/{GOALS.length}</span>
                                 </p>
-                                <ul className="mt-1.5 space-y-0.5 text-sm">
-                                    {hud.goals.map((g) => (
-                                        <li key={g.id} className={g.done ? "text-emerald-300" : "text-neutral-300"}>
-                                            {g.done ? "✓" : "○"} {g.text}
-                                        </li>
-                                    ))}
-                                </ul>
+                                <GoalList goals={hud.goals} list="mt-1.5 space-y-0.5 text-sm" undone="text-neutral-300" />
                             </div>
                         ) : (
                             <p className="mt-3 text-sm text-emerald-300">All {GOALS.length} goals met.</p>
@@ -1620,7 +1462,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                     start.current(hud.phase === "over" ? undefined : false);
                                     if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current({ x: e.clientX, y: e.clientY });
                                 }}
-                                className="pointer-events-auto rounded-full bg-teal-400 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-teal-300"
+                                className="rounded-full bg-teal-400 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-teal-300"
                             >
                                 {hud.phase === "over" ? "Fly again" : "Launch"}
                             </button>
@@ -1631,14 +1473,14 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                     start.current(!(hud.phase === "over" && hud.daily));
                                     if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current({ x: e.clientX, y: e.clientY });
                                 }}
-                                className="pointer-events-auto rounded-full border border-teal-300/40 px-5 py-2.5 text-sm text-teal-200 hover:border-teal-300/70"
+                                className="rounded-full border border-teal-300/40 px-5 py-2.5 text-sm text-teal-200 hover:border-teal-300/70"
                             >
                                 {hud.phase === "over" && hud.daily ? "Play the open field" : "Today's field"}
                             </button>
                         </div>
                         {/* the same ship, loose in a field all round it */}
                         {onFlight && (
-                            <button type="button" onClick={onFlight} className="pointer-events-auto mt-3 text-xs text-amber-200/90 underline-offset-4 hover:text-amber-100 hover:underline">
+                            <button type="button" onClick={onFlight} className="mt-3 text-xs text-amber-200/90 underline-offset-4 hover:text-amber-100 hover:underline">
                                 Try Free flight: fly anywhere →
                             </button>
                         )}
@@ -1660,7 +1502,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                       ? `${hud.hitBy.name}, one of today's real asteroids (≈${hud.hitBy.d} m${hud.hitBy.hazardous ? ", potentially hazardous" : ""}), got you. It passed Earth today at ${hud.hitBy.v} km/s, ${Math.round(hud.hitBy.ld)} times the Moon's distance away.`
                                       : hud.coming
                                         ? `${hud.coming.name}, one of today's real asteroids (≈${hud.coming.d} m), was still on its way when your run ended. It passed Earth today at ${hud.coming.v} km/s.`
-                                        : `You didn't reach any of today's ${neos.length} real asteroids this time: the first comes 8 seconds in.`}
+                                        : `You didn't reach any of today's ${neos.length} real asteroids this time: the first comes ${NEO_FIRST} seconds in.`}
                             </p>
                         )}
                     </div>
@@ -1670,13 +1512,28 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
     );
 }
 
+function GoalList({ goals, list, undone }: { goals: Hud["goals"]; list: string; undone: string }) {
+    return (
+        <ul className={list}>
+            {goals.map((g) => (
+                <li key={g.id} className={g.done ? "text-emerald-300" : undone}>
+                    {g.done ? "✓" : "○"} {g.text}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+// a world's name, starting a line
+const title = (name: string) => name[0].toUpperCase() + name.slice(1);
+
 /** The journey bar: the stops in order, the way already come lit, and the ship. */
 function Journey({ leg, hidden }: { leg: number; hidden: boolean }) {
     // launch at the left, open space (after the last stop) at the right
     const x = (p: number) => `${((p + 1) / (TOUR.length + 1)) * 100}%`;
     // (from the launch, at -1, the next stop is the first)
     const next = Math.max(0, Math.min(TOUR.length, Math.ceil(leg - 0.05)));
-    const label = next >= TOUR.length ? "Deep space" : TOUR[next].key === "blackhole" ? "Black hole" : TOUR[next].name[0].toUpperCase() + TOUR[next].name.slice(1);
+    const label = next >= TOUR.length ? "Deep space" : TOUR[next].key === "blackhole" ? "Black hole" : title(TOUR[next].name);
     return (
         <div aria-hidden className={`pointer-events-none absolute bottom-[4.75rem] left-1/2 w-[min(560px,calc(100%-2.5rem))] -translate-x-1/2 transition-opacity duration-500 md:bottom-7 ${hidden ? "opacity-0" : ""}`}>
             {/* (a dark backing, to read over the Sun) */}

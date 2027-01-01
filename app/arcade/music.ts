@@ -24,7 +24,7 @@
 
 import { audioContext, isMuted, onMute } from "./sound";
 
-export type TrackId = "drift" | "calm" | "ice" | "out-there";
+type TrackId = "drift" | "calm" | "ice" | "out-there";
 export type MusicChoice = TrackId | "off";
 
 export const TRACKS: { id: TrackId; name: string; about: string; file: string; seamless: boolean; gainDb: number }[] = [
@@ -93,9 +93,10 @@ function soundSpan(buf: AudioBuffer) {
 }
 
 async function start() {
-    if (playing || choice === "off") return;
+    if (choice === "off") return;
+    // (also wakes a context that a scroll's touch couldn't)
     const a = audioContext();
-    if (!a) return;
+    if (!a || playing) return;
     playing = true;
     const mine = ++generation;
     const track = TRACKS.find((t) => t.id === choice)!;
@@ -185,7 +186,7 @@ export const musicChoice = () => choice;
 
 /** The header menu: a track, or off, remembered on this device. Switching crossfades. */
 export function setMusicChoice(c: MusicChoice) {
-    if (c === choice) return;
+    if (c === choice) return sync(); // (picked again: a track that failed to load is tried again)
     choice = c;
     try {
         localStorage.setItem(KEY, c);

@@ -10,16 +10,16 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { dailyMission, dayKey } from "./assist-daily";
-import { decodeChallenge, encodeChallenge, type Challenge } from "./challenge";
+import { decodeChallenge, encodeChallenge, nameOf as called, type Challenge } from "./challenge";
 import { isMuted, setMuted, sfxArrive, sfxDeny, sfxFlyby, sfxHit, sfxLaunch, sfxOver } from "./sound";
-import { FullscreenButton } from "./fullscreen";
-import { EDGE, MAX_PIECES, OWN, PALETTE, canBeFlyby, canBeTarget, canMove, decodeMission, loadDraft, pieceName, pieceRadius, pieceRoom, saveDraft, sendable, snap, toLevel, wrongWith, type Piece } from "./own-mission";
+import { ArcadeButton, TEXT_BUTTON, FullscreenButton, MuteButton } from "./fullscreen";
+import { EDGE, MAX_PIECES, OWN, PALETTE, canBeFlyby, canBeTarget, canMove, decodeMission, loadDraft, pieceName, pieceRadius, pieceRoom, saveDraft, sendable, snap, toLevel, wrongWith, type Piece, type Shot } from "./own-mission";
 import { award, awardStars, logPlay, paintNow } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
-import { makeQuality } from "./quality";
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
-import { alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, rush, startSharpening, warm } from "./space";
-import { KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe } from "./assist-sim";
+import { PLANET_AIR, PLANET_MAPS, noiseGlsl, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, startSharpening, warm, gameStage, spaceSky } from "./space";
+import { SUN_VERT, diskFrag, photonRing } from "./worlds";
+import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe, type Section } from "./assist-sim";
 
 // Gravity Assist: send a probe from Earth to another world, bending its path
 // round the planets on the way. Drag back from anywhere to aim (the further,
@@ -35,7 +35,6 @@ const STARS_KEY = "arcade-assist-stars"; // the total, for the arcade's card
 const FULL_PULL = 0.3; // a pull this much of the screen's shorter side is full power
 
 type Phase = "menu" | "aim" | "flying" | "done" | "film" | "edit";
-type Shot = { angle: number; power: number; t: number };
 type Result = {
     kind: "arrived" | "crashed" | "lost";
     body?: string;
@@ -44,7 +43,6 @@ type Result = {
     skipped?: string;
     rings?: boolean;
     tooFast?: number;
-    time?: number; // today's sky: its flight time, in hundredths
     flight?: number; // any arrival's flight time, in hundredths
     shot?: Shot;
     challenge?: { theirs: number; beat: boolean };
@@ -66,27 +64,17 @@ type Draft = { pieces: Piece[]; picked: number; wrong: string | null };
 type Hint = "idle" | "searching" | "shown" | "none";
 type Hud = { phase: Phase; level: number; launches: number; power: number; speed: number; against: number; result: Result | null; stars: number[]; passed: boolean[]; warn: number; hint: Hint; challenge: number | null };
 
-const NAMES: Record<Kind, string> = { blackhole: "the black hole", sun: "the Sun", mercury: "Mercury", venus: "Venus", uranus: "Uranus", earth: "Earth", moon: "the Moon", mars: "Mars", jupiter: "Jupiter", saturn: "Saturn", neptune: "Neptune", rock: "an asteroid" };
 const MAPS: Partial<Record<Kind, string>> = {
     earth: "planet-earth.jpg",
     mercury: "planet-mercury.jpg",
     venus: "planet-venus.jpg",
-    uranus: "planet-uranus.jpg",
-    moon: "planet-moon.webp",
-    mars: "planet-mars.jpg",
-    jupiter: "planet-jupiter.jpg",
-    saturn: "planet-saturn.jpg",
-    neptune: "planet-neptune.jpg",
+    ...PLANET_MAPS,
 };
 // each world's air, if it has any to speak of, and its tilt
 const AIR: Partial<Record<Kind, [number, number, number, number]>> = {
     earth: [0.35, 0.6, 1, 1],
-    neptune: [0.4, 0.7, 1, 0.9],
-    jupiter: [0.95, 0.85, 0.7, 0.35],
-    saturn: [0.95, 0.88, 0.7, 0.3],
-    mars: [1, 0.65, 0.45, 0.35],
     venus: [1, 0.9, 0.65, 0.9],
-    uranus: [0.6, 0.9, 1, 0.7],
+    ...PLANET_AIR,
 };
 // (Saturn stands upright, so its rings lie flat in the plane of play: what you see is what you hit)
 const TILT: Partial<Record<Kind, number>> = { earth: 0.41, mars: 0.44, jupiter: 0.05, neptune: 0.49, moon: 0.03, uranus: 1.71, venus: 3.1 };
@@ -107,10 +95,9 @@ function loadProgress(): number[] {
 const SECTIONS = [
     { id: "solar", title: "Solar system" },
     { id: "deep", title: "Deep space" },
-] as const;
-type SectionId = (typeof SECTIONS)[number]["id"];
-const sectionOf = (i: number): SectionId => LEVELS[i]?.section ?? "solar";
-const inSection = (id: SectionId) => LEVELS.map((_, i) => i).filter((i) => sectionOf(i) === id);
+] as const satisfies readonly { id: Section; title: string }[];
+const sectionOf = (i: number): Section => LEVELS[i]?.section ?? "solar";
+const inSection = (id: Section) => LEVELS.map((_, i) => i).filter((i) => sectionOf(i) === id);
 /** Where mission i sits in its section (1-based), and how many the section has. */
 const placeOf = (i: number) => {
     const list = inSection(sectionOf(i));
@@ -123,11 +110,8 @@ const unlocked = (stars: number[], i: number) => {
 };
 /** "Mars", "Jupiter and Saturn": the flybys named. */
 const listNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "");
-const bare = (k: Kind) => NAMES[k].replace(/^the /, "");
 /** A body's name without "the", for short labels ("Flyby captured giant"). */
-const bareOf = (b: Body) => (b.name ?? NAMES[b.kind]).replace(/^the /, "");
-/** What a body is called: its own name out in deep space, else its planet's. */
-const called = (b: Body) => b.name ?? NAMES[b.kind];
+const bareOf = (b: Body) => called(b).replace(/^the /, "");
 
 // The glow of a world's air against space: the density of air along each line
 // of sight, thinning with height, lit on the side toward the sun
@@ -148,50 +132,13 @@ const airFrag = /* glsl */ `
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
     }`;
-// A black hole's accretion disk: gas swirling in, faster toward the middle,
-// white-hot at its inner edge and cooling to orange, and brighter on the side
-// coming toward you (the pattern is read round a circle, so it has no seam)
-const diskFrag = /* glsl */ `
-    uniform float uTime;
-    uniform float uIn;
-    uniform float uOut;
-    varying vec2 vP;
-    float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float n2(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
-    }
-    void main() {
-        float r = length(vP);
-        float t = clamp((r - uIn) / (uOut - uIn), 0.0, 1.0);
-        float a = atan(vP.y, vP.x);
-        float turn = a - uTime * (0.9 / (0.25 + t));
-        vec2 c = vec2(cos(turn), sin(turn));
-        float streak = n2(c * 3.0 + r * 1.4) * 0.6 + n2(c * 7.0 + r * 3.1) * 0.4;
-        float heat = pow(1.0 - t, 2.2);
-        vec3 col = mix(vec3(1.0, 0.33, 0.05), vec3(1.0, 0.93, 0.78), heat);
-        float doppler = 0.5 + 0.5 * sin(a + 0.7);
-        float edge = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.7, 1.0, t));
-        gl_FragColor = vec4(col * (0.18 + heat * 1.2) * (0.35 + streak) * (0.12 + doppler * 1.25) * edge, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-    }`;
 // The Sun: churning granules, darker toward its edge, far brighter than anything else
 const sunFrag = /* glsl */ `
     uniform float uTime;
     varying vec3 vP;
     varying vec3 vN;
     varying vec3 vW;
-    float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-    float n3(vec3 x) {
-        vec3 i = floor(x);
-        vec3 f = fract(x);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
-                   mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-    }
+    ${noiseGlsl("h3", "n3")}
     void main() {
         float mu = max(dot(normalize(vN), normalize(cameraPosition - vW)), 0.0);
         vec3 p = normalize(vP);
@@ -206,13 +153,12 @@ const sunFrag = /* glsl */ `
 export default function GravityAssist({ onExit }: { onExit: () => void }) {
     const mount = useRef<HTMLDivElement>(null);
     // the power, shown by the finger (or pointer) while dragging back, set
-    // straight on the element so dragging never re-renders the page
+    // straight on the element and moved without waiting for a re-render
     const pullRef = useRef<HTMLDivElement>(null);
     const [hud, setHud] = useState<Hud>({ phase: "menu", level: 0, launches: 0, power: 0, speed: 0, against: 0, result: null, stars: LEVELS.map(() => 0), passed: [], warn: 0, hint: "idle", challenge: null });
     // a challenge link that no longer flies true (the mission has changed), or has closed
     const [challengeNote, setChallengeNote] = useState<string | null>(null);
     const [shared, setShared] = useState<"idle" | "copied" | "failed">("idle");
-    const [muted, setMutedState] = useState(false);
     const [loaded, setLoaded] = useState(false);
     // whether the open mission's planets are in (on a slow line, one opened
     // before the rest of the pictures have arrived waits for its own)
@@ -236,7 +182,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         setDailyState("loading");
         let level: Level;
         try {
-            const r = await fetch(`/api/assist-daily?day=${today}`);
+            // (a stalled request falls back too)
+            const r = await fetch(`/api/assist-daily?day=${today}`, { signal: AbortSignal.timeout?.(8000) });
             level = (await r.json()).level;
             if (!level?.bodies) throw new Error("no level");
         } catch {
@@ -255,65 +202,24 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
 
         // ---- the scene -------------------------------------------------------
         // (no 3D graphics in this browser: say so, rather than crash)
-        let renderer: THREE.WebGLRenderer;
-        try {
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-        } catch (e) {
-            reportError("assist", "no-webgl", e);
-            setNoGl(true);
-            return;
-        }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000);
-        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
-        rush(renderer, true);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        el.appendChild(renderer.domElement);
-        renderer.domElement.style.display = "block";
-        renderer.domElement.classList.add("game-canvas");
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(36, 1, 1, 3000);
-        let ready = false;
-        const manager = new THREE.LoadingManager(() => {
-            ready = true;
+        const stage = gameStage(el, "assist", true, () => {
             setLoaded(true);
             loadTheRest();
         });
-        // (a stalled download mustn't leave it on the loading screen: after a
-        // while it opens anyway, and anything late appears when it arrives;
-        // and it's reported, with what was still loading)
-        const waiting = new Set<string>();
-        const itemStart = manager.itemStart.bind(manager);
-        const itemEnd = manager.itemEnd.bind(manager);
-        manager.itemStart = (url) => {
-            waiting.add(url.split("/").pop() ?? url);
-            itemStart(url);
-        };
-        manager.itemEnd = (url) => {
-            waiting.delete(url.split("/").pop() ?? url);
-            itemEnd(url);
-        };
-        const giveUp = window.setTimeout(() => {
-            if (!ready) reportError("assist", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
-            setLoaded(true);
-            loadTheRest();
-        }, 12_000);
+        if (!stage) {
+            setNoGl(true);
+            return;
+        }
+        const { renderer, manager } = stage;
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(36, 1, 1, 3000);
         const loader = new THREE.TextureLoader(manager);
 
-        const sky = skyTexture(renderer, loader);
-        scene.background = sky;
-        scene.backgroundIntensity = 0.6;
-        scene.backgroundRotation.set(2.411, 1.018, 1.482);
-        const starField = starPoints(2500, manager);
-        alignStars(starField, scene.backgroundRotation);
-        (starField.material as THREE.ShaderMaterial).uniforms.uScale.value = renderer.getPixelRatio();
-        scene.add(starField);
-        const quality = makeQuality(renderer, (ratio) => ((starField.material as THREE.ShaderMaterial).uniforms.uScale.value = ratio));
+        const { sky, stars: starField, quality } = spaceSky(renderer, loader, manager, scene, 0.6, [2.411, 1.018, 1.482], 2500);
 
         // The mission it opens on: where the player left off, or a challenge
         // link's. The loading screen waits for that one's planets; the other
-        // planets come right behind, then the sharper sky
+        // planets come right behind
         const first = Math.max(0, stars.findIndex((s) => s === 0));
         const code = new URLSearchParams(window.location.search).get("c");
         const linked = code ? decodeChallenge(code) : null;
@@ -350,23 +256,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const glowWarm = glowTexture("rgba(255,190,110,1)", "rgba(255,110,20,0)");
         const glowProbe = glowTexture("rgba(220,245,255,1)", "rgba(120,200,255,0)");
         const glowBang = glowTexture("rgba(255,230,190,1)", "rgba(255,110,40,0)");
-        // a black hole's photon ring: light bent all the way round, a thin bright circle
-        const photonRing = (() => {
-            const c = document.createElement("canvas");
-            c.width = c.height = 256;
-            const g = c.getContext("2d")!;
-            const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-            grad.addColorStop(0, "rgba(0,0,0,0)");
-            grad.addColorStop(0.6, "rgba(0,0,0,0)");
-            grad.addColorStop(0.69, "rgba(255,236,200,0.95)");
-            grad.addColorStop(0.75, "rgba(255,160,70,0.45)");
-            grad.addColorStop(1, "rgba(255,120,40,0)");
-            g.fillStyle = grad;
-            g.fillRect(0, 0, 256, 256);
-            const t = new THREE.CanvasTexture(c);
-            t.colorSpace = THREE.SRGBColorSpace;
-            return t;
-        })();
+        const ringGlow = photonRing();
         const rockGeos = [5, 17, 29, 43].map(rockGeometry);
         const rockMat = rockMaterial();
         const planetGeo = new THREE.SphereGeometry(1, 96, 48);
@@ -435,7 +325,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                     const inner = b.r * 1.35;
                     const outer = b.r * 3.8;
                     s.hot = new THREE.ShaderMaterial({
-                        uniforms: { uTime: { value: 0 }, uIn: { value: inner }, uOut: { value: outer } },
+                        uniforms: { uTime: { value: 0 }, uAlpha: { value: 1 }, uIn: { value: inner }, uOut: { value: outer } },
                         vertexShader: "varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
                         fragmentShader: diskFrag,
                         transparent: true,
@@ -446,7 +336,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                     const disk = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 160, 6), s.hot);
                     disk.rotation.x = -Math.PI / 2;
                     group.add(disk);
-                    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: photonRing, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+                    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringGlow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
                     ring.scale.setScalar(b.r * 3.6);
                     group.add(ring);
                 } else if (b.kind === "sun") {
@@ -454,7 +344,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         planetGeo,
                         new THREE.ShaderMaterial({
                             uniforms: { uTime: { value: 0 } },
-                            vertexShader: "varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+                            vertexShader: SUN_VERT,
                             fragmentShader: sunFrag,
                         }),
                     );
@@ -561,7 +451,6 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             const g = new LineGeometry();
             g.setPositions(pts);
             const l = new Line2(g, mat);
-            l.computeLineDistances();
             scene.add(l);
             // (the aim is drawn over the other lines, so it's added again after a new one)
             aimLine = drop(aimLine);
@@ -639,7 +528,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         let warnAt = 0;
         let shot: Shot = { angle: 0, power: 0, t: 0 };
         // A friend's challenge: their shot, its course drawn in gold, their time
-        let challenge: (Challenge & { idx: number; cs: number }) | null = null;
+        let challenge: (Challenge & { cs: number }) | null = null;
         let challengeFreeze = false;
         let challengeLine: Line2 | null = null;
         const challengeMat = new LineMaterial({ color: 0xfbbf24, linewidth: 2.5, transparent: true, opacity: 0.55, depthWrite: false });
@@ -682,7 +571,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 passed: (level.flyby ?? []).map((k) => !!probe?.passed[k]),
                 warn: warnAt,
                 hint,
-                challenge: levelIndex === OWN ? ownTheirs : challenge && challenge.idx === levelIndex ? challenge.cs : null,
+                challenge: levelIndex === OWN ? ownTheirs : challenge?.cs ?? null,
             });
         // the first aim: straight at the target, at a middling speed
         const aimAtTarget = () => {
@@ -693,6 +582,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             power = 0.55;
         };
         const open = (i: number, given?: Level) => {
+            pause.clear();
             clearHint();
             hintUsed = false;
             // (a challenge belongs to its own mission: going elsewhere drops it)
@@ -703,6 +593,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             phase = "menu";
             build(i, given);
             probe = null;
+            probeGlow.visible = false;
             result = null;
             t = 0;
             launches = 0;
@@ -718,7 +609,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         };
         const retry = () => {
             clearHint();
-            if (challenge && challenge.idx === levelIndex) {
+            if (challenge) {
                 // back to where the friend launched from
                 t = challenge.t;
                 challengeFreeze = true;
@@ -763,7 +654,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             sfxLaunch(power);
             pushHud();
         };
-        const challengeResult = (cs: number) => (levelIndex === OWN ? (ownTheirs ? { theirs: ownTheirs, beat: cs < ownTheirs } : undefined) : challenge && challenge.idx === levelIndex ? { theirs: challenge.cs, beat: cs < challenge.cs } : undefined);
+        const challengeResult = (cs: number) => (levelIndex === OWN ? (ownTheirs ? { theirs: ownTheirs, beat: cs < ownTheirs } : undefined) : challenge ? { theirs: challenge.cs, beat: cs < challenge.cs } : undefined);
         // Open a friend's challenge: fly their shot here first, to time it and
         // be sure it still arrives (a mission can change after a link is made)
         const openChallenge = (c: Challenge): string | null => {
@@ -782,65 +673,69 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             if (flight.state !== "arrived") return "That challenge no longer flies true: the mission has changed since it was sent.";
             if (idx === DAILY) setDailyLevel(lvl);
             open(idx, idx === DAILY ? lvl : undefined);
-            challenge = { ...c, idx, cs: Math.max(1, Math.round(flight.flight * 100)) };
+            challenge = { ...c, cs: Math.max(1, Math.round(flight.flight * 100)) };
             t = c.t;
             challengeFreeze = true;
             // their whole course, in gold
             const p = launch(lvl, c.angle, c.power, c.t);
-            const pts: number[] = [p.x, 0.06, -p.y];
-            let k = 0;
-            while (p.state === "flying") {
-                step(lvl, p);
-                if (++k % 3 === 0) pts.push(p.x, 0.06, -p.y);
-            }
+            const pts = course(lvl, p, 0.06);
             pts.push(p.x, 0.06, -p.y);
             if (pts.length >= 6) challengeLine = makeLine(pts, challengeMat);
             begin();
             return null;
+        };
+        // a flight's course as a line's points, every third step, at this height
+        const course = (l: Level, p: Probe, y: number, until = Infinity) => {
+            const pts = [p.x, y, -p.y];
+            let k = 0;
+            while (p.state === "flying" && p.flight < until) {
+                step(l, p);
+                if (++k % 3 === 0) pts.push(p.x, y, -p.y);
+            }
+            return pts;
         };
         const finish = () => {
             const p = probe!;
             const hit = p.hit >= 0 ? level.bodies[p.hit] : null;
             // it got to the target too soon: say which flybys it skipped
             const skipped = p.early ? listNames((level.flyby ?? []).filter((k) => !p.passed[k]).map((k) => bareOf(level.bodies[k]))) : undefined;
-            if (p.state === "arrived" && levelIndex === DAILY) {
-                // today's sky: a time, not stars
+            if (p.state === "arrived") {
                 const cs = Math.max(1, Math.round(p.flight * 100));
-                const day = dayKey();
-                const had = dailyBest(day);
-                if (had === null || cs < had) {
-                    try {
-                        localStorage.setItem(DAILY_BEST_KEY, JSON.stringify({ day, cs }));
-                    } catch {
-                        /* ignore */
+                const arrived = { kind: "arrived" as const, body: called(level.bodies[level.target]), top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
+                if (levelIndex === DAILY) {
+                    // today's sky: a time, not stars
+                    const day = today; // (the day flown, even if it's now past midnight)
+                    const had = dailyBest(day);
+                    if (had === null || cs < had) {
+                        try {
+                            localStorage.setItem(DAILY_BEST_KEY, JSON.stringify({ day, cs }));
+                        } catch {
+                            /* ignore */
+                        }
                     }
-                }
-                result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, time: cs, flight: cs, shot, challenge: challengeResult(cs) };
-                trackEvent("gravity_assist_daily", { day, seconds: Math.round(p.flight), launches });
-                sfxArrive();
-            } else if (p.state === "arrived" && levelIndex === OWN) {
-                // an own mission: a time, and if it's yours it can be sent now
-                const cs = Math.max(1, Math.round(p.flight * 100));
-                result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, time: cs, flight: cs, shot, challenge: challengeResult(cs) };
-                if (ownMine) award("designer");
-                sfxArrive();
-            } else if (p.state === "arrived") {
-                const earned = launches <= level.par ? 3 : launches <= level.par + 2 ? 2 : 1;
-                // (a hint, or a friend's course shown, is worth two stars at most)
-                const s = hintUsed || (challenge && challenge.idx === levelIndex) ? Math.min(2, earned) : earned;
-                const cs = Math.max(1, Math.round(p.flight * 100));
-                if (s > stars[levelIndex]) {
-                    stars[levelIndex] = s;
-                    try {
-                        localStorage.setItem(PROGRESS_KEY, JSON.stringify(stars));
-                        localStorage.setItem(STARS_KEY, String(stars.reduce((a, b) => a + b, 0)));
-                    } catch {
-                        /* ignore */
+                    result = arrived;
+                    trackEvent("gravity_assist_daily", { day, seconds: Math.round(p.flight), launches });
+                } else if (levelIndex === OWN) {
+                    // an own mission: a time, and if it's yours it can be sent now
+                    result = arrived;
+                    if (ownMine) award("designer");
+                } else {
+                    const earned = launches <= level.par ? 3 : launches <= level.par + 2 ? 2 : 1;
+                    // (a hint, or a friend's course shown, is worth two stars at most)
+                    const s = hintUsed || challenge ? Math.min(2, earned) : earned;
+                    if (s > stars[levelIndex]) {
+                        stars[levelIndex] = s;
+                        try {
+                            localStorage.setItem(PROGRESS_KEY, JSON.stringify(stars));
+                            localStorage.setItem(STARS_KEY, String(stars.reduce((a, b) => a + b, 0)));
+                        } catch {
+                            /* ignore */
+                        }
                     }
+                    result = { ...arrived, stars: s };
+                    awardStars(stars, inSection("solar").length);
+                    trackEvent("gravity_assist_arrived", { mission: levelIndex + 1, name: level.name, stars: s, launches });
                 }
-                result = { kind: "arrived", body: called(level.bodies[level.target]), stars: s, top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
-                awardStars(stars, inSection("solar").length);
-                trackEvent("gravity_assist_arrived", { mission: levelIndex + 1, name: level.name, stars: s, launches });
                 sfxArrive();
             } else if (p.state === "crashed") {
                 result = { kind: "crashed", body: hit ? (p.rings ? (hit.name ? `${hit.name}'s rings` : "Saturn's rings") : called(hit)) : "", skipped, rings: p.rings, tooFast: p.tooFast ? p.tooFast * KMS : undefined };
@@ -906,7 +801,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 f.acc += dt * f.rate;
                 while (f.acc > 0 && f.p.state === "flying") {
                     step(level, f.p);
-                    f.acc -= 1 / 120;
+                    f.acc -= DT;
                     if (++f.k % 3 === 0) path.push(f.p.x, 0.05, -f.p.y);
                 }
             } else {
@@ -1067,20 +962,14 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         pi = 0;
                         ai++;
                     }
-                    if (fly(level, a, pw, at).state !== "arrived") continue;
+                    const won = fly(level, a, pw, at);
+                    if (won.state !== "arrived") continue;
                     angle = a;
                     power = pw;
                     hintUsed = true;
                     hint = "shown";
                     // the first 40% of its course
-                    const p = launch(level, a, pw, at);
-                    const pts: number[] = [p.x, 0.07, -p.y];
-                    const whole = fly(level, a, pw, at).flight;
-                    let k = 0;
-                    while (p.state === "flying" && p.flight < whole * 0.4) {
-                        step(level, p);
-                        if (++k % 3 === 0) pts.push(p.x, 0.07, -p.y);
-                    }
+                    const pts = course(level, launch(level, a, pw, at), 0.07, won.flight * 0.4);
                     if (pts.length >= 6) hintLine = makeLine(pts, hintMat);
                     pushHud();
                     return;
@@ -1099,6 +988,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             next,
             menu: () => open(levelIndex < 0 ? lastMission : levelIndex),
             daily: (l: Level) => {
+                // (not if another mission has been started while it loaded)
+                if (phase !== "menu") return;
                 open(DAILY, l);
                 begin();
             },
@@ -1112,7 +1003,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
             return ray.ray.intersectPlane(plane, out);
         };
-        let drag: { px: number; py: number; at: THREE.Vector3 } | null = null;
+        let drag: { px: number; py: number; at: THREE.Vector3; pulled?: boolean } | null = null;
         const cur = new THREE.Vector3();
         // laying out: the piece held, and where on it
         let held: { dx: number; dy: number } | null = null;
@@ -1142,7 +1033,6 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 const at = new THREE.Vector3();
                 if (!onPlane(e.clientX, e.clientY, at)) return;
                 drag = { px: e.clientX, py: e.clientY, at };
-                cur.copy(at); // (so a tap isn't read as a drag from last time)
                 renderer.domElement.setPointerCapture(e.pointerId);
             } else if (phase === "flying") fast = true;
         };
@@ -1168,8 +1058,9 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             const dy = -(drag.at.z - cur.z);
             const px = Math.hypot(e.clientX - drag.px, e.clientY - drag.py);
             if (px < 6) return;
+            drag.pulled = true;
             // your own aim now: the hint's course no longer applies
-            if (hint === "shown") {
+            if (hint === "shown" || hint === "searching") {
                 clearHint();
                 pushHud();
             }
@@ -1200,17 +1091,22 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             }
             if (pullRef.current) pullRef.current.style.opacity = "0";
             if (!drag) return;
-            const moved = Math.hypot(cur.x - drag.at.x, cur.z - drag.at.z) > 0.01;
+            const moved = drag.pulled;
             drag = null;
             // a drag launches as aimed; a tap, while a hint shows, flies the hint
             if (moved || hint === "shown") fire();
+        };
+        // (the system took the touch: nothing was let go, so nothing flies)
+        const onCancel = () => {
+            if (phase === "aim") drag = null;
+            onUp();
         };
         const cv = renderer.domElement;
         cv.style.touchAction = "none";
         cv.addEventListener("pointerdown", onDown);
         cv.addEventListener("pointermove", onMove);
         cv.addEventListener("pointerup", onUp);
-        cv.addEventListener("pointercancel", onUp);
+        cv.addEventListener("pointercancel", onCancel);
         const onKey = (e: KeyboardEvent) => {
             // (not while signing the leaderboard)
             if ((e.target as HTMLElement | null)?.tagName === "INPUT") return;
@@ -1221,11 +1117,10 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             }
             if (k === "m") {
                 setMuted(!isMuted());
-                setMutedState(isMuted());
                 return;
             }
             // (Enter or Space on a button is that button's, not a launch)
-            if ((phase === "menu" || phase === "done" || phase === "edit") && (k === " " || k === "enter") && (e.target as HTMLElement | null)?.closest?.("button, a")) return;
+            if (phase !== "flying" && phase !== "film" && (k === " " || k === "enter") && (e.target as HTMLElement | null)?.closest?.("button, a")) return;
             if (k === "p" && phase === "flying" && !e.repeat) return pause.toggle();
             if (pause.held()) {
                 if (k === " " || k === "enter") {
@@ -1245,7 +1140,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(k)) e.preventDefault();
             if (phase === "aim") {
                 const fine = e.shiftKey ? 0.2 : 1;
-                if (hint === "shown" && k.startsWith("arrow")) clearHint();
+                if ((hint === "shown" || hint === "searching") && k.startsWith("arrow")) clearHint();
                 if (k === "arrowleft") angle += (fine * Math.PI) / 180;
                 if (k === "arrowright") angle -= (fine * Math.PI) / 180;
                 if (k === "arrowup") power = Math.min(1, power + 0.02 * fine);
@@ -1297,7 +1192,6 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             const pitch = (62 * Math.PI) / 180;
             const back = tall ? new THREE.Vector3(-Math.cos(pitch), Math.sin(pitch), 0) : new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
             camera.up.set(tall ? 1 : 0, tall ? 0 : 1, 0);
-            camera.fov = 36;
             camera.updateProjectionMatrix();
             // room for the words at the top and the buttons below
             const top = 1 - (phase === "edit" ? 260 : 220) / h;
@@ -1390,7 +1284,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 const wasEarly = probe.early;
                 while (stepAcc > 0 && probe.state === "flying") {
                     step(level, probe);
-                    stepAcc -= 1 / 120;
+                    stepAcc -= DT;
                     if (++sinceTrail >= 3) {
                         sinceTrail = 0;
                         path.push(probe.x, 0.05, -probe.y);
@@ -1409,18 +1303,15 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 toWorld(probe.x, probe.y, probeGlow.position).setY(0.1);
                 if (path.length >= 6) drawTrail(probe.x, 0.05, -probe.y);
                 if (probe.state !== "flying") finish();
+            } else if (!film && phase !== "done" && phase !== "edit" && !((hintFreeze || challengeFreeze) && phase === "aim")) t += dt;
+            // the numbers on screen, ten times a second, in flight and in the film
+            if (phase === "flying" || film) {
                 hudTimer -= dt;
                 if (hudTimer <= 0) {
                     hudTimer = 0.1;
                     pushHud();
                 }
-            } else if (film) {
-                hudTimer -= dt;
-                if (hudTimer <= 0) {
-                    hudTimer = 0.1;
-                    pushHud();
-                }
-            } else if (phase !== "done" && phase !== "edit" && !((hintFreeze || challengeFreeze) && phase === "aim")) t += dt;
+            }
             // the worlds, where they are now, turning
             for (const s of shown) {
                 bodyAt(s.body, t, bp);
@@ -1429,8 +1320,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 if (s.air) (s.air.uniforms.uCenter.value as THREE.Vector3).copy(s.group.position);
                 if (s.body.kind === "sun") (((s.spin as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.uTime.value = now / 1000);
                 if (s.hot) s.hot.uniforms.uTime.value = now / 1000;
-                if (s.ringMat && probe) s.ringMat.color.set(probe.passed[level.bodies.indexOf(s.body)] ? 0x86efac : 0xfbbf24);
-                if (s.ringMat && !probe) s.ringMat.color.set(0xfbbf24);
+                if (s.ringMat) s.ringMat.color.set(probe?.passed[level.bodies.indexOf(s.body)] ? 0x86efac : 0xfbbf24);
                 if (s.goalMat) {
                     const ready = (level.flyby ?? []).every((k) => probe?.passed[k]);
                     s.goalMat.color.set(ready ? 0x5eead4 : 0x6b7280);
@@ -1499,8 +1389,9 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         raf = requestAnimationFrame(loop);
 
         return () => {
-            window.clearTimeout(giveUp);
+            stage.cancel();
             window.clearTimeout(restGiveUp);
+            hintJob++;
             cancelAnimationFrame(raf);
             pause.dispose();
             haloMat.dispose();
@@ -1510,7 +1401,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             cv.removeEventListener("pointerdown", onDown);
             cv.removeEventListener("pointermove", onMove);
             cv.removeEventListener("pointerup", onUp);
-            cv.removeEventListener("pointercancel", onUp);
+            cv.removeEventListener("pointercancel", onCancel);
             clearWorld();
             [trail, ghost, aimLine, hintLine, challengeLine].forEach(drop);
             scene.traverse((o) => {
@@ -1520,7 +1411,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             });
             [trailMat, ghostMat, aimMat, hintMat, challengeMat, rockMat].forEach((m) => m.dispose());
             [planetGeo, airGeo, ...rockGeos].forEach((g) => g.dispose());
-            [...maps.values(), ringTex, glowWarm, glowProbe, glowBang, photonRing, sky].forEach((x) => x.dispose());
+            [...maps.values(), ringTex, glowWarm, glowProbe, glowBang, ringGlow, sky].forEach((x) => x.dispose());
             renderer.dispose();
             renderer.domElement.remove();
         };
@@ -1532,7 +1423,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     const filming = hud.phase === "film";
     const pick = draft.pieces[draft.picked];
     const place = placeOf(Math.max(0, hud.level));
-    const [tab, setTab] = useState<SectionId>("solar");
+    const [tab, setTab] = useState<Section>("solar");
     const reduce = useReducedMotion();
     // (the menu shows the section of the mission picked)
     useEffect(() => {
@@ -1552,17 +1443,19 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             window.setTimeout(() => setShared("idle"), 2500);
             return;
         }
-        await send(`${window.location.origin}/arcade?game=assist&m=${ready.code}`, `I built a Gravity Assist mission, and reached ${r.body} in ${fmtTime(ready.cs)}. Can you do it faster?`, "A Gravity Assist mission");
-        trackEvent("own_mission_shared");
+        const out = await send(`${window.location.origin}/arcade?game=assist&m=${ready.code}`, `I built a Gravity Assist mission, and reached ${r.body} in ${fmtTime(ready.cs)}. Can you do it faster?`, "A Gravity Assist mission");
+        if (out) trackEvent("own_mission_shared");
     };
     const send = async (url: string, text: string, title: string) => {
         try {
             if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
                 await navigator.share({ title, text, url });
-                return;
+                return true;
             }
             await navigator.clipboard.writeText(`${text} ${url}`);
             setShared("copied");
+            window.setTimeout(() => setShared("idle"), 2500);
+            return true;
         } catch (e) {
             // (a closed share sheet isn't a failure)
             if ((e as Error)?.name !== "AbortError") setShared("failed");
@@ -1574,6 +1467,13 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const r = hud.result;
         if (!r?.shot || !r.flight) return;
         const code = encodeChallenge({ level: hud.level, day: isDaily ? today : undefined, ...r.shot });
+        // (a hair's-breadth arrival can miss once its shot is rounded for the link)
+        const sent = decodeChallenge(code);
+        if (!sent || fly(L, sent.angle, sent.power, sent.t).state !== "arrived") {
+            setShared("failed");
+            window.setTimeout(() => setShared("idle"), 2500);
+            return;
+        }
         const url = `${window.location.origin}/arcade?game=assist&c=${code}`;
         const where = isDaily ? "today's sky" : `${sectionOf(hud.level) === "deep" ? "deep space" : "mission"} ${place.n}, ${L.name}`;
         const text = `I reached ${r.body} in ${fmtTime(r.flight)} on Gravity Assist (${where}). My course is in gold: can you beat my time?`;
@@ -1581,7 +1481,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     };
     if (noGl) return <NoWebGL onExit={onExit} title="Gravity Assist" />;
     return (
-        <div className="fixed inset-0 z-50 bg-black text-white">
+        // (a button clicked while aiming gives up the focus, so Space and Enter still launch)
+        <div className="fixed inset-0 z-50 bg-black text-white" onClickCapture={(e) => e.detail && hud.phase === "aim" && (e.target as HTMLElement).closest("button")?.blur()}>
             <div ref={mount} className={`absolute inset-0 transition-opacity duration-700 ${loaded && mapsIn ? "opacity-100" : "opacity-0"}`} aria-label="Gravity Assist: a 3D game" role="application" />
             {/* the pull's power, by the finger */}
             <div
@@ -1640,7 +1541,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         <p className="mt-2 text-sm tracking-normal text-white">{hud.speed.toFixed(1)} km/s</p>
                         {L.arrive && (
                             <p className="mt-1">
-                                vs {bare(L.bodies[L.target].kind)}{" "}
+                                vs {bareOf(L.bodies[L.target])}{" "}
                                 <span className={hud.phase === "flying" && hud.against > L.arrive.under * KMS ? "text-rose-300" : "text-emerald-300"}>
                                     {hud.phase === "flying" ? hud.against.toFixed(1) : "–"}
                                 </span>{" "}
@@ -1661,17 +1562,15 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             )}
 
             <div className="absolute bottom-4 left-4 flex gap-2 sm:bottom-6 sm:left-6">
-                <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
-                    ← Arcade
-                </button>
+                <ArcadeButton onClick={onExit} />
                 {hud.phase === "flying" && <PauseButton onClick={() => pauser.current?.pause()} />}
                 {hud.phase !== "menu" && !filming && (
-                    <button type="button" onClick={() => api.current.menu()} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
+                    <button type="button" onClick={() => api.current.menu()} className={TEXT_BUTTON}>
                         Missions
                     </button>
                 )}
                 {hud.phase === "aim" && isOwn && own.mine && (
-                    <button type="button" onClick={() => maker.current.edit()} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
+                    <button type="button" onClick={() => maker.current.edit()} className={TEXT_BUTTON}>
                         Edit
                     </button>
                 )}
@@ -1685,18 +1584,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         {hud.hint === "searching" ? "Plotting…" : hud.hint === "shown" ? "Launch hint ▶" : hud.hint === "none" ? "No course from here" : "Hint"}
                     </button>
                 )}
-                <button
-                    type="button"
-                    onClick={() => {
-                        setMuted(!isMuted());
-                        setMutedState(isMuted());
-                    }}
-                    aria-label={muted ? "Sound on" : "Mute"}
-                    className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white"
-                >
-                    {muted ? "🔇" : "🔊"}
-                </button>
-                <FullscreenButton className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white" />
+                <MuteButton />
+                <FullscreenButton />
             </div>
             <PauseScreen pause={paused} onExit={onExit} onResume={() => pauser.current?.resume()} />
             {/* the film: bars top and bottom, and the probe's speed */}
@@ -1897,8 +1786,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                             <>
                                 <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-emerald-300">Arrived</p>
                                 <h2 className="font-display mt-2 text-3xl font-bold">You made it to {hud.result.body}</h2>
-                                {(isDaily || isOwn) && hud.result.time ? (
-                                    <p className="mt-2 font-display text-3xl font-bold text-amber-300">{fmtTime(hud.result.time)}</p>
+                                {(isDaily || isOwn) && hud.result.flight ? (
+                                    <p className="mt-2 font-display text-3xl font-bold text-amber-300">{fmtTime(hud.result.flight)}</p>
                                 ) : (
                                     <p className="mt-2 text-2xl tracking-widest text-amber-300">
                                         {"★".repeat(hud.result.stars ?? 1)}
@@ -1925,8 +1814,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                 {!isDaily && !isOwn && hud.result.flight && hud.result.shot && (
                                     <Board game="assist-mission" mission={hud.level} score={hud.result.flight} shot={hud.result.shot} lower format={fmtTime} title="Fastest on this mission" />
                                 )}
-                                {isDaily && hud.result.time && hud.result.shot && (
-                                    <Board game="assist-daily" day={today} score={hud.result.time} shot={hud.result.shot} lower format={fmtTime} title="Today's fastest" />
+                                {isDaily && hud.result.flight && hud.result.shot && (
+                                    <Board game="assist-daily" day={today} score={hud.result.flight} shot={hud.result.shot} lower format={fmtTime} title="Today's fastest" />
                                 )}
                                 {(!isOwn || own.mine) && (
                                 <button
@@ -1991,7 +1880,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                         gentler, and let gravity do the work.
                                     </p>
                                 )}
-                                {hud.result.rings && <p className="mt-2 text-sm text-amber-200">Saturn&apos;s rings are ice and rock: go round them, not through.</p>}
+                                {hud.result.rings && <p className="mt-2 text-sm text-amber-200">{hud.result.body?.replace(/^t/, "T")} are ice and rock: go round them, not through.</p>}
                                 {hud.result.skipped && (
                                     <p className="mt-2 text-sm text-amber-200">
                                         It reached {called(L.bodies[L.target])}, but this mission needs a flyby of {hud.result.skipped} first: pass through the amber ring.

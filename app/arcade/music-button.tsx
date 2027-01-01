@@ -60,7 +60,7 @@ export function MusicButton({ className }: { className?: string }) {
     const toggle = () => {
         if (menu) return setMenu(null);
         const r = button.current!.getBoundingClientRect();
-        const left = Math.min(Math.max(16, r.right - MENU_W), window.innerWidth - MENU_W - 16);
+        const left = Math.min(r.right - MENU_W, window.innerWidth - MENU_W - 16);
         setMenu({ left: Math.max(16, left), top: r.bottom + 8 });
     };
     const pick = (c: MusicChoice) => {
@@ -107,7 +107,7 @@ export function MusicButton({ className }: { className?: string }) {
                                 role="menuitemradio"
                                 aria-checked={on}
                                 onClick={() => pick(o.id)}
-                                className={`flex w-full items-start gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none`}
+                                className="flex w-full items-start gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none"
                             >
                                 <span
                                     aria-hidden

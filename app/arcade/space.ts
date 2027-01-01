@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { makeQuality } from "./quality";
+import { reportError } from "@/lib/report-error";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // What both arcade games share: the real sky, and the tools for making
@@ -88,6 +90,9 @@ function stream(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: string, d
                 if (gone) return bitmap.close();
                 t.flipY = false; // (it's flipped already)
                 f.again.add(go);
+                // (sent again, after the card lost it: as a new source, so that
+                // it's given its room there afresh)
+                if (t.image) t.source = new THREE.Source(null);
                 if (whole) {
                     // (for a background: three.js makes its own copy of it, at once and in one go)
                     t.image = bitmap;
@@ -149,6 +154,80 @@ function stream(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: string, d
             .catch(() => !gone && done(false));
     };
     go();
+}
+
+/**
+ * A game's renderer, on the page, and the loading manager its first pictures
+ * go through: `onIn` once they're in, or it has been long enough. Null where
+ * there are no 3D graphics in this browser.
+ */
+export function gameStage(el: HTMLElement, game: "run" | "flight" | "assist" | "stack", antialias: boolean, onIn: (renderer: THREE.WebGLRenderer, manager: THREE.LoadingManager) => void) {
+    let renderer: THREE.WebGLRenderer;
+    try {
+        renderer = new THREE.WebGLRenderer({ antialias, powerPreference: "high-performance" });
+    } catch (e) {
+        reportError(game, "no-webgl", e);
+        return null;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000);
+    renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
+    rush(renderer, true);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    el.appendChild(renderer.domElement);
+    renderer.domElement.style.display = "block";
+    renderer.domElement.classList.add("game-canvas");
+    let ready = false;
+    const manager = new THREE.LoadingManager(() => {
+        ready = true;
+        onIn(renderer, manager);
+    });
+    // (a stalled download mustn't leave it on the loading screen: after a
+    // while it opens anyway, and anything late appears when it arrives;
+    // and it's reported, with what was still loading)
+    const waiting = new Set<string>();
+    const itemStart = manager.itemStart.bind(manager);
+    const itemEnd = manager.itemEnd.bind(manager);
+    manager.itemStart = (url) => {
+        waiting.add(url.split("/").pop() ?? url);
+        itemStart(url);
+    };
+    manager.itemEnd = (url) => {
+        waiting.delete(url.split("/").pop() ?? url);
+        itemEnd(url);
+    };
+    const giveUp = window.setTimeout(() => {
+        if (!ready) reportError(game, "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
+        onIn(renderer, manager);
+    }, 12_000);
+    return { renderer, manager, cancel: () => window.clearTimeout(giveUp) };
+}
+
+/** A game's sky: the real one and its stars, turned as asked, and the frame-rate watcher that keeps the stars' size. */
+export function spaceSky(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader, manager: THREE.LoadingManager, scene: THREE.Scene, intensity: number, turn: [number, number, number], starRadius: number) {
+    const sky = skyTexture(renderer, loader);
+    scene.background = sky;
+    scene.backgroundIntensity = intensity;
+    scene.backgroundRotation.set(...turn);
+    const stars = starPoints(starRadius, manager);
+    alignStars(stars, scene.backgroundRotation);
+    const { uScale } = (stars.material as THREE.ShaderMaterial).uniforms;
+    uScale.value = renderer.getPixelRatio();
+    scene.add(stars);
+    const quality = makeQuality(renderer, (ratio) => (uScale.value = ratio));
+    return { sky, stars, quality };
+}
+
+/** Frees a scene's shapes, materials and pictures, on leaving a game. */
+export function disposeScene(scene: THREE.Scene) {
+    scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        const mat = m.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined;
+        mat?.map?.dispose();
+        mat?.dispose();
+    });
 }
 
 /**
@@ -280,6 +359,24 @@ export function fetchSharper(renderer: THREE.WebGLRenderer, slot: Slot, file: st
     });
 }
 
+// The worlds that Gravity Assist and the tour past them (worlds.ts) both draw:
+// each one's map, and the colour and strength of its air at the rim
+export const PLANET_MAPS = {
+    moon: "planet-moon.webp",
+    mars: "planet-mars.jpg",
+    jupiter: "planet-jupiter.jpg",
+    saturn: "planet-saturn.jpg",
+    uranus: "planet-uranus.jpg",
+    neptune: "planet-neptune.jpg",
+};
+export const PLANET_AIR: Record<"mars" | "jupiter" | "saturn" | "uranus" | "neptune", [number, number, number, number]> = {
+    mars: [1, 0.65, 0.45, 0.35],
+    jupiter: [0.95, 0.85, 0.7, 0.35],
+    saturn: [0.95, 0.88, 0.7, 0.3],
+    uranus: [0.6, 0.9, 1, 0.7],
+    neptune: [0.4, 0.7, 1, 0.9],
+};
+
 /** The whole sky, for scene.background: stars and the Milky Way. */
 export function skyTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader) {
     const t = loadTexture(renderer, loader, "sky.webp", true, true);
@@ -331,7 +428,7 @@ export function starPoints(radius: number, manager: THREE.LoadingManager) {
     const url = ASSET + "stars.bin";
     manager.itemStart(url);
     fetch(url)
-        .then((r) => r.arrayBuffer())
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
         .then((buf) => {
             const b = new Uint8Array(buf);
             const n = Math.floor(b.length / 8);
@@ -428,9 +525,20 @@ export function glowTexture(inner = "rgba(255,255,255,1)", outer = "rgba(255,255
 }
 
 // (the day's seed lives in seed.ts, shared with the server)
-export { seededRandom, todayKey } from "./seed";
+export { todayKey } from "./seed";
 
 // ---- noise ------------------------------------------------------------------
+
+/** 3D value noise for a shader: a hash and the noise made of it, under these names. */
+export const noiseGlsl = (hash: string, noise: string) => `
+    float ${hash}(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float ${noise}(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(${hash}(i), ${hash}(i + vec3(1, 0, 0)), f.x), mix(${hash}(i + vec3(0, 1, 0)), ${hash}(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(${hash}(i + vec3(0, 0, 1)), ${hash}(i + vec3(1, 0, 1)), f.x), mix(${hash}(i + vec3(0, 1, 1)), ${hash}(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+    }`;
 
 /**
  * Ken Perlin's improved gradient noise, seeded. `period` makes it repeat
@@ -589,14 +697,7 @@ export function rockMaterial() {
                 "#include <common>",
                 `#include <common>
                 varying vec3 vRock;
-                float rockHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-                float rockNoise(vec3 x) {
-                    vec3 i = floor(x);
-                    vec3 f = fract(x);
-                    f = f * f * (3.0 - 2.0 * f);
-                    return mix(mix(mix(rockHash(i), rockHash(i + vec3(1, 0, 0)), f.x), mix(rockHash(i + vec3(0, 1, 0)), rockHash(i + vec3(1, 1, 0)), f.x), f.y),
-                               mix(mix(rockHash(i + vec3(0, 0, 1)), rockHash(i + vec3(1, 0, 1)), f.x), mix(rockHash(i + vec3(0, 1, 1)), rockHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-                }
+                ${noiseGlsl("rockHash", "rockNoise")}
                 float rockGrit(vec3 p) { return rockNoise(p * 5.0) * 0.55 + rockNoise(p * 13.0) * 0.3 + rockNoise(p * 31.0) * 0.15; }
                 vec3 rockBump(vec3 pos, vec3 n, vec2 dh, float face) {
                     vec3 sx = normalize(dFdx(pos));

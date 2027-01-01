@@ -11,7 +11,6 @@ const base: Metadata = {
     title: "Arcade",
     description: "Three space games in the browser, made with three.js: Gravity Assist, Asteroid Run and Stack the Station, with real NASA skies, daily challenges and leaderboards.",
     alternates: { canonical: "/arcade" },
-    // (the share picture is opengraph-image.jpg, beside this file)
     openGraph: {
         type: "website",
         url: "/arcade",

@@ -28,6 +28,12 @@ async function seedFor(token: unknown, seed: number, game: "run" | "flight", tap
   return null;
 }
 
+// The two games whose runs are flown again here: each one's tape and sim
+const REPLAYED = {
+  run: { noun: "run", again: "Play it again?", width: RUN_WIDTH, delta: RUN_DELTA, max: RUN_MAX, replay: replayRun },
+  flight: { noun: "flight", again: "Fly it again?", width: FLIGHT_WIDTH, delta: FLIGHT_DELTA, max: FLIGHT_MAX, replay: replayFlight },
+} as const;
+
 // Today's real asteroids, as a daily run met them: the list the run sent,
 // checked against the one the site fetched from NASA for that day (in Redis,
 // from /api/space-today) when it has it. Null: not today's.
@@ -123,12 +129,13 @@ async function hashIp(ip: string): Promise<string> {
     .join("");
 }
 
-const EMPTY: Stored = { boards: {}, recent: [] };
+// (a new one each time: a post changes what it was given)
+const empty = (): Stored => ({ boards: {}, recent: [] });
 
 async function read(): Promise<Stored> {
-  if (MEMORY) return structuredClone(memory ?? EMPTY);
+  if (MEMORY) return structuredClone(memory ?? empty());
   const raw = await readFile(GIST_FILE);
-  if (!raw) return EMPTY;
+  if (!raw) return empty();
   try {
     const parsed = JSON.parse(raw);
     return {
@@ -136,7 +143,7 @@ async function read(): Promise<Stored> {
       recent: Array.isArray(parsed?.recent) ? parsed.recent : [],
     };
   } catch {
-    return EMPTY;
+    return empty();
   }
 }
 
@@ -149,6 +156,42 @@ async function write(data: Stored): Promise<void> {
 }
 
 const strip = (e: Entry): PublicEntry => ({ name: e.name, score: e.score, at: e.at });
+
+// Whether a post goes on a board, the same for either store: the reply when it
+// doesn't (the name is someone else's, or nothing would change), else the
+// player's rows there
+function judge(board: Entry[], { game, name, score, player, ipHash }: { game: GameKey; name: string; score: number; player?: string; ipHash: string }) {
+  const meta = GAMES[game];
+  const better = (a: number, b: number) => (meta.lower ? a < b : a > b);
+  const bestOf = (xs: number[]) => (meta.lower ? Math.min(...xs) : Math.max(...xs));
+  const worstOf = (xs: number[]) => (meta.lower ? Math.max(...xs) : Math.min(...xs));
+  // One player's rows: by name on the terminal's boards, where a name is a
+  // claimed identity; by player on the arcade's, where initials are not
+  const whose = (e: Entry) => (meta.arcade ? (e.player ?? e.ipHash) === (player ?? ipHash) : e.name.toLowerCase() === name.toLowerCase());
+  const sameName = board.filter(whose);
+  // A name belongs to whoever used it first. Entries predating this field are
+  // treated as unclaimed and adopted by the next writer.
+  const owner = sameName.find((e) => e.player)?.player;
+  if (!meta.arcade && owner && player && owner !== player) {
+    return { reply: NextResponse.json({ error: `"${name}" is taken on this board by someone else. Pick another.`, code: "name_taken" }, { status: 409 }) };
+  }
+  const unchanged = () => ({
+    reply: NextResponse.json({
+      ok: true,
+      improved: false,
+      best: bestOf(sameName.map((e) => e.score)),
+      rank: board.filter((e) => better(e.score, score)).length + 1,
+      board: board.slice(0, TOP_N).map(strip),
+    }),
+  });
+  // Posting the same number twice would just duplicate a row.
+  if (sameName.some((e) => e.score === score)) return unchanged();
+  // Up to PER_NAME rows each: enough to show progress, not enough for one
+  // player to own a board that only sees a handful of visitors.
+  const weakest = sameName.length >= PER_NAME ? worstOf(sameName.map((e) => e.score)) : null;
+  if (weakest !== null && !better(score, weakest)) return unchanged();
+  return { reply: null, whose, sameName, previous: sameName.length ? bestOf(sameName.map((e) => e.score)) : null };
+}
 
 // ---- Redis: collision-proof boards ------------------------------------------
 // Each board is a hash, lbe:<board>, one field per row (a random id, the row's
@@ -248,29 +291,28 @@ export async function POST(request: Request) {
     );
   }
   const meta = GAMES[game];
-  const better = (a: number, b: number) => (meta.lower ? a < b : a > b);
-  const bestOf = (xs: number[]) => (meta.lower ? Math.min(...xs) : Math.max(...xs));
-  const worstOf = (xs: number[]) => (meta.lower ? Math.max(...xs) : Math.min(...xs));
 
   // The daily boards take today's (or yesterday's, for a late evening)
   let day: string | undefined;
-  if (DAILY.has(game) && game !== "assist-daily") {
-    if (!isDayKey(rawDay) || (rawDay !== today() && rawDay !== yesterday())) {
-      return NextResponse.json({ error: "That day's board has closed." }, { status: 400 });
+  if (DAILY.has(game)) {
+    if (rawDay !== today() && rawDay !== yesterday()) {
+      return NextResponse.json({ error: game === "assist-daily" ? "That mission of the day has closed." : "That day's board has closed." }, { status: 400 });
     }
     day = rawDay;
   }
-  // A Gravity Assist mission: fly the shot again, from when it was launched, and time it here
-  if (game === "assist-mission") {
+  // Gravity Assist, a mission or the mission of the day: fly the shot again
+  // (a mission's from when it was launched), and time it here
+  if (game === "assist-mission" || game === "assist-daily") {
+    const daily = game === "assist-daily";
     const m = String(rawMission ?? "");
     const a = Number(angle);
     const pw = Number(power);
-    const t = Number(rawT ?? 0);
-    if (!isMission(m) || !Number.isFinite(a) || !Number.isFinite(pw) || pw < 0.1 || pw > 1 || !Number.isFinite(t) || t < 0 || t > 600) {
-      return NextResponse.json({ error: "Send the winning shot: the mission, its angle, power and launch time." }, { status: 400 });
+    const t = daily ? 0 : Number(rawT ?? 0);
+    if ((!daily && !isMission(m)) || !Number.isFinite(a) || !Number.isFinite(pw) || pw < 0.1 || pw > 1 || !Number.isFinite(t) || t < 0 || t > 9999) {
+      return NextResponse.json({ error: daily ? "Send the winning shot: its angle and power." : "Send the winning shot: the mission, its angle, power and launch time." }, { status: 400 });
     }
-    day = m;
-    const flight = fly(LEVELS[Number(m)], a, pw, t);
+    if (!daily) day = m;
+    const flight = fly(daily ? dailyMission(day!) : LEVELS[Number(m)], a, pw, t);
     if (flight.state !== "arrived") {
       return NextResponse.json({ error: "That shot doesn't arrive when flown again here." }, { status: 400 });
     }
@@ -286,64 +328,37 @@ export async function POST(request: Request) {
     if (counted <= 0) return NextResponse.json({ error: "That build stood no modules." }, { status: 400 });
     rawScore = counted;
   }
-  // Asteroid Run: the run is replayed from its seed and its input, and scored
-  // here (the score sent is ignored); today's field, with today's asteroids
-  if (game === "asteroid-run" || game === "run-daily") {
-    const rec = ((body ?? {}) as { run?: { seed?: unknown; tape?: unknown; neos?: unknown } }).run;
-    const seed = Number(rec?.seed);
-    const samples = rec ? decodeTape(rec.tape, RUN_WIDTH, RUN_DELTA, RUN_MAX) : null;
-    if (!rec || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !samples) {
-      return NextResponse.json({ error: "Send the run: its seed and its input." }, { status: 400 });
-    }
-    if (game === "asteroid-run") {
-      const bad = await seedFor((rec as { token?: unknown }).token, seed, "run", String(rec.tape));
-      if (bad) return NextResponse.json({ error: bad }, { status: 400 });
-    }
-    const neos = game === "run-daily" ? await neosFor(day!, rec.neos) : [];
-    if (!neos) return NextResponse.json({ error: "That wasn't today's field. Play it again?" }, { status: 400 });
-    const scored = replayRun(samples, seed, game === "run-daily" ? day! : null, neos);
-    if (scored === null) return NextResponse.json({ error: "That run doesn't end where it says when it's replayed here." }, { status: 400 });
-    if (scored <= 0) return NextResponse.json({ error: "That run scored nothing." }, { status: 400 });
-    rawScore = scored;
-  }
-  // Free flight: the same, from its flight-sim.ts
-  if (game === "free-flight" || game === "flight-daily") {
+  // Asteroid Run and Free flight: the run is replayed from its seed and its
+  // input, and scored here (the score sent is ignored); today's field, with
+  // today's asteroids
+  const replayed = game === "asteroid-run" || game === "run-daily" ? REPLAYED.run : game === "free-flight" || game === "flight-daily" ? REPLAYED.flight : null;
+  if (replayed) {
+    const daily = DAILY.has(game);
     const rec = ((body ?? {}) as { run?: { seed?: unknown; tape?: unknown; neos?: unknown; token?: unknown } }).run;
     const seed = Number(rec?.seed);
-    const samples = rec ? decodeTape(rec.tape, FLIGHT_WIDTH, FLIGHT_DELTA, FLIGHT_MAX) : null;
+    const samples = rec ? decodeTape(rec.tape, replayed.width, replayed.delta, replayed.max) : null;
     if (!rec || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !samples) {
-      return NextResponse.json({ error: "Send the flight: its seed and its input." }, { status: 400 });
+      return NextResponse.json({ error: `Send the ${replayed.noun}: its seed and its input.` }, { status: 400 });
     }
-    if (game === "free-flight") {
-      const bad = await seedFor(rec.token, seed, "flight", String(rec.tape));
+    if (!daily) {
+      let bad: string | null;
+      try {
+        bad = await seedFor(rec.token, seed, replayed.noun, String(rec.tape));
+      } catch (error) {
+        console.error("Leaderboard write failed:", error);
+        return NextResponse.json({ error: "Could not update the leaderboard." }, { status: 502 });
+      }
       if (bad) return NextResponse.json({ error: bad }, { status: 400 });
     }
-    const neos = game === "flight-daily" ? await neosFor(day!, rec.neos) : [];
-    if (!neos) return NextResponse.json({ error: "That wasn't today's field. Fly it again?" }, { status: 400 });
-    const scored = replayFlight(samples, seed, game === "flight-daily" ? day! : null, neos);
-    if (scored === null) return NextResponse.json({ error: "That flight doesn't end where it says when it's replayed here." }, { status: 400 });
-    if (scored <= 0) return NextResponse.json({ error: "That flight scored nothing." }, { status: 400 });
+    const neos = daily ? await neosFor(day!, rec.neos) : [];
+    if (!neos) return NextResponse.json({ error: `That wasn't today's field. ${replayed.again}` }, { status: 400 });
+    const scored = replayed.replay(samples, seed, daily ? day! : null, neos);
+    if (scored === null) return NextResponse.json({ error: `That ${replayed.noun} doesn't end where it says when it's replayed here.` }, { status: 400 });
+    if (scored <= 0) return NextResponse.json({ error: `That ${replayed.noun} scored nothing.` }, { status: 400 });
     rawScore = scored;
   }
-  // The mission of the day: fly the shot again, and time it here
-  if (game === "assist-daily") {
-    if (!isDayKey(rawDay) || (rawDay !== today() && rawDay !== yesterday())) {
-      return NextResponse.json({ error: "That mission of the day has closed." }, { status: 400 });
-    }
-    day = rawDay;
-    const a = Number(angle);
-    const pw = Number(power);
-    if (!Number.isFinite(a) || !Number.isFinite(pw) || pw < 0.1 || pw > 1) {
-      return NextResponse.json({ error: "Send the winning shot: its angle and power." }, { status: 400 });
-    }
-    const flight = fly(dailyMission(day), a, pw, 0);
-    if (flight.state !== "arrived") {
-      return NextResponse.json({ error: "That shot doesn't arrive when flown again here." }, { status: 400 });
-    }
-    rawScore = Math.max(1, Math.round(flight.flight * 100));
-  }
 
-  const score = typeof rawScore === "number" ? rawScore : Number(rawScore);
+  const score = Number(rawScore);
   if (!Number.isInteger(score) || score <= 0) {
     return NextResponse.json({ error: "Score must be a positive whole number." }, { status: 400 });
   }
@@ -363,36 +378,21 @@ export async function POST(request: Request) {
 
   if (REDIS()) {
     try {
-      // the limits: ten seconds between posts, twenty a day
-      const today0 = new Date().toISOString().slice(0, 10);
-      const [gap, count] = await kvPipeline<string | number | null>([
-        ["SET", `lbgap:${ipHash}`, "1", "NX", "PX", MIN_INTERVAL_MS],
-        ["INCR", `lbday:${ipHash}:${today0}`],
-        ["EXPIRE", `lbday:${ipHash}:${today0}`, 86_400],
-      ]);
-      if (gap === null) return NextResponse.json({ error: "Easy there. Ten seconds between submissions." }, { status: 429 });
-      if (Number(count) > MAX_PER_DAY) return NextResponse.json({ error: "That is enough for today." }, { status: 429 });
-
       const key = boardKey(game, day);
       const sort = order(meta.lower);
       const board = (await redisBoards([key]))[0].sort(sort);
-      const whose = (e: Entry) => (meta.arcade ? (e.player ?? e.ipHash) === (player ?? ipHash) : e.name.toLowerCase() === name.toLowerCase());
-      const sameName = board.filter(whose);
-      const owner = sameName.find((e) => e.player)?.player;
-      if (!meta.arcade && owner && player && owner !== player) {
-        return NextResponse.json({ error: `"${name}" is taken on this board by someone else. Pick another.`, code: "name_taken" }, { status: 409 });
-      }
-      const unchanged = () =>
-        NextResponse.json({
-          ok: true,
-          improved: false,
-          best: bestOf(sameName.map((e) => e.score)),
-          rank: board.filter((e) => better(e.score, score)).length + 1,
-          board: board.slice(0, TOP_N).map(strip),
-        });
-      if (sameName.some((e) => e.score === score)) return unchanged();
-      const weakest = sameName.length >= PER_NAME ? worstOf(sameName.map((e) => e.score)) : null;
-      if (weakest !== null && !better(score, weakest)) return unchanged();
+      const judged = judge(board, { game, name, score, player, ipHash });
+      if (judged.reply) return judged.reply;
+
+      // the limits: ten seconds between posts, twenty a day (spent only by a
+      // post that goes on the board: a refused name can be tried again at once)
+      const [gap, count] = await kvPipeline<string | number | null>([
+        ["SET", `lbgap:${ipHash}`, "1", "NX", "PX", MIN_INTERVAL_MS],
+        ["INCR", `lbday:${ipHash}:${today()}`],
+        ["EXPIRE", `lbday:${ipHash}:${today()}`, 86_400],
+      ]);
+      if (gap === null) return NextResponse.json({ error: "Easy there. Ten seconds between submissions." }, { status: 429 });
+      if (Number(count) > MAX_PER_DAY) return NextResponse.json({ error: "That is enough for today." }, { status: 429 });
 
       // add this row, on its own
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -420,7 +420,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         improved: true,
-        previous: sameName.length ? bestOf(sameName.map((e) => e.score)) : null,
+        previous: judged.previous,
         score,
         rank: rank || null,
         board: keep.map(strip),
@@ -448,64 +448,22 @@ export async function POST(request: Request) {
 
     const key = boardKey(game, day);
     const board = data.boards[key] ?? [];
-    // One player's rows: by name on the terminal's boards, where a name is a
-    // claimed identity; by player on the arcade's, where initials are not
-    const whose = (e: Entry) => (meta.arcade ? (e.player ?? e.ipHash) === (player ?? ipHash) : e.name.toLowerCase() === name.toLowerCase());
-    const sameName = board.filter(whose);
-
-    // A name belongs to whoever used it first. Entries predating this field are
-    // treated as unclaimed and adopted by the next writer.
-    const owner = sameName.find((e) => e.player)?.player;
-    if (!meta.arcade && owner && player && owner !== player) {
-      return NextResponse.json(
-        {
-          error: `"${name}" is taken on this board by someone else. Pick another.`,
-          code: "name_taken",
-        },
-        { status: 409 },
-      );
-    }
-
-    // Posting the same number twice would just duplicate a row.
-    if (sameName.some((e) => e.score === score)) {
-      return NextResponse.json({
-        ok: true,
-        improved: false,
-        best: bestOf(sameName.map((e) => e.score)),
-        rank: board.filter((e) => better(e.score, score)).length + 1,
-        board: board.slice(0, TOP_N).map(strip),
-      });
-    }
-
-    // Up to PER_NAME rows each: enough to show progress, not enough for one
-    // player to own a board that only sees a handful of visitors.
-    const weakest = sameName.length >= PER_NAME
-      ? worstOf(sameName.map((e) => e.score))
-      : null;
-    if (weakest !== null && !better(score, weakest)) {
-      return NextResponse.json({
-        ok: true,
-        improved: false,
-        best: bestOf(sameName.map((e) => e.score)),
-        rank: board.filter((e) => better(e.score, score)).length + 1,
-        board: board.slice(0, TOP_N).map(strip),
-      });
-    }
+    const judged = judge(board, { game, name, score, player, ipHash });
+    if (judged.reply) return judged.reply;
 
     const entry: Entry = { name, score, at: new Date().toISOString(), ipHash, player };
-    // Equal scores are ranked by who got there first. Relying on array order
-    // would have re-shuffled ties every time the board was rebuilt.
-    const byScoreThenAge = (a: Entry, b: Entry) =>
-      (meta.lower ? a.score - b.score : b.score - a.score) || Date.parse(a.at) - Date.parse(b.at);
-
-    const kept = [...sameName, entry].sort(byScoreThenAge).slice(0, PER_NAME);
-    const others = board.filter((e) => !whose(e));
-    const next = [...others, ...kept].sort(byScoreThenAge).slice(0, TOP_N);
+    // Equal scores are ranked by who got there first (order() breaks ties by age).
+    // Relying on array order would re-shuffle ties on every rebuild.
+    const sort = order(meta.lower);
+    const kept = [...judged.sameName, entry].sort(sort).slice(0, PER_NAME);
+    const others = board.filter((e) => !judged.whose(e));
+    const next = [...others, ...kept].sort(sort).slice(0, TOP_N);
 
     data.boards[key] = next;
     // (the daily boards of more than a week ago go)
     for (const k of Object.keys(data.boards)) {
-      if (k.startsWith("assist-daily:") && k.slice(13) < dayKey(new Date(Date.now() - 7 * 86_400_000))) delete data.boards[k];
+      const [g, d] = k.split(":");
+      if (DAILY.has(g as GameKey) && d < dayKey(new Date(Date.now() - 7 * 86_400_000))) delete data.boards[k];
     }
     data.recent = [...data.recent, { ipHash, at: new Date().toISOString() }].slice(-RECENT_CAP);
     await write(data);
@@ -513,7 +471,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       improved: true,
-      previous: sameName.length ? bestOf(sameName.map((e) => e.score)) : null,
+      previous: judged.previous,
       score,
       rank: next.findIndex((e) => e === entry) + 1,
       board: next.map(strip),

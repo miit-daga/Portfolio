@@ -7,13 +7,13 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setMuted, sfxCrackle, sfxDock, sfxFound, sfxSignal, sfxSmash, sfxOver, sfxPlace, sfxPerfect, sfxSlice } from "./sound";
-import { FullscreenButton } from "./fullscreen";
-import { alignStars, fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
+import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
+import { fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky } from "./space";
+import { airFrag, earthFrag, earthVert } from "./earth";
 import { subscribeIss } from "@/lib/iss";
 import { BASE, H, drop as dropModule, movingAt, newStack, roundTime, specialAt, type Special, type Stack } from "./stack-sim";
-import { award, logPlay } from "./logbook";
+import { award, logPlay, readNumber, writeValue } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
-import { makeQuality } from "./quality";
 import { Odometer } from "@/components/ui/odometer";
 
 // Stack the Station: build a space station above the Earth, one module at a
@@ -160,7 +160,7 @@ const EFFECTS: Record<NonNullable<Effect>, { text: string; look: string }> = {
     supply: { text: "Supply ship waiting · land a Perfect to dock it", look: "border-emerald-300/40 text-emerald-200" },
     debris: { text: "Debris · knocked in faster", look: "border-rose-300/40 text-rose-200" },
 };
-type Hud = { effect: Effect; drops: number[]; daily: boolean; score: number; best: number; phase: Phase; perfect: number; streak: number; newBest: boolean };
+type Hud = { effect: Effect; drops: number[]; day: string; daily: boolean; score: number; best: number; phase: Phase; perfect: number; streak: number; newBest: boolean };
 
 // ---- the station's skins, drawn once --------------------------------------
 
@@ -272,101 +272,20 @@ function sizedBox(w: number, h: number, d: number) {
     return g;
 }
 
-// ---- the Earth -------------------------------------------------------------
-
-// Day and night in one: the Blue Marble lit by the sun, the city lights where
-// it's dark, clouds (drifting a little faster than the ground) and their
-// shadows, the sun's glint off the oceans, and the blue haze of the air
-// thickening toward the edge
-const earthVert = /* glsl */ `
-    varying vec2 vUv;
-    varying vec3 vN;
-    varying vec3 vW;
-    void main() {
-        vUv = uv;
-        vN = normalize(mat3(modelMatrix) * normal);
-        vec4 w = modelMatrix * vec4(position, 1.0);
-        vW = w.xyz;
-        gl_Position = projectionMatrix * viewMatrix * w;
-    }`;
-const earthFrag = /* glsl */ `
-    uniform sampler2D uDay;
-    uniform sampler2D uNight;
-    uniform sampler2D uWater;
-    uniform sampler2D uClouds;
-    uniform vec3 uSun;
-    uniform float uCloudShift;
-    varying vec2 vUv;
-    varying vec3 vN;
-    varying vec3 vW;
-    void main() {
-        vec3 N = normalize(vN);
-        vec3 V = normalize(cameraPosition - vW);
-        vec3 L = normalize(uSun);
-        float ndl = dot(N, L);
-        float day = smoothstep(-0.08, 0.2, ndl);
-        vec2 cuv = vUv + vec2(uCloudShift, 0.0);
-        // (thin cloud thinned further: the map is a busy day's)
-        float cloud = pow(texture2D(uClouds, cuv).r, 1.6) * 0.9;
-        float shadow = pow(texture2D(uClouds, cuv + vec2(0.0012, 0.0006)).r, 1.6) * 0.9;
-        float water = texture2D(uWater, vUv).r;
-        vec3 ground = texture2D(uDay, vUv).rgb;
-        vec3 col = ground * max(ndl, 0.0) * 2.1 * (1.0 - shadow * 0.5);
-        // the sun on the sea: a tight glint and a broad sheen
-        vec3 Hv = normalize(L + V);
-        float nh = max(dot(N, Hv), 0.0);
-        col += water * (pow(nh, 180.0) * 2.2 + pow(nh, 14.0) * 0.08) * vec3(1.0, 0.92, 0.8) * day * (1.0 - cloud);
-        // clouds, going warm at the line between day and night
-        vec3 sunTint = mix(vec3(1.0, 0.55, 0.3), vec3(1.0), smoothstep(0.0, 0.35, ndl));
-        col = mix(col, sunTint * max(ndl + 0.05, 0.0) * 2.0, cloud * 0.92);
-        // the cities, where the sun has set
-        vec3 lights = texture2D(uNight, vUv).rgb;
-        col += lights * lights * vec3(1.0, 0.78, 0.5) * 3.2 * (1.0 - day) * (1.0 - cloud * 0.85);
-        // the air: a blue haze, thickest toward the edge
-        float edge = pow(1.0 - max(dot(N, V), 0.0), 2.5);
-        col = mix(col, vec3(0.32, 0.58, 1.0) * 1.3 * day, clamp(edge * 0.75 + 0.06, 0.0, 1.0) * smoothstep(-0.2, 0.3, ndl));
-        gl_FragColor = vec4(col, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-    }`;
-// The glow of the air round the Earth's edge, against space: the density of
-// air along each line of sight (it thins with height), lit blue by day and
-// orange along the line where the sun is setting
-const airFrag = /* glsl */ `
-    uniform vec3 uCenter;
-    uniform float uR;
-    uniform float uH;
-    uniform vec3 uSun;
-    varying vec3 vW;
-    void main() {
-        vec3 rd = normalize(vW - cameraPosition);
-        vec3 oc = uCenter - cameraPosition;
-        vec3 p = cameraPosition + rd * max(dot(oc, rd), 0.0);
-        float h = max(length(p - uCenter) - uR, 0.0);
-        float dens = exp(-h / uH);
-        float s = dot(normalize(p - uCenter), normalize(uSun));
-        vec3 c = mix(vec3(1.0, 0.45, 0.2), vec3(0.3, 0.6, 1.0), smoothstep(-0.05, 0.3, s));
-        gl_FragColor = vec4(c * dens * smoothstep(-0.3, 0.15, s) * 1.6, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-    }`;
-
 export default function StackStation({ onExit }: { onExit: () => void }) {
     const mount = useRef<HTMLDivElement>(null);
-    const [hud, setHud] = useState<Hud>({ effect: null, drops: [], daily: false, score: 0, best: 0, phase: "ready", perfect: 0, streak: 0, newBest: false });
-    const [muted, setMutedState] = useState(false);
+    const [hud, setHud] = useState<Hud>({ effect: null, drops: [], day: "", daily: false, score: 0, best: 0, phase: "ready", perfect: 0, streak: 0, newBest: false });
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
-    const drop = useRef<() => void>(() => {});
     const start = useRef<(daily?: boolean) => void>(() => {});
     const [paused, setPaused] = useState<Pause>(RUNNING);
     const pauser = useRef<PauseControl | null>(null);
-    // today's space: the space weather, and the people up there now
     // the climb's captions, as each mark is passed
     const [note, setNote] = useState<{ text: string; at: number } | null>(null);
     // the radiation belts' glow, and a meteor shower below, when they happen
     const [belts, setBelts] = useState(0);
     const [shower, setShower] = useState(0);
+    // today's space: the space weather, and the people up there now
     const [space, setSpace] = useState<{ kp: number | null; people: number | null } | null>(null);
     // where the real ISS is, under today's station
     const [over, setOver] = useState<{ lat: number; lon: number; shadow: boolean } | null>(null);
@@ -374,75 +293,28 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
     useEffect(() => {
         const el = mount.current;
         if (!el) return;
-        let best = 0;
-        try {
-            best = Number(localStorage.getItem(BEST_KEY)) || 0;
-        } catch {
-            /* ignore */
-        }
+        let best = readNumber(BEST_KEY);
 
         // ---- the scene -------------------------------------------------------
         // (no 3D graphics in this browser: say so, rather than crash)
-        let renderer: THREE.WebGLRenderer;
-        try {
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-        } catch (e) {
-            reportError("stack", "no-webgl", e);
-            setNoGl(true);
-            return;
-        }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setClearColor(0x000000);
-        renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // (asking stops the page till they're built)
-        rush(renderer, true);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        el.appendChild(renderer.domElement);
-        renderer.domElement.style.display = "block";
-        renderer.domElement.classList.add("game-canvas");
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 5000);
-        let ready = false;
-        const manager = new THREE.LoadingManager(() => {
-            ready = true;
+        const stage = gameStage(el, "stack", true, (renderer, manager) => {
             setLoaded(true);
             startSharpening(manager, renderer);
         });
-        // (a stalled download mustn't leave it on the loading screen: after a
-        // while it opens anyway, and anything late appears when it arrives;
-        // and it's reported, with what was still loading)
-        const waiting = new Set<string>();
-        const itemStart = manager.itemStart.bind(manager);
-        const itemEnd = manager.itemEnd.bind(manager);
-        manager.itemStart = (url) => {
-            waiting.add(url.split("/").pop() ?? url);
-            itemStart(url);
-        };
-        manager.itemEnd = (url) => {
-            waiting.delete(url.split("/").pop() ?? url);
-            itemEnd(url);
-        };
-        const giveUp = window.setTimeout(() => {
-            if (!ready) reportError("stack", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
-            setLoaded(true);
-            startSharpening(manager, renderer);
-        }, 12_000);
+        if (!stage) {
+            setNoGl(true);
+            return;
+        }
+        const { renderer, manager } = stage;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 5000);
         const loader = new THREE.TextureLoader(manager);
 
         // The sky: the real one, with the Milky Way arching up behind the station
-        const sky = skyTexture(renderer, loader);
-        scene.background = sky;
-        scene.backgroundIntensity = 0.55;
-        scene.backgroundRotation.set(-2.966, -0.592, 1.616);
-        const stars = starPoints(4000, manager);
-        alignStars(stars, scene.backgroundRotation);
-        const starMat = stars.material as THREE.ShaderMaterial;
-        starMat.uniforms.uScale.value = renderer.getPixelRatio();
-        starMat.uniforms.uBright.value = 0.8;
-        scene.add(stars);
-        const quality = makeQuality(renderer, (ratio) => (starMat.uniforms.uScale.value = ratio));
+        const { sky, stars, quality } = spaceSky(renderer, loader, manager, scene, 0.55, [-2.966, -0.592, 1.616], 4000);
+        (stars.material as THREE.ShaderMaterial).uniforms.uBright.value = 0.8;
 
         // Light: the sun, hard and white, with shadows; the Earth's blue glow
         // from below; and almost nothing else, as in space
@@ -477,6 +349,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 uClouds: { value: loadTexture(renderer, loader, "earth-clouds.jpg", false) },
                 uSun: { value: sunDir },
                 uCloudShift: { value: 0 },
+                uAlpha: { value: 1 },
             },
             vertexShader: earthVert,
             fragmentShader: earthFrag,
@@ -520,8 +393,6 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 // is the real ISS in Earth's shadow? (the Sun more than ~20 degrees below its horizon)
                 const shadow = placeOnEarth(fix.latitude, fix.longitude).dot(sunLocal) < -0.34;
                 setOver({ lat: fix.latitude, lon: fix.longitude, shadow });
-                // (for checking: where the Earth has been turned to)
-                el.dataset.iss = `${fix.latitude.toFixed(1)},${fix.longitude.toFixed(1)}`;
             });
         };
         // the aurora, riding on the Earth (so its poles turn with it)
@@ -551,7 +422,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             })
             .catch(() => setSpace({ kp: null, people: null }));
         const airMat = new THREE.ShaderMaterial({
-            uniforms: { uCenter: { value: new THREE.Vector3() }, uR: { value: EARTH_R }, uH: { value: EARTH_R * 0.012 }, uSun: { value: sunDir } },
+            uniforms: { uCenter: { value: new THREE.Vector3() }, uR: { value: EARTH_R }, uH: { value: EARTH_R * 0.012 }, uSun: { value: sunDir }, uAlpha: { value: 1 } },
             vertexShader: "varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
             fragmentShader: airFrag,
             side: THREE.BackSide,
@@ -611,19 +482,43 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         const glass = new THREE.MeshPhysicalMaterial({ color: 0xffe2b0, emissive: 0xffb968, emissiveIntensity: 0.9, roughness: 0.08, metalness: 0, clearcoat: 1, envMapIntensity: 2 });
         const sharedMats: THREE.Material[] = [...Object.values(skins), metal, rail, box, array, backing, ...Object.values(bands), glass];
 
+        // a craft's or a module's pieces, gathered by material and merged into a
+        // mesh for each
+        type Put = (mat: THREE.Material, geo: THREE.BufferGeometry, x?: number, y?: number, z?: number) => void;
+        const gather = () => {
+            const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+            const put: Put = (mat, geo, x = 0, y = 0, z = 0) => {
+                geo.translate(x, y, z);
+                if (!parts.has(mat)) parts.set(mat, []);
+                parts.get(mat)!.push(geo);
+            };
+            const merge = (receive: boolean, unshadowed?: THREE.Material) => {
+                const g = new THREE.Group();
+                for (const [mat, geos] of parts) {
+                    const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
+                    geos.forEach((x) => x.dispose());
+                    mesh.castShadow = mat !== unshadowed;
+                    mesh.receiveShadow = receive;
+                    g.add(mesh);
+                }
+                return g;
+            };
+            return { put, merge };
+        };
+        // a solar panel, its cells keeping their size
+        const cellsPanel = (w: number, h: number) => {
+            const p = new THREE.PlaneGeometry(w, h);
+            const uv = p.getAttribute("uv") as THREE.BufferAttribute;
+            for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h);
+            return p;
+        };
         // A module, merged into a few meshes: its skin (blankets, bare plates
         // or gold foil), metal rings at its ends, handrails and boxes on its
         // sides, and on every fifth, a pair of solar wings on a mast
         type Layer = { group: THREE.Group; w: number; d: number; x: number; z: number; y: number; fitted?: boolean };
         const skinOf = (n: number) => (n % 7 === 3 ? skins.foil : n % 2 ? skins.plates : skins.blanket);
         const makeModule = (w: number, d: number, n: number, special: Special | null = specialAt(sim, n)) => {
-            const g = new THREE.Group();
-            const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
-            const put = (mat: THREE.Material, geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
-                geo.translate(x, y, z);
-                if (!parts.has(mat)) parts.set(mat, []);
-                parts.get(mat)!.push(geo);
-            };
+            const { put, merge } = gather();
             put(skinOf(n), sizedBox(w, H * 0.86, d), 0, 0, 0);
             // the rings: a frame round each end, the skin showing inside it
             const rh = H * 0.07;
@@ -682,10 +577,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                     [-1, 1].forEach((side) => {
                         const root = side * (d / 2);
                         put(metal, new THREE.BoxGeometry(0.06, 0.06, 1), 0, 0, root + side * 0.5);
-                        const wing = new THREE.PlaneGeometry(1.5, 3.4);
-                        wing.rotateX(-Math.PI / 2);
-                        const uv = wing.getAttribute("uv") as THREE.BufferAttribute;
-                        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.5, uv.getY(i) * 3.4);
+                        const wing = cellsPanel(1.5, 3.4).rotateX(-Math.PI / 2);
                         put(array, wing, 0, 0.012, root + side * 2.7);
                         const back = new THREE.PlaneGeometry(1.5, 3.4);
                         back.rotateX(Math.PI / 2);
@@ -711,10 +603,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                     const root = side * (w / 2);
                     put(metal, new THREE.BoxGeometry(1.1, 0.06, 0.06), root + side * 0.55, 0, 0);
                     // the wing: cells on top, the tan backing below, and a frame
-                    const wing = new THREE.PlaneGeometry(2.6, 1.1);
-                    wing.rotateX(-Math.PI / 2);
-                    const uv = wing.getAttribute("uv") as THREE.BufferAttribute;
-                    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.6, uv.getY(i) * 1.1);
+                    const wing = cellsPanel(2.6, 1.1).rotateX(-Math.PI / 2);
                     put(array, wing, root + side * 2.4, 0.012, 0);
                     const back = new THREE.PlaneGeometry(2.6, 1.1);
                     back.rotateX(Math.PI / 2);
@@ -723,15 +612,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                     put(metal, new THREE.BoxGeometry(2.66, 0.03, 0.04), root + side * 2.4, 0, -0.57);
                 });
             }
-            for (const [mat, geos] of parts) {
-                const merged = mergeGeometries(geos);
-                geos.forEach((x) => x.dispose());
-                const mesh = new THREE.Mesh(merged, mat);
-                mesh.castShadow = true;
-                mesh.receiveShadow = true;
-                g.add(mesh);
-            }
-            return g;
+            return merge(true);
         };
         const disposeGroup = (g: THREE.Object3D) => g.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
 
@@ -758,13 +639,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         })();
         const fitOut = (l: Layer, n: number) => {
             const { w, d } = l;
-            const g = new THREE.Group();
-            const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
-            const put = (mat: THREE.Material, geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
-                geo.translate(x, y, z);
-                if (!parts.has(mat)) parts.set(mat, []);
-                parts.get(mat)!.push(geo);
-            };
+            const { put, merge } = gather();
             // windows: a row of small lit squares on the faces toward the camera
             if (n % 3 === 1) {
                 const across = (len: number) => Math.max(1, Math.min(4, Math.floor(len / 0.7)));
@@ -792,14 +667,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 bowl.rotateZ(-Math.PI / 2);
                 put(dish, bowl, w / 2 + 0.62, 0, -d / 4);
             }
-            for (const [mat, geos] of parts) {
-                const merged = mergeGeometries(geos);
-                geos.forEach((x) => x.dispose());
-                const mesh = new THREE.Mesh(merged, mat);
-                mesh.castShadow = mat !== lit;
-                mesh.receiveShadow = true;
-                g.add(mesh);
-            }
+            const g = merge(true, lit);
             // the lights at the wing tips: red to port, green to starboard
             if (n > 0 && n % 5 === 0 && specialAt(sim, n) !== "solar") {
                 [-1, 1].forEach((side) => {
@@ -835,6 +703,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         let drops: number[] = [];
         let streak = 0;
         let perfectAt = 0;
+        let endedAt = -Infinity;
         let newBest = false;
         type Piece = { mesh: THREE.Group; v: THREE.Vector3; spin: THREE.Vector3; life: number };
         let falling: Piece[] = [];
@@ -858,8 +727,8 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             layers = [];
             moving = null;
         };
-        const addLayer = (l: Layer, n: number) => {
-            l.group = makeModule(l.w, l.d, n);
+        const addLayer = (slab: Omit<Layer, "group">, n: number): Layer => {
+            const l = { ...slab, group: makeModule(slab.w, slab.d, n) };
             l.group.position.set(l.x, l.y, l.z);
             station.add(l.group);
             return l;
@@ -867,6 +736,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         // Today's station: which side each module comes in from, and how fast
         // it slides, seeded by the date (in the sim), so everyone builds the same one
         let daily = false;
+        let day = ""; // (the day it was built on, which its board is for)
         // (the game's clock: it stops while the game is paused)
         let stoppedAt = 0;
         let stoppedFor = 0;
@@ -921,25 +791,29 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         let shake = 0;
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const score = () => Math.max(0, sim.layers.length - 1);
-        const pushHud = () => setHud({ effect: phase === "playing" ? effectNow() : null, drops: phase === "over" ? drops.slice() : [], daily, score: score(), best, phase, perfect: perfectAt, streak, newBest });
+        const pushHud = () => setHud({ effect: phase === "playing" ? effectNow() : null, drops: phase === "over" ? drops.slice() : [], day, daily, score: score(), best, phase, perfect: perfectAt, streak, newBest });
 
         const begin = (asDaily = daily) => {
             if (asDaily !== live) followIss(asDaily);
             daily = asDaily;
-            sim = newStack(daily ? todayKey() : null);
+            day = todayKey();
+            sim = newStack(daily ? day : null);
             drops = [];
             pause.clear();
             stoppedAt = stoppedFor = 0;
             clear();
             phase = "playing";
             streak = 0;
+            perfectAt = 0;
             newBest = false;
             climb = 0;
             setNote(null);
+            setBelts(0);
+            setShower(0);
             showerAt = clock() + 12 + Math.random() * 25;
             showered = Math.random() < 0.4;
             // the hub
-            layers.push(addLayer({ group: null as unknown as THREE.Group, w: BASE, d: BASE, x: 0, z: 0, y: 0 }, 0));
+            layers.push(addLayer({ w: BASE, d: BASE, x: 0, z: 0, y: 0 }, 0));
             spawnMoving();
             pushHud();
         };
@@ -952,12 +826,14 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         };
         const place = () => {
             if (phase !== "playing") {
-                begin();
+                // (not on the tap that follows a miss too fast to have seen the end)
+                if (performance.now() - endedAt > 500) begin();
                 return;
             }
             if (!moving || pause.held()) return;
             // when, to the millisecond (the same rounding the server replays with)
             const t = roundTime(clock() - moving.since);
+            if (t < 0.05) return; // (a bounced click or a second finger: the server refuses one)
             drops.push(t);
             station.remove(moving.group);
             disposeGroup(moving.group);
@@ -980,9 +856,9 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 streak = 0;
                 tumble(r.cut.w, r.cut.d, r.cut.x, r.cut.y, r.cut.z, n, push(r.axis, r.sign, 1.5));
                 sfxSlice();
-                sfxPlace(0);
+                sfxPlace();
             }
-            layers.push(addLayer({ group: null as unknown as THREE.Group, ...r.placed }, n));
+            layers.push(addLayer(r.placed, n));
             fitUpTo(layers.length - 1 - FIT_BELOW);
             // the supply ship, if one was waiting: in to dock, or off again
             if (supply) {
@@ -999,17 +875,17 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             if (score() >= 24) award("geo");
             if (score() >= 50) award("moon");
             // a mark on the climb, passed
-            const mark = MARKS.find((m) => m.n === score() && m.say);
+            const mark = MARKS.find((m) => m.n === score());
             if (mark) setNote({ text: mark.say, at: Date.now() });
             else if (score() === PAST_MOON) setNote({ text: "Past the Moon · on and on", at: Date.now() });
             visit(score());
             spawnMoving();
             pushHud();
         };
-        drop.current = place;
         start.current = (d?: boolean) => begin(d);
         const end = () => {
             phase = "over";
+            endedAt = performance.now();
             pause.clear();
             if (supply) settleSupply(null);
             logPlay("stack");
@@ -1020,11 +896,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             if (s > best) {
                 best = s;
                 newBest = true;
-                try {
-                    localStorage.setItem(BEST_KEY, String(s));
-                } catch {
-                    /* ignore */
-                }
+                writeValue(BEST_KEY, s);
             }
             sfxOver();
             pushHud();
@@ -1051,29 +923,10 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             const half = depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
             return out.copy(camTarget).addScaledVector(fwd, behind).addScaledVector(camRight, across * half).addScaledVector(camUp, up);
         };
-        // a craft, merged into a mesh per material
-        type Put = (mat: THREE.Material, geo: THREE.BufferGeometry, x?: number, y?: number, z?: number) => void;
         const craft = (make: (put: Put) => void) => {
-            const g = new THREE.Group();
-            const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
-            make((mat, geo, x = 0, y = 0, z = 0) => {
-                geo.translate(x, y, z);
-                if (!parts.has(mat)) parts.set(mat, []);
-                parts.get(mat)!.push(geo);
-            });
-            for (const [mat, geos] of parts) {
-                const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
-                geos.forEach((x) => x.dispose());
-                mesh.castShadow = true;
-                g.add(mesh);
-            }
-            return g;
-        };
-        const cellsPanel = (w: number, h: number) => {
-            const p = new THREE.PlaneGeometry(w, h);
-            const uv = p.getAttribute("uv") as THREE.BufferAttribute;
-            for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h);
-            return p;
+            const { put, merge } = gather();
+            make(put);
+            return merge(false);
         };
         // (each points its nose along +y)
         const dragon = () =>
@@ -1112,14 +965,10 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 for (let i = 0; i < 4; i++) put(arrayTwo, cellsPanel(1.1, 0.3).translate(0.95, 0, 0).rotateY(Math.PI / 4 + (i * Math.PI) / 2), 0, -0.15, 0);
             });
         const ease = (k: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
-        const fly = (v: Visitor) => {
-            flying.push(v);
-            return v;
-        };
+        const fly = (v: Visitor) => flying.push(v);
         // a Crew Dragon, in from the side to the module above the hub, where it stays
         const dockDragon = () => {
             const l = layers[1];
-            if (!l) return;
             const d = dragon();
             d.rotation.z = Math.PI / 2; // its nose toward the station
             const at = l.w / 2 + 0.38;
@@ -1143,7 +992,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         };
         // A supply ship: in from the side to wait near the top; then, on a
         // Perfect, in to the module's side to stay, or away up and out
-        type Supply = { obj: THREE.Object3D; t: number; at: "wait" | "dock" | "leave"; from: THREE.Vector3; v: Visitor };
+        type Supply = { t: number; at: "wait" | "dock" | "leave"; from: THREE.Vector3 };
         let supply: Supply | null = null;
         const hold = new THREE.Vector3();
         const callSupply = () => {
@@ -1174,7 +1023,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 },
             };
             let dockZ = 0;
-            const s: Supply = { obj, t: 0, at: "wait", from: new THREE.Vector3(), v };
+            const s: Supply = { t: 0, at: "wait", from: new THREE.Vector3() };
             fly(v);
             supply = s;
             settle = (l) => {
@@ -1281,7 +1130,6 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             const k = e.key.toLowerCase();
             if (k === "m") {
                 setMuted(!isMuted());
-                setMutedState(isMuted());
                 return;
             }
             if (k === "p" && !e.repeat) return pause.toggle();
@@ -1331,7 +1179,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             }
             if (phase === "playing") quality.frame(frameMs);
             // the sliding module, back and forth
-            if (moving && phase === "playing" && sim.moving) {
+            if (moving && phase === "playing") {
                 const at = movingAt(sim, clock() - moving.since);
                 moving.group.position.set(at.x, at.y, at.z);
             }
@@ -1464,13 +1312,13 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             warm(renderer, scene, camera);
         }
         // a hub to look at on the title screen
-        layers.push(addLayer({ group: null as unknown as THREE.Group, w: BASE, d: BASE, x: 0, z: 0, y: 0 }, 0));
+        layers.push(addLayer({ w: BASE, d: BASE, x: 0, z: 0, y: 0 }, 0));
         pushHud();
 
         return () => {
             stopIss?.();
             pause.dispose();
-            window.clearTimeout(giveUp);
+            stage.cancel();
             cancelAnimationFrame(raf);
             ro.disconnect();
             window.removeEventListener("keydown", onKey);
@@ -1564,21 +1412,9 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             {hud.phase !== "ready" && <Altimeter n={hud.score} />}
 
             <div className="absolute bottom-4 left-4 flex gap-2 sm:bottom-6 sm:left-6">
-                <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
-                    ← Arcade
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setMuted(!isMuted());
-                        setMutedState(isMuted());
-                    }}
-                    aria-label={muted ? "Sound on" : "Mute"}
-                    className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white"
-                >
-                    {muted ? "🔇" : "🔊"}
-                </button>
-                <FullscreenButton className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white" />
+                <ArcadeButton onClick={onExit} />
+                <MuteButton />
+                <FullscreenButton />
                 {hud.phase === "playing" && <PauseButton onClick={() => pauser.current?.pause()} />}
             </div>
             <PauseScreen pause={paused} onExit={onExit} onResume={() => pauser.current?.resume()} note="The module will come in again from its side." />
@@ -1598,7 +1434,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                         {hud.phase === "over" && hud.newBest && <p className="mt-1 text-sm text-amber-300">Your tallest station yet!</p>}
                         {hud.phase === "over" &&
                             (hud.daily ? (
-                                <Board key="daily" game="stack-daily" day={todayKey()} score={hud.score} drops={hud.drops} title="Today's station" format={(n) => `${n} ${n === 1 ? "module" : "modules"}`} />
+                                <Board key="daily" game="stack-daily" day={hud.day} score={hud.score} drops={hud.drops} title="Today's station" format={(n) => `${n} ${n === 1 ? "module" : "modules"}`} />
                             ) : (
                                 <Board key="all" game="stack-station" score={hud.score} drops={hud.drops} format={(n) => `${n} ${n === 1 ? "module" : "modules"}`} />
                             ))}

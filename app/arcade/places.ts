@@ -68,7 +68,7 @@ function voyager(): Built {
             body.rotation.y += dt * 0.08;
             const k = Math.max(0, Math.sin(now / 700)) ** 8;
             beat.scale.setScalar(1.2 + k * 3.5);
-            (beat.material as THREE.SpriteMaterial).opacity = 0.25 + k * 0.7;
+            beat.material.opacity = 0.25 + k * 0.7;
         },
     };
 }
