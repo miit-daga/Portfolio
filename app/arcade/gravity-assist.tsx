@@ -19,7 +19,7 @@ import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseCon
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
 import { PLANET_AIR, PLANET_MAPS, noiseGlsl, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, startSharpening, warm, gameStage, spaceSky } from "./space";
 import { SUN_VERT, diskFrag, photonRing } from "./worlds";
-import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe, type Section } from "./assist-sim";
+import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, racer, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe, type Section } from "./assist-sim";
 
 // Gravity Assist: send a probe from Earth to another world, bending its path
 // round the planets on the way. Drag back from anywhere to aim (the further,
@@ -945,6 +945,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 }
             let ai = 0;
             let pi = 0;
+            const arrives = racer([level]);
             const work = () => {
                 if (job !== hintJob || phase !== "aim") return;
                 // a little at a time, so nothing freezes, even on a phone
@@ -962,8 +963,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         pi = 0;
                         ai++;
                     }
-                    const won = fly(level, a, pw, at);
-                    if (won.state !== "arrived") continue;
+                    if (!arrives(a, pw, at)) continue;
                     angle = a;
                     power = pw;
                     hintUsed = true;
