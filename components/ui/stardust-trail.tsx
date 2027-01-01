@@ -107,7 +107,7 @@ export const StardustTrail = () => {
         // Recolor based on what's under the pointer (the trail canvas is
         // pointer-events:none). Once per frame rather than per mousemove event,
         // which can fire several times a frame.
-        const el = document.elementFromPoint(x, y) as Element | null
+        const el = document.elementFromPoint(x, y)
         colorRef.current = el?.closest(INTERACTIVE_SELECTOR) ? TRAIL_GOLD : TRAIL_TEAL
         const spread = 8
         particlesRef.current.push({
