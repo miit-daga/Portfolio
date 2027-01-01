@@ -420,15 +420,13 @@ export function stepRun(s: Run, input: number[] | null): RunEvent[] {
             const i = s.neoNext;
             const r = s.named[i];
             s.neoNext += 1;
-            if (r) {
-                r.r = neoScale(s.neos[i].d) * 0.92;
-                r.x = (rnd() - 0.5) * BOUNDS.x * 1.4;
-                r.y = (rnd() - 0.5) * BOUNDS.y * 1.4;
-                r.z = FAR;
-                r.neo = i;
-                r.live = true;
-                ev.push({ kind: "neo", index: i });
-            }
+            r.r = neoScale(s.neos[i].d) * 0.92;
+            r.x = (rnd() - 0.5) * BOUNDS.x * 1.4;
+            r.y = (rnd() - 0.5) * BOUNDS.y * 1.4;
+            r.z = FAR;
+            r.neo = i;
+            r.live = true;
+            ev.push({ kind: "neo", index: i });
             s.neoTimer = 12;
         }
     }
