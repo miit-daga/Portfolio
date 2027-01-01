@@ -1528,6 +1528,8 @@
         const PIPE_STAGES = ['grep', 'wc', 'head', 'tail'];
 
         function isPipeline(command) {
+            // A guestbook note or an alias's definition keeps its | as written
+            if (/^(sign\s|alias\s[^|]*=)/i.test(command)) return false;
             const i = command.indexOf('|');
             return i > 0 && command.slice(i + 1).trim().length > 0;
         }
