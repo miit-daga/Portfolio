@@ -3,11 +3,9 @@ import { isCrude, plainText } from "@/lib/words";
 import { clientIp, hashIp, limited, readJson, refuseUnlessAdmin } from "@/lib/guard";
 import { readFile, storeReady, writeFile } from "@/lib/store";
 
-// Terminal guestbook, stored as a JSON file inside a GitHub gist so it needs no
-// extra service. Requires:
-//   GUESTBOOK_GIST_ID  - id of a gist containing a `guestbook.json` file
-//   GITHUB_API_TOKEN   - must carry the `gist` scope to write
-//   GUESTBOOK_SALT     - optional, salts the stored IP hashes
+// Terminal guestbook, one JSON file in the site's store (lib/store.ts: Redis, or
+// the GitHub gist it lived in before).
+//   GUESTBOOK_SALT - optional, salts the stored IP hashes
 //
 // Reads and writes are read-modify-write against the whole file. Two signatures
 // landing inside the same few hundred milliseconds can clobber one another;

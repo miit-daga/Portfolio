@@ -60,9 +60,8 @@ async function neosFor(day: string, sent: unknown): Promise<RunNeo[] | null> {
   return clean;
 }
 
-// Arcade leaderboards, stored as a second file inside the guestbook's gist.
-// A PATCH only touches the files it names, so leaderboard writes never disturb
-// guestbook.json.
+// Arcade leaderboards. In Redis each board is its own hash (below); without it,
+// they are all one file in the guestbook's gist (lib/store.ts).
 //
 // The 3D arcade's boards ride along (constants/games.ts, arcade: true): kept
 // out of the terminal's listing, signed with initials, and for Gravity
@@ -82,8 +81,9 @@ async function neosFor(day: string, sent: unknown): Promise<RunNeo[] | null> {
 // stop the board becoming immediately worthless. Anyone determined enough to
 // read this file can still post a plausible lie, and that is fine.
 //
-// Reads and writes are read-modify-write on the whole file, so two submissions
-// landing within the same few hundred milliseconds can clobber one another.
+// In the gist, reads and writes are read-modify-write on the whole file, so two
+// submissions landing within the same few hundred milliseconds can clobber one
+// another.
 // Acceptable at this traffic level; the caps below bound the damage.
 
 export const dynamic = "force-dynamic";
@@ -110,15 +110,12 @@ type Board = Record<string, Entry[]>;
 type Stored = { boards: Board; recent: { ipHash: string; at: string }[] };
 type PublicEntry = { name: string; score: number; at: string };
 
-// For trying the boards locally without the gist: LEADERBOARD_MEMORY=1 keeps
+// For trying the boards locally without a store: LEADERBOARD_MEMORY=1 keeps
 // them in this process's memory instead (never in production)
 let memory: Stored | null = null;
 
 // (anywhere to keep the boards: Redis, the gist, or this process's memory)
-function gistId(): string | undefined {
-  if (LOCAL_MEMORY) return "memory";
-  return storeReady() ? "store" : undefined;
-}
+const ready = () => LOCAL_MEMORY || storeReady();
 
 // (a new one each time: a post changes what it was given)
 const empty = (): Stored => ({ boards: {}, recent: [] });
@@ -221,7 +218,7 @@ const boardKey = (game: GameKey, sub?: string | null) =>
   DAILY.has(game) ? `${game}:${sub}` : game === "assist-mission" ? `assist-mission:${sub}` : game;
 
 export async function GET(request: Request) {
-  if (!gistId()) return NextResponse.json({ configured: false, boards: {} });
+  if (!ready()) return NextResponse.json({ configured: false, boards: {} });
 
   const params = new URL(request.url).searchParams;
   const game = params.get("game");
@@ -260,7 +257,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!gistId()) {
+  if (!ready()) {
     return NextResponse.json({ error: "The leaderboard is not configured yet." }, { status: 503 });
   }
 
@@ -480,7 +477,7 @@ export async function POST(request: Request) {
  * the guestbook's admin key, which lives only on the server.
  */
 export async function DELETE(request: Request) {
-  if (!gistId()) return NextResponse.json({ error: "The leaderboard is not configured yet." }, { status: 503 });
+  if (!ready()) return NextResponse.json({ error: "The leaderboard is not configured yet." }, { status: 503 });
   const body = await readJson(request, 2_000);
   if (body === undefined) return NextResponse.json({ error: "Malformed request." }, { status: 400 });
   const { game, day, key } = (body ?? {}) as Record<string, unknown>;
