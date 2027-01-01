@@ -58,7 +58,6 @@ const SWING_S = 0.8;
 const HOLD_S = 2.6;
 const SLOW_MO = 0.2;
 const X_AXIS = new THREE.Vector3(1, 0, 0);
-// the Sun's glare at each world: smaller the further out
 // the journey bar's stops: each one's colour, and size
 const DOT: Record<string, [string, number]> = {
     earth: ["#60a5fa", 8],
@@ -72,6 +71,7 @@ const DOT: Record<string, [string, number]> = {
     sun: ["#fbbf24", 12],
     blackhole: ["#000000", 10],
 };
+// the Sun's glare at each world: smaller the further out
 const GLARE: Record<(typeof TOUR)[number]["key"], number> = { earth: 300, moon: 300, mars: 230, jupiter: 130, saturn: 100, uranus: 75, neptune: 60, pluto: 45, sun: 0, blackhole: 22 };
 const POWER_NAME: Record<Power, string> = { star: "Invincible", boost: "Boost" };
 type Hud = { dodged: Neo[]; hitBy: Neo | null; coming: Neo | null; daily: boolean; score: number; shields: number; speed: number; best: number; phase: Phase; hitAt: number; newBest: boolean; shieldAt: number; power: Power | null; powerLeft: number; leg: number; style: number; bestStyle: number; close: number; chain: number; chainLeft: number; bestChain: number; riding: boolean; lead: number | null; beatGhost: boolean; goals: { id: string; text: string; done: boolean }[]; goalsLeft: number };
