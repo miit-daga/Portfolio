@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Phosphor, Section } from "./pdf-screen";
-import { dosColours } from "./dos";
+import { DosDialog, dosColours } from "./dos";
 import { useSelection } from "./selection";
 
 // More of the resume computer (retro-computer.tsx):
@@ -172,36 +172,23 @@ export function JumpMenu({ sections, phosphor, onPick, onClose }: { sections: Se
 
     const nice = (l: string) => l.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
     return (
-        <motion.div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-            <div
-                className="w-full max-w-xs p-1 font-mono text-[11px] sm:text-xs"
-                style={{ background: paper ? "#0000aa" : c.bg, color: paper ? "#ffffff" : c.text, boxShadow: "6px 6px 0 rgba(0,0,0,0.6)" }}
-                onClick={(e) => e.stopPropagation()}
-            >
-                <div className="border-[3px] border-double px-2 pb-2 pt-1" style={{ borderColor: paper ? "#ffffff" : c.text }}>
-                    <p className="-mt-3 mb-2 text-center">
-                        <span className="px-2" style={{ background: paper ? "#0000aa" : c.bg }}>
-                            JUMP TO
-                        </span>
-                    </p>
-                    {sections.length === 0 && <p className="px-1">No sections found.</p>}
-                    {sections.map((s, i) => (
-                        <button
-                            key={s.label}
-                            type="button"
-                            onMouseEnter={() => setSel(i)}
-                            onClick={() => onPick(s)}
-                            className="block w-full px-2 py-0.5 text-left"
-                            style={i === sel ? { background: paper ? "#00aaaa" : c.text, color: paper ? "#000" : c.bg } : undefined}
-                        >
-                            {nice(s.label)}
-                        </button>
-                    ))}
-                    <p className="mt-2 px-1 text-[10px]" style={{ color: paper ? "#aaaaaa" : c.dim }}>
-                        ↑↓ to choose · Enter to go · Esc to close
-                    </p>
-                </div>
-            </div>
-        </motion.div>
+        <DosDialog title="JUMP TO" phosphor={phosphor} width="max-w-xs" padding="px-2 pb-2" onClose={onClose}>
+            {sections.length === 0 && <p className="px-1">No sections found.</p>}
+            {sections.map((s, i) => (
+                <button
+                    key={s.label}
+                    type="button"
+                    onMouseEnter={() => setSel(i)}
+                    onClick={() => onPick(s)}
+                    className="block w-full px-2 py-0.5 text-left"
+                    style={i === sel ? { background: paper ? "#00aaaa" : c.text, color: paper ? "#000" : c.bg } : undefined}
+                >
+                    {nice(s.label)}
+                </button>
+            ))}
+            <p className="mt-2 px-1 text-[10px]" style={{ color: paper ? "#aaaaaa" : c.dim }}>
+                ↑↓ to choose · Enter to go · Esc to close
+            </p>
+        </DosDialog>
     );
 }

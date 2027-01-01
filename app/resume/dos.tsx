@@ -147,6 +147,37 @@ export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; o
         ["0", atPrompt ? "back to the resume" : "quit to the C:\\> prompt"],
     ];
     return (
+        <DosDialog title="HELP" phosphor={phosphor} width="max-w-sm" padding="px-3 pb-3" onClose={onClose}>
+        {(touch ? rows.filter(([k]) => k !== "+ -") : rows).map(([k, d]) => (
+            <p key={k} className="flex gap-3">
+                <span className={`${touch ? "w-12" : "w-9"} shrink-0`} style={{ color: phosphor === "paper" ? "#ffff55" : c.text }}>
+                    {touch ? ({ "1": "Help", "2": "Print", "3": "Phos", "4": "Tube", "5": "Jump", "6 /": "Find", "0": atPrompt ? "Back" : "Quit" } as Record<string, string>)[k] ?? k : k}
+                </span>
+                <span>{d}</span>
+            </p>
+        ))}
+        <p className="mt-2" style={{ color: phosphor === "paper" ? "#aaaaaa" : c.dim }}>
+            {touch
+                ? atPrompt
+                    ? "Tap the keys on the bar at the bottom, or type RESUME to go back. Tap the screen to bring up the keyboard."
+                    : "Tap the keys on the bar at the bottom. Zoom with the - + in the corner; the dials, degauss and the yellow button work too."
+                : atPrompt
+                  ? "At the prompt the number keys type, so click the bar, or use F1 to F10 (on a Mac, hold fn). RESUME goes back too."
+                  : "Press the number keys, click the bar, or use F1 to F10 (on a Mac, hold fn). The dials and the yellow button on the monitor work too."}
+        </p>
+        <p className="mt-3 text-center">
+            <button type="button" onClick={onClose} className="px-3" style={{ background: phosphor === "paper" ? "#aaaaaa" : c.text, color: phosphor === "paper" ? "#000" : c.bg }}>
+                OK
+            </button>
+        </p>
+        </DosDialog>
+    );
+}
+
+/** The box a DOS program asks or tells things in: the title set into its double border. */
+export function DosDialog({ title, phosphor, width, padding, onClose, children }: { title: string; phosphor: Phosphor; width: string; padding: string; onClose: () => void; children: React.ReactNode }) {
+    const c = dosColours(phosphor);
+    return (
         <motion.div
             className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 p-4"
             initial={{ opacity: 0 }}
@@ -155,39 +186,18 @@ export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; o
             onClick={onClose}
         >
             <div
-                className="w-full max-w-sm p-1 font-mono text-[11px] sm:text-xs"
+                className={`w-full ${width} p-1 font-mono text-[11px] sm:text-xs`}
                 style={{ background: phosphor === "paper" ? "#0000aa" : c.bg, color: phosphor === "paper" ? "#ffffff" : c.text, boxShadow: "6px 6px 0 rgba(0,0,0,0.6)" }}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* the double-line border of a DOS dialog */}
-                <div className="border-[3px] border-double px-3 pb-3 pt-1" style={{ borderColor: phosphor === "paper" ? "#ffffff" : c.text }}>
+                <div className={`border-[3px] border-double ${padding} pt-1`} style={{ borderColor: phosphor === "paper" ? "#ffffff" : c.text }}>
                     <p className="-mt-3 mb-2 text-center">
                         <span className="px-2" style={{ background: phosphor === "paper" ? "#0000aa" : c.bg }}>
-                            HELP
+                            {title}
                         </span>
                     </p>
-                    {(touch ? rows.filter(([k]) => k !== "+ -") : rows).map(([k, d]) => (
-                        <p key={k} className="flex gap-3">
-                            <span className={`${touch ? "w-12" : "w-9"} shrink-0`} style={{ color: phosphor === "paper" ? "#ffff55" : c.text }}>
-                                {touch ? ({ "1": "Help", "2": "Print", "3": "Phos", "4": "Tube", "5": "Jump", "6 /": "Find", "0": atPrompt ? "Back" : "Quit" } as Record<string, string>)[k] ?? k : k}
-                            </span>
-                            <span>{d}</span>
-                        </p>
-                    ))}
-                    <p className="mt-2" style={{ color: phosphor === "paper" ? "#aaaaaa" : c.dim }}>
-                        {touch
-                            ? atPrompt
-                                ? "Tap the keys on the bar at the bottom, or type RESUME to go back. Tap the screen to bring up the keyboard."
-                                : "Tap the keys on the bar at the bottom. Zoom with the - + in the corner; the dials, degauss and the yellow button work too."
-                            : atPrompt
-                              ? "At the prompt the number keys type, so click the bar, or use F1 to F10 (on a Mac, hold fn). RESUME goes back too."
-                              : "Press the number keys, click the bar, or use F1 to F10 (on a Mac, hold fn). The dials and the yellow button on the monitor work too."}
-                    </p>
-                    <p className="mt-3 text-center">
-                        <button type="button" onClick={onClose} className="px-3" style={{ background: phosphor === "paper" ? "#aaaaaa" : c.text, color: phosphor === "paper" ? "#000" : c.bg }}>
-                            OK
-                        </button>
-                    </p>
+                    {children}
                 </div>
             </div>
         </motion.div>
