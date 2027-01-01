@@ -134,7 +134,7 @@ export function asciiFrame(video: HTMLVideoElement): string | null {
 
 // ---- The desk drawer --------------------------------------------------------
 
-export const DRAWER = { x: 590, y: 796, w: 260, h: 36 };
+const DRAWER = { x: 590, y: 796, w: 260, h: 36 };
 const PULL = 58;
 
 function FloppyArt({ size }: { size: number }) {
