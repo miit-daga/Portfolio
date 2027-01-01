@@ -1,7 +1,7 @@
 import { link, starMap } from "@/app/eclipse/gl";
 import type { Basis, Turn } from "@/lib/telescope";
 
-// The sky itself, on a canvas (sky.tsx): the Milky Way from NASA's star map, the 7,000
+// The sky itself, on a canvas (birthday.tsx): the Milky Way from NASA's star map, the 7,000
 // brightest stars over it as points, so they stay sharp, and the ground, which can be
 // seen through: half the sky is always under it.
 
