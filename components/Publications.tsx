@@ -86,18 +86,6 @@ export const Publications = [
 ];
 
 const PublicationsSection = () => {
-    const items = Publications.map(pub => ({
-        type: pub.type,
-        venue: pub.venue,
-        status: "status" in pub ? pub.status : undefined,
-        title: pub.title,
-        description: pub.description,
-        link: pub.link || '',
-        visual: pub.visual,
-        tldr: pub.tldr,
-        cite: "cite" in pub ? pub.cite : undefined,
-    }));
-
     return (
         <div className="max-w-5xl mx-auto px-8 py-16" id="publications" style={accentVars(getSection("publications"))}>
             <Heading section="publications" />
@@ -117,7 +105,7 @@ const PublicationsSection = () => {
                     <span className="font-mono text-[11px] text-neutral-400 transition-colors group-hover:text-neutral-300">{ORCID_URL} ↗</span>
                 </a>
             </div>
-            <HoverEffectPublications items={items} />
+            <HoverEffectPublications items={Publications} />
         </div>
     );
 };
