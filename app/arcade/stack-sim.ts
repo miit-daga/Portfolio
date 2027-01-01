@@ -12,8 +12,8 @@ import { seededRandom } from "./seed";
 
 export const H = 0.5; // a module's height
 export const BASE = 3.2; // the hub's width and depth
-export const PERFECT = 0.08; // within this of the one below counts as perfect
-export const RANGE = 4.2; // how far a module swings either side
+const PERFECT = 0.08; // within this of the one below counts as perfect
+const RANGE = 4.2; // how far a module swings either side
 
 // Special modules, one now and then, and what each does once it's set down:
 // solar wings power the crane, so the next module slides slower; a dome gives
@@ -23,7 +23,7 @@ export const RANGE = 4.2; // how far a module swings either side
 // module, which comes in faster. They come at the same heights for everyone
 // (on today's station, in an order set by the date).
 export type Special = "solar" | "dome" | "port";
-export const SPECIAL_EVERY = 6;
+const SPECIAL_EVERY = 6;
 const EASY_PERFECT = 0.17;
 const SUPPLY = 0.22;
 export type Next = { special: Special | null; slow: boolean; easy: boolean; supply: boolean; debris: boolean };
@@ -49,7 +49,7 @@ const KINDS: Special[] = ["solar", "dome", "port"];
 /** The special module at this height, if there is one (the hub is 0). */
 export const specialAt = (s: Pick<Stack, "first">, n: number): Special | null => (n >= 4 && (n - 4) % SPECIAL_EVERY === 0 ? KINDS[((n - 4) / SPECIAL_EVERY + s.first) % 3] : null);
 /** Whether debris knocks the module at this height. */
-export const debrisAt = (n: number) => n >= 7 && (n - 7) % SPECIAL_EVERY < 2;
+const debrisAt = (n: number) => n >= 7 && (n - 7) % SPECIAL_EVERY < 2;
 
 /** A new build: the hub, and the first module coming in. */
 export function newStack(day?: string | null): Stack {
@@ -59,7 +59,7 @@ export function newStack(day?: string | null): Stack {
 }
 
 /** How far the sliding module is from the one below, along its axis, this long after it appeared. */
-export function offsetAt(m: Moving, t: number) {
+function offsetAt(m: Moving, t: number) {
     // back and forth between the two ends, starting at its side's end
     const u = (m.speed * Math.max(0, t)) % (4 * RANGE);
     return m.side * (Math.abs(u - 2 * RANGE) - RANGE);

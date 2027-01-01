@@ -428,7 +428,7 @@ export function glowTexture(inner = "rgba(255,255,255,1)", outer = "rgba(255,255
 }
 
 // (the day's seed lives in seed.ts, shared with the server)
-export { seededRandom, todayKey } from "./seed";
+export { todayKey } from "./seed";
 
 // ---- noise ------------------------------------------------------------------
 
