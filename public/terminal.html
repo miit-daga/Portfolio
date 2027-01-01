@@ -533,13 +533,33 @@
             }
         }
 
+        // The rain starts when the start screen goes (behind it, it was drawn for
+        // nobody), as full as if it had been falling since the page opened
+        let matrixTimer = null;
+        let raining = false;
+        const openedAt = performance.now();
+        function startRain() {
+            if (raining) return;
+            raining = true;
+            const missed = Math.min(2000, Math.floor((performance.now() - openedAt) / 40));
+            // what a drop has left behind has faded after a screen's height and a little more
+            const drawn = Math.min(missed, Math.ceil(canvas.height / fontSize) + 20);
+            // the steps before those only move the drops on
+            for (let n = missed - drawn; n > 0; n--) {
+                for (let i = 0; i < drops.length; i++) {
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+            }
+            for (let n = 0; n < drawn; n++) drawMatrix();
+            if (!document.hidden) matrixTimer = setInterval(drawMatrix, 40);
+        }
         // Pause the rain while the tab is hidden to save CPU/battery.
-        let matrixTimer = setInterval(drawMatrix, 40);
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 clearInterval(matrixTimer);
                 matrixTimer = null;
-            } else if (!matrixTimer) {
+            } else if (raining && !matrixTimer) {
                 matrixTimer = setInterval(drawMatrix, 40);
             }
         });
@@ -6678,6 +6698,7 @@
         // --- BOOT SEQUENCE LOGIC ---
         const startSystem = async () => {
             overlay.style.display = 'none';
+            startRain();
 
             SoundFX.init();
             SoundFX.startup();
