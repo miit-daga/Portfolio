@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { dayAt } from "./flight-day";
+import { turned } from "./replay-ways";
 
 // Chandrayaan-3's way to the Moon, to scale, for ./moon-flight-scene.ts and
 // ./rides.ts. One unit is the Earth's radius; every orbit has its real size and shape
@@ -39,9 +40,7 @@ export const SITE_AT = over(-SITE.lat, R_MOON);
 function kepler(rp: number, ra: number, f: number): [number, number] {
     const a = (rp + ra) / 2;
     const e = (ra - rp) / (ra + rp);
-    const M = f * Math.PI * 2;
-    let E = M;
-    for (let i = 0; i < 14; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    const E = turned(e, f);
     return [-a * (Math.cos(E) - e), a * Math.sqrt(1 - e * e) * Math.sin(E)];
 }
 export const roundEarth = (lo: number, hi: number, f: number) => {

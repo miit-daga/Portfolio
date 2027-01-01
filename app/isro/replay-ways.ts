@@ -9,7 +9,7 @@ export type P3 = [x: number, y: number, z: number];
 const MM = 1 / 1000;
 
 /** How far round (as an angle at the middle of its ellipse) an orbit is, at a fraction of its period. */
-function turned(e: number, frac: number) {
+export function turned(e: number, frac: number) {
     const M = frac * Math.PI * 2;
     let E = M;
     for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
