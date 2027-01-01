@@ -493,7 +493,6 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             const g = new LineGeometry();
             g.setPositions(pts);
             const l = new Line2(g, mat);
-            l.computeLineDistances();
             scene.add(l);
             // (the aim is drawn over the other lines, so it's added again after a new one)
             aimLine = drop(aimLine);
