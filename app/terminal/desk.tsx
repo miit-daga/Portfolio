@@ -407,6 +407,8 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
             if (v) setTint(v);
         };
         readTint();
+        // `theme` writes the colour on the page's root, however it was asked for
+        new MutationObserver(readTint).observe(d.documentElement, { attributes: true, attributeFilter: ["style"] });
         w.addEventListener("keydown", (e) => {
             setPressed((s) => new Set(s).add(e.code));
             // Esc leaves full screen, unless the terminal wants it itself: a
@@ -416,7 +418,6 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                 const i = d.getElementById("input-line") as HTMLInputElement | null;
                 if (!gameUp && i && !i.disabled) setFull(false);
             }
-            if (e.key === "Enter") window.setTimeout(readTint, 300);
         });
         w.addEventListener("keyup", (e) =>
             setPressed((s) => {
