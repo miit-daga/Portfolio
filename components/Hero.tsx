@@ -192,7 +192,7 @@ const Hero = () => {
   // Depth parallax: follows the cursor, turns further while dragged
   const holoDepth = useHoloDepth(hologramRef)
 
-  const handleAvatarClick = useCallback(() => {
+  const handleAvatarClick = () => {
     // A drag to turn the portrait is not a click for a quote
     if (holoDepth.consumeDrag()) return
     if (!shouldReduceMotion) triggerGlitch()
@@ -200,7 +200,7 @@ const Hero = () => {
     quoteIdxRef.current += 1
     if (quoteTimer.current) clearTimeout(quoteTimer.current)
     quoteTimer.current = setTimeout(() => setQuote(null), 2800)
-  }, [shouldReduceMotion, triggerGlitch, holoDepth])
+  }
 
   useEffect(() => () => { if (quoteTimer.current) clearTimeout(quoteTimer.current) }, [])
 
