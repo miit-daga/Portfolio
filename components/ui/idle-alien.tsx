@@ -6,6 +6,7 @@ import { kolkataNow } from "@/lib/kolkata";
 import { ALIEN_LINES, NIGHT_LINES, RETURN_LINES, SECTION_LINES, drawLine } from "./alien-lines";
 import { createAlien, loadAlien, type AlienPlayer } from "./alien-player";
 import { AlienBubble, AlienRide, AlienShard, type Shard } from "./alien-extras";
+import { SECTIONS } from "@/constants/sections";
 
 // After 10s of inactivity an alien walks in from the right edge, strolls towards
 // the middle of the screen, turns to face you and browses around: he breathes,
@@ -38,7 +39,7 @@ const CAUGHT_KEY = "alien-caught";
 // Where he waits, off the right edge
 const OFF = 90;
 
-const SECTION_IDS = ["about-me", "workex", "education", "skills-achievements", "projects", "publications", "contact"];
+const SECTION_IDS = SECTIONS.map((s) => s.id);
 
 type Phase = "hidden" | "walkin" | "turnF" | "idle" | "startled" | "turnS" | "flee" | "caught" | "leave" | "beam";
 
