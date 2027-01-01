@@ -404,8 +404,8 @@ export function createSolarSystem() {
     const voyagerDetail = (c: Craft) => () => {
         const p = craftNow(c);
         const km = Math.round(p.au * AU_KM).toLocaleString("en-US");
-        const hours = (p.au * 499.005) / 3600;
-        return `${km} km from the Sun right now${p.away ? `, ${p.away.toFixed(1)} km farther every second` : ""} · its signal takes about ${Math.floor(hours)} h ${Math.round((hours % 1) * 60)} min to reach us · launched ${c.name === "Voyager 1" ? "5 Sep 1977" : "20 Aug 1977"}`;
+        const mins = Math.round((p.au * 499.005) / 60);
+        return `${km} km from the Sun right now${p.away ? `, ${p.away.toFixed(1)} km farther every second` : ""} · its signal takes about ${Math.floor(mins / 60)} h ${mins % 60} min to reach us · launched ${c.name === "Voyager 1" ? "5 Sep 1977" : "20 Aug 1977"}`;
     };
     // where each Voyager's words were drawn last frame, to point at them by (after any nudge
     // out of another label's way)
