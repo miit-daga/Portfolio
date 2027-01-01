@@ -1,4 +1,5 @@
 import { ATOM, NUCLEUS, PHOTOS, PROTON, packNucleus } from "@/lib/dot";
+import { smooth } from "@/lib/utils";
 
 // Everything on the way into a dot, drawn at its true size for however much is in view:
 // the lamps, the hair across them, the photographs one inside another, and past what can be
@@ -11,10 +12,6 @@ export type Seen = { view: number; dot: number; colour: Colour; hair: number; se
 /** `k`: pixels to a metre; `x`, `y`: where on the screen it all goes in. */
 type Frame = { w: number; h: number; k: number; x: number; y: number };
 
-const smooth = (from: number, to: number, v: number) => {
-    const t = Math.max(0, Math.min(1, (v - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-};
 /** 0 till so much is in view, and 1 by the time only so much is: by how many times, not how far. */
 const nearing = (view: number, from: number, to: number) => smooth(Math.log(from), Math.log(to), Math.log(view));
 

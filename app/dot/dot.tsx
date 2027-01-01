@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { onBeat } from "@/lib/calm";
 import { asIndia, dotWidth, measure, sayWidth, stopsFor, viewAt, type Stop } from "@/lib/dot";
 import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
+import { smooth } from "@/lib/utils";
 import { makeScene, type Colour } from "./scene";
 import { useDive } from "./use-dive";
 
@@ -11,10 +12,6 @@ import { useDive } from "./use-dive";
 
 const NEAR = 0.42; // of a step either side of a stop, while its words are up
 const HAIR_AT = 2;
-const smooth = (from: number, to: number, v: number) => {
-    const t = Math.max(0, Math.min(1, (v - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-};
 
 /** Draws it, for as long as it's there, and keeps the measure under it right. */
 function useScene(stops: Stop[], dot: number, { at, moving }: Pick<ReturnType<typeof useDive>, "at" | "moving">, colour: RefObject<Colour>, onStop: (i: number) => void) {

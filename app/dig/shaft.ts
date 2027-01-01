@@ -1,5 +1,6 @@
 import { fit, program } from "@/app/eclipse/gl";
 import { THROUGH, below, conditions, kmAt, type Stop } from "@/lib/dig";
+import { smooth } from "@/lib/utils";
 
 // The shaft, looking down it (WebGL): walls of real rock, photographed (Poly Haven, CC0),
 // lit by a lamp from above and, where it's hot enough, by their own glow, the colour rock
@@ -166,16 +167,12 @@ export function glowOf(celsius: number): [r: number, g: number, b: number, hot: 
     return [bright, bright * (0.05 + 0.34 * hot ** 0.9 + 0.17 * hot * hot), bright * (0.004 + 0.2 * hot ** 2.6), hot];
 }
 
-const ease = (from: number, to: number, v: number) => {
-    const t = Math.max(0, Math.min(1, (v - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-};
 /** What's at a depth: the four rocks, then liquid iron, solid iron and water; they add up to 1. */
 function kindsAt(km: number, sea: boolean): number[] {
     const down = below(km);
     const far = km > THROUGH / 2;
     if (sea && far && down < 3.7) return [0, 0, 0, 0, 0, 0, 1];
-    const past = (at: number, give: number) => ease(at * (1 - give), at * (1 + give), down);
+    const past = (at: number, give: number) => smooth(at * (1 - give), at * (1 + give), down);
     const marks = [far && sea ? 1 : past(0.06, 0.6), far && sea ? 1 : past(2.8, 0.25), past(far && sea ? 12 : 40, 0.12), past(2891, 0.006), past(5150, 0.004)];
     const [strata, stone, mantle, iron, core] = marks;
     return [1 - strata, strata * (1 - stone), stone * (1 - mantle), mantle * (1 - iron), iron * (1 - core), core, 0];
@@ -193,7 +190,7 @@ function writeStrip(stops: Stop[], sea: boolean) {
         put(1, kinds.slice(0, 4));
         const down = below(km);
         // (gold near the deepest mine; diamonds where they grow)
-        const found = km > THROUGH / 2 ? 0 : Math.max(ease(2.3, 3.2, down) * (1 - ease(6, 9, down)), ease(70, 120, down) * (1 - ease(230, 330, down)));
+        const found = km > THROUGH / 2 ? 0 : Math.max(smooth(2.3, 3.2, down) * (1 - smooth(6, 9, down)), smooth(70, 120, down) * (1 - smooth(230, 330, down)));
         put(2, [...kinds.slice(4), found]);
     }
     return px;
