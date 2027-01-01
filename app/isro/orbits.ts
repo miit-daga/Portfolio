@@ -20,18 +20,17 @@ export const placeAt = (lat: number, lon: number, high = 1, out = new THREE.Vect
 /** Where a satellite is at a moment, Earth-fixed km, or null if its orbit can't be worked out. */
 export function whereAt(rec: SatRec, date: Date) {
     const pv = propagate(rec, date);
-    const p = pv?.position;
-    const v = pv?.velocity;
-    if (!p || typeof p === "boolean" || !v || typeof v === "boolean") return null;
-    return { ecf: eciToEcf(p, gstime(date)), speed: Math.hypot(v.x, v.y, v.z) };
+    if (!pv) return null;
+    const v = pv.velocity;
+    return { ecf: eciToEcf(pv.position, gstime(date)), speed: Math.hypot(v.x, v.y, v.z) };
 }
 
 /** One lap of its orbit from `from` (ms), in `steps`, as it lies among the stars: the Earth's turning left out. */
 export function lapOf(l: Live, from: number, steps: number) {
     const lap: THREE.Vector3[] = [];
     for (let k = 0; k <= steps; k++) {
-        const p = propagate(l.rec, new Date(from + (k / steps) * l.periodMin * 60_000))?.position;
-        lap.push(p && typeof p !== "boolean" ? toScene(p) : (lap[k - 1]?.clone() ?? new THREE.Vector3()));
+        const pv = propagate(l.rec, new Date(from + (k / steps) * l.periodMin * 60_000));
+        lap.push(pv ? toScene(pv.position) : (lap[k - 1]?.clone() ?? new THREE.Vector3()));
     }
     return lap;
 }
