@@ -311,7 +311,6 @@ export const BackToTop = () => {
                         transition={{ duration: 0.45, ease: "easeOut" }}
                         className="fixed bottom-8 right-8 z-[5000]"
                     >
-                        {/* Hover tooltip */}
                         <motion.span
                             initial={false}
                             animate={{ opacity: isHovered && !dragging ? 1 : 0, x: isHovered ? 0 : 6 }}
@@ -334,7 +333,6 @@ export const BackToTop = () => {
                             className={`relative flex h-14 w-14 items-center justify-center rounded-full bg-black/40 backdrop-blur-md transition-colors hover:bg-black/60 shadow-[0_0_15px_rgba(0,0,0,0.5)] ${dragging ? "cursor-grabbing" : ""}`}
                             aria-label="Back to top"
                         >
-                            {/* Hover pulse ring */}
                             {!reduce && (
                                 <motion.span
                                     className="absolute inset-0 rounded-full border border-teal-400/50"

@@ -192,7 +192,6 @@ export function Contact() {
                     </p>
 
                     <div className="flex flex-col gap-6 mt-8 w-full items-center lg:items-start">
-                        {/* Email */}
                         <div className="group relative w-fit">
                             <a
                                 href={`mailto:${EMAIL}`}
@@ -211,7 +210,6 @@ export function Contact() {
                             </span>
                         </div>
 
-                        {/* Phone */}
                         <div className="group relative w-fit">
                             <a
                                 href={`tel:${PHONE}`}
@@ -230,7 +228,6 @@ export function Contact() {
                         </div>
                     </div>
 
-                    {/* Socials */}
                     <div className="mt-10 w-full">
                         <Socials className="justify-center lg:justify-start" />
                     </div>
