@@ -12,6 +12,6 @@ test("the shaking stays within its size, and starts and ends in place", () => {
     const moves = frames.map((f) => String(f.translate).split(" ").map(parseFloat));
     assert.ok(moves.flat().every((v) => Math.abs(v) <= 5));
     assert.ok(moves.flat().some((v) => Math.abs(v) > 2));
-    assert.deepEqual([moves[0], moves.at(-1)], [[0, 0], [0, 0]].map((p) => p.map(Math.abs)));
+    assert.deepEqual([moves[0], moves.at(-1)], [[0, 0], [0, 0]]);
     assert.equal(frames.at(-1)?.offset, 1);
 });
