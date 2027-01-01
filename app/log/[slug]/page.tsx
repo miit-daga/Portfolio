@@ -51,11 +51,9 @@ export default async function LogPost({ params }: { params: Promise<{ slug: stri
                             miitdaga.in
                         </Link>
                     </p>
-                    {next.slug !== post.slug && (
-                        <Link href={`/log/${next.slug}`} className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                            Next: {next.title} →
-                        </Link>
-                    )}
+                    <Link href={`/log/${next.slug}`} className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
+                        Next: {next.title} →
+                    </Link>
                 </div>
             </article>
         </main>

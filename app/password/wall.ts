@@ -20,7 +20,7 @@ export function makeWall(canvas: HTMLCanvasElement) {
     return {
         give: (list: string[]) => void (words = list),
         hurry: () => void (speed = 900),
-        hurrying: () => speed > 40,
+        hurrying: () => words.length > 0 && speed > 40,
         paint(now: number) {
             const [w, h, k] = [canvas.clientWidth, canvas.clientHeight, Math.min(1.5, window.devicePixelRatio || 1)];
             if (!g || !w || !words.length) return;
@@ -28,7 +28,7 @@ export function makeWall(canvas: HTMLCanvasElement) {
             skip = !skip && speed < IDLES * 2 && wide === w;
             if (skip) return;
             const dt = Math.min(0.1, (now - was) / 1000);
-            if (isCalm() && was && wide === w) return;
+            if (isCalm() && was && wide === w) return void (speed = IDLES); // (drawn once: nothing to hurry)
             [was, wide] = [now, w];
             if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) Object.assign(canvas, { width: Math.round(w * k), height: Math.round(h * k) });
             speed += (IDLES - speed) * Math.min(1, dt * 2.6);

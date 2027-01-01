@@ -15,7 +15,7 @@ export const DARK: Place[] = [
 
 const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-const SAME_MS = 6 * 3_600_000; // no two are as near as this
+export const SAME_MS = 6 * 3_600_000; // no two are as near as this
 /** The next few of the Sun's and the Moon's over a place, and the year the Sun next goes dark there (undefined till it's known). */
 export function useEclipses() {
     const [place, setPlace] = useState<Place>(HOME);
@@ -26,7 +26,8 @@ export function useEclipses() {
     const wantDark = useRef(false);
     const same = useRef<number | null>(null);
     useEffect(() => {
-        void guessPlace().then((p) => p.theirs && setPlace({ lat: p.lat, lon: p.lon, name: p.name, zone: here(), theirs: true }));
+        // (a place chosen in the meantime stays)
+        void guessPlace().then((p) => p.theirs && setPlace((was) => (was === HOME ? { lat: p.lat, lon: p.lon, name: p.name, zone: here(), theirs: true } : was)));
     }, []);
     useEffect(() => {
         let on = true;
@@ -102,16 +103,20 @@ export function useThrough(e: Eclipse | null, /** the same one from somewhere el
         if (playing) return stop();
         if (at.current.share > 0.985) at.current.share = 0;
         const [from, to] = e.whole ? [shareOf(e, e.whole.from), shareOf(e, e.whole.to)] : [0.5, 0.5];
+        const now = at.current.share; // (read first: the timeline's fromTo puts it back to the start at once)
         const line = gsap.timeline({ onUpdate: show, onComplete: stop });
         // (what it is at every moment stays true: only how fast the time goes changes)
         line.fromTo(at.current, { share: 0 }, { share: from, duration: SIDE_S, ease: e.whole ? "power1.out" : "none" });
         if (e.whole) line.to(at.current, { share: to, duration: DARK_S, ease: "none" });
         line.to(at.current, { share: 1, duration: SIDE_S, ease: e.whole ? "power1.in" : "none" });
-        const now = at.current.share;
-        const when = now <= from ? (now / Math.max(from, 1e-6)) * SIDE_S : line.duration() * now;
+        // (picked up where it is: each stretch's easing undone; with no dark, time runs evenly)
+        const when = !e.whole ? line.duration() * now
+            : now <= from ? (1 - Math.sqrt(1 - now / Math.max(from, 1e-6))) * SIDE_S
+            : now <= to ? SIDE_S + ((now - from) / (to - from)) * DARK_S
+            : SIDE_S + DARK_S + Math.sqrt((now - to) / (1 - to)) * SIDE_S;
         line.time(now === 0 ? 0 : when);
         film.current = line;
         setPlaying(true);
     };
-    return { share, playing, play, drag, open };
+    return { share, playing, play, drag };
 }

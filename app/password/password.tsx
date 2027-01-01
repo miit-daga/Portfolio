@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { onBeat } from "@/lib/calm";
 import { gsap, isCalm, useEntrance, useMotion } from "@/lib/motion";
@@ -19,10 +20,11 @@ type List = ReturnType<typeof readList>;
 /** The list guessers start from, fetched once the page is up. */
 function useList() {
     const [list, setList] = useState<List | null>(null);
+    const [missing, setMissing] = useState(false);
     useEffect(() => {
-        void fetch("/password/common.txt").then((r) => (r.ok ? r.text() : "")).then((t) => t && setList(readList(t)), () => {});
+        void fetch("/password/common.txt").then((r) => (r.ok ? r.text() : "")).then((t) => (t ? setList(readList(t)) : setMissing(true)), () => setMissing(true));
     }, []);
-    return list;
+    return { list, missing };
 }
 
 function Wall({ list, on }: { list: List | null; on: string }) {
@@ -105,7 +107,7 @@ function Better({ list, onPick }: { list: List | null; onPick: (v: string) => vo
 export function Password() {
     const page = useRef<HTMLDivElement>(null);
     useEntrance(page);
-    const list = useList();
+    const { list, missing } = useList();
     const { value, mine, type } = useTyped();
     const [hidden, setHidden] = useState(false);
     const { parts, guesses } = useMemo(() => takeApart(value, list?.ranks ?? new Map()), [value, list]);
@@ -113,8 +115,7 @@ export function Password() {
         <div ref={page} className="relative min-h-dvh overflow-x-clip bg-[#0a0a0c] text-white">
             <Wall list={list} on={value} />
             <div className="relative mx-auto max-w-[70rem] px-5 pb-16 pt-6 md:px-8 lg:pt-9">
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-white">← Miit Daga</a>
+                <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-white" />
                 <h1 data-enter="title" className="mt-8 max-w-3xl font-display text-[clamp(2.4rem,6vw,4.6rem)] font-bold leading-[0.96] tracking-tight">How long would your password last?</h1>
                 <div data-enter className="mt-7 max-w-2xl">
                     <label className="block text-[15px] text-neutral-200" htmlFor="password-to-try">Type one like yours</label>
@@ -123,6 +124,8 @@ export function Password() {
                         <button type="button" aria-pressed={hidden} onClick={() => setHidden(!hidden)} className={`${PLAIN} h-14`}>{hidden ? "Show" : "Hide"}</button>
                     </div>
                     <p className="mt-2 text-[13px] text-neutral-400">It stays on this page. Nothing you type is sent anywhere, or kept.</p>
+                    {/* (without it a common password looks strong) */}
+                    {missing && <p role="status" className="mt-2 text-[15px] text-amber-300">The list of common passwords didn&apos;t load, so these times may be far too long. Reload the page to try again.</p>}
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                         {EXAMPLES.map((x) => <button key={x} type="button" onClick={() => type(x)} className={`${PLAIN} !min-h-9 !px-3 font-mono !text-[13px]`}>{x}</button>)}
                     </div>

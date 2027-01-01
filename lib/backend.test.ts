@@ -139,3 +139,13 @@ test("chaos breaks one thing at a time, never more than two, and mends them", ()
     while (broken(b)) mendAll(b);
     assert.deepEqual([broken(b), b.slow()], [0, false]);
 });
+
+test("one sent on from a server with a full queue isn't told it was dead", () => {
+    const b = start({ retry: true });
+    b.flip("db");
+    const full = Array.from({ length: 1200 }).some(() => {
+        b.step(1 / 60, 600);
+        return b.requests().some((r) => r.tries > 0 && r.full);
+    });
+    assert.ok(full);
+});

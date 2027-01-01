@@ -1,4 +1,4 @@
-import { photo, program } from "./gl";
+import { fit, photo, program } from "./gl";
 import { coveredAt, type Of } from "@/lib/eclipse-view";
 
 // The Sun with the Moon in front of it (WebGL), two ways: through eclipse glasses, and, when
@@ -111,10 +111,7 @@ export function makeSun(canvas: HTMLCanvasElement) {
             const now = [of, x, y, m, soft, tilt, whole, cw, ch, window.devicePixelRatio].join();
             if (now === was) return false;
             was = now;
-            const k = Math.min(window.devicePixelRatio || 1, 2, 2000 / cw);
-            const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { w, h } = fit(gl, canvas, Math.min(2, 2000 / cw));
             const wide = cw >= 1024;
             gl.uniform2f(where.size, w, h);
             gl.uniform2f(where.at, w * (wide ? 0.66 : 0.5), h * (wide ? 0.55 : 0.33));

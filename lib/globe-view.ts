@@ -3,7 +3,7 @@
 // z to the north pole.
 
 export type Arrow = [x: number, y: number, z: number];
-type Place = { lat: number; lon: number };
+export type Place = { lat: number; lon: number };
 const RAD = Math.PI / 180;
 
 export const dot = (a: Arrow, b: Arrow) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

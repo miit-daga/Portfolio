@@ -27,7 +27,7 @@ const SURE_S = 4; // how long it's one way before it's said to be another
 const TRIP = { of: 12, bad: 0.5, for: 3 }; // the breaker: so many calls, that share of them failed, and it's off that long
 
 /** `held`: which server's worker it has. `until`: when what's being done for it is done. */
-export type Request = { id: number; from: Spot; to: Spot; went: number; phase: "going" | "waiting" | "working"; at: number; until: number; held: ServerId | null; tries: number; born: number; moved: number; end?: End; /** where it has been, if it's one that's followed */ trail?: Spot[]; took?: number };
+export type Request = { id: number; from: Spot; to: Spot; went: number; phase: "going" | "waiting" | "working"; at: number; until: number; held: ServerId | null; tries: number; /** sent on by a server that was up, its queue full */ full?: boolean; born: number; moved: number; end?: End; /** where it has been, if it's one that's followed */ trail?: Spot[]; took?: number };
 export type End = "ok" | "old" | "failed";
 export type News =
     | { kind: "off" | "on"; part: Part }
@@ -123,6 +123,7 @@ function reachServer(w: Site, r: Request, s: ServerId) {
     const other = w.safety.retry && r.tries === 0 ? pick(w, s) : null;
     if (!other) return finish(w, r, "failed");
     r.tries++;
+    r.full = w.up[s];
     send(r, other);
 }
 
@@ -290,4 +291,12 @@ export function startBackend(random: () => number = Math.random) {
         /** What has happened since it was last asked. */
         hear: () => w.news.splice(0),
     };
+}
+
+/** How many have had an answer so far, and how many of those none worth having. */
+export const tally = ({ totals: t }: Backend) => ({ came: t.ok + t.old + t.failed, lost: t.failed });
+/** The share answered since a tally was taken; all of them, if there's been nobody. */
+export function answeredSince(b: Backend, from: ReturnType<typeof tally>) {
+    const { came, lost } = tally(b);
+    return came > from.came ? 1 - (lost - from.lost) / (came - from.came) : 1;
 }

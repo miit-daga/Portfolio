@@ -39,7 +39,7 @@ export function nearest<T>(key: string, get: (key: string) => T | undefined, upT
     let [dx, dy, share] = [0, 0, 1];
     for (let i = 0; i <= upTo && z >= 0; i++) {
         const it = get(`${z}/${x}/${y}`);
-        if (it) return { it, dx, dy, share, key: `${z}/${x}/${y}` };
+        if (it) return { it, dx, dy, share };
         [dx, dy, share] = [(dx + (x % 2)) / 2, (dy + (y % 2)) / 2, share / 2];
         [z, x, y] = [z - 1, Math.floor(x / 2), Math.floor(y / 2)];
     }

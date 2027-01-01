@@ -1,11 +1,14 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { TownField, type Town } from "@/components/ui/town-field";
+import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
+import { TownField } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
 import { RADIUS, THROUGH, isLand, kmAt, landOnBothEnds, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
-import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
+import type { Guess } from "@/lib/guess-place";
 import { sun } from "@/lib/iss-pass";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
+import { useTown } from "@/lib/use-town";
 import { useWords } from "@/lib/use-words";
 import { sayMissed } from "@/lib/dig-finds";
 import { Finds, type FindsHand } from "./finds";
@@ -54,10 +57,12 @@ function useStage(way: Way, at: { u: number }, hum: RefObject<Hum | null>, onSto
     const lantern = useRef<HTMLDivElement>(null);
     const latest = useRef(onStop);
     latest.current = onStop;
+    const dug = useRef<ReturnType<typeof makeShaft>>(null);
     useEffect(() => {
         const cv = canvas.current;
         if (!cv) return;
-        const shaft = makeShaft(cv, () => {});
+        // (made once: only the way down changes with the town)
+        const shaft = (dug.current ??= makeShaft(cv));
         shaft?.lay(way.stops, way.sea);
         let due = -2;
         let was = { u: at.u, now: performance.now() };
@@ -123,12 +128,8 @@ function Weight({ onWeigh }: { onWeigh: (kg: number | null) => void }) {
     );
 }
 
-function Card({ first, children }: { first?: boolean; children: ReactNode }) {
-    return <li className={`absolute inset-x-0 bottom-0 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 ${first ? "" : "invisible"}`}><div>{children}</div></li>;
-}
-const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[1.02] tracking-tight";
-const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-100";
-const MAIN = "pointer-events-auto rounded-lg bg-amber-100 px-5 py-3 font-semibold text-black transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const SAYS = `${SHAPE_SAYS} text-neutral-100`;
+const MAIN = `${SHAPE_MAIN} bg-amber-100 hover:bg-white`;
 
 /** What's said at one of the stops on the way. */
 function Passed({ stop, children }: { stop: Stop; children: ReactNode }) {
@@ -164,9 +165,7 @@ function Controls({ loud, onLoud, falling, midway, onStop, onFall }: { loud: boo
     return (
         <>
             <button type="button" aria-pressed={loud} onClick={onLoud} className="absolute right-5 top-5 rounded-lg border border-white/30 bg-black/50 px-3.5 py-2 text-sm transition-colors hover:border-white md:right-8">{loud ? "Sound is on" : "Turn sound on"}</button>
-            {(falling || midway) && (
-                <button type="button" data-stops onClick={falling ? onStop : onFall} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{falling ? "Stop here" : "Carry on falling"}</button>
-            )}
+            {(falling || midway) && <StopButton going={falling} onStop={onStop} onGo={onFall} goOn="Carry on falling" />}
         </>
     );
 }
@@ -174,9 +173,7 @@ function Controls({ loud, onLoud, falling, midway, onStop, onFall }: { loud: boo
 export function Dig() {
     const page = useRef<HTMLDivElement>(null);
     useEntrance(page);
-    const [from, setFrom] = useState<Guess>(KOLKATA);
-    const [town, setTown] = useState<Town | null>(null);
-    useEffect(() => void guessPlace().then((p) => p.theirs && setFrom(p)), []);
+    const { from, town, pick } = useTown();
     const way = useMemo(() => wayFrom(from), [from]);
     const { at, falling, jump, stop } = useDescent(way.stops);
     const { list, show } = useWords();
@@ -186,10 +183,6 @@ export function Dig() {
         show(i);
         setOn(i);
     });
-    const pick = (t: Town | null) => {
-        setTown(t);
-        if (t) setFrom({ lat: t.lat, lon: t.lon, name: t.name.split(",")[0], theirs: false });
-    };
     const { found, find } = useBag(() => {
         stop();
         hum.current?.found();
@@ -204,8 +197,7 @@ export function Dig() {
                 <Finds ref={finds} found={found} onFind={find} />
                 <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-[96rem] flex-col justify-between px-5 py-6 [text-shadow:0_1px_12px_rgba(0,0,0,0.9)] md:px-8 lg:flex-row lg:items-stretch lg:py-9">
                     <div className="contents lg:relative lg:block lg:w-[28rem]">
-                        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                        <a href="/" className="pointer-events-auto self-start text-sm text-neutral-200 transition-colors hover:text-white">← Miit Daga</a>
+                        <HomeLink className="pointer-events-auto self-start text-sm text-neutral-200 transition-colors hover:text-white" />
                         <ol ref={list} aria-live="polite" className="relative min-h-[15rem] lg:absolute lg:inset-0 lg:min-h-0">
                             <Card first>
                                 <h1 data-enter="title" className="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[0.96] tracking-tight">Dig straight down</h1>

@@ -11,14 +11,12 @@ import type { Screen } from "./tiles";
 // its way round the Sun whole. It sets off as soon as it's asked, and if it's asked again
 // on the way, it goes on from wherever it has got to.
 
-const FARTHEST = 1.2;
-
 /** From where one of them, from the Sun (0) to the next star, is seen whole. */
 function viewOf(sky: Pick<Sky, "sun" | "size" | "at">, s: Screen): View {
     const room = Math.min(s.w - s.cx, s.cx, s.cy, s.h - s.cy) * 0.8;
     const star = sky.at > WORLDS.length;
     const metres = star ? nextStarKm(sky.size) * 1000 : metresOut(WORLDS[Math.max(sky.at, 2) - 1], sky.size);
-    const z = star && metres > 1.95e7 ? FARTHEST : zoomFor(metres, room * (star ? 0.75 : 1), sky.sun.lat);
+    const z = zoomFor(metres, room * (star ? 0.75 : 1), sky.sun.lat); // (a star too far off is held at the farthest)
     return { ...onMap(sky.sun), z: inReach(z) };
 }
 
@@ -100,6 +98,7 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
     const drawn = useRef<ReturnType<typeof keepDrawn>>(null);
     const place = useRef(onPlace);
     place.current = onPlace;
+    const running = useRef(false); // (the years)
     useEffect(() => {
         const [a, b] = [under.current, over.current];
         if (!a || !b) return;
@@ -119,7 +118,8 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
     useEffect(() => {
         kept.sky.angles = { ...angles, [PROBE]: PROBE_WAY };
         kept.news = true;
-        windTo(kept, kept.sky.at);
+        // (directions that arrive while the years run leave them running)
+        if (!running.current) windTo(kept, kept.sky.at);
     }, [kept, angles]);
     const stands = useMemo(() => standing({ sun, size, at }, angles), [sun, size, at, angles]);
     useEffect(() => {
@@ -140,8 +140,12 @@ export function useMap({ sun, size, at }: Telling, angles: Record<string, number
         moveSun(kept, sun, s);
         gsap.fromTo(kept.sky, { glow: 0 }, { glow: 1, duration: 0.7, delay: isCalm() ? 0 : 0.4, ease: "power2.out", overwrite: true });
         setOff(kept, to, s);
+        running.current = false;
         windTo(kept, at);
         kept.news = true;
     }, [kept, sun, size, at]);
-    return { under, over, door, stands, sendLight: (onWay: Parameters<typeof lightOut>[1]) => lightOut(kept, onWay), setMoving: (on: boolean, onDay: (days: number) => void) => setMoving(kept, on, onDay) };
+    return { under, over, door, stands, sendLight: (onWay: Parameters<typeof lightOut>[1]) => lightOut(kept, onWay), setMoving: (on: boolean, onDay: (days: number) => void) => {
+        running.current = on;
+        setMoving(kept, on, onDay);
+    } };
 }

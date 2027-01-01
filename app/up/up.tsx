@@ -1,10 +1,13 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { TownField, type Town } from "@/components/ui/town-field";
+import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
+import { TownField } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
-import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
+import type { Guess } from "@/lib/guess-place";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
 import { STOPS, eyeAt, kmAt, overTown, type Stop } from "@/lib/up";
+import { useTown } from "@/lib/use-town";
 import { useWords } from "@/lib/use-words";
 import { Passing, StationNow, type PassingHand } from "./passing";
 import { Readings, sayHeight, type ReadingsHand } from "./readings";
@@ -66,12 +69,8 @@ function useStage(from: Guess | null, at: { u: number }, { readings, passing, pi
     return canvas;
 }
 
-function Card({ first, children }: { first?: boolean; children: ReactNode }) {
-    return <li className={`absolute inset-x-0 bottom-0 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 ${first ? "" : "invisible"}`}><div>{children}</div></li>;
-}
-const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[1.02] tracking-tight";
-const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-50";
-const MAIN = "pointer-events-auto rounded-lg bg-white px-5 py-3 font-semibold text-black transition-colors hover:bg-sky-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const SAYS = `${SHAPE_SAYS} text-neutral-50`;
+const MAIN = `${SHAPE_MAIN} bg-white hover:bg-sky-100`;
 
 function Passed({ stop, children }: { stop: Stop; children?: ReactNode }) {
     return (
@@ -87,18 +86,7 @@ function Passed({ stop, children }: { stop: Stop; children?: ReactNode }) {
 /** Rising, and stopping; from part of the way it goes on. */
 function Ride({ rising, midway, onStop, onLift }: { rising: boolean; midway: boolean; onStop: () => void; onLift: () => void }) {
     if (!rising && !midway) return null;
-    return <button type="button" data-stops onClick={rising ? onStop : onLift} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{rising ? "Stop here" : "Carry on rising"}</button>;
-}
-
-function useTown() {
-    const [from, setFrom] = useState<Guess | null>(null);
-    const [town, setTown] = useState<Town | null>(null);
-    useEffect(() => void guessPlace().then((p) => setFrom((was) => was ?? p)), []);
-    const pick = (t: Town | null) => {
-        setTown(t);
-        if (t) setFrom({ lat: t.lat, lon: t.lon, name: t.name.split(",")[0], theirs: false });
-    };
-    return { known: from, from: from ?? KOLKATA, town, pick };
+    return <StopButton going={rising} onStop={onStop} onGo={onLift} goOn="Carry on rising" />;
 }
 
 export function Up() {
@@ -130,8 +118,7 @@ export function Up() {
                 <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.85),rgba(0,0,0,0.5)_32%,transparent_55%,transparent_74%,rgba(0,0,0,0.6))] lg:bg-[linear-gradient(90deg,rgba(0,0,0,0.68),rgba(0,0,0,0.5)_18%,rgba(0,0,0,0.2)_36%,rgba(0,0,0,0.05)_48%,transparent_56%,transparent_66%,rgba(0,0,0,0.12)_78%,rgba(0,0,0,0.42))]" />
                 <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-[96rem] flex-col justify-between px-5 py-6 [text-shadow:0_1px_12px_rgba(0,0,0,0.75)] pb-12 md:px-8 lg:flex-row lg:items-stretch lg:py-9">
                     <div className="contents lg:relative lg:block lg:w-[28rem]">
-                        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                        <a href="/" className="pointer-events-auto self-start text-sm text-neutral-100 transition-colors hover:text-white">← Miit Daga</a>
+                        <HomeLink className="pointer-events-auto self-start text-sm text-neutral-100 transition-colors hover:text-white" />
                         <ol ref={list} aria-live="polite" className="relative min-h-[15rem] lg:absolute lg:inset-0 lg:min-h-0">
                             <Card first>
                                 <h1 data-enter="title" className="font-display text-[clamp(2.4rem,5vw,4.2rem)] font-bold leading-[0.96] tracking-tight">Go straight up</h1>

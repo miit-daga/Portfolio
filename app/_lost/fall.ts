@@ -1,4 +1,5 @@
 import { gsap } from "@/lib/motion";
+import type { Place } from "./hole";
 
 // Letters falling into the black hole (app/not-found-page.tsx): in along a tightening
 // spiral, faster and faster, drawn out the way they're going and reddening as their light
@@ -9,10 +10,8 @@ const TURNS = 1.35;
 const EDGE = 0.085; // where one is lost sight of, as a share of the hole's drawn size
 const COOLING = gsap.utils.interpolate(["#ffffff", "#ffffff", "#ffe0b8", "#ff9a4a", "#e0400f", "#4a0a00"]);
 
-export type Hole = { x: number; y: number; unit: number; roll: number };
-
 /** Where a letter that started there is, `p` of the way in. The nearer, the flatter its path lies, as the disc does. */
-function along(hole: Hole, from: { r: number; a: number }, p: number) {
+function along(hole: Place, from: { r: number; a: number }, p: number) {
     const r = from.r + (hole.unit * EDGE - from.r) * p;
     const a = from.a + TURNS * Math.PI * 2 * p ** 2.4;
     const [x, y] = [Math.cos(a) * r, Math.sin(a) * r * (1 - 0.62 * p)];
@@ -21,7 +20,7 @@ function along(hole: Hole, from: { r: number; a: number }, p: number) {
 }
 
 /** Sends copies of `letters` in, one after another; `onLost` is called as each is gone. They leave a faint trace of themselves. */
-export function fallIn(letters: HTMLElement[], layer: HTMLElement, hole: Hole, onLost: () => void) {
+export function fallIn(letters: HTMLElement[], layer: HTMLElement, hole: Place, onLost: () => void) {
     const film = gsap.timeline();
     const edge = layer.getBoundingClientRect();
     letters.forEach((el, i) => {

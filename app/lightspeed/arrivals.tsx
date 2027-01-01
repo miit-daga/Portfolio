@@ -7,7 +7,7 @@ import { useScrollIn } from "@/lib/scroll-in";
 
 const day = (at: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(at);
 
-export function Arrivals({ all, now }: { all: Mail[]; now: number }) {
+export function Arrivals({ all, now, known }: { all: Mail[]; now: number; /** whether the server has said what there is */ known: boolean }) {
     const there = all.filter((m) => m.text && hasArrived(m, now)).sort((a, b) => b.arrives - a.arrives);
     const going = all.filter((m) => !hasArrived(m, now));
     const count = (d: Destination) => going.filter((m) => m.to === d).length;
@@ -20,7 +20,7 @@ export function Arrivals({ all, now }: { all: Mail[]; now: number }) {
                 Arrived
             </h2>
             <p className="mt-2 max-w-2xl text-neutral-400">
-                {going.length ? `${going.length} still out there: ${bound.map((d) => `${count(d)} to ${NAMES[d]}`).join(", ")}.` : "Nothing is out there just now. Send the first."}
+                {!known ? "\u00a0" : going.length ? `${going.length} still out there: ${bound.map((d) => `${count(d)} to ${NAMES[d]}`).join(", ")}.` : "Nothing is out there just now. Send the first."}
             </p>
             <ul ref={list} className="mt-8 columns-1 gap-4 sm:columns-2 lg:columns-3">
                 {there.map((m) => (
@@ -33,7 +33,7 @@ export function Arrivals({ all, now }: { all: Mail[]; now: number }) {
                     </li>
                 ))}
             </ul>
-            {!there.length && <p className="mt-6 text-neutral-500">Nothing has arrived yet. The Moon is the quickest: 1.3 seconds.</p>}
+            {known && !there.length && <p className="mt-6 text-neutral-500">Nothing has arrived yet. The Moon is the quickest: 1.3 seconds.</p>}
         </section>
     );
 }

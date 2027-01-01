@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { Backend, Part, Request } from "@/lib/backend";
+import { answeredSince, tally, type Backend, type Part, type Request } from "@/lib/backend";
 import { mendAll, mischief } from "@/lib/chaos";
 import { gsap, useMotion } from "@/lib/motion";
 import { NAMES } from "./say";
@@ -27,7 +27,7 @@ function tellVisit(r: Readonly<Request>, now: number): { text: string; good: boo
     const server = been.filter((p) => /^s/.test(p)).pop();
     if (r.end === "old") return { text: `You got an older copy of the page, in ${took}. ${nameOf(server ?? "s1")} knew better than to ask the database.`, good: true, over: true };
     if (r.end === "failed") return { text: last === "lb" ? "You got an error: there was no server to send you to." : `You got an error, after ${took}. It went wrong at ${nameOf(last)}.`, good: false, over: true };
-    const twice = r.tries ? " The first server you were sent to was dead, so you were sent on." : "";
+    const twice = r.tries ? ` The first server you were sent to was ${r.full ? "full" : "dead"}, so you were sent on.` : "";
     return { text: `You got your page in ${took}. ${nameOf(server ?? "s1")} took you, and ${last === "cache" ? "the cache had it" : "the cache didn't have it, so the database was asked"}.${twice}`, good: true, over: true };
 }
 
@@ -77,7 +77,6 @@ function Crowd({ visitors, usual }: { visitors: RefObject<number>; usual: number
 
 /** How the site has done since chaos was let loose. */
 type Loose = { since: number; came: number; lost: number };
-const counts = (b: Backend) => ({ came: b.totals.ok + b.totals.old + b.totals.failed, lost: b.totals.failed });
 
 function useChaos(b: Backend, onTurn: () => void) {
     const [from, setFrom] = useState<Loose | null>(null);
@@ -93,9 +92,7 @@ function useChaos(b: Backend, onTurn: () => void) {
         };
         let next = gsap.delayedCall(0.4, turn);
         const count = () => {
-            const { came, lost } = counts(b);
-            const n = came - from.came;
-            setScore({ seconds: Math.floor(b.now() - from.since), answered: n ? 1 - (lost - from.lost) / n : 1 });
+            setScore({ seconds: Math.floor(b.now() - from.since), answered: answeredSince(b, from) });
             again.restart(true);
         };
         const again = gsap.delayedCall(0.25, count);
@@ -109,7 +106,8 @@ function useChaos(b: Backend, onTurn: () => void) {
             mendAll(b);
             latest.current();
         }
-        setFrom(from ? null : { since: b.now(), ...counts(b) });
+        else setScore({ seconds: 0, answered: 1 });
+        setFrom(from ? null : { since: b.now(), ...tally(b) });
     };
     return { loose: !!from, score, flip };
 }
@@ -125,11 +123,13 @@ export function HandsOn({ b, visitors, usual, onTurn, onCall }: { b: Backend; vi
                 <Crowd visitors={visitors} usual={usual} />
                 <button type="button" aria-pressed={loose} onClick={flip} className={loose ? `${PRESS} border-red-400 bg-red-500/20 text-red-100 hover:bg-red-500/30` : PLAIN}>{loose ? "Stop the chaos" : "Let chaos loose"}</button>
             </div>
-            <div role="status" className="mt-3 min-h-[4.2rem] max-w-2xl space-y-1 text-[15px] leading-snug tabular-nums text-neutral-200">
+            <div className="mt-3 min-h-[4.2rem] max-w-2xl space-y-1 text-[15px] leading-snug tabular-nums text-neutral-200">
                 {told && <p className={told.good ? "" : "text-red-200"}>{told.text}</p>}
                 {loose && <p>Chaos has been loose for {score.seconds} s, breaking things at random. The site has still answered <span className={score.answered > 0.95 ? "text-teal-200" : "text-red-200"}>{(score.answered * 100).toFixed(1)}%</span> of everyone.</p>}
                 {!told && !loose && <p className="text-neutral-400">On call, you have a minute to keep the site up while things break. Or let chaos do it: Netflix lets a program loose on its own servers that switches them off at random, to be sure nobody watching would notice.</p>}
             </div>
+            {/* (only how a visit ended is read out: the counting would talk over everything) */}
+            <p role="status" className="sr-only">{told?.over ? told.text : ""}</p>
         </div>
     );
 }

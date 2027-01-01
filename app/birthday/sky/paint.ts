@@ -1,3 +1,4 @@
+import { starMap } from "@/app/eclipse/gl";
 import type { Basis, Turn } from "@/lib/telescope";
 
 // The sky itself, on a canvas (sky.tsx): the Milky Way from NASA's star map, the 7,000
@@ -46,7 +47,10 @@ function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
         gl.attachShader(p, s);
     }
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`The sky's shader: ${gl.getProgramInfoLog(p)}`);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        console.error("the sky's shader:", gl.getProgramInfoLog(p));
+        return null;
+    }
     return p;
 }
 
@@ -74,21 +78,6 @@ function readStars(bytes: Uint8Array) {
     return { n, star, mag, tint };
 }
 
-function loadMap(gl: WebGL2RenderingContext, ready: () => void) {
-    const map = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, map);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0]));
-    const im = new Image();
-    im.onload = () => {
-        if (gl.isContextLost()) return;
-        gl.bindTexture(gl.TEXTURE_2D, map);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        ready();
-    };
-    im.src = "/arcade/sky.webp";
-}
-
 export type Seen = { basis: Basis; turn: Turn; slope: number; seconds: number };
 
 /** Null where the browser can't draw it. `ready` is called as its pictures come in. */
@@ -96,6 +85,7 @@ export function makeSky(canvas: HTMLCanvasElement, ready: () => void) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
     if (!gl) return null;
     const [sky, points] = [program(gl, PASS, SKY), program(gl, POINT, DOT)];
+    if (!sky || !points) return null;
     const [whole, all] = [gl.createVertexArray(), gl.createVertexArray()];
     gl.bindVertexArray(whole);
     feed(gl, sky, "p", 2, new Float32Array([-1, -1, 3, -1, -1, 3]));
@@ -112,7 +102,7 @@ export function makeSky(canvas: HTMLCanvasElement, ready: () => void) {
             ready();
         })
         .catch(() => {}); // (the map alone has stars too, only softer)
-    loadMap(gl, ready);
+    starMap(gl, ready);
     gl.blendFunc(gl.ONE, gl.ONE);
 
     const aim = (p: WebGLProgram, { basis, turn, slope }: Seen, wide: number) => {

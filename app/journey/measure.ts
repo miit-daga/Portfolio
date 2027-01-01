@@ -46,5 +46,5 @@ export async function measure(): Promise<Trip> {
     const you = place ? { name: place.city ?? "you", lat: place.lat, lon: place.lon } : edge;
     if (!you) throw new Error("Nowhere to start from");
     const elsewhere = by.far && by.far !== edge ? by.far : null;
-    return { you, near: edge && legOf(you, edge, near.ms), far: elsewhere && legOf(you, elsewhere, far.ms), page: asItCame() };
+    return { you, near: edge && edge !== you ? legOf(you, edge, near.ms) : null, far: elsewhere && legOf(you, elsewhere, far.ms), page: asItCame() };
 }

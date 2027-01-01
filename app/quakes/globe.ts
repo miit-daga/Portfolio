@@ -1,12 +1,12 @@
-import { photo, program } from "@/app/eclipse/gl";
-import { arrowTo, eyeOver } from "@/lib/globe-view";
+import { fit, photo, program } from "@/app/eclipse/gl";
+import { arrowTo, eyeOver, type Place } from "@/lib/globe-view";
 
 // The Earth at night, and an earthquake's two waves going out over it (WebGL).
 
 const RAD = Math.PI / 180;
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform vec2 size, at; uniform float r, push, shake, power; uniform vec3 right, up, out_, from; uniform sampler2D land, lights;
+uniform vec2 at; uniform float r, push, shake, power; uniform vec3 right, up, out_, from; uniform sampler2D land, lights;
 out vec4 o;
 const float PI = 3.14159265;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -38,7 +38,6 @@ void main() {
     o = vec4(pow(c, vec3(1. / 2.2)) + (hash(gl_FragCoord.xy) - .5) / 220., 1.);
 }`;
 
-type Place = { lat: number; lon: number };
 /** Where the globe is on the picture, in its own pixels. */
 export function globeIn(w: number, h: number) {
     return w >= 1024 ? { x: w * 0.66, y: h * 0.5, r: Math.min(w * 0.3, h * 0.44) } : { x: w * 0.5, y: h * 0.5, r: Math.min(w * 0.44, h * 0.46) };
@@ -55,18 +54,14 @@ export function makeGlobe(canvas: HTMLCanvasElement) {
         photo(gl, i, src, { round: true, onCome: () => (fresh = true) });
         gl.uniform1i(gl.getUniformLocation(p, name), i);
     });
-    const where = Object.fromEntries(["size", "at", "r", "right", "up", "out_", "from", "push", "shake", "power"].map((n) => [n, gl.getUniformLocation(p, n)]));
+    const where = Object.fromEntries(["at", "r", "right", "up", "out_", "from", "push", "shake", "power"].map((n) => [n, gl.getUniformLocation(p, n)]));
     return {
         /** whether a picture has come since it was last drawn */
         fresh: () => fresh,
         paint(over: Place, waves: Waves | null) {
-            const [cw, ch, k] = [canvas.clientWidth, canvas.clientHeight, Math.min(window.devicePixelRatio || 1, 1.75)];
-            const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { cw, ch, k, h } = fit(gl, canvas, 1.75);
             const { x, y, r } = globeIn(cw, ch);
             const eye = eyeOver(over);
-            gl.uniform2f(where.size, w, h);
             gl.uniform2f(where.at, x * k, h - y * k);
             for (const [n, a] of [["right", eye.right], ["up", eye.up], ["out_", eye.out], ["from", arrowTo(waves?.from ?? over)]] as const) gl.uniform3f(where[n], ...a);
             for (const [n, v] of [["r", r * k], ["push", (waves?.push ?? -1) * RAD], ["shake", (waves?.shake ?? -1) * RAD], ["power", waves?.power ?? 0]] as const) gl.uniform1f(where[n], v);

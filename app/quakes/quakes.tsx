@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { secondsTo } from "@/lib/earth-waves";
 import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
@@ -16,7 +17,10 @@ const whole = new Intl.NumberFormat("en-US");
 const MAIN = "h-11 rounded-lg bg-amber-200 px-5 text-[15px] font-semibold text-neutral-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40";
 const PLAIN = "h-11 rounded-lg border border-white/25 px-4 text-[15px] font-medium text-white transition-colors hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 
-const sayTime = (s: number) => (s < 60 ? `${Math.round(s)} seconds` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
+const sayTime = (seconds: number) => {
+    const s = Math.round(seconds); // (rounded first, or it can say "60 s")
+    return s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`;
+};
 /** What it was to someone at home. */
 function atHome(q: Quake, home: Guess, now: number) {
     const far = degreesApart(q, home);
@@ -25,7 +29,7 @@ function atHome(q: Quake, home: Guess, now: number) {
     const waits = takes - (now - q.t) / 1000;
     const place = `${home.name} is ${whole.format(Math.round(km / 10) * 10)} km away.`;
     if (q.mag >= CATCHES && waits > 0) return `${place} Its first wave gets there in ${sayTime(waits)}.`;
-    if (q.mag >= CATCHES) return `${place} Its first wave was there ${sayTime(takes)} later: too faint to feel, but not for an instrument.`;
+    if (q.mag >= CATCHES) return `${place} Its first wave was there ${sayTime(takes)} later${km < NEAR_KM ? ". Someone there may have felt it." : ": too faint to feel, but not for an instrument."}`;
     return km < NEAR_KM && q.mag > 3 ? `${place} Someone there may have felt it.` : `${place} Nobody there would know.`;
 }
 
@@ -111,8 +115,7 @@ export function Quakes() {
                 <div className="absolute inset-x-0 top-[15.5rem] h-[100vw] max-h-[56dvh] lg:fixed lg:inset-0 lg:h-auto lg:max-h-none"><Shaken quakes={quakes ?? []} day={day} picked={picked} home={home} onPick={choose} /></div>
                 <div aria-hidden className="pointer-events-none fixed inset-0 hidden bg-[linear-gradient(90deg,#000_10%,rgba(0,0,0,0.6)_30%,transparent_44%)] lg:block" />
                 <div className="pointer-events-none relative max-w-[27rem] px-5 pb-16 pt-6 md:px-8 lg:pt-9 [&>*]:pointer-events-auto">
-                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-white">← Miit Daga</a>
+                    <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-white" />
                     <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.3rem,4.2vw,3.4rem)] font-bold leading-[0.98] tracking-tight">The Earth shook today</h1>
                     <div data-enter className="mt-3 min-h-[5.2rem]">
                         {failed ? <p className="text-base leading-snug text-neutral-200">The list of earthquakes isn&apos;t answering. <button type="button" onClick={() => void load()} className="font-medium underline underline-offset-4">Try again</button></p> : (

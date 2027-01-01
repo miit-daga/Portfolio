@@ -1,5 +1,5 @@
 import { SHADOW_GLSL } from "./shadow-glsl";
-import { photo, program } from "./gl";
+import { fit, photo, program } from "./gl";
 import type { Sky } from "@/lib/eclipse-shadow";
 import { unit, type Arrow, type Eye } from "@/lib/globe-view";
 
@@ -27,11 +27,7 @@ export function makeGlobe(canvas: HTMLCanvasElement, onCome: () => void) {
     const arrow = (name: string, a: Arrow) => gl.uniform3f(where[name], ...a);
     return {
         paint({ sun, moon }: Sky, eye: Eye) {
-            const [cw, ch] = [canvas.clientWidth, canvas.clientHeight];
-            const k = Math.min(window.devicePixelRatio || 1, 2);
-            const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { cw, ch, k, w, h } = fit(gl, canvas, 2);
             const { x, y, r } = globeIn(cw, ch);
             gl.uniform2f(where.size, w, h);
             gl.uniform2f(where.at, x * k, h - y * k);

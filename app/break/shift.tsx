@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import type { Backend, Part } from "@/lib/backend";
+import { answeredSince, tally, type Backend, type Part } from "@/lib/backend";
 import { gsap, riseWords, useMotion } from "@/lib/motion";
 import { CROWD, ON_CALL, RUSH, SHIFT_S, mend, planShift, sayDown, strike, verdict } from "@/lib/on-call";
 
@@ -9,7 +9,7 @@ import { CROWD, ON_CALL, RUSH, SHIFT_S, mend, planShift, sayDown, strike, verdic
 const BEST = "break-best";
 const COUNT_IN_S = 3;
 type Now = { left: number; answered: number; fixed: number };
-export type Shift = ReturnType<typeof useShift>;
+type Shift = ReturnType<typeof useShift>;
 
 const readBest = () => {
     try {
@@ -25,7 +25,6 @@ function keepBest(v: number) {
         // (not remembered, then)
     }
 }
-const counted = (b: Backend) => ({ came: b.totals.ok + b.totals.old + b.totals.failed, lost: b.totals.failed });
 
 export function useShift(b: Backend, visitors: RefObject<number>, putRight: () => void, look: () => void) {
     const [state, setState] = useState<"off" | "on" | "over">("off");
@@ -41,7 +40,8 @@ export function useShift(b: Backend, visitors: RefObject<number>, putRight: () =
         tidy.current.putRight();
         Object.assign(b.safety, ON_CALL);
         visitors.current = RUSH;
-        const [plan, from] = [planShift(), counted(b)];
+        const plan = planShift();
+        let from = tally(b);
         let crowdTill = 0;
         const clock = { s: -COUNT_IN_S };
         const on = () => {
@@ -51,13 +51,11 @@ export function useShift(b: Backend, visitors: RefObject<number>, putRight: () =
                 tidy.current.look();
             }
             visitors.current = RUSH + (clock.s < crowdTill ? CROWD.more : 0);
-            if (clock.s < 0) Object.assign(from, counted(b));
-            const { came, lost } = counted(b);
-            setNow({ left: Math.ceil(Math.min(SHIFT_S, SHIFT_S - clock.s)), answered: came > from.came ? 1 - (lost - from.lost) / (came - from.came) : 1, fixed: fixed.current });
+            if (clock.s < 0) from = tally(b);
+            setNow({ left: Math.ceil(Math.min(SHIFT_S, SHIFT_S - clock.s)), answered: answeredSince(b, from), fixed: fixed.current });
         };
         const over = () => {
-            const { came, lost } = counted(b);
-            const answered = 1 - (lost - from.lost) / Math.max(1, came - from.came);
+            const answered = answeredSince(b, from);
             if (answered > readBest()) keepBest(answered);
             setBest(readBest());
             setState("over");
@@ -87,21 +85,29 @@ export function ShiftPanel({ shift, button }: { shift: Shift; button: string }) 
     }, state);
     const tone = now.answered > 0.94 ? "text-teal-200" : now.answered > 0.87 ? "text-amber-200" : "text-red-300";
     return (
-        <div ref={box} role="status" className="rounded-xl border border-amber-200/40 bg-[#14110a] p-4 sm:p-5">
+        <div ref={box} className="rounded-xl border border-amber-200/40 bg-[#14110a] p-4 sm:p-5">
             <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
                 <p className={`font-display text-5xl font-bold leading-none tabular-nums ${tone}`}>{percent(now.answered)}</p>
                 <p className="text-[15px] leading-snug text-neutral-300">{state === "on" ? `of visitors answered. ${now.left} s to go.` : `of visitors answered. You put ${now.fixed} ${now.fixed === 1 ? "thing" : "things"} right.`}</p>
             </div>
-            {state === "on" ? (
+            {state === "on" && (
                 <>
                     <div aria-hidden className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full origin-left bg-amber-200" style={{ transform: `scaleX(${now.left / SHIFT_S})` }} /></div>
                     <p className="mt-3 text-[15px] text-neutral-200">Things will break without warning. Press whatever goes red, or says it&apos;s slow, as fast as you can.</p>
                     <button type="button" onClick={shift.stop} className={`${button} mt-3`}>Give up</button>
                 </>
-            ) : (
+            )}
+            {/* (only how it ended is read out: the counting would talk over everything) */}
+            <div role="status">
+                {state !== "on" && (
+                    <>
+                        <p data-verdict className="mt-3 max-w-2xl text-base leading-snug text-white">{verdict(now.answered)}</p>
+                        <p className="mt-1.5 text-[15px] text-neutral-300">Kept up all year, that would leave the site down for {sayDown(now.answered)}. Your best so far is {percent(best)}.</p>
+                    </>
+                )}
+            </div>
+            {state !== "on" && (
                 <>
-                    <p data-verdict className="mt-3 max-w-2xl text-base leading-snug text-white">{verdict(now.answered)}</p>
-                    <p className="mt-1.5 text-[15px] text-neutral-300">Kept up all year, that would leave the site down for {sayDown(now.answered)}. Your best so far is {percent(best)}.</p>
                     <div className="mt-3 flex gap-2.5">
                         <button type="button" onClick={shift.start} className="h-11 rounded-lg bg-amber-200 px-4 text-[15px] font-semibold text-black hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Another minute</button>
                         <button type="button" onClick={shift.stop} className={button}>That&apos;s enough</button>

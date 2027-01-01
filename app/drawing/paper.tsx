@@ -49,7 +49,8 @@ export function Paper({ month, pen, onPen, onLift, picked, onPick, hand }: Props
         if (!g) return;
         if (pen.pts.length) drawInk(g, wet(pen.pts, hex));
         else if (picked) drawInk(g, inked(picked, month.month), 1, 1.35);
-    }, [pen.pts, hex, picked, month.month]);
+        // (putting the pen down clears what it left, even with no line)
+    }, [pen.pts, pen.inHand, hex, picked, month.month]);
     const looking = !pen.inHand && !pen.pts.length;
     // (one that was pressed stays, wherever the pointer goes next)
     const pressed = useRef<string | null>(null);
@@ -65,7 +66,6 @@ export function Paper({ month, pen, onPen, onLift, picked, onPick, hand }: Props
         <div
             ref={box}
             {...said}
-            data-paper
             onPointerDown={(e) => pick(e, true)}
             onPointerMove={(e) => e.pointerType === "mouse" && pick(e)}
             onPointerLeave={() => looking && picked && pressed.current !== picked.id && onPick(null)}

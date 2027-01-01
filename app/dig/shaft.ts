@@ -1,12 +1,11 @@
+import { fit, program } from "@/app/eclipse/gl";
 import { THROUGH, below, conditions, kmAt, type Stop } from "@/lib/dig";
+import { smooth } from "@/lib/utils";
 
 // The shaft, looking down it (WebGL): walls of real rock, photographed (Poly Haven, CC0),
 // lit by a lamp from above and, where it's hot enough, by their own glow, the colour rock
 // or iron of that heat gives off; then liquid iron, solid iron, and all of it again. What's
 // at every depth is written on a strip (`strip`), which the shader reads down the shaft.
-
-const VERTEX = `#version 300 es
-in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 
 const FRAGMENT = `#version 300 es
 precision highp float;
@@ -168,16 +167,12 @@ export function glowOf(celsius: number): [r: number, g: number, b: number, hot: 
     return [bright, bright * (0.05 + 0.34 * hot ** 0.9 + 0.17 * hot * hot), bright * (0.004 + 0.2 * hot ** 2.6), hot];
 }
 
-const ease = (from: number, to: number, v: number) => {
-    const t = Math.max(0, Math.min(1, (v - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-};
 /** What's at a depth: the four rocks, then liquid iron, solid iron and water; they add up to 1. */
 function kindsAt(km: number, sea: boolean): number[] {
     const down = below(km);
     const far = km > THROUGH / 2;
     if (sea && far && down < 3.7) return [0, 0, 0, 0, 0, 0, 1];
-    const past = (at: number, give: number) => ease(at * (1 - give), at * (1 + give), down);
+    const past = (at: number, give: number) => smooth(at * (1 - give), at * (1 + give), down);
     const marks = [far && sea ? 1 : past(0.06, 0.6), far && sea ? 1 : past(2.8, 0.25), past(far && sea ? 12 : 40, 0.12), past(2891, 0.006), past(5150, 0.004)];
     const [strata, stone, mantle, iron, core] = marks;
     return [1 - strata, strata * (1 - stone), stone * (1 - mantle), mantle * (1 - iron), iron * (1 - core), core, 0];
@@ -195,7 +190,7 @@ function writeStrip(stops: Stop[], sea: boolean) {
         put(1, kinds.slice(0, 4));
         const down = below(km);
         // (gold near the deepest mine; diamonds where they grow)
-        const found = km > THROUGH / 2 ? 0 : Math.max(ease(2.3, 3.2, down) * (1 - ease(6, 9, down)), ease(70, 120, down) * (1 - ease(230, 330, down)));
+        const found = km > THROUGH / 2 ? 0 : Math.max(smooth(2.3, 3.2, down) * (1 - smooth(6, 9, down)), smooth(70, 120, down) * (1 - smooth(230, 330, down)));
         put(2, [...kinds.slice(4), found]);
     }
     return px;
@@ -203,31 +198,8 @@ function writeStrip(stops: Stop[], sea: boolean) {
 
 const PHOTOS: [name: string, file: string, grey: number][] = [["soil", "soil", 90], ["strata", "strata", 90], ["stone", "stone", 70], ["mantle", "mantle", 40], ["high", "heights-a", 128], ["high2", "heights-b", 128]];
 
-function program(gl: WebGL2RenderingContext) {
-    const p = gl.createProgram() as WebGLProgram | null;
-    if (!p) return null;
-    for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-        const s = gl.createShader(kind);
-        if (!s) return null;
-        gl.shaderSource(s, text);
-        gl.compileShader(s);
-        gl.attachShader(p, s);
-    }
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-        console.error("the shaft's shader:", gl.getProgramInfoLog(p));
-        return null;
-    }
-    gl.useProgram(p);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(gl.getAttribLocation(p, "p"), 2, gl.FLOAT, false, 0, 0);
-    return p;
-}
-
 /** A photo on a texture, plain grey till it's in. */
-function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: number, onCome: () => void) {
+function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: number) {
     gl.activeTexture(gl.TEXTURE0 + unit);
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -242,7 +214,6 @@ function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: num
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
         if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-        onCome();
     };
     im.src = `/dig/${file}.webp`;
 }
@@ -250,12 +221,12 @@ function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: num
 export type Seen = { u: number; seconds: number; /** where the lamp is held, in the page's own pixels */ lamp: { x: number; y: number }; /** 1 by day on the far side, 0 by night */ day: number };
 
 /** Null where the browser can't draw it. */
-export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
+export function makeShaft(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
-    const p = gl && program(gl);
+    const p = gl && program(gl, FRAGMENT, "the shaft's shader");
     if (!gl || !p) return null;
     PHOTOS.forEach(([name, file, grey], i) => {
-        photo(gl, i + 1, file, grey, onCome);
+        photo(gl, i + 1, file, grey);
         gl.uniform1i(gl.getUniformLocation(p, name), i + 1);
     });
     const strip = gl.createTexture();
@@ -272,11 +243,7 @@ export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
             for (const [what, how] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, what, how);
         },
         paint({ u, seconds, day, lamp }: Seen) {
-            const [cw, ch] = [canvas.clientWidth, canvas.clientHeight];
-            const k = Math.min(window.devicePixelRatio || 1, 1.5, 1700 / cw);
-            const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { cw, ch, w, h } = fit(gl, canvas, Math.min(1.5, 1700 / canvas.clientWidth));
             // (the words have the left of a wide screen, and the foot of a narrow one)
             const wide = cw >= 1024;
             gl.uniform2f(where.size, w, h);
@@ -286,6 +253,5 @@ export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
             for (const [n, v] of [["u", u], ["last", last], ["time", seconds % 3600], ["day", day]] as const) gl.uniform1f(where[n], v);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         },
-        dispose: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
     };
 }

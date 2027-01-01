@@ -1,5 +1,5 @@
-import { photo, program } from "@/app/eclipse/gl";
-import { ACROSS, FINEST, FOV, LEVELS, eyeAt, levelRound } from "@/lib/up";
+import { fit, photo, program } from "@/app/eclipse/gl";
+import { ACROSS, FINEST, FOV, LEVELS, eyeAt, levelRound, onMap } from "@/lib/up";
 import { SIDE, gatherTiles } from "./tiles";
 import { streetsRound } from "./streets-round";
 import { VIEW_GLSL } from "./view-glsl";
@@ -81,9 +81,8 @@ export function makeView(canvas: HTMLCanvasElement) {
     /** How to get from the flat map, measured from under the camera, to a square of tiles: where the camera is on it, and how much bigger it is. */
     const square = (round: { x0: number; y0: number }, z: number, across: number, under: Place, ready: number) => {
         const n = 2 ** z;
-        const s = Math.sin(under.lat * RAD);
-        const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
-        return [((under.lon / 360 + 0.5) * n - round.x0) / across, (y * n - round.y0) / across, n / across, ready];
+        const { x, y } = onMap(under);
+        return [(x * n - round.x0) / across, (y * n - round.y0) / across, n / across, ready];
     };
     return {
         go(to: Place) {
@@ -95,10 +94,7 @@ export function makeView(canvas: HTMLCanvasElement) {
         paint({ km, seconds, now }: Seen) {
             const [cw, ch] = [canvas.clientWidth, canvas.clientHeight];
             if (!town || !cw) return;
-            const k = Math.min(window.devicePixelRatio || 1, 1.5, 1700 / cw);
-            const [w, h] = [Math.round(cw * k), Math.round(ch * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { w, h } = fit(gl, canvas, Math.min(1.5, 1700 / cw));
             town.from(km);
             const eye = eyeAt(km);
             const under = { lat: place.lat - eye.back / RAD, lon: place.lon };

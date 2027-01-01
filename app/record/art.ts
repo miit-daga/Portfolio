@@ -12,20 +12,18 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 const ink = (hex: string, a = 1) => `rgba(${rgb(hex).join()},${a})`;
 /** A colour, darker (k under 1) or toward white (over). */
 const shade = (hex: string, k: number) => `rgb(${rgb(hex).map((v) => Math.round(k <= 1 ? v * k : v + (255 - v) * (k - 1))).join()})`;
-const hexAt = (v: Visit, i: number) => PLACES[v.steps[Math.max(0, Math.min(STEPS - 1, i))].place].hex;
 
 export const dateOf = (v: Visit) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(v.at * 60_000);
 export const lengthOf = (v: Visit) => `${v.long} ${v.long === 1 ? "minute" : "minutes"}`;
 
 // ---- the vinyl -----------------------------------------------------------------------
 
-export const LABEL = 0.34; // the label's radius, as a share of the disc's
+const LABEL = 0.34; // the label's radius, as a share of the disc's
 const GROOVES = [0.965, LABEL + 0.055];
 
 export function drawDisc(g: G, size: number, v: Visit, f: Fonts) {
     const [c, r] = [size / 2, size / 2 - 1];
     const random = chance(`disc${encode(v)}`);
-    g.save();
     g.translate(c, c);
     g.fillStyle = "#0b0b0d";
     g.beginPath();
@@ -52,7 +50,6 @@ export function drawDisc(g: G, size: number, v: Visit, f: Fonts) {
         g.stroke();
     });
     drawLabel(g, r * LABEL, v, f);
-    g.restore();
 }
 
 function drawLabel(g: G, r: number, v: Visit, f: Fonts) {
@@ -131,7 +128,7 @@ function hills(g: G, s: number, v: Visit, random: () => number) {
         const base = s * (0.47 + r * 0.078);
         const phase = random() * TAU;
         const from = Math.floor((r * (STEPS - 18)) / (rows - 1));
-        g.fillStyle = shade(hexAt(v, from + 6), 0.86 - (r / rows) * 0.72);
+        g.fillStyle = shade(PLACES[v.steps[from + 6].place].hex, 0.86 - (r / rows) * 0.72);
         g.beginPath();
         g.moveTo(0, s);
         for (let x = 0; x <= 120; x++) {
@@ -218,7 +215,6 @@ export function drawSleeve(g: G, s: number, v: Visit, f: Fonts) {
     }
     PICTURES[Math.floor(random() * PICTURES.length)](g, s, v, random);
     g.textAlign = "left";
-    g.textBaseline = "alphabetic";
     g.shadowColor = "rgba(0,0,0,0.6)";
     g.shadowBlur = s * 0.02;
     g.fillStyle = "#fff";

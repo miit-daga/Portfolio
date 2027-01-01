@@ -61,8 +61,6 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
     const fit = () => {
         [w, h] = [el.clientWidth, el.clientHeight];
         renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
         redraw = true;
     };
     fit();
@@ -96,9 +94,12 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
     };
     const onScreen = (p: THREE.Vector3) => {
         v.copy(p).project(camera);
+        if (v.z > 1) return null; // (behind the eye, it would come out mirrored)
         return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
     };
     const under = (e: PointerEvent) => {
+        // (with the close view large, the globe's satellites aren't where the pointer is)
+        if (wish.current.close && wish.current.selected !== null) return null;
         const r = canvas.getBoundingClientRect();
         const [x, y] = [e.clientX - r.left, e.clientY - r.top];
         let best: { norad: number; x: number; y: number } | null = null;
@@ -108,6 +109,7 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
             const p = new THREE.Vector3().fromArray(lights.pos, i * 3);
             if (behindEarth(p)) return;
             const s = onScreen(p);
+            if (!s) return;
             const d = Math.hypot(s.x - x, s.y - y);
             if (d < within) [within, best] = [d, { norad: l.sat.norad, ...s }];
         });
@@ -123,13 +125,15 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
         const moved = !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5;
         downAt = null;
         if (moved) return;
-        const { best, you } = under(e);
+        const found = under(e);
+        if (!found) return;
+        const { best, you } = found;
         // (your own marker says so, rather than doing nothing)
         hooks.pick(best?.norad ?? (you ? "you" : null));
     };
     const onMove = (e: PointerEvent) => {
         if (downAt || e.pointerType === "touch") return;
-        const { best } = under(e);
+        const best = under(e)?.best;
         canvas.style.cursor = best ? "pointer" : "";
         hooks.hover(best?.norad ?? null, best?.x ?? 0, best?.y ?? 0);
     };
@@ -248,7 +252,8 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
         raf = requestAnimationFrame(loop);
         const t = performance.now();
         const s = wish.current;
-        s.simT += (t - s.last) * s.speed;
+        // (after a long absence, a hidden tab's say, only the time that really passed is added)
+        s.simT += (t - s.last) * (t - s.last > 1000 ? Math.min(1, s.speed) : s.speed);
         s.last = t;
         if (wantSharp || s.selected !== null || camera.position.length() < 8) sharpen();
         if (!settledAt && starsIn && earth.ready()) settledAt = t;
@@ -276,20 +281,19 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
             tickAt = t;
             hooks.tick(date);
         }
-        earth.update(0);
-        earth.earth.rotation.y = 0;
         paint(s);
         let near = camera.position.length() - 1;
         for (let i = 0; i < live.length; i++) near = Math.min(near, camera.position.distanceTo(v.fromArray(lights.pos, i * 3)));
         pixels = canvas.height / (2 * Math.tan((camera.fov / 2) * RAD) * Math.max(near, 0.001));
     };
     raf = requestAnimationFrame(loop);
-    // Rests while scrolled out of view; picks up again (without a jump in the simulated time) when it comes back
+    // Rests while scrolled out of view; picks up again when it comes back: at live speed with the time
+    // away made up, sped up without a jump
     const io = new IntersectionObserver(([e]) => {
         seenHere = e.isIntersecting;
         if (!seenHere || raf) return;
         redraw = true;
-        wish.current.last = performance.now();
+        if (wish.current.speed > 1) wish.current.last = performance.now();
         raf = requestAnimationFrame(loop);
     });
     io.observe(canvas);

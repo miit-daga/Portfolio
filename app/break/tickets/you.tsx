@@ -11,7 +11,7 @@ type On = Extract<View, { at: "on" }>;
 type Act = (what: (s: Sale) => void) => void;
 const BIG = "font-display text-[clamp(2rem,3.4vw,2.8rem)] font-bold leading-[1.02] tracking-tight tabular-nums";
 export const MAIN = "h-12 rounded-lg bg-teal-300 px-5 text-base font-semibold text-neutral-950 transition-colors hover:bg-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
-export const PLAIN = "h-12 rounded-lg border border-white/25 px-4 text-[15px] text-white transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+const PLAIN = "h-12 rounded-lg border border-white/25 px-4 text-[15px] text-white transition-colors hover:border-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 const LINE = "mt-2 text-[15px] leading-snug text-neutral-300";
 
 function Waiting({ view, ahead, onLeave }: { view: On; ahead: number; onLeave: () => void }) {

@@ -1,4 +1,5 @@
 "use client";
+import { HomeLink } from "@/components/ui/home-link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AU_KM, MAIL_ID, PROXIMA_KM, hasArrived, type Destination, type Mail, type Places } from "@/lib/light-mail";
 import { gsap, useEntrance, useMotion } from "@/lib/motion";
@@ -51,9 +52,7 @@ export function LightMail() {
             <div ref={page} className="relative overflow-hidden lg:h-[max(100dvh,820px)]">
                 <div className="absolute inset-0 bg-[url(/arcade/sky.webp)] bg-[length:max(230vw,2600px)_auto] bg-[position:38%_52%] opacity-70" aria-hidden />
                 <header className="relative z-10 max-w-[34rem] px-5 pt-7 md:px-8 lg:absolute lg:left-0 lg:top-0 lg:pt-9">
-                    <a href="/" className="text-sm text-neutral-300 transition-colors hover:text-teal-200">
-                        ← Miit Daga
-                    </a>
+                    <HomeLink className="text-sm text-neutral-300 transition-colors hover:text-teal-200" />
                     <h1 data-enter="title" className="mt-4 font-display text-[clamp(2.3rem,5vw,4rem)] font-bold leading-[0.98] tracking-tight">The slowest inbox</h1>
                     <p data-enter className="mt-3 max-w-md text-base leading-snug text-neutral-200 lg:text-lg">Send a message to the Moon, a planet or the nearest star. It goes at the speed of light, for real, and nobody can read it until it gets there.</p>
                     <p data-enter className="mt-2 max-w-md text-[15px] leading-snug text-neutral-400">{box && !out ? "Nothing is out there yet. Yours would be the first light on the line." : "Every moving light is someone's message. Yours are amber."}</p>
@@ -74,7 +73,7 @@ export function LightMail() {
                     )}
                 </div>
             </div>
-            <Arrivals all={all} now={clock()} />
+            <Arrivals all={all} now={clock()} known={!!box} />
         </>
     );
 }

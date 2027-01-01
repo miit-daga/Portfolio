@@ -1,8 +1,7 @@
+import { fit, program } from "@/app/eclipse/gl";
+
 // The star, painted on a canvas (star.tsx): its surface boiling slowly, its edge darker,
 // as a ball of gas's is, its corona, and how one ends and the next begins.
-
-const VERTEX = `#version 300 es
-in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 
 const FRAGMENT = `#version 300 es
 precision highp float;
@@ -111,24 +110,8 @@ function faceOfTheSun(gl: WebGL2RenderingContext) {
 export function makePainter(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" });
     if (!gl) return null;
-    const p = gl.createProgram()!;
-    for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-        const s = gl.createShader(kind)!;
-        gl.shaderSource(s, text);
-        gl.compileShader(s);
-        gl.attachShader(p, s);
-    }
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-        console.error("the star's shader:", gl.getProgramInfoLog(p));
-        return null;
-    }
-    gl.useProgram(p);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const place = gl.getAttribLocation(p, "p");
-    gl.enableVertexAttribArray(place);
-    gl.vertexAttribPointer(place, 2, gl.FLOAT, false, 0, 0);
+    const p = program(gl, FRAGMENT, "the star's shader");
+    if (!p) return null;
     faceOfTheSun(gl);
     const where = new Map<string, WebGLUniformLocation | null>();
     const u = (n: string) => {
@@ -138,10 +121,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
     return {
         paint(l: Look, seconds: number) {
             // (its boil is soft: no more pixels than that needs)
-            const k = Math.min(window.devicePixelRatio || 1, 1.25, 1500 / canvas.clientWidth);
-            const [w, h] = [Math.round(canvas.clientWidth * k), Math.round(canvas.clientHeight * k)];
-            if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-            gl.viewport(0, 0, w, h);
+            const { w, h } = fit(gl, canvas, Math.min(1.25, 1500 / canvas.clientWidth));
             gl.uniform2f(u("size"), w, h);
             gl.uniform2f(u("at"), l.x * w, l.y * h);
             for (const [n, v] of [["time", seconds], ["radius", l.radius], ["failing", l.failing], ["nova", l.nova], ["birth", l.birth], ["violent", l.violent]] as const) gl.uniform1f(u(n), v);

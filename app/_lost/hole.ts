@@ -1,11 +1,10 @@
+import { program, starMap } from "@/app/eclipse/gl";
+
 // The black hole on the page for addresses that aren't there (app/not-found-page.tsx).
 // Light is bent as a real one bends it (Schwarzschild's). Following every ray at every
 // frame would be too much work, so each is followed once, as the page opens, and what it
 // meets is written down: where it goes through the disc, how fast that's coming at us,
 // and which way it gets out. From then on only the disc and the sky behind need drawing.
-
-const PASS = `#version 300 es
-in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 
 // (lengths in the hole's own radius)
 const TRACE = `#version 300 es
@@ -73,41 +72,10 @@ export type Place = { x: number; y: number; unit: number; roll: number };
 /** What GSAP moves: how far out the disc has formed, how bright it has just flared, and the sky behind coming up. */
 export type Film = { open: number; flare: number; sky: number };
 
-function program(gl: WebGL2RenderingContext, fragment: string) {
-    const p = gl.createProgram()!;
-    for (const [kind, text] of [[gl.VERTEX_SHADER, PASS], [gl.FRAGMENT_SHADER, fragment]] as const) {
-        const s = gl.createShader(kind)!;
-        gl.shaderSource(s, text);
-        gl.compileShader(s);
-        gl.attachShader(p, s);
-    }
-    gl.bindAttribLocation(p, 0, "p");
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`The black hole's shader: ${gl.getProgramInfoLog(p)}`);
-    return p;
-}
-
 function plainTexture(gl: WebGL2RenderingContext) {
     const t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, t);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
-    return t;
-}
-
-/** The Milky Way (NASA's star map), black until it's in. */
-function loadSky(gl: WebGL2RenderingContext, ready: () => void) {
-    const t = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0]));
-    const im = new Image();
-    im.onload = () => {
-        if (gl.isContextLost()) return;
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        ready();
-    };
-    im.src = "/arcade/sky.webp";
     return t;
 }
 
@@ -126,14 +94,11 @@ function layOut(gl: WebGL2RenderingContext, book: WebGLFramebuffer | null, sheet
 export function makeHole(canvas: HTMLCanvasElement, onSky: () => void) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
     if (!gl || !(gl.getExtension("EXT_color_buffer_float") ?? gl.getExtension("EXT_color_buffer_half_float"))) return null;
-    const [trace, draw] = [program(gl, TRACE), program(gl, DRAW)];
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const [trace, draw] = [program(gl, TRACE, "the black hole's tracing"), program(gl, DRAW, "the black hole's shader")];
+    if (!trace || !draw) return null;
     const written = TRACED.map(() => plainTexture(gl));
     const book = gl.createFramebuffer();
-    const sky = loadSky(gl, onSky);
+    const sky = starMap(gl, onSky);
     let [strip, k] = [STRIPS, 1];
 
     /** Starts the rays again, for a place on the page. */

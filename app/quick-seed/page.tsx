@@ -8,7 +8,9 @@ export const metadata: Metadata = {
     title: "Try Quick Seed",
     description,
     alternates: { canonical: "/quick-seed" },
-    openGraph: { title: "Try Quick Seed in your browser", description, url: "/quick-seed" },
+    // (setting either replaces the site's own whole, so the picture is named again)
+    openGraph: { title: "Try Quick Seed in your browser", description, url: "/quick-seed", images: ["/opengraph-image.jpg"] },
+    twitter: { card: "summary_large_image", creator: "@miit_daga", title: "Try Quick Seed in your browser", description, images: ["/opengraph-image.jpg"] },
 };
 
 const link = "rounded-sm underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-teal-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300";

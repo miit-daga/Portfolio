@@ -1,8 +1,11 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { HomeLink } from "@/components/ui/home-link";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
 import { onBeat } from "@/lib/calm";
 import { asIndia, dotWidth, measure, sayWidth, stopsFor, viewAt, type Stop } from "@/lib/dot";
 import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
+import { smooth } from "@/lib/utils";
 import { makeScene, type Colour } from "./scene";
 import { useDive } from "./use-dive";
 
@@ -11,10 +14,6 @@ import { useDive } from "./use-dive";
 
 const NEAR = 0.42; // of a step either side of a stop, while its words are up
 const HAIR_AT = 2;
-const smooth = (from: number, to: number, v: number) => {
-    const t = Math.max(0, Math.min(1, (v - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-};
 
 /** Draws it, for as long as it's there, and keeps the measure under it right. */
 function useScene(stops: Stop[], dot: number, { at, moving }: Pick<ReturnType<typeof useDive>, "at" | "moving">, colour: RefObject<Colour>, onStop: (i: number) => void) {
@@ -81,12 +80,8 @@ function Mixer({ colour, onMix }: { colour: Colour; onMix: (c: Colour) => void }
     );
 }
 
-function Card({ first, children }: { first?: boolean; children: ReactNode }) {
-    return <li className={`absolute inset-x-0 bottom-0 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 ${first ? "" : "invisible"}`}><div>{children}</div></li>;
-}
-const NAME = "font-display text-[clamp(1.9rem,3.8vw,3.2rem)] font-bold leading-[1.02] tracking-tight";
-const SAYS = "mt-3 max-w-md text-[17px] leading-snug text-neutral-100";
-const MAIN = "pointer-events-auto mt-5 rounded-lg bg-white px-5 py-3 font-semibold text-black transition-colors hover:bg-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const SAYS = `${SHAPE_SAYS} text-neutral-100`;
+const MAIN = `mt-5 ${SHAPE_MAIN} bg-white hover:bg-neutral-200`;
 
 /** The one dot it all goes on in, ringed. (The browser moves the ring by itself: app/experiments.css.) */
 function TheDot() {
@@ -110,7 +105,6 @@ export function InsideADot() {
         show(i);
         setOn(i);
     });
-    const mix = (c: Colour) => setColour(c);
     return (
         <div ref={page} data-way data-falling={falling || undefined} style={{ height: `${(stops.length - 1) * 115 + 100}vh` }} className="relative bg-black text-white">
             <div className="fixed inset-0 overflow-hidden">
@@ -118,8 +112,7 @@ export function InsideADot() {
                 <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.92),rgba(0,0,0,0.72)_36%,transparent_60%)] lg:bg-[linear-gradient(90deg,rgba(0,0,0,0.9),rgba(0,0,0,0.7)_30%,transparent_50%)]" />
                 {on === 0 && <TheDot />}
                 <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-[96rem] flex-col justify-between px-5 py-6 md:px-8 lg:py-9">
-                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a href="/" className="pointer-events-auto self-start rounded-md bg-black/70 px-2 py-1 text-sm text-neutral-100 transition-colors hover:text-white">← Miit Daga</a>
+                    <HomeLink className="pointer-events-auto self-start rounded-md bg-black/70 px-2 py-1 text-sm text-neutral-100 transition-colors hover:text-white" />
                     <ol ref={list} aria-live="polite" className="relative min-h-[17rem] lg:absolute lg:inset-y-0 lg:w-[27rem]">
                         <Card first>
                             <h1 data-enter="title" className="font-display text-[clamp(2.3rem,4.8vw,4rem)] font-bold leading-[0.97] tracking-tight">Inside one dot of your screen</h1>
@@ -131,8 +124,8 @@ export function InsideADot() {
                                 <p className="mb-1.5 text-base text-sky-200">{s.name === "Nothing" ? "still inside the atom" : `${sayWidth(s.wide)} wide`}</p>
                                 <h2 data-name className={NAME}>{s.name}</h2>
                                 <p className={SAYS}>{s.says}</p>
-                                {i === 0 ? <Mixer colour={colour} onMix={mix} /> : s.name !== "Nothing" && <p className="mt-3 max-w-md text-[15px] leading-snug text-sky-100">If the dot were as wide as India, this would be {asIndia(s.wide, dot)} across.</p>}
-                                {i === stops.length - 2 && <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className={MAIN}>Back out</button>}
+                                {i === 0 ? <Mixer colour={colour} onMix={setColour} /> : s.name !== "Nothing" && <p className="mt-3 max-w-md text-[15px] leading-snug text-sky-100">If the dot were as wide as India, this would be {asIndia(s.wide, dot)} across.</p>}
+                                {i === stops.length - 2 && <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: isCalm() ? "auto" : "smooth" })} className={MAIN}>Back out</button>}
                             </Card>
                         ))}
                     </ol>
@@ -142,7 +135,7 @@ export function InsideADot() {
                 </div>
                 {/* (stopped on the way, it can go on from there) */}
                 {(falling || (on !== 0 && on !== stops.length - 1)) && (
-                    <button type="button" data-stops onClick={falling ? stop : go} className="absolute left-5 top-[4.6rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{falling ? "Stop here" : "Carry on falling"}</button>
+                    <StopButton going={falling} onStop={stop} onGo={go} goOn="Carry on falling" top="top-[4.6rem]" />
                 )}
             </div>
         </div>

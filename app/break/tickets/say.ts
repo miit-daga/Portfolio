@@ -9,7 +9,7 @@ type On = Extract<View, { at: "on" }>;
 
 function missed(view: On, why: Extract<You, { where: "missed" }>["why"]) {
     if (why === "too slow") return "The time ran out, and your seats went back on sale. That's what stops anyone from sitting on them without paying.";
-    if (!view.guard.queue) return `The site was so busy turning people away that it hardly sold anything. ${say(view.counts.errors)} pages failed, and it was luck who got through.`;
+    if (!view.guard.queue) return `The site was so busy turning people away that it was luck who got through. ${say(view.counts.errors)} pages failed.`;
     return `There were ${SEATS} seats, and you were number ${say(view.drawn)}. A queue is fair, but it can't make more seats.`;
 }
 export function lessonOf(view: On): string | null {

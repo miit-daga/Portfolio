@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { SkipFlight, refreshAsPageGrows, useFits } from "@/components/ui/scroll-flight";
 import { FILM, frameAt, STOPS } from "./film";
 import { dayAt } from "./flight-day";
 import type { Frame, Spot } from "./moon-flight-scene";
@@ -12,7 +13,6 @@ import type { Frame, Spot } from "./moon-flight-scene";
 // there, and the replay below it (./journeys.tsx) tells the same story. Its code and
 // pictures come as the visitor gets near.
 
-const FITS = "(min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 const km = (n: number) => (n < 1000 ? Math.round(n) : n < 10_000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100).toLocaleString("en-US");
 /** The height, in words: finer as it comes down. */
 const heightOf = (m: number) => (m <= 0 ? "landed" : `${m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m < 10 ? m.toFixed(1) : Math.round(m)} m`} above the ground`);
@@ -41,20 +41,12 @@ function whereabouts({ p, ride }: Frame, high: number | undefined, spots: { from
 }
 
 export function MoonFlight() {
-    const [shown, setShown] = useState(false);
+    const [shown, setShown] = useFits();
     const box = useRef<HTMLDivElement>(null);
     const stage = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
     const readout = useRef<HTMLParagraphElement>(null);
     const labels = useRef<Tags>({});
-
-    useLayoutEffect(() => {
-        const fits = window.matchMedia(FITS);
-        const read = () => setShown(fits.matches);
-        read();
-        fits.addEventListener("change", read);
-        return () => fits.removeEventListener("change", read);
-    }, []);
 
     useEffect(() => {
         const el = box.current;
@@ -135,21 +127,11 @@ export function MoonFlight() {
                 if (!near) scene.warm();
             }, 200);
 
-            // Something above growing moves this down: measured again once the page rests
-            let height = document.body.scrollHeight;
-            let timer = 0;
-            const ro = new ResizeObserver(() => {
-                if (document.body.scrollHeight === height) return;
-                height = document.body.scrollHeight;
-                window.clearTimeout(timer);
-                timer = window.setTimeout(() => ScrollTrigger.refresh(true), 200);
-            });
-            ro.observe(document.body);
+            const still = refreshAsPageGrows(ScrollTrigger);
             undo = () => {
-                ro.disconnect();
+                still();
                 wide.disconnect();
                 window.clearInterval(warm);
-                window.clearTimeout(timer);
                 cancelAnimationFrame(queued);
                 all.revert();
                 scene.dispose();
@@ -193,16 +175,7 @@ export function MoonFlight() {
                         </div>
                     ))}
                     <p ref={readout} className="absolute bottom-6 left-[6vw] text-sm tabular-nums text-neutral-300" />
-                    <button
-                        type="button"
-                        onClick={() => {
-                            const el = box.current;
-                            if (el) window.scrollTo({ top: el.getBoundingClientRect().bottom + window.scrollY - 40, behavior: "instant" as ScrollBehavior });
-                        }}
-                        className="absolute bottom-6 right-6 min-h-10 rounded-full border border-white/25 bg-black/60 px-5 text-sm font-medium text-white transition-colors hover:border-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                        Skip the flight
-                    </button>
+                    <SkipFlight box={box}>Skip the flight</SkipFlight>
                 </div>
             </div>
         </section>

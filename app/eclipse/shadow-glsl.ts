@@ -27,13 +27,13 @@ void main() {
         vec3 ground = pow(textureLod(land, uv, 0.).rgb, vec3(2.2)) * 1.5;
         float puff = pow(textureLod(cloud, uv, 0.).r, 1.5);
         vec3 lit = mix(ground, vec3(.95), puff * .8);
-        // (the shadow is a little deeper than the light alone would have it, to be seen this small)
         // from this very spot, the Earth being a little flat: how the Moon lies against the Sun
         float e = 1. / sqrt(1. - .00669438 * n.z * n.z);
         vec3 to = moon - vec3(n.xy, n.z * .99330562) * e; float far = length(to);
         float apart = length(cross(to / far, sun)) / .0046542;
         float gone = high > -.02 ? hidden(apart, .272402 / far / .0046542) : 0.;
         float day = smoothstep(-.04, .32, high) * (.35 + .65 * clamp(high, 0., 1.));
+        // (the shadow is a little deeper than the light alone would have it, to be seen this small)
         c = lit * day * 1.6 * (.012 + .988 * pow(1. - gone, 2.1));
         c += lit * vec3(.05, .06, .1) * .25;
         c += pow(textureLod(lights, uv, 0.).r, 1.6) * vec3(1., .72, .38) * smoothstep(.1, -.1, high) * (1. - .7 * puff) * 1.1;

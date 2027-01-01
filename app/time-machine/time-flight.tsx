@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { SkipFlight, refreshAsPageGrows, useFits } from "@/components/ui/scroll-flight";
 
 // Through the site's history by scrolling: the screen holds still, and each version
 // comes up out of the dark, stops for a moment with what it brought, and goes by
@@ -9,25 +10,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export type FlightStop = { id: string; month: string; title: string; what: string };
 
-const FITS = "(min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 const SCREENS = 5; // how much scroll it takes
 const APART = 2600; // px between one version and the next, into the screen
 const BEFORE = -0.55; // where the eye waits, short of the first
 const EYE = 1300; // px from the eye to the screen (the CSS perspective)
 
 export function TimeFlight({ stops }: { stops: FlightStop[] }) {
-    const [shown, setShown] = useState(false);
+    const [shown, setShown] = useFits();
     const box = useRef<HTMLElement>(null);
     const stage = useRef<HTMLDivElement>(null);
     const stars = useRef<HTMLCanvasElement>(null);
-
-    useLayoutEffect(() => {
-        const fits = window.matchMedia(FITS);
-        const read = () => setShown(fits.matches);
-        read();
-        fits.addEventListener("change", read);
-        return () => fits.removeEventListener("change", read);
-    }, []);
 
     useEffect(() => {
         const el = box.current;
@@ -132,20 +124,10 @@ export function TimeFlight({ stops }: { stops: FlightStop[] }) {
                 });
             }, el);
             size();
-            // (what's above it can still change height as fonts arrive)
-            let height = document.body.scrollHeight;
-            let timer = 0;
-            const ro = new ResizeObserver(() => {
-                if (document.body.scrollHeight === height) return;
-                height = document.body.scrollHeight;
-                window.clearTimeout(timer);
-                timer = window.setTimeout(() => ScrollTrigger.refresh(true), 200);
-            });
-            ro.observe(document.body);
+            const still = refreshAsPageGrows(ScrollTrigger);
             undo = () => {
-                ro.disconnect();
+                still();
                 wide.disconnect();
-                window.clearTimeout(timer);
                 cancelAnimationFrame(queued);
                 all.revert();
             };
@@ -186,16 +168,7 @@ export function TimeFlight({ stops }: { stops: FlightStop[] }) {
                         </span>
                     ))}
                 </div>
-                <button
-                    type="button"
-                    onClick={() => {
-                        const el = box.current;
-                        if (el) window.scrollTo({ top: el.getBoundingClientRect().bottom + window.scrollY - 40, behavior: "instant" as ScrollBehavior });
-                    }}
-                    className="absolute bottom-6 right-6 min-h-10 rounded-full border border-white/25 bg-black/60 px-5 text-sm font-medium text-white transition-colors hover:border-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                    Skip to the live versions
-                </button>
+                <SkipFlight box={box}>Skip to the live versions</SkipFlight>
             </div>
         </section>
     );

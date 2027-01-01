@@ -107,7 +107,6 @@ function drawMine(s: Scene, b: Backend) {
         g.strokeText("You", at[0], at[1] - 14);
         g.fillStyle = "#fff";
         g.fillText("You", at[0], at[1] - 14);
-        g.lineWidth = 1.4;
     }
 }
 
