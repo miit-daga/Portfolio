@@ -185,10 +185,11 @@ export function GroundStation() {
     const there = (current && theirs.find((t) => t.id === current.id)?.look(new Date())) ?? null;
     const book = useGuestbook();
     const signals = useMemo(() => place(book.entries.slice(0, SHOWN)), [book.entries]);
-    const [mine, setMine] = useState<string[]>([]);
     const [open, setOpen] = useState<string | null>(null); // whose signal is read out
     const [hearing, setHearing] = useState<string | null>(null); // what it's doing instead of tracking
-    useEffect(() => setMine(readMine()), [book.entries]);
+    // (read again whenever the signatures change: one of them may be the visitor's own, just sent)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const mine = useMemo(() => readMine(), [book.entries]);
 
     // its code, as soon as the page has a moment (this comes in with Projects)
     useEffect(() => {
