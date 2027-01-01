@@ -324,7 +324,7 @@ export async function POST(request: Request) {
     rawScore = scored;
   }
 
-  const score = typeof rawScore === "number" ? rawScore : Number(rawScore);
+  const score = Number(rawScore);
   if (!Number.isInteger(score) || score <= 0) {
     return NextResponse.json({ error: "Score must be a positive whole number." }, { status: 400 });
   }
@@ -345,11 +345,10 @@ export async function POST(request: Request) {
   if (REDIS()) {
     try {
       // the limits: ten seconds between posts, twenty a day
-      const today0 = new Date().toISOString().slice(0, 10);
       const [gap, count] = await kvPipeline<string | number | null>([
         ["SET", `lbgap:${ipHash}`, "1", "NX", "PX", MIN_INTERVAL_MS],
-        ["INCR", `lbday:${ipHash}:${today0}`],
-        ["EXPIRE", `lbday:${ipHash}:${today0}`, 86_400],
+        ["INCR", `lbday:${ipHash}:${today()}`],
+        ["EXPIRE", `lbday:${ipHash}:${today()}`, 86_400],
       ]);
       if (gap === null) return NextResponse.json({ error: "Easy there. Ten seconds between submissions." }, { status: 429 });
       if (Number(count) > MAX_PER_DAY) return NextResponse.json({ error: "That is enough for today." }, { status: 429 });
