@@ -7,7 +7,7 @@ import { BOTTOM, buildVikram } from "./vikram";
 // the top of the LVM3 that carried it, Mangalyaan and Aditya-L1. Each is centred on
 // itself, its engine firing down (-y).
 
-export type Craft = { group: THREE.Group; burn: (power: number) => void };
+type Craft = { group: THREE.Group; burn: (power: number) => void };
 const QUARTER = Math.PI / 2;
 
 /** A solar panel: cells on the side that faces +z, foil behind. */
