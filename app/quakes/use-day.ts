@@ -42,7 +42,8 @@ export function useDay() {
     const latest = useRef<Quake[] | null>(null);
     const load = useCallback(async () => {
         const r = await fetch(FEED, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
-        const all = r?.ok ? readFeed(await r.json()) : null;
+        // (a body cut short, or not what was expected, is the feed not answering too)
+        const all = r?.ok ? await r.json().then(readFeed).catch(() => null) : null;
         setFailed(!all && !latest.current);
         if (!all) return;
         const first = !latest.current;
