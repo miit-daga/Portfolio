@@ -175,7 +175,6 @@ export const DefenseMode = () => {
                 return;
             }
 
-            // Update
             for (const a of asteroids) {
                 a.x += a.vx;
                 a.y += a.vy;
@@ -185,7 +184,6 @@ export const DefenseMode = () => {
             asteroids = asteroids.filter((a) => a.x > -60 && a.x < w + 60 && a.y > -60 && a.y < h + 60);
             escaped += before - asteroids.length;
 
-            // Draw
             ctx.clearRect(0, 0, w, h);
             ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
             ctx.fillRect(0, 0, w, h);
@@ -245,7 +243,6 @@ export const DefenseMode = () => {
             }
             ctx.globalAlpha = 1;
 
-            // Reticle
             ctx.strokeStyle = "rgba(94,234,212,0.95)";
             ctx.lineWidth = 1.2;
             ctx.beginPath();
@@ -258,7 +255,6 @@ export const DefenseMode = () => {
             }
             ctx.stroke();
 
-            // HUD
             ctx.fillStyle = "rgba(153,246,228,0.95)";
             ctx.font = "12px monospace";
             ctx.textAlign = "center";
