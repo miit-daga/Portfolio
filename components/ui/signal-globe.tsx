@@ -932,7 +932,6 @@ export const SignalGlobe = () => {
                     {hover && (
                         <motion.div
                             key="hover"
-                            data-globe-hover
                             className="pointer-events-none absolute z-10 w-max max-w-[240px] rounded-lg border border-white/15 bg-black/85 px-3 py-2"
                             style={{ left: Math.min(Math.max(hover.x, 110), SIZE - 110), top: hover.y + 14, translateX: "-50%" }}
                             initial={{ opacity: 0 }}
