@@ -934,7 +934,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 pushHud();
             }
             drawRadar();
-            if (ready) renderer.render(scene, camera);
+            renderer.render(scene, camera);
             markHeading();
         };
         raf = requestAnimationFrame(loop);
