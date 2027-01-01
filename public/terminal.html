@@ -342,14 +342,14 @@
                 osc.stop(now + 2);
             },
 
+            // one short tone after another
+            burst: function(count, gap, tone) {
+                for (let i = 0; i < count; i++) setTimeout(tone, i * gap);
+            },
+
             dataBurst: function() {
                 if (this.isMuted || !this.ctx) return;
-                const count = 15;
-                for(let i=0; i<count; i++) {
-                    setTimeout(() => {
-                        this.playTone(400 + Math.random() * 800, 'square', 0.05, 0.03);
-                    }, i * 30);
-                }
+                this.burst(15, 30, () => this.playTone(400 + Math.random() * 800, 'square', 0.05, 0.03));
             },
 
             compute: function() {
@@ -360,12 +360,7 @@
             deleteProcess: function() {
                 // Low crunching/processing sound
                 if (this.isMuted || !this.ctx) return;
-                const count = 6;
-                for(let i=0; i<count; i++) {
-                    setTimeout(() => {
-                        this.playTone(100, 'square', 0.05, 0.05);
-                    }, i * 150);
-                }
+                this.burst(6, 150, () => this.playTone(100, 'square', 0.05, 0.05));
             },
 
             funny: function() {
@@ -427,12 +422,7 @@
             
             glitch: function() {
                 if (this.isMuted || !this.ctx) return;
-                const count = 10;
-                for(let i=0; i<count; i++) {
-                    setTimeout(() => {
-                        this.playTone(Math.random() * 1000, 'sawtooth', 0.05, 0.05);
-                    }, i * 30);
-                }
+                this.burst(10, 30, () => this.playTone(Math.random() * 1000, 'sawtooth', 0.05, 0.05));
             },
 
             powerDown: function() {
