@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { brake } from "@/lib/guard";
-import { arriveRadius, bodyAt, launch, ringsOf, step } from "@/app/arcade/assist-sim";
+import { arriveRadius, bodyAt, launch, ringsOf, step, type Kind } from "@/app/arcade/assist-sim";
 import { decodeChallenge, flyChallenge, nameOf } from "@/app/arcade/challenge";
 
 // A challenge link's preview picture (1200 x 630, for WhatsApp, X, Slack...):
@@ -10,7 +10,7 @@ import { decodeChallenge, flyChallenge, nameOf } from "@/app/arcade/challenge";
 
 const W = 1200;
 const H = 630;
-const COLOUR: Record<string, string> = {
+const COLOUR: Record<Kind, string> = {
     sun: "#fcd34d", mercury: "#a3a3a3", venus: "#e8c26b", earth: "#3b82f6", moon: "#d4d4d4", mars: "#c2410c",
     jupiter: "#d6b58c", saturn: "#e7d4a0", uranus: "#99e6e6", neptune: "#3b5bdb", rock: "#6b6258", blackhole: "#000000",
 };
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
                                     {b.kind === "blackhole" && <circle cx={cx} cy={cy} r={r * 1.5} fill="#fdba74" opacity={0.55} />}
                                     {b.kind === "sun" && <circle cx={cx} cy={cy} r={r * 2.2} fill="#f59e0b" opacity={0.25} />}
                                     {rings && <circle cx={cx} cy={cy} r={((rings.inner + rings.outer) / 2) * scale} fill="none" stroke="#c9b27f" strokeWidth={(rings.outer - rings.inner) * scale} opacity={0.55} />}
-                                    <circle cx={cx} cy={cy} r={r} fill={COLOUR[b.kind] ?? "#999"} />
+                                    <circle cx={cx} cy={cy} r={r} fill={COLOUR[b.kind]} />
                                 </g>
                             );
                         })}
