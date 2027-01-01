@@ -63,6 +63,8 @@ function namesOf(layers: Record<string, Layer>) {
 const data = new Map<string, Ways>();
 const coming = new Set<string>();
 let wanted: string[] = [];
+const failed = new Map<string, number>(); // how often each has
+const [AGAIN_MS, AGAIN] = [3000, 3];
 let address: Promise<string> | null = null;
 const findAddress = () =>
     fetch(SOURCE, { signal: AbortSignal.timeout(12_000) })
@@ -82,13 +84,31 @@ async function fetchTile(key: string) {
     for (const old of data.keys()) if (data.size > KEPT) data.delete(old);
     thread.postMessage({ kind: "names", key, ...namesOf(layers) }, []);
 }
+/** A tile that didn't come is asked for again, a little later each time, while it's still wanted. */
+function later(key: string) {
+    wanted = wanted.filter((k) => k !== key);
+    const times = (failed.get(key) ?? 0) + 1;
+    failed.set(key, times);
+    if (times > AGAIN) return; // (till it's next asked for)
+    setTimeout(() => {
+        if (wanted.includes(key) || !keysOf(ask).includes(key)) return;
+        wanted.push(key);
+        fetchMore();
+    }, AGAIN_MS * times);
+}
 function fetchMore() {
     while (coming.size < AT_ONCE) {
         const key = wanted.find((k) => !data.has(k) && !coming.has(k));
         if (!key) return;
         coming.add(key);
         fetchTile(key)
-            .then(work, () => (wanted = wanted.filter((k) => k !== key))) // (till it's next asked for)
+            .then(
+                () => {
+                    failed.delete(key);
+                    return work();
+                },
+                () => later(key),
+            )
             .finally(() => {
                 coming.delete(key);
                 fetchMore();
@@ -198,9 +218,12 @@ async function work() {
     working = false;
 }
 
+/** The tiles of data an asking needs, the most wanted first. */
+const keysOf = ({ still, names, cells }: Ask) => [...new Set([...(still ? groundOf(still).map((s) => s.key) : []), ...names, ...cells.map(dataFor)])];
+
 thread.onmessage = ({ data: latest }) => {
     ask = latest;
-    wanted = [...new Set([...(ask.still ? groundOf(ask.still).map((s) => s.key) : []), ...ask.names, ...ask.cells.map(dataFor)])];
+    wanted = keysOf(ask);
     fetchMore();
     void work();
 };
