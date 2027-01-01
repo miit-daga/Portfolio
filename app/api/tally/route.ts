@@ -21,7 +21,8 @@ import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/st
 // Without it, the gist, as above.
 //
 // POST { events: [{ event, props }] } (or one { event, props }) counts; GET, with the admin key (the same one as
-// the guestbook's, GUESTBOOK_ADMIN_KEY) in an x-admin-key header, reads it.
+// the guestbook's, GUESTBOOK_ADMIN_KEY) in an x-admin-key header, reads it
+// (?days=14: only that many, today counted; all that's kept without it).
 // The page for reading it is /stats.
 
 export const dynamic = "force-dynamic";
@@ -88,10 +89,10 @@ let memory: Tally = { days: {} };
 
 const dayKey = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
 
-async function read(): Promise<Tally> {
+async function read(back = KEEP_DAYS): Promise<Tally> {
     if (MEMORY) return structuredClone(memory);
     if (hasKv()) {
-        const days = Array.from({ length: KEEP_DAYS }, (_, i) => dayKey(i));
+        const days = Array.from({ length: back }, (_, i) => dayKey(i));
         const rows = await kvPipeline<string[]>(days.map((d) => ["HGETALL", `tally:${d}`]));
         const out: Tally = { days: {} };
         rows.forEach((flat, i) => {
@@ -204,7 +205,8 @@ export async function GET(request: Request) {
     if (refused) return refused;
     if (!MEMORY && !storeReady()) return NextResponse.json({ error: "Nowhere to keep the tally." }, { status: 503 });
     try {
-        return NextResponse.json(await read(), { headers: { "Cache-Control": "no-store" } });
+        const days = Number(new URL(request.url).searchParams.get("days"));
+        return NextResponse.json(await read(Number.isInteger(days) && days > 0 && days < KEEP_DAYS ? days : KEEP_DAYS), { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
         console.error("Tally read failed:", error);
         return NextResponse.json({ error: "Could not read the tally." }, { status: 502 });

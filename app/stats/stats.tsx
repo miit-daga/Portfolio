@@ -102,7 +102,7 @@ export function Stats() {
         setBusy(true);
         setError(null);
         try {
-            const r = await fetch("/api/tally", { headers: { "x-admin-key": k }, cache: "no-store" });
+            const r = await fetch(`/api/tally?days=${DAYS}`, { headers: { "x-admin-key": k }, cache: "no-store" });
             const d = await r.json();
             if (!r.ok) throw new Error(d?.error || "Rejected.");
             setTally(d);
