@@ -3,7 +3,7 @@ import { buildEarth } from "@/app/arcade/earth";
 import { glowTexture, starPoints } from "@/app/arcade/space";
 import { craftAt, flat, KM, LEGS, MOON, moonShort, PAD, PAD_AT, PAD_DEG, R_MOON, RAD, roundMoon, SEPARATION, SITE_AT, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
 import { pointOfLight } from "./craft-parts";
-import { hermite } from "./descent";
+import { hermite } from "@/lib/curve";
 import { buildLanding } from "./landing-scene";
 import { buildMoon } from "./moon";
 import { buildRides, type World } from "./rides";
