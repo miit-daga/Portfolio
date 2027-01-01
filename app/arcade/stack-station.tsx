@@ -834,6 +834,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         let drops: number[] = [];
         let streak = 0;
         let perfectAt = 0;
+        let endedAt = -Infinity;
         let newBest = false;
         type Piece = { mesh: THREE.Group; v: THREE.Vector3; spin: THREE.Vector3; life: number };
         let falling: Piece[] = [];
@@ -956,7 +957,8 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         };
         const place = () => {
             if (phase !== "playing") {
-                begin();
+                // (not on the tap that follows a miss too fast to have seen the end)
+                if (performance.now() - endedAt > 500) begin();
                 return;
             }
             if (!moving || pause.held()) return;
@@ -1015,6 +1017,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         start.current = (d?: boolean) => begin(d);
         const end = () => {
             phase = "over";
+            endedAt = performance.now();
             pause.clear();
             if (supply) settleSupply(null);
             logPlay("stack");
