@@ -136,6 +136,13 @@ export function Stats() {
     const count = (k: string, d?: string) => (d ? (tally?.days[d]?.[k] ?? 0) : days.reduce((n, dd) => n + (tally?.days[dd]?.[k] ?? 0), 0));
     const keysWith = (prefix: string) => [...new Set(days.flatMap((d) => Object.keys(tally?.days[d] ?? {}).filter((k) => k.startsWith(prefix))))];
 
+    const card = ([k, label]: [string, string]) => (
+        <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <p className="font-display text-3xl font-bold"><Odometer value={count(k)} /></p>
+            <p className="mt-1 text-xs text-neutral-400">{label}</p>
+        </div>
+    );
+
     const group = (g: Group) => {
         const ks = keysWith(g.prefix).sort((a, b) => count(b) - count(a));
         return (
@@ -211,12 +218,7 @@ export function Stats() {
             {tally && (
                 <div className="mt-8 space-y-8">
                     <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {MAIN.map(([k, label]) => (
-                            <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                                <p className="font-display text-3xl font-bold"><Odometer value={count(k)} /></p>
-                                <p className="mt-1 text-xs text-neutral-400">{label}</p>
-                            </div>
-                        ))}
+                        {MAIN.map(card)}
                     </section>
                     {MAIN_GROUPS.map(group)}
 
@@ -240,12 +242,7 @@ export function Stats() {
                     </section>
 
                     <section className="grid gap-3 sm:grid-cols-3">
-                        {SINGLES.map(([k, label]) => (
-                            <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                                <p className="font-display text-3xl font-bold"><Odometer value={count(k)} /></p>
-                                <p className="mt-1 text-xs text-neutral-400">{label}</p>
-                            </div>
-                        ))}
+                        {SINGLES.map(card)}
                     </section>
 
                     {/* what went wrong, from the arcade's own reports */}
