@@ -33,8 +33,10 @@ export function useDay() {
         const now = Date.now();
         const clock = { t: now - DAY_MS };
         day.current = { upTo: clock.t, lit: new Map(), next: 0 };
+        // (with reduced motion it's all there at once: a tween of no length would end before it was kept, and stay for good)
+        if (isCalm()) return light(all, now);
         setPlaying(true);
-        film.current = gsap.to(clock, { t: now, duration: isCalm() ? 0 : PLAY_S, ease: "none", onUpdate: () => light(all, clock.t), onComplete: () => { light(all, now); stop(); } });
+        film.current = gsap.to(clock, { t: now, duration: PLAY_S, ease: "none", onUpdate: () => light(all, clock.t), onComplete: () => { light(all, now); stop(); } });
     }, [light, stop]);
 
     const latest = useRef<Quake[] | null>(null);
