@@ -7,7 +7,6 @@ import { SiteAnalytics } from "@/components/analytics"
 import { ErrorReporter } from "@/components/error-reporter"
 import { ClickCounter } from "@/components/click-counter"
 import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
 import { CommandMenuLoader } from "@/components/ui/command-menu-loader"
 import { StardustTrail } from "@/components/ui/stardust-trail"
 import { ABOUT_HIM } from "@/lib/structured-data"
@@ -59,7 +58,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" style={{ colorScheme: "dark" }} suppressHydrationWarning>
       <head>
         {/* Before the first paint: the entry screen is in the page as sent, so it
             shows at once; a visitor who has entered this session (or an ?embed=1
@@ -78,16 +77,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ClickCounter />
         <StarVisit />
         <VisitTape />
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-          {/* Cinematic grade: animated film grain + edge vignette */}
-          <div className="bg-noise" />
-          <div className="bg-vignette" />
-          <StardustTrail />
+        {/* Cinematic grade: animated film grain + edge vignette */}
+        <div className="bg-noise" />
+        <div className="bg-vignette" />
+        <StardustTrail />
 
-          {children}
-          <CommandMenuLoader />
-          <SiteAnalytics />
-        </ThemeProvider>
+        {children}
+        <CommandMenuLoader />
+        <SiteAnalytics />
         {/* (in the page as sent, for whatever reads it without running it) */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT_HIM) }} />
       </body>
