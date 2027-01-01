@@ -128,7 +128,7 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean, onFirst?
     let speed = { az: 0, el: 0 };
     let dirty = true;
     let signals: { from: THREE.Vector3; at: number; done?: () => void; out?: boolean }[] = [];
-    let onArrive: { go: () => void } | null = null;
+    let onArrive: (() => void) | null = null;
     const v = new THREE.Vector3();
 
     const settled = () => Math.abs(wrap(want.az - now.az)) < 0.04 && Math.abs(want.el - now.el) < 0.04 && Math.abs(speed.az) + Math.abs(speed.el) < 0.05;
@@ -214,7 +214,7 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean, onFirst?
         if (!dirty && !moving()) return;
         const was = settled();
         turn(dt);
-        if (!was && settled()) onArrive?.go();
+        if (!was && settled()) onArrive?.();
         showSignals(t);
         dirty = moving();
         paint();
@@ -241,8 +241,8 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean, onFirst?
         aim(to: Aim, then?: () => void) {
             want = { az: to.az, el: Math.max(6, Math.min(88, to.el)) };
             dirty = true;
-            onArrive = then ? { go: () => ((onArrive = null), then()) } : null;
-            if (settled() || still) window.setTimeout(() => onArrive?.go(), 0);
+            onArrive = then ? () => ((onArrive = null), then()) : null;
+            if (settled() || still) window.setTimeout(() => onArrive?.(), 0);
         },
         /** A point of light comes in from there and is heard; `done` as it is. */
         signal(from: Aim | THREE.Vector3, done?: () => void) {
