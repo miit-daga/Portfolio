@@ -44,7 +44,7 @@ type ShootingStar = {
   comet?: boolean; // the once-a-session night-owl special: bigger, slower, longer tail
 }
 
-// --- SOUND EFFECT GENERATORS (No changes here) ---
+// The implosion's black hole
 const playBlackHoleSound = () => {
   if (typeof window === 'undefined') return;
   const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
@@ -105,8 +105,6 @@ const ISS_FACTS = [
 
 /** How far the half-Sun is dimmed while reading (0 to 1), so what's over it reads. */
 const SUN_EMBER = 0.35
-
-/** A day as the date picker writes it (YYYY-MM-DD, in the visitor's own time zone): today, unless given one. */
 
 /** A pop-up over the sky: the dimmed backdrop (a press on it closes), the card and its close button. */
 const SkyPopup = ({ onClose, cardClass, label, children }: { onClose: () => void; cardClass: string; label?: string; children: React.ReactNode }) => (
