@@ -91,7 +91,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
     // today's asteroids, and the one passing now (its caption)
     const [neos, setNeos] = useState<Neo[] | null>(null);
     const [passing, setPassing] = useState<{ neo: Neo; at: number } | null>(null);
-    // a line on the pass round the Earth ("Earth ahead"), for a few seconds
+    // a line on the way ("Earth ahead", a goal met), for a few seconds
     const [note, setNote] = useState<{ text: string; at: number } | null>(null);
     // the slow-motion shot from the front: bars top and bottom, like a film
     const [cinema, setCinema] = useState(false);
@@ -1320,12 +1320,11 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
 
             if (phase === "intro") flyby(dt);
             else {
-                // the pass round the Earth, some way into a run
                 // the tour past the worlds, as the run has it
                 updateSwing(realDt);
                 if (sim && phase !== "ready") drawTour(sim, dt);
-                // the camera follows, a little behind and above (and on the pass,
-                // a little higher, tilted down to take the Earth in)
+                // the camera follows, a little behind and above (and passing a
+                // world, a little higher, tilted down to take it in)
                 chaseCam.x += (shipPos.x * 0.55 - chaseCam.x) * Math.min(1, realDt * 4);
                 chaseCam.y += (1.4 + passWeight * 1.2 + shipPos.y * 0.45 - chaseCam.y) * Math.min(1, realDt * 4);
                 chaseCam.z = 7.5;
@@ -1481,7 +1480,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 </div>
             )}
 
-            {/* the pass round the Earth: where you are */}
+            {/* what's ahead, or just done */}
             {hud.phase === "playing" && note && (
                 <div key={`note-${note.at}`} className="pointer-events-none absolute inset-x-0 top-36 flex animate-[arcade-hit_3.5s_ease-in_forwards] justify-center px-4 sm:top-40">
                     <p className="rounded-full border border-sky-300/30 bg-black/50 px-4 py-1.5 text-center font-mono text-[11px] uppercase tracking-[0.2em] text-sky-100 backdrop-blur">{note.text}</p>
