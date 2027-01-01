@@ -1,5 +1,5 @@
 import { TILE } from "@/lib/neighbourhood";
-import { readTile, type Feature, type Layer } from "@/lib/vector-tile";
+import { fetchTile, isClass, pathOf, shapesOf, tileAddress, type Feature, type Layer } from "@/lib/vector-tile";
 import { DEEPEST, dataFor, levelOf, nearest, squaresOn, type Ask, type Name, type StillAsk, type Street, type Told } from "./tiles";
 
 // Draws the street map, on a thread of its own, so the page can move while it does. From
@@ -16,7 +16,6 @@ const SEEN_AT = 1.4; // zooms past its own at which a square is mostly seen
 type Style = { id: string; layer: string; fill?: string; stroke?: string; /** its colour close to, where it's broad */ near?: string; wide?: (z: number) => number; from?: number; has?: (f: Feature) => boolean };
 const TRUE_FROM = 17; // from here in, a street is as wide as the real one, about
 const grows = (at: number, by: number, least = 0) => (z: number) => Math.max(least, (Math.min(z, TRUE_FROM) - at) * by) * 2 ** Math.max(0, z - TRUE_FROM);
-const isClass = (...all: string[]) => (f: Feature) => all.includes(String(f.props.class));
 const STYLES: Style[] = [
     { id: "green", layer: "landcover", fill: "#0d1713", has: isClass("grass", "wood", "wetland", "farmland") },
     { id: "park", layer: "park", fill: "#0e1c16" },
@@ -39,9 +38,6 @@ type Ways = Map<Style, Path2D>;
 
 // ---- the data ----------------------------------------------------------------------------
 
-function pathOf(f: Feature, into: Path2D) {
-    for (const l of f.lines) for (let i = 0; i < l.length; i += 2) into[i ? "lineTo" : "moveTo"](l[i], l[i + 1]);
-}
 const called = (f: Feature) => String(f.props["name:en"] ?? f.props["name:latin"] ?? f.props.name ?? "");
 
 /** What's on a tile, made ready to draw. (All in 4096ths of its side.) */
@@ -49,7 +45,7 @@ function waysOf(layers: Record<string, Layer>): Ways {
     return new Map(
         STYLES.map((s) => {
             const path = new Path2D();
-            for (const f of layers[s.layer]?.features ?? []) if (f.type !== 1 && (s.has?.(f) ?? true)) pathOf(f, path);
+            for (const f of shapesOf(layers, s.layer, s.has)) pathOf(f, path);
             return [s, path];
         }),
     );
@@ -66,20 +62,13 @@ let wanted: string[] = [];
 const failed = new Map<string, number>(); // how often each has
 const [AGAIN_MS, AGAIN] = [3000, 3];
 let address: Promise<string> | null = null;
-const findAddress = () =>
-    fetch(SOURCE, { signal: AbortSignal.timeout(12_000) })
-        .then((r) => r.json())
-        .then((d: { tiles: string[] }) => d.tiles[0]);
-
-async function fetchTile(key: string) {
-    address ??= findAddress().catch((e) => {
+async function bring(key: string) {
+    address ??= tileAddress(SOURCE).catch((e) => {
         address = null; // (asked again with the next tile)
         throw e;
     });
     const [z, x, y] = key.split("/");
-    const r = await fetch((await address).replace("{z}", z).replace("{x}", x).replace("{y}", y), { signal: AbortSignal.timeout(15_000) });
-    if (!r.ok) throw new Error(`${key}: ${r.status}`);
-    const layers = readTile(new Uint8Array(await r.arrayBuffer()));
+    const layers = await fetchTile(await address, z, x, y);
     data.set(key, waysOf(layers));
     for (const old of data.keys()) if (data.size > KEPT) data.delete(old);
     thread.postMessage({ kind: "names", key, ...namesOf(layers) }, []);
@@ -101,7 +90,7 @@ function fetchMore() {
         const key = wanted.find((k) => !data.has(k) && !coming.has(k));
         if (!key) return;
         coming.add(key);
-        fetchTile(key)
+        bring(key)
             .then(
                 () => {
                     failed.delete(key);
