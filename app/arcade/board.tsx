@@ -34,7 +34,8 @@ async function retryPending() {
     if (retrying) return;
     retrying = true;
     const left: Post[] = [];
-    for (const post of readPending()) {
+    const waiting = readPending();
+    for (const post of waiting) {
         try {
             const r = await fetch("/api/leaderboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(post) });
             // (busy again: keep it; taken, or refused for good: let it go)
@@ -43,7 +44,9 @@ async function retryPending() {
             left.push(post);
         }
     }
-    writePending(left);
+    // (and whatever was saved while these were being sent)
+    const sent = new Set(waiting.map((p) => JSON.stringify(p)));
+    writePending([...left, ...readPending().filter((p) => !sent.has(JSON.stringify(p)))]);
     retrying = false;
 }
 const PLAYER_KEY = "term-player-id";
