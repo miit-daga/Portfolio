@@ -11,7 +11,7 @@ const [RIM, FOCAL] = [17, 12.4];
 /** How far forward the bowl is, this far out from its middle. */
 const bowl = (r: number) => (r * r) / (4 * FOCAL);
 export const AXIS_UP = 20; // how high the axle is
-export const MIRROR = 11.6; // the small mirror, in front of the bowl's middle
+const MIRROR = 11.6; // the small mirror, in front of the bowl's middle
 const FORWARD = 3.4; // the bowl's middle, in front of the axle
 
 const round = (r: number, a: number, z: number): P => [Math.cos(a) * r, Math.sin(a) * r, z];

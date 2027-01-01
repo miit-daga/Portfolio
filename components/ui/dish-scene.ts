@@ -6,7 +6,7 @@ import { AXIS_UP, buildDish, buildYard } from "./dish-model";
 // on a clear canvas so the page's own night is behind it. It turns to whatever it's
 // told, the way a heavy thing turns, and draws only while something moves.
 
-export type Aim = { az: number; el: number };
+type Aim = { az: number; el: number };
 const RAD = Math.PI / 180;
 const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 const AWAY = 170; // how far off a signal starts, in metres
@@ -92,7 +92,7 @@ function buildBeam(scene: THREE.Scene) {
 }
 const BEAM = 28; // metres of it drawn
 /** The way it points before it's told: ground-station.webp, shown until it's here, is this very view. */
-export const PARKED: Aim = { az: 205, el: 38 };
+const PARKED: Aim = { az: 205, el: 38 };
 
 export function buildStation(canvas: HTMLCanvasElement, still: boolean, onFirst?: () => void) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });

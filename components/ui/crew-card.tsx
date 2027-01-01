@@ -18,7 +18,7 @@ export const HOLO = ["#7ef9e4", "#8fb8ff", "#d6a5ff", "#ffb3d1", "#ffe9a3", "#a6
 
 // Laid out once at 420 by 265 (a real card's shape) and scaled down on phones
 const [W, H] = [420, 265];
-export const CARD_BOX = "h-[212px] w-[336px] min-[390px]:h-[225px] min-[390px]:w-[357px] sm:h-[265px] sm:w-[420px]";
+const CARD_BOX = "h-[212px] w-[336px] min-[390px]:h-[225px] min-[390px]:w-[357px] sm:h-[265px] sm:w-[420px]";
 const CARD_SCALE = "scale-[0.8] min-[390px]:scale-[0.85] sm:scale-100";
 
 /** The fine lines of a security print (lib/engraving.ts). */
