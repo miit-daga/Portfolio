@@ -190,7 +190,6 @@ export function createAlien(canvas: HTMLCanvasElement, place: (x: number) => voi
         walk = { clip, from: x, to, gone: 0, v: stops ? SPEED[clip] : 0, phase: stops ? PASSING - far / STRIDE[clip] : PASSING, stops };
     };
     place(x);
-    if (night) canvas.dataset.night = "";
     return {
         play: (clip: Clip, done?: () => void) => change(clip, done),
         loop: (clip: Clip) => change(clip, undefined, true),
