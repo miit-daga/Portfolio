@@ -132,7 +132,6 @@ export const ContactActions = () => {
 
     const [pass, setPass] = useState<{ url: string; callsign: string } | null>(null);
     const [busy, setBusy] = useState(false);
-    const [mounted, setMounted] = useState(false);
     // Fixed for the life of the dialog, so adding a photo redraws the same pass
     const passInfo = useRef<{ callsign: string; origin: string; boarded: Date } | null>(null);
     const [photo, setPhoto] = useState<ImageBitmap | null>(null);
@@ -140,7 +139,6 @@ export const ContactActions = () => {
     const [cameraError, setCameraError] = useState<string | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
-    useEffect(() => setMounted(true), []);
 
     const render = useCallback(async (withPhoto: ImageBitmap | null) => {
         const info = passInfo.current;
@@ -277,97 +275,96 @@ export const ContactActions = () => {
                 </button>
             </div>
 
-            {mounted &&
-                createPortal(
-                    <AnimatePresence>
-                        {pass && (
+            {createPortal(
+                <AnimatePresence>
+                    {pass && (
+                        <motion.div
+                            className="fixed inset-0 z-[99999] flex items-center justify-center px-4"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Your visitor pass"
+                        >
+                            <div className="absolute inset-0 bg-black/85 backdrop-blur-md" onClick={close} />
                             <motion.div
-                                className="fixed inset-0 z-[99999] flex items-center justify-center px-4"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                role="dialog"
-                                aria-modal="true"
-                                aria-label="Your visitor pass"
+                                className="relative flex w-full max-w-2xl flex-col items-center gap-5"
+                                initial={{ scale: 0.92, y: 24, rotateX: 12 }}
+                                animate={{ scale: 1, y: 0, rotateX: 0 }}
+                                exit={{ scale: 0.95, y: 12, opacity: 0 }}
+                                transition={{ type: "spring", stiffness: 240, damping: 24 }}
+                                style={{ perspective: 900 }}
                             >
-                                <div className="absolute inset-0 bg-black/85 backdrop-blur-md" onClick={close} />
-                                <motion.div
-                                    className="relative flex w-full max-w-2xl flex-col items-center gap-5"
-                                    initial={{ scale: 0.92, y: 24, rotateX: 12 }}
-                                    animate={{ scale: 1, y: 0, rotateX: 0 }}
-                                    exit={{ scale: 0.95, y: 12, opacity: 0 }}
-                                    transition={{ type: "spring", stiffness: 240, damping: 24 }}
-                                    style={{ perspective: 900 }}
-                                >
-                                    {camera ? (
-                                        // Viewfinder: square, mirrored like a selfie camera
-                                        <div className="flex flex-col items-center gap-4">
-                                            <video
-                                                ref={videoRef}
-                                                playsInline
-                                                muted
-                                                className="aspect-square w-72 rounded-full border-4 border-amber-400/80 object-cover shadow-[0_0_40px_rgba(251,191,36,0.25)] sm:w-80"
-                                                style={{ transform: "scaleX(-1)" }}
-                                            />
-                                            <div className="flex items-center gap-3">
-                                                <button type="button" onClick={capture} className={actionClass}>
-                                                    <IconCamera className="h-4 w-4" stroke={1.6} />
-                                                    Capture
-                                                </button>
-                                                <button type="button" onClick={stopCamera} className={actionClass}>
-                                                    <IconX className="h-4 w-4" stroke={1.6} />
-                                                    Cancel
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img
-                                            src={pass.url}
-                                            alt={`Visitor pass for ${pass.callsign}`}
-                                            className="w-full rounded-[22px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_40px_rgba(251,191,36,0.12)]"
+                                {camera ? (
+                                    // Viewfinder: square, mirrored like a selfie camera
+                                    <div className="flex flex-col items-center gap-4">
+                                        <video
+                                            ref={videoRef}
+                                            playsInline
+                                            muted
+                                            className="aspect-square w-72 rounded-full border-4 border-amber-400/80 object-cover shadow-[0_0_40px_rgba(251,191,36,0.25)] sm:w-80"
+                                            style={{ transform: "scaleX(-1)" }}
                                         />
-                                    )}
-                                    {!camera && (
-                                        <>
-                                            <div className="flex flex-wrap items-center justify-center gap-3">
-                                                <button type="button" onClick={() => fileRef.current?.click()} className={actionClass}>
-                                                    <IconPhotoUp className="h-4 w-4" stroke={1.6} />
-                                                    {photo ? "Change photo" : "Upload photo"}
+                                        <div className="flex items-center gap-3">
+                                            <button type="button" onClick={capture} className={actionClass}>
+                                                <IconCamera className="h-4 w-4" stroke={1.6} />
+                                                Capture
+                                            </button>
+                                            <button type="button" onClick={stopCamera} className={actionClass}>
+                                                <IconX className="h-4 w-4" stroke={1.6} />
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={pass.url}
+                                        alt={`Visitor pass for ${pass.callsign}`}
+                                        className="w-full rounded-[22px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_40px_rgba(251,191,36,0.12)]"
+                                    />
+                                )}
+                                {!camera && (
+                                    <>
+                                        <div className="flex flex-wrap items-center justify-center gap-3">
+                                            <button type="button" onClick={() => fileRef.current?.click()} className={actionClass}>
+                                                <IconPhotoUp className="h-4 w-4" stroke={1.6} />
+                                                {photo ? "Change photo" : "Upload photo"}
+                                            </button>
+                                            <button type="button" onClick={startCamera} className={actionClass}>
+                                                <IconCamera className="h-4 w-4" stroke={1.6} />
+                                                Take photo
+                                            </button>
+                                            {photo && (
+                                                <button type="button" onClick={removePhoto} className={actionClass}>
+                                                    <IconTrash className="h-4 w-4" stroke={1.6} />
+                                                    Remove photo
                                                 </button>
-                                                <button type="button" onClick={startCamera} className={actionClass}>
-                                                    <IconCamera className="h-4 w-4" stroke={1.6} />
-                                                    Take photo
-                                                </button>
-                                                {photo && (
-                                                    <button type="button" onClick={removePhoto} className={actionClass}>
-                                                        <IconTrash className="h-4 w-4" stroke={1.6} />
-                                                        Remove photo
-                                                    </button>
-                                                )}
-                                            </div>
-                                            <div className="flex flex-wrap items-center justify-center gap-3">
-                                                <a href={pass.url} download={`visitor-pass-${pass.callsign}.png`} className={actionClass}>
-                                                    <IconDownload className="h-4 w-4" stroke={1.6} />
-                                                    Download pass
-                                                </a>
-                                                <button type="button" onClick={close} className={actionClass}>
-                                                    <IconX className="h-4 w-4" stroke={1.6} />
-                                                    Close
-                                                </button>
-                                            </div>
-                                        </>
-                                    )}
-                                    <p className="text-center font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                                        {cameraError ?? "Your photo stays on your device. Nothing is uploaded."}
-                                    </p>
-                                    <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
-                                </motion.div>
+                                            )}
+                                        </div>
+                                        <div className="flex flex-wrap items-center justify-center gap-3">
+                                            <a href={pass.url} download={`visitor-pass-${pass.callsign}.png`} className={actionClass}>
+                                                <IconDownload className="h-4 w-4" stroke={1.6} />
+                                                Download pass
+                                            </a>
+                                            <button type="button" onClick={close} className={actionClass}>
+                                                <IconX className="h-4 w-4" stroke={1.6} />
+                                                Close
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
+                                <p className="text-center font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+                                    {cameraError ?? "Your photo stays on your device. Nothing is uploaded."}
+                                </p>
+                                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
                             </motion.div>
-                        )}
-                    </AnimatePresence>,
-                    document.body,
-                )}
+                        </motion.div>
+                    )}
+                </AnimatePresence>,
+                document.body,
+            )}
         </>
     );
 };
