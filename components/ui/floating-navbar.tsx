@@ -390,7 +390,7 @@ export const FloatingNav = ({
           rel={newTab ? "noopener noreferrer" : undefined}
           className={cn(
             // (isro only from 1280 px: below that the bar can't fit it beside Resume)
-            "relative items-center flex hidden px-2 py-1 transition-colors duration-300 min-[1400px]:px-3",
+            "relative items-center hidden px-2 py-1 transition-colors duration-300 min-[1400px]:px-3",
             isIsro ? "xl:flex" : "lg:flex",
             isActive ? "" : "text-white hover:text-neutral-300"
           )}
