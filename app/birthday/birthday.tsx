@@ -72,7 +72,7 @@ export function Birthday() {
     useEntrance(page);
     // (the stars drift by behind the dials as the years are turned)
     const stars = useRef<HTMLDivElement>(null);
-    const drift = useCallback((y: number) => void gsap.to(stars.current, { xPercent: (y - new Date().getFullYear()) * 0.22, duration: isCalm() ? 0 : 1.4, ease: "power2.out", overwrite: true }), []);
+    const drift = useCallback((y: number) => void gsap.to(stars.current, { xPercent: Math.min(0, y - 2026) * 0.22, duration: isCalm() ? 0 : 1.4, ease: "power2.out", overwrite: true }), []);
     const find = (az: number, alt: number) => sky.aim.goTo(az, alt);
     return (
         <div ref={page} className="relative min-h-dvh bg-[#04070a] text-white">
