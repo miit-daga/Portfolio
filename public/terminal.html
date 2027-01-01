@@ -2503,7 +2503,7 @@
         async function unixDig(args, mode) {
             // The domain is whichever argument has a dot in it; a bare word is the record type
             const host = (args.find((a) => a.includes('.')) || '').replace(/\.$/, '');
-            const type = (args.find((a) => DNS_TYPES[a.toUpperCase()] && a !== host) || 'A').toUpperCase();
+            const type = (args.find((a) => DNS_TYPES[a.toUpperCase()]) || 'A').toUpperCase();
             if (!host || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)) {
                 SoundFX.error();
                 await typeRaw(`<span class="error-text">usage: ${mode} &lt;domain&gt;${mode === 'dig' ? ' [A|AAAA|MX|TXT|NS|CNAME]' : ''}</span>`);
@@ -2647,7 +2647,7 @@
         async function unixEcho(rest) {
             SoundFX.enter();
             // Quotes group words in a real shell; here they are simply removed
-            const text = expandVars(rest.replace(/^(['"])(.*)\1$/, '$2').replace(/["']/g, ''));
+            const text = expandVars(rest.replace(/["']/g, ''));
             await typeRaw(escapeHtml(text) || '&nbsp;');
         }
         async function unixEnv(args) {
@@ -3172,16 +3172,15 @@
 
                 const DURATION = 3200;
                 const start = performance.now();
-                let raf = 0;
                 const step = (now) => {
                     const t = Math.min(1, (now - start) / DURATION);
                     const x = -30 + t * 160; // travels off the right edge
                     const bob = Math.sin(t * Math.PI * 6) * 6;
                     art.style.transform = `translate(${x}vw, calc(-50% + ${bob}px))`;
-                    if (t < 1) { raf = requestAnimationFrame(step); }
-                    else { cancelAnimationFrame(raf); layer.remove(); resolve(); }
+                    if (t < 1) { requestAnimationFrame(step); }
+                    else { layer.remove(); resolve(); }
                 };
-                raf = requestAnimationFrame(step);
+                requestAnimationFrame(step);
             });
         }
 
