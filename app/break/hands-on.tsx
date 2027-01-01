@@ -109,6 +109,7 @@ function useChaos(b: Backend, onTurn: () => void) {
             mendAll(b);
             latest.current();
         }
+        else setScore({ seconds: 0, answered: 1 });
         setFrom(from ? null : { since: b.now(), ...counts(b) });
     };
     return { loose: !!from, score, flip };
