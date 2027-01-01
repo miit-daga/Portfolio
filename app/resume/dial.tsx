@@ -10,7 +10,7 @@ export function Dial({ label, value, angle, onTurn }: { label: string; value: st
             <span className="relative block h-9 w-9 sm:h-11 sm:w-11">
                 {/* ticks for the three positions */}
                 {ANGLE.map((a) => (
-                    <span key={a} aria-hidden className="absolute left-1/2 top-1/2 h-full w-px -translate-x-1/2 -translate-y-1/2" style={{ transform: `translate(-50%,-50%) rotate(${a}deg)` }}>
+                    <span key={a} aria-hidden className="absolute left-1/2 top-1/2 h-full w-px" style={{ transform: `translate(-50%,-50%) rotate(${a}deg)` }}>
                         <span className="absolute left-0 top-[-3px] h-1.5 w-px bg-stone-500/70" />
                     </span>
                 ))}
