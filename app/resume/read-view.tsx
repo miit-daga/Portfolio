@@ -157,11 +157,11 @@ const target = (url?: string) => (url?.startsWith("http") ? "_blank" : undefined
 function ResumeText({ reading, mark, download }: { reading: Reading; mark: Mark; download: string }) {
     return (
         <>
-            <h2 className="font-display text-3xl font-bold text-white">{reading.name}</h2>
+            <h2 className="font-display text-3xl font-bold text-white">{marked(reading.name, mark)}</h2>
             <p className="mt-3 flex flex-wrap gap-2 text-sm">
                 {reading.contact.map((c) => (
                     <a key={c.url} href={c.url} target={target(c.url)} rel="noopener noreferrer" className="rounded-full border border-white/15 px-3 py-1.5 text-neutral-200">
-                        {c.text.replace(/ - .*$/, "")}
+                        {marked(c.text.replace(/ - .*$/, ""), mark)}
                     </a>
                 ))}
             </p>
@@ -183,13 +183,13 @@ function Piece({ block: b, mark }: { block: Block; mark: Mark }) {
                 <p className={b.first ? "text-lg font-semibold leading-snug text-white" : "leading-snug"}>
                     <Words runs={b.runs} mark={mark} />
                 </p>
-                {b.right && <p className="text-sm text-neutral-500">{b.right.replace(" - ", " to ")}</p>}
+                {b.right && <p className="text-sm text-neutral-500">{marked(b.right.replace(" - ", " to "), mark)}</p>}
             </div>
         );
     if (b.kind === "pair")
         return (
             <p className="mt-4">
-                <span className="block text-sm text-neutral-500">{b.label}</span>
+                <span className="block text-sm text-neutral-500">{marked(b.label, mark)}</span>
                 <Words runs={b.runs} mark={mark} />
             </p>
         );
