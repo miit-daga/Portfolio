@@ -146,7 +146,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
 
     // Downloads print first, on screens wide enough to show the printer
     const PRINT_SECONDS = 2.6;
-    const printStart = useRef(0);
+    const printStart = useRef(-Infinity);
 
     // The drive's read, still to start or stop: a swap or an eject calls it off
     const driveTimers = useRef<number[]>([]);
