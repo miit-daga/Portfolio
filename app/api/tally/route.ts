@@ -111,6 +111,8 @@ async function write(t: Tally) {
 const pending: Record<string, Record<string, number>> = {};
 let lastSave = 0;
 const SAVE_EVERY_MS = MEMORY || hasKv() ? 0 : 5 * 60_000;
+// One save at a time: two overlapping would send the same waiting counts twice
+let saving: Promise<void> = Promise.resolve();
 
 /** Takes what has been saved off what's waiting. */
 function settle(sent: typeof pending) {
@@ -172,7 +174,9 @@ export async function POST(request: Request) {
     if (Date.now() - lastSave < SAVE_EVERY_MS) return NextResponse.json({ ok: true, held: true });
     lastSave = Date.now();
     try {
-        await save();
+        const mine = saving.then(save);
+        saving = mine.catch(() => {});
+        await mine;
         return NextResponse.json({ ok: true });
     } catch (error) {
         // (kept for the next try)
