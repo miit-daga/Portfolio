@@ -63,7 +63,6 @@ const rgba = (rgb: [number, number, number], a: number) => `rgba(${rgb[0]},${rgb
 
 export const FloatingNav = ({
   navItems,
-  className,
   isImploding = false, // Added Prop
 }: {
   navItems: {
@@ -71,7 +70,6 @@ export const FloatingNav = ({
     link: string;
     icon?: React.ReactElement;
   }[];
-  className?: string;
   isImploding?: boolean; // Added Type
 }) => {
   const { scrollY } = useScroll();
@@ -554,8 +552,7 @@ export const FloatingNav = ({
         inert={!expanded}
         className={cn(
           "relative flex items-center justify-center space-x-1 rounded-full py-2 pl-4 pr-2 text-white min-[1400px]:space-x-2 min-[1400px]:pl-6",
-          expanded ? "pointer-events-auto" : "pointer-events-none",
-          className
+          expanded ? "pointer-events-auto" : "pointer-events-none"
         )}
         // Pause auto-hide on hover
         onMouseEnter={() => {
