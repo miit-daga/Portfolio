@@ -139,6 +139,9 @@ export const ContactActions = () => {
     const [cameraError, setCameraError] = useState<string | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
+    // Which asking for the camera is still wanted: one closed on (or left) isn't
+    const asking = useRef(0);
+    useEffect(() => () => void asking.current++, []);
 
     const render = useCallback(async (withPhoto: ImageBitmap | null) => {
         const info = passInfo.current;
@@ -177,6 +180,7 @@ export const ContactActions = () => {
     );
 
     const stopCamera = useCallback(() => {
+        asking.current++;
         setCamera((stream) => {
             stream?.getTracks().forEach((t) => t.stop());
             return null;
@@ -191,11 +195,13 @@ export const ContactActions = () => {
             fileRef.current?.click();
             return;
         }
+        const wanted = ++asking.current;
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 720 } },
                 audio: false,
             });
+            if (wanted !== asking.current) return stream.getTracks().forEach((t) => t.stop());
             setCamera(stream);
         } catch {
             setCameraError("Camera unavailable or permission denied. You can upload a photo instead.");
