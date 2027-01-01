@@ -3,28 +3,14 @@
 // (the yellow button, the start-up it replays), so the automatic start-up on
 // arrival stays silent, as browsers require.
 
+import { noise, openAudio } from "@/lib/audio";
+
 let ctx: AudioContext | null = null;
 
-function audio(): AudioContext | null {
-    if (typeof window === "undefined") return null;
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return null;
-    ctx ??= new AC();
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    return ctx;
-}
+const audio = () => (ctx = openAudio(ctx));
 
 // Only once the visitor has clicked something: before that the context is not allowed to run
 const live = () => (ctx && ctx.state === "running" ? ctx : null);
-
-function noise(a: AudioContext, seconds: number) {
-    const buf = a.createBuffer(1, Math.floor(a.sampleRate * seconds), a.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = a.createBufferSource();
-    src.buffer = buf;
-    return src;
-}
 
 function env(a: AudioContext, g: GainNode, t: number, peak: number, attack: number, hold: number, release: number) {
     g.gain.setValueAtTime(0.0001, t);

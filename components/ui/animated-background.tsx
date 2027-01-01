@@ -12,6 +12,7 @@ import { nextFact } from "@/lib/space-facts"
 import { subscribeIss } from "@/lib/iss"
 import { isAsleep, onBeat, setPageResting } from "@/lib/calm"
 import { FlightAgain, SolarFlight, fetchFlight } from "@/components/ui/solar-flight"
+import { makeAudio } from "@/lib/audio"
 
 // (asked for when it's opened: it brings its animation library with it)
 const YearRing = dynamic(() => import("@/components/ui/year-ring").then((m) => m.YearRing), { ssr: false })
@@ -44,9 +45,8 @@ type ShootingStar = {
 
 // The implosion's black hole
 const playBlackHoleSound = () => {
-  const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-  if (!AudioContext) return;
-  const ctx = new AudioContext();
+  const ctx = makeAudio();
+  if (!ctx) return;
 
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();

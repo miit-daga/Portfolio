@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { m, AnimatePresence, useReducedMotion, useInView } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { CalmLoop, useCalmLoop } from "./calm-loop";
+import { openAudio } from "@/lib/audio";
 
 export const FRAGMENT_IDS = ["workex", "education", "skills", "projects", "publications"] as const;
 const TOTAL = FRAGMENT_IDS.length;
@@ -12,11 +13,8 @@ export const FRAGMENTS_STORAGE_KEY = "cosmic-fragments";
 let audioCtx: AudioContext | null = null;
 export function playPickup() {
     try {
-        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const ctx = audioCtx;
+        const ctx = (audioCtx = openAudio(audioCtx));
+        if (!ctx) return;
         const now = ctx.currentTime;
         // Two-note ascending sparkle
         [880, 1320].forEach((freq, i) => {

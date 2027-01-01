@@ -2,15 +2,13 @@
 // Browsers allow sound only after the visitor has clicked or typed, on the
 // desk or in the terminal inside it; before that, these stay silent.
 
+import { noise, openAudio } from "@/lib/audio";
+
 let ctx: AudioContext | null = null;
 
 function audio(): AudioContext | null {
-    if (typeof window === "undefined") return null;
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return null;
-    ctx ??= new AC();
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    return ctx.state === "running" ? ctx : null;
+    ctx = openAudio(ctx);
+    return ctx?.state === "running" ? ctx : null;
 }
 
 /** At the first press or key: make the audio, so it is running by the time a
@@ -47,15 +45,6 @@ function tone(a: AudioContext, f: number, t: number, dur: number, level: number,
     o.connect(swell(a, t, t + 0.01, level, t + dur)).connect(a.destination);
     o.start(t);
     o.stop(t + dur + 0.02);
-}
-
-function noise(a: AudioContext, seconds: number) {
-    const buf = a.createBuffer(1, Math.floor(a.sampleRate * seconds), a.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = a.createBufferSource();
-    src.buffer = buf;
-    return src;
 }
 
 /** A stick seated in its port: a click and a soft rising pair. */
