@@ -16,11 +16,13 @@ function distance(km: number) {
     if (km >= 1e6) return `${(km / 1e6).toFixed(1)} million km`;
     return `${Math.round(km).toLocaleString("en-US")} km`;
 }
-function lightTime(s: number, long = false) {
-    if (s < 60) return `${s < 10 ? s.toFixed(1) : Math.round(s)} ${long ? "seconds" : "s"}`;
+function lightTime(seconds: number, long = false) {
+    // (rounded before it's split, or 359.7 s reads as "5 min 60 s")
+    const s = seconds < 10 ? seconds : Math.round(seconds);
+    if (s < 60) return `${s < 10 ? s.toFixed(1) : s} ${long ? "seconds" : "s"}`;
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
-    if (!h) return long ? `${m} minute${m === 1 ? "" : "s"} ${Math.round(s % 60)} seconds` : `${m} min ${Math.round(s % 60)} s`;
+    if (!h) return long ? `${m} minute${m === 1 ? "" : "s"} ${s % 60} seconds` : `${m} min ${s % 60} s`;
     return long ? `${h} hour${h === 1 ? "" : "s"} ${m} minute${m === 1 ? "" : "s"}` : `${h} h ${m} min`;
 }
 function rate(bps: number) {
