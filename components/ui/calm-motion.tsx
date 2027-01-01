@@ -14,8 +14,8 @@ import { onBeat } from "@/lib/calm";
 
 type Value = number | string;
 type Values = Record<string, Value | readonly Value[]>;
-type Timing = { duration?: number; delay?: number; times?: readonly number[]; repeat?: number; repeatDelay?: number; ease?: "linear" | "easeInOut" | "easeOut" };
-type Moving<T> = Omit<T, "ref" | "x" | "y"> & { x?: number; y?: number; initial?: Values | false; animate: Values; transition?: Timing; children?: ReactNode };
+type Timing = { duration?: number; delay?: number; times?: readonly number[]; repeatDelay?: number; ease?: "linear" | "easeInOut" | "easeOut" };
+type Moving<T> = Omit<T, "ref" | "x" | "y"> & { x?: number; y?: number; animate: Values; transition?: Timing; children?: ReactNode };
 
 const EASES = { linear: (p: number) => p, easeInOut: cubicBezier(0.42, 0, 0.58, 1), easeOut: cubicBezier(0, 0, 0.58, 1) };
 
@@ -70,7 +70,7 @@ function set(el: SVGElement, now: Record<string, Value>) {
 }
 
 function shape<K extends "circle" | "rect" | "line" | "path" | "text" | "g">(Tag: K) {
-    return function Shape({ initial: _, animate, transition = {}, children, ...rest }: Moving<SVGProps<SVGElement>>) {
+    return function Shape({ animate, transition = {}, children, ...rest }: Moving<SVGProps<SVGElement>>) {
         const ref = useRef<SVGElement>(null);
         const key = JSON.stringify([animate, transition]);
         useLayoutEffect(() => {

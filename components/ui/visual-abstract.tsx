@@ -122,9 +122,8 @@ const VerixSvg = ({ play }: Props) => {
         r={6}
         stroke={GREEN}
         strokeWidth={1}
-        initial={false}
         animate={{ fill: play ? ["rgba(127,207,159,0)", "rgba(127,207,159,0)", "rgba(127,207,159,0.35)", "rgba(127,207,159,0.35)"] : "rgba(127,207,159,0.35)" }}
-        transition={play ? { duration: 3.2, times: [0, 0.55, 0.65, 1], repeat: Infinity, repeatDelay: 0.6 } : { duration: 0 }}
+        transition={play ? { duration: 3.2, times: [0, 0.55, 0.65, 1], repeatDelay: 0.6 } : { duration: 0 }}
       />
       <path d="M46.2 32.2 l2 2 l3.8 -4" fill="none" stroke={GREEN} strokeWidth={1.2} strokeLinecap="round" />
       {play &&
@@ -133,9 +132,8 @@ const VerixSvg = ({ play }: Props) => {
             key={`p${i}`}
             r={1.8}
             fill={BLUE}
-            initial={{ cx: c.xs[0], cy: c.ys[0], opacity: 0 }}
             animate={{ cx: c.xs, cy: c.ys, opacity: [0, 1, 0] }}
-            transition={{ duration: 1.4, delay: c.delay, repeat: Infinity, repeatDelay: 1.8, ease: "easeInOut" }}
+            transition={{ duration: 1.4, delay: c.delay, repeatDelay: 1.8, ease: "easeInOut" }}
           />
         ))}
       <Label x={49} y={108}>SHA-256</Label>
@@ -163,11 +161,10 @@ const VerixSvg = ({ play }: Props) => {
                 stroke={GREEN}
                 strokeWidth={1.1}
                 strokeLinecap="round"
-                initial={false}
                 animate={{ opacity: play ? [0, 0, 1, 1, 0] : 1 }}
                 transition={
                   play
-                    ? { duration: 2.6, times: [0, (r * 11) / 90, (r * 11) / 90 + 0.05, 0.9, 1], repeat: Infinity, repeatDelay: 0.4 }
+                    ? { duration: 2.6, times: [0, (r * 11) / 90, (r * 11) / 90 + 0.05, 0.9, 1], repeatDelay: 0.4 }
                     : { duration: 0 }
                 }
               />
@@ -181,9 +178,8 @@ const VerixSvg = ({ play }: Props) => {
           width={78}
           height={1.2}
           fill={BLUE}
-          initial={{ y: 22, opacity: 0 }}
           animate={{ y: [22, 102], opacity: [0, 0.9, 0.9, 0] }}
-          transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 0.4, ease: "linear" }}
+          transition={{ duration: 2.6, repeatDelay: 0.4, ease: "linear" }}
         />
       )}
       <Label x={150} y={110}>SENTINELS · TWINS</Label>
@@ -195,9 +191,8 @@ const VerixSvg = ({ play }: Props) => {
         fill="none"
         stroke={BLUE}
         strokeWidth={1.4}
-        initial={false}
         animate={{ pathLength: play ? [0, 1, 1] : 1 }}
-        transition={play ? { duration: 3, times: [0, 0.5, 1], repeat: Infinity, repeatDelay: 0.6 } : { duration: 0 }}
+        transition={play ? { duration: 3, times: [0, 0.5, 1], repeatDelay: 0.6 } : { duration: 0 }}
       />
       <calm.path
         d="M212 96 C 231 96, 240 44, 254 44 S 276 96, 294 96"
@@ -205,10 +200,9 @@ const VerixSvg = ({ play }: Props) => {
         stroke={BLUE_TOO}
         strokeWidth={1.2}
         strokeDasharray="3 2"
-        initial={false}
         // Fades rather than draws: pathLength would overwrite the dash pattern
         animate={{ opacity: play ? [0, 0, 1, 1] : 1 }}
-        transition={play ? { duration: 3, times: [0, 0.2, 0.7, 1], repeat: Infinity, repeatDelay: 0.6 } : { duration: 0 }}
+        transition={play ? { duration: 3, times: [0, 0.2, 0.7, 1], repeatDelay: 0.6 } : { duration: 0 }}
       />
       <Label x={222} y={34} anchor="start" fill={BLUE}>before</Label>
       <Label x={276} y={52} anchor="start" fill={BLUE_TOO}>after</Label>
@@ -228,7 +222,7 @@ const VerixSvg = ({ play }: Props) => {
 // prediction for the channels that pass. Which rows disagree, and where each
 // channel's units sit, is illustrative.
 const AUDIT_T = 6.5;
-const run = (times: number[]) => ({ duration: AUDIT_T, times, repeat: Infinity, ease: "easeInOut" as const });
+const run = (times: number[]) => ({ duration: AUDIT_T, times, ease: "easeInOut" as const });
 
 // Leg 1: record length (x) against released lifetime (y)
 const T_X0 = 14, T_Y0 = 96, T_SPAN = 72;
@@ -268,7 +262,6 @@ const AuditSvg = ({ play }: Props) => {
         stroke={OCHRE}
         strokeWidth={0.8}
         strokeDasharray="2 1.5"
-        initial={false}
         animate={{ opacity: play ? [0, 0, 1, 1, 0] : 1 }}
         transition={play ? run([0, 0.34, 0.46, 0.9, 1]) : still}
       />
@@ -281,7 +274,6 @@ const AuditSvg = ({ play }: Props) => {
             cx={x}
             cy={y}
             r={2}
-            initial={false}
             animate={
               play
                 ? { opacity: [0, 0, 1, 1, 1, 0], fill: r.on ? [BLUE, BLUE, BLUE, BLUE, OCHRE, OCHRE] : BLUE }
@@ -312,7 +304,6 @@ const AuditSvg = ({ play }: Props) => {
               height={5}
               rx={1.5}
               strokeWidth={0.6}
-              initial={false}
               animate={
                 off
                   ? play
@@ -328,7 +319,6 @@ const AuditSvg = ({ play }: Props) => {
               textAnchor="middle"
               fontSize="6"
               fill={off ? OCHRE : GREY}
-              initial={false}
               animate={{ opacity: off ? (play ? [0, 0, 1, 1, 0] : 1) : 0.6 }}
               transition={play && off ? run([0, at, at + 0.04, 0.9, 1]) : still}
             >
@@ -343,7 +333,6 @@ const AuditSvg = ({ play }: Props) => {
           width={88}
           height={1.2}
           fill={BLUE}
-          initial={{ y: 25, opacity: 0 }}
           animate={{ y: [25, 25, 96, 96], opacity: [0, 0.9, 0.9, 0] }}
           transition={run([0, 0.06, 0.6, 0.66])}
         />
@@ -363,7 +352,6 @@ const AuditSvg = ({ play }: Props) => {
         strokeOpacity={0.7}
         strokeWidth={0.7}
         strokeDasharray="2 1.5"
-        initial={false}
         animate={{ opacity: play ? [0, 0, 1, 1, 0] : 1 }}
         transition={play ? run([0, 0.3, 0.42, 0.9, 1]) : still}
       />
@@ -375,7 +363,6 @@ const AuditSvg = ({ play }: Props) => {
             cx={d.x}
             cy={d.y}
             r={1.9}
-            initial={false}
             animate={play ? { opacity: [0, 0, 1, 1, 0.45, 0.45, 0], fill: [BLUE, BLUE, BLUE, BLUE, OCHRE, OCHRE, OCHRE] } : { opacity: 0.45, fill: OCHRE }}
             transition={play ? run([0, t0, t0 + 0.04, 0.46, 0.52, 0.9, 1]) : still}
           />
@@ -389,7 +376,6 @@ const AuditSvg = ({ play }: Props) => {
             cx={d.x}
             cy={d.y}
             r={2.1}
-            initial={false}
             animate={play ? { opacity: [0, 0, 1, 1, 1, 0], fill: [BLUE, BLUE, BLUE, BLUE, GREEN, GREEN] } : { opacity: 1, fill: GREEN }}
             transition={play ? run([0, t0, t0 + 0.04, 0.52, 0.58, 0.97]) : still}
           />
@@ -404,7 +390,6 @@ const AuditSvg = ({ play }: Props) => {
           textAnchor="end"
           fontSize="5.2"
           fill={fill}
-          initial={false}
           animate={{ opacity: play ? [0, 0, 1, 1, 0] : 1 }}
           transition={play ? run([0, 0.48, 0.54, 0.9, 1]) : still}
         >
@@ -463,9 +448,8 @@ const PatentSvg = ({ play }: Props) => {
             fill="none"
             stroke={OCHRE}
             strokeWidth={0.8}
-            initial={false}
             animate={{ opacity: play ? [0, 0, 1, 1, 0] : 1 }}
-            transition={play ? { duration: 3, times: [0, s.t, s.t + 0.05, 0.92, 1], repeat: Infinity, repeatDelay: 0.3 } : { duration: 0 }}
+            transition={play ? { duration: 3, times: [0, s.t, s.t + 0.05, 0.92, 1], repeatDelay: 0.3 } : { duration: 0 }}
           />
         </g>
       ))}
@@ -475,9 +459,8 @@ const PatentSvg = ({ play }: Props) => {
           width={1.4}
           height={90}
           fill={BLUE}
-          initial={{ x: 26, opacity: 0 }}
           animate={{ x: [26, 128], opacity: [0, 0.9, 0.9, 0] }}
-          transition={{ duration: 3, repeat: Infinity, repeatDelay: 0.3, ease: "linear" }}
+          transition={{ duration: 3, repeatDelay: 0.3, ease: "linear" }}
         />
       )}
 
@@ -485,9 +468,8 @@ const PatentSvg = ({ play }: Props) => {
       {CROPS.map((c, k) => (
         <calm.g
           key={c}
-          initial={false}
           animate={{ opacity: play ? [0.35, 1, 0.35] : 1 }}
-          transition={play ? { duration: 2.5, delay: k * 0.5, repeat: Infinity, repeatDelay: 0 } : { duration: 0 }}
+          transition={play ? { duration: 2.5, delay: k * 0.5, repeatDelay: 0 } : { duration: 0 }}
         >
           <rect x={172} y={22 + k * 17} width={106} height={13} rx={6.5} fill="rgba(226,176,74,0.1)" stroke="rgba(226,176,74,0.5)" strokeWidth={0.6} />
           <circle cx={181} cy={28.5 + k * 17} r={2} fill={OCHRE} />
@@ -563,13 +545,12 @@ const HemoDot = ({ d, play }: { d: Dot; play: boolean }) => {
     if (d.to) return null;
     return <circle cx={d.x} cy={d.y} r={d.color === GREEN ? 2.6 : 2.2} fill={d.color} />;
   }
-  const loop = { duration: HEMO_T, repeat: Infinity, ease: "linear" as const };
+  const loop = { duration: HEMO_T, ease: "linear" as const };
   if (d.to) {
     const times = [0, d.t0, d.t0 + 0.01, d.t0 + fall, d.t0 + fall + 0.04, d.t0 + fall + 0.09, 1];
     return (
       <calm.circle
         r={2.4}
-        initial={{ cx: d.x, cy: top, opacity: 0, fill: d.color }}
         animate={{
           cx: [d.x, d.x, d.x, d.x, d.to.x, d.to.x, d.to.x],
           cy: [top, top, top + (d.y - top) / 6, d.y, d.y, d.y, d.y],
@@ -586,7 +567,6 @@ const HemoDot = ({ d, play }: { d: Dot; play: boolean }) => {
       cx={d.x}
       r={d.color === GREEN ? 2.6 : 2.2}
       fill={d.color}
-      initial={{ cy: top, opacity: 0 }}
       animate={{
         cy: [top, top, top + (d.y - top) / 6, d.y, d.y, d.y, d.y],
         opacity: [0, 0, 1, 1, 1, 0, 0],
@@ -622,7 +602,7 @@ const NUCLEI = [
 const HemoSvg = ({ play }: Props) => {
   const widen = (from: number, to: number) =>
     play
-      ? { animate: [from, from, to, to, from], transition: { duration: HEMO_T, times: HEMO_WIDEN, repeat: Infinity, ease: "easeInOut" as const } }
+      ? { animate: [from, from, to, to, from], transition: { duration: HEMO_T, times: HEMO_WIDEN, ease: "easeInOut" as const } }
       : { animate: to, transition: { duration: 0 } };
   const cell = widen(0.35, 1);
   const ceilY = widen(ceilingY(1), ceilingY(2));
@@ -636,7 +616,6 @@ const HemoSvg = ({ play }: Props) => {
         return (
           <calm.g
             key={n.name}
-            initial={false}
             animate={{ opacity: interior ? cell.animate : 1 }}
             transition={interior ? cell.transition : { duration: 0 }}
           >
@@ -674,7 +653,6 @@ const HemoSvg = ({ play }: Props) => {
           fill="rgba(156,196,228,0.16)"
           stroke={BLUE}
           strokeWidth={0.8}
-          initial={false}
           animate={{ d: play ? [from, from, to, to, from] : to }}
           transition={cell.transition}
         />
@@ -686,7 +664,6 @@ const HemoSvg = ({ play }: Props) => {
         strokeOpacity={0.6}
         strokeWidth={0.5}
         strokeDasharray="1.5 1.5"
-        initial={false}
         animate={{ y1: ceilY.animate, y2: ceilY.animate, x2: ceilX.animate }}
         transition={ceilY.transition}
       />
@@ -696,7 +673,6 @@ const HemoSvg = ({ play }: Props) => {
         fontSize="5"
         letterSpacing="0.3"
         fill={BLUE}
-        initial={false}
         animate={{ y: typeof ceilY.animate === "number" ? ceilY.animate + 1.8 : ceilY.animate.map((y) => y + 1.8) }}
         transition={ceilY.transition}
       >
@@ -709,7 +685,7 @@ const HemoSvg = ({ play }: Props) => {
       {HEMO_THETA.map((t) => {
         const move = widen(t.at[0], t.at[1]);
         return (
-          <calm.g key={t.label} initial={false} animate={{ x: move.animate }} transition={move.transition}>
+          <calm.g key={t.label} animate={{ x: move.animate }} transition={move.transition}>
             <line x1={0} y1={44} x2={0} y2={HEMO_BASE + 2} stroke={BLUE} strokeOpacity={0.55} strokeWidth={0.6} strokeDasharray="2 2" />
             <text x={0} y={105} textAnchor="middle" fontSize="6" fill={BLUE}>{t.label}</text>
           </calm.g>
