@@ -435,9 +435,11 @@ export function createSolarSystem() {
     // the ISS's latest position, asked for only when someone hovers it
     let iss: { at: number; text: string } | null = null;
     let issAsking = false;
+    let issAsked = 0; // (hover text is asked for every frame: after a failure, not again at once)
     const issText = () => {
-        if (!issAsking && (!iss || Date.now() - iss.at > 20_000)) {
+        if (!issAsking && Date.now() - issAsked > 10_000 && (!iss || Date.now() - iss.at > 20_000)) {
             issAsking = true;
+            issAsked = Date.now();
             issNow()
                 .then((f) => f && (iss = { at: Date.now(), text: `${describeLocation(f.latitude, f.longitude)} right now, ${Math.round(f.altitude)} km up` }))
                 .catch(() => {})
