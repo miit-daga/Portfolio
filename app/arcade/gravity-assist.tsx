@@ -631,6 +631,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             power = 0.55;
         };
         const open = (i: number, given?: Level) => {
+            pause.clear();
             clearHint();
             hintUsed = false;
             // (a challenge belongs to its own mission: going elsewhere drops it)
