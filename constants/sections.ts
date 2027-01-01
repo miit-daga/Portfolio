@@ -3,9 +3,6 @@ import type { CSSProperties } from "react";
 // Single source of truth for per-section identity: the heading label, the
 // line under it, and the accent colour that section paints with.
 //
-// Before this file the palette existed twice and disagreed with itself:
-// AmbientGlow had one ramp, FlightPath had another. Both now read from here.
-//
 // Colours are deliberately steered away from the site's omnipresent teal so the
 // page reads as a journey through different regions of space rather than one
 // long teal corridor.

@@ -17,7 +17,7 @@ import { offsetTopOf } from "@/lib/offset-top";
 //
 // Waypoint colours are derived from constants/sections.ts, so a planet here
 // always matches the heading, divider and ambient tint of the section it flies
-// to. This file used to carry a second, conflicting palette.
+// to.
 const darken = (rgb: [number, number, number], f: number) =>
     `rgb(${rgb.map((c) => Math.round(c * f)).join(", ")})`;
 
