@@ -36,6 +36,8 @@ export type Section = { label: string; top: number };
 /** Every line of the document, and how wide its pages are (in its own units). */
 async function readLines(doc: PDFDocumentProxy) {
     const lines: Line[] = [];
+    // (each page's links, for the drawing to place)
+    const linked: PageLink[][] = [];
     let width = 595;
     for (let n = 1; n <= doc.numPages; n++) {
         const page = await doc.getPage(n);
@@ -44,8 +46,9 @@ async function readLines(doc: PDFDocumentProxy) {
         const words = content.items.filter((i): i is typeof i & Item => "str" in i);
         const links: PageLink[] = notes.filter((a: { subtype: string; url?: string }) => a.subtype === "Link" && a.url);
         lines.push(...linesOf(n - 1, words, links));
+        linked.push(links);
     }
-    return { lines, width };
+    return { lines, width, linked };
 }
 
 export function PdfScreen({
@@ -85,6 +88,7 @@ export function PdfScreen({
     const [failed, setFailed] = useState(false);
     const [width, setWidth] = useState(0);
     const docRef = useRef<PDFDocumentProxy | null>(null);
+    const linksRef = useRef<PageLink[][]>([]);
     const [lines, setLines] = useState<Line[]>([]);
 
     // Track the screen's width, so the page always fits it
@@ -108,8 +112,9 @@ export function PdfScreen({
                 if (cancelled) return;
                 docRef.current = doc;
                 // The text, for screen readers and find-in-page tools
-                const { lines, width } = await readLines(doc);
+                const { lines, width, linked } = await readLines(doc);
                 if (cancelled) return;
+                linksRef.current = linked;
                 setText(lines.map((l) => l.text).join("\n"));
                 setLines(lines);
                 try {
@@ -154,10 +159,8 @@ export function PdfScreen({
                     const task = page.render({ canvas, viewport: page.getViewport({ scale: scale * dpr }) });
                     drawing = task;
                     await task.promise;
-                    const annots = await page.getAnnotations({ intent: "display" });
-                    const links: Link[] = annots
-                        .filter((a: { subtype: string; url?: string }) => a.subtype === "Link" && a.url)
-                        .map((a: { rect: number[]; url: string }) => {
+                    const links: Link[] = linksRef.current[n - 1]
+                        .map((a) => {
                             // PDF space to the page on screen, by the viewport's transform
                             const [ta, tb, tc, td, te, tf] = vp.transform as number[];
                             const at = (x: number, y: number) => [ta * x + tc * y + te, tb * x + td * y + tf];
