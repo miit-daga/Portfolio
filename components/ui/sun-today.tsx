@@ -140,7 +140,7 @@ export function SunToday() {
                     </p>
                     {eclipse && (
                         <p>
-                            The next solar eclipse you can see from {eclipse.city} is on <span className="text-white">{eclipse.when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>, in {days.toLocaleString("en-US")} days: {eclipse.kind === "total" ? "a total eclipse" : eclipse.kind === "annular" ? "an annular eclipse, a ring of fire" : "a partial eclipse"}, the Moon covering{" "}
+                            The next solar eclipse you can see from {eclipse.city} is on <span className="text-white">{eclipse.when.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>, {days <= 0 ? "today" : `in ${days.toLocaleString("en-US")} ${days === 1 ? "day" : "days"}`}: {eclipse.kind === "total" ? "a total eclipse" : eclipse.kind === "annular" ? "an annular eclipse, a ring of fire" : "a partial eclipse"}, the Moon covering{" "}
                             {Math.max(1, Math.round(eclipse.covered * 100))}% of the Sun at its greatest, {eclipse.when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, with the Sun {Math.round(eclipse.altitude)}° up.{" "}
                             <span className="text-neutral-500">{eclipse.guessed ? "(Worked out for Kolkata: your location wasn't available.) " : ""}Never look at the Sun without eclipse glasses.</span>
                         </p>
