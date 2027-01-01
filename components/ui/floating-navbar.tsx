@@ -124,6 +124,14 @@ export const FloatingNav = ({
     };
   }, []);
 
+  // Auto-hide is the laptop bar's: narrowing the window (a tablet turned) brings
+  // the menu button back
+  useEffect(() => {
+    if (isDesktop) return;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setVisible(true);
+  }, [isDesktop]);
+
   // Tell the scroll-progress bar to hide while the mobile menu is open
   // (otherwise the rocket overlaps the menu's close button).
   useEffect(() => {
