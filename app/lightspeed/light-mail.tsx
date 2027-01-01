@@ -74,7 +74,7 @@ export function LightMail() {
                     )}
                 </div>
             </div>
-            <Arrivals all={all} now={clock()} />
+            <Arrivals all={all} now={clock()} known={!!box} />
         </>
     );
 }
