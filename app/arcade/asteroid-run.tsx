@@ -151,8 +151,10 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 6000);
         camera.position.set(0, 1.4, 7.5);
         let ready = false;
+        let open = false; // (loaded, or long enough waited)
         const manager = new THREE.LoadingManager(() => {
             ready = true;
+            open = true;
             setLoaded(true);
             startSharpening(manager, renderer);
         });
@@ -172,6 +174,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         };
         const giveUp = window.setTimeout(() => {
             if (!ready) reportError("run", "stuck-loading", `still loading: ${[...waiting].join(", ") || "?"}`);
+            open = true;
             setLoaded(true);
             startSharpening(manager, renderer);
         }, 12_000);
@@ -603,7 +606,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // the run (and its simulation) starts after it.
         let intro: { t: number; daily: boolean } | null = null;
         const launch = (asDaily = daily) => {
-            if (phase === "playing" || phase === "intro") return;
+            // (not while it's still fuelling up: the field can't be seen yet)
+            if (!open || phase === "playing" || phase === "intro") return;
             if (!flownBy && !reduce && earthFx.ready()) {
                 flownBy = true;
                 phase = "intro";
