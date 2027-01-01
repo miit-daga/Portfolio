@@ -205,6 +205,7 @@ export const SignalGlobe = () => {
     const drag = useRef<{ x: number; y: number; t: number; moved: boolean; id: number } | null>(null);
     const hoverRef = useRef<{ lat: number; lon: number } | null>(null);
     const pingRef = useRef<number | null>(null);
+    const pingTimer = useRef(0);
     const followUntil = useRef(0);
     const followTimer = useRef(0);
     const homeRef = useRef(false);
@@ -885,6 +886,7 @@ export const SignalGlobe = () => {
 
     // Time a real round trip to this site's nearest server: the best of three
     async function sendPing() {
+        window.clearTimeout(pingTimer.current); // (an earlier ping's, which would take this one's line)
         pingRef.current = performance.now();
         setPing({ ms: null });
         redraw.current();
@@ -899,7 +901,7 @@ export const SignalGlobe = () => {
             }
         }
         setPing({ ms: Number.isFinite(best) ? Math.round(best) : null });
-        window.setTimeout(() => setPing((p) => (p && p.ms !== undefined ? null : p)), 9000);
+        pingTimer.current = window.setTimeout(() => setPing(null), 9000);
     }
 
     const distance = origin ? haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon) : null;
