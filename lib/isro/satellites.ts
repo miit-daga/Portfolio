@@ -132,23 +132,21 @@ const NOTES: Record<string, string> = {
 
 /** What a satellite is for, from its series name. */
 function categoryOf(name: string): Category {
-    const n = name.toUpperCase();
-    if (/^(IRNSS|NVS)/.test(n)) return "navigation";
-    if (/^INSAT-3D/.test(n)) return "weather";
-    if (/^(GSAT|CMS)/.test(n)) return "communication";
-    if (/^(IRS|CARTOSAT|OCEANSAT|RESOURCESAT|EOS|RISAT|HYSIS|SCATSAT|EMISAT|SARAL|NISAR)/.test(n)) return "earth";
-    if (/^(ASTROSAT|XPOSAT|YOUTHSAT)/.test(n)) return "science"; // (YouthSat: ISRO's, with Russia; students took part)
-    if (/^(POEM|SDX)/.test(n)) return "tech";
-    if (/^(JUGNU|SRMSAT|PISAT)/.test(n)) return "student";
-    if (/^(FIREFLY|FFLY|LEAP|AFR|TSAT|DRISHTI)/.test(n)) return "private";
+    if (/^(IRNSS|NVS)/.test(name)) return "navigation";
+    if (/^INSAT-3D/.test(name)) return "weather";
+    if (/^(GSAT|CMS)/.test(name)) return "communication";
+    if (/^(IRS|CARTOSAT|OCEANSAT|RESOURCESAT|EOS|RISAT|HYSIS|SCATSAT|EMISAT|SARAL|NISAR)/.test(name)) return "earth";
+    if (/^(ASTROSAT|XPOSAT|YOUTHSAT)/.test(name)) return "science"; // (YouthSat: ISRO's, with Russia; students took part)
+    if (/^(POEM|SDX)/.test(name)) return "tech";
+    if (/^(JUGNU|SRMSAT|PISAT)/.test(name)) return "student";
+    if (/^(FIREFLY|FFLY|LEAP|AFR|TSAT|DRISHTI)/.test(name)) return "private";
     return "other";
 }
 
 /** Who runs it, where that's certain. */
 function operatorOf(name: string, cat: Category): string | null {
-    const n = name.toUpperCase();
-    if (n.startsWith("NISAR")) return "NASA and ISRO";
-    if (n.startsWith("SARAL")) return "ISRO and CNES";
+    if (name.startsWith("NISAR")) return "NASA and ISRO";
+    if (name.startsWith("SARAL")) return "ISRO and CNES";
     if (cat === "student") return "an Indian university";
     if (cat === "private") return "an Indian company";
     if (cat === "other") return null;
