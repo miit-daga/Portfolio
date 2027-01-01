@@ -156,6 +156,7 @@ export function Desk() {
     const [camLive, setCamLive] = useState(false);
     const cam = useRef<Camera | null>(null);
     const camTimer = useRef(0);
+    const camAsk = useRef(0); // the newest asking for the camera
     const [flash, setFlash] = useState(0);
     // A file in flight: the resume to the phone, or something from the phone to the screen
     const [flight, setFlight] = useState<{ n: number; from: { x: number; y: number }; to: { x: number; y: number }; name: string; icon?: string } | null>(null);
@@ -334,7 +335,11 @@ export function Desk() {
                 };
                 if (d.type === "selfie-open") {
                     off();
+                    const ask = ++camAsk.current;
+                    const asked = Date.now();
                     openCamera().then((c) => {
+                        // allowed too late (the terminal waits 30 s), or asked again since: close it
+                        if (ask !== camAsk.current || Date.now() - asked > 30000) return "error" in c ? undefined : closeCamera(c);
                         if ("error" in c) return reply({ error: c.error });
                         cam.current = c;
                         setCamLive(true);
