@@ -6,7 +6,7 @@ import { SIDE, inksOf, unpack, type Line, type Point } from "@/lib/drawing";
 const NIB = 17; // half its width at the widest, in steps of the paper
 const SMOOTH = 5; // steps drawn between two points kept
 
-export type Inked = { line: Line; pts: Point[]; curve: Point[]; hex: string };
+export type Inked = { line: Line; curve: Point[]; hex: string };
 
 /** A smooth curve through the points (Catmull and Rom's). */
 function curveOf(p: Point[]): Point[] {
@@ -25,7 +25,7 @@ function curveOf(p: Point[]): Point[] {
 
 export function inked(line: Line, month: string): Inked {
     const pts = unpack(line.path);
-    return { line, pts, curve: curveOf(pts), hex: inksOf(month)[line.ink]?.hex ?? "#333333" };
+    return { line, curve: curveOf(pts), hex: inksOf(month)[line.ink]?.hex ?? "#333333" };
 }
 /** A line still being drawn. */
 export const wet = (pts: Point[], hex: string): Pick<Inked, "curve" | "hex"> => ({ curve: pts.length > 2 ? curveOf(pts) : pts, hex });
