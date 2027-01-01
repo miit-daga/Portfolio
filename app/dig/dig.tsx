@@ -54,10 +54,12 @@ function useStage(way: Way, at: { u: number }, hum: RefObject<Hum | null>, onSto
     const lantern = useRef<HTMLDivElement>(null);
     const latest = useRef(onStop);
     latest.current = onStop;
+    const dug = useRef<ReturnType<typeof makeShaft>>(null);
     useEffect(() => {
         const cv = canvas.current;
         if (!cv) return;
-        const shaft = makeShaft(cv, () => {});
+        // (made once: only the way down changes with the town)
+        const shaft = (dug.current ??= makeShaft(cv, () => {}));
         shaft?.lay(way.stops, way.sea);
         let due = -2;
         let was = { u: at.u, now: performance.now() };
