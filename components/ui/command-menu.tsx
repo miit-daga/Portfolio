@@ -179,16 +179,13 @@ export function CommandMenu() {
         <>
             <Dialog.Root open={open} onOpenChange={setOpen}>
                 <Dialog.Portal>
-                    {/* Backdrop */}
                     <Dialog.Overlay className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-sm" />
 
-                    {/* Dialog Content */}
                     <Dialog.Content className="fixed left-[50%] top-[20%] z-[9999] w-full max-w-lg translate-x-[-50%] outline-none px-4">
                         <Dialog.Title className="hidden">Global Command Menu</Dialog.Title>
                         <Dialog.Description className="hidden">Quick navigation, search and actions</Dialog.Description>
 
                         <div className="relative w-full overflow-hidden rounded-xl border border-teal-500/15 bg-[#050707]/[0.97] shadow-[0_0_50px_-12px_rgba(45,212,191,0.45)] ring-1 ring-white/10">
-                            {/* Top accent line */}
                             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-teal-400/60 to-transparent" />
 
                             <Command
