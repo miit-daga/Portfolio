@@ -29,6 +29,15 @@ const loadEngine = () => {
     return engine as Promise<Engine>;
 };
 
+/** Brings the engine's two files into the browser's cache, so the press needn't wait for them. (Fetched, not run: a failed run of a script is remembered, a failed fetch isn't.) */
+let warmed = false;
+function warmEngine() {
+    const line = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (warmed || line?.saveData) return;
+    warmed = true;
+    for (const url of [ENGINE, WASM]) void fetch(url).then((r) => r.arrayBuffer()).catch(() => (warmed = false));
+}
+
 /** JSON.parse, saying which line. */
 function parse(text: string): Record<string, { count?: unknown; fields?: Record<string, unknown> }> {
     try {
@@ -69,6 +78,24 @@ export function Playground() {
     const [reduce] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion)").matches);
     const out = useRef<HTMLDivElement>(null);
     const touched = useRef(false);
+
+    // (and when the button comes into view, once the page itself has loaded)
+    const press = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        let idle = 0;
+        const watch = new IntersectionObserver(([e]) => {
+            if (!e.isIntersecting) return;
+            watch.disconnect();
+            const soon = () => (idle = window.setTimeout(warmEngine, 300));
+            if (document.readyState === "complete") soon();
+            else window.addEventListener("load", soon, { once: true });
+        });
+        if (press.current) watch.observe(press.current);
+        return () => {
+            watch.disconnect();
+            window.clearTimeout(idle);
+        };
+    }, []);
 
     const total = useMemo(() => run?.result.tables.reduce((n, t) => n + t.rows.length, 0) ?? 0, [run]);
     const done = run !== null && shown >= total;
@@ -166,7 +193,7 @@ export function Playground() {
     return (
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
             {/* the schema */}
-            <section aria-label="Schema">
+            <section aria-label="Schema" onPointerEnter={warmEngine} onFocus={warmEngine} onTouchStart={warmEngine}>
                 <div className="flex flex-wrap items-center gap-2">
                     {EXAMPLES.map((e) => (
                         <button
@@ -202,7 +229,7 @@ export function Playground() {
                     className="mt-3 h-[22rem] w-full resize-y rounded-xl border border-white/15 bg-black/50 p-4 font-mono text-base leading-relaxed text-neutral-100 [color-scheme:dark] focus:border-teal-300/60 focus:outline-none focus:ring-1 focus:ring-teal-300/60 sm:text-[13px] lg:h-[27rem]"
                 />
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <button type="button" onClick={seed} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-teal-300 px-6 text-base font-semibold text-neutral-950 transition-colors hover:bg-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60">
+                    <button ref={press} type="button" onClick={seed} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-teal-300 px-6 text-base font-semibold text-neutral-950 transition-colors hover:bg-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60">
                         <IconPlayerPlayFilled className="h-4 w-4" aria-hidden />
                         {busy ? "Seeding…" : "Seed the database"}
                     </button>
