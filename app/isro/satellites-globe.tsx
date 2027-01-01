@@ -48,6 +48,8 @@ export function SatellitesGlobe() {
     const [now, setNow] = useState<Now | null>(null);
     const [overhead, setOverhead] = useState<number | null>(null);
     const [nextPass, setNextPass] = useState<string | null>(null);
+    const passFor = useRef<{ from: number; until: number } | null>(null); // the (simulated) times nextPass holds between
+    const [passStale, setPassStale] = useState(0);
     const [youTapped, setYouTapped] = useState(false);
     const [close, setClose] = useState(false); // the picked one large, and the globe in the corner
     const [over, setOver] = useState<number | null>(null); // the one under the pointer
@@ -124,6 +126,13 @@ export function SatellitesGlobe() {
                     const { above, picked } = reading(live, state.current.me, state.current.selected, date);
                     setOverhead(above);
                     setNow(picked);
+                    const held = passFor.current;
+                    const t = date.getTime();
+                    // (the clock has gone back, or that pass has been and gone)
+                    if (held && (t < held.from - 1000 || (t > held.until && picked?.up === false))) {
+                        passFor.current = null;
+                        setPassStale((n) => n + 1);
+                    }
                 },
             });
         } catch {
@@ -135,6 +144,9 @@ export function SatellitesGlobe() {
     const sel = live?.find((l) => l.sat.norad === selected) ?? null;
     useEffect(() => {
         setNextPass(null);
+        passFor.current = null;
+    }, [sel, me]);
+    useEffect(() => {
         if (!sel || !me || keepsPace(sel)) return;
         const id = window.setTimeout(() => {
             const observer = { latitude: me.lat * RAD, longitude: me.lon * RAD, height: 0 };
@@ -142,14 +154,16 @@ export function SatellitesGlobe() {
             for (let t = t0; t < t0 + 36 * 3600_000; t += 30_000) {
                 const w = whereAt(sel.rec, new Date(t));
                 if (w && ecfToLookAngles(observer, w.ecf).elevation > 10 * RAD) {
+                    passFor.current = { from: t0, until: t };
                     setNextPass(t - t0 < 60_000 ? "overhead now" : `next above you ${new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(t))}`);
                     return;
                 }
             }
+            passFor.current = { from: t0, until: t0 + 3600_000 };
             setNextPass("not above you in the next day and a half");
         }, 50);
         return () => window.clearTimeout(id);
-    }, [sel, me]);
+    }, [sel, me, passStale]);
 
     const hovered = live?.find((l) => l.sat.norad === over) ?? null;
     const counts = useMemo(() => {
