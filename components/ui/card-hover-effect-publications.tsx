@@ -351,7 +351,7 @@ const TiltCard = ({
   );
 
   const wrapperClass = cn(
-    "relative group block p-2 h-full perspective-1000",
+    "relative group block p-2 h-full",
     isLonelyItem ? "md:w-1/2 lg:w-1/2" : "w-full",
     isLonelyItem && "md:col-span-2 md:justify-self-center lg:col-span-2 lg:justify-self-center"
   );

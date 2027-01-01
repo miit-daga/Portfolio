@@ -75,7 +75,7 @@ const TiltCard = ({
     return (
         <motion.div
             className={cn(
-                "relative group block p-2 h-full perspective-1000",
+                "relative group block p-2 h-full",
                 isLonelyItem ? "md:w-1/2 lg:w-full" : "w-full",
                 isLonelyItem && "md:col-span-2 md:justify-self-center lg:col-span-1 lg:justify-self-auto",
             )}
