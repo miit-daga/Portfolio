@@ -162,7 +162,6 @@ function judge(board: Entry[], { game, name, score, player, ipHash }: { game: Ga
   }
   const unchanged = () => ({
     reply: NextResponse.json({
-      ok: true,
       improved: false,
       best: bestOf(sameName.map((e) => e.score)),
       rank: board.filter((e) => better(e.score, score)).length + 1,
@@ -228,7 +227,7 @@ export async function GET(request: Request) {
   }
   if (game && !isGameKey(game)) {
     return NextResponse.json(
-      { error: `Unknown game '${game}'.`, games: GAME_KEYS },
+      { error: `Unknown game '${game}'.` },
       { status: 400 },
     );
   }
@@ -271,7 +270,7 @@ export async function POST(request: Request) {
 
   if (!isGameKey(game)) {
     return NextResponse.json(
-      { error: "Unknown game.", games: GAME_KEYS },
+      { error: "Unknown game." },
       { status: 400 },
     );
   }
@@ -405,7 +404,6 @@ export async function POST(request: Request) {
       if (drop.length) await kv(["HDEL", `lbe:${key}`, ...drop]);
       const rank = keep.findIndex((r) => r.id === id) + 1;
       return NextResponse.json({
-        ok: true,
         improved: true,
         previous: judged.previous,
         score,
@@ -456,7 +454,6 @@ export async function POST(request: Request) {
     await write(data);
 
     return NextResponse.json({
-      ok: true,
       improved: true,
       previous: judged.previous,
       score,
@@ -488,13 +485,13 @@ export async function DELETE(request: Request) {
     if (REDIS()) {
       const removed = (await redisBoards([k]))[0].length;
       await kv(["DEL", `lbe:${k}`]);
-      return NextResponse.json({ ok: true, board: k, removed });
+      return NextResponse.json({ board: k, removed });
     }
     const data = await read();
     const removed = data.boards[k]?.length ?? 0;
     delete data.boards[k];
     await write(data);
-    return NextResponse.json({ ok: true, board: k, removed });
+    return NextResponse.json({ board: k, removed });
   } catch (error) {
     console.error("Leaderboard clear failed:", error);
     return NextResponse.json({ error: "Could not update the leaderboard." }, { status: 502 });

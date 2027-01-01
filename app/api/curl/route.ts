@@ -107,7 +107,6 @@ export async function GET(request: Request) {
       : { text: `[${type || "binary"} response, not shown]`, more: false };
 
     return NextResponse.json({
-      ok: true,
       status: upstream.status,
       statusText: upstream.statusText,
       headers: pickHeaders(upstream.headers),
