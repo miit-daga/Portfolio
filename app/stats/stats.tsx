@@ -92,7 +92,8 @@ const SINGLES: [string, string][] = [
 export function Stats() {
     const [key, setKey] = useState("");
     const [tally, setTally] = useState<Tally | null>(null);
-    const [problems, setProblems] = useState<Problems | null>(null);
+    // (undefined while they are on their way, null if they could not be read)
+    const [problems, setProblems] = useState<Problems | null | undefined>(undefined);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [skipped, setSkipped] = useState(false); // this browser, left out of the counts
@@ -251,6 +252,7 @@ export function Stats() {
                             const totals = new Map<string, number>();
                             for (const d of Object.values(problems?.days ?? {})) for (const [k, n] of Object.entries(d)) totals.set(k, (totals.get(k) ?? 0) + n);
                             const rows = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+                            if (problems === undefined) return null;
                             if (!problems) return <p className="mt-2 text-sm text-neutral-500">Couldn&apos;t read the reports.</p>;
                             if (!rows.length) return <p className="mt-2 text-sm text-emerald-300/80">None reported. All clear.</p>;
                             return (
