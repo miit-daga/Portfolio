@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { loadTexture } from "@/app/arcade/space";
+import { arrival } from "./craft-parts";
 
 // The Moon with its mountains: NASA's colour map of it, lit through the slopes of
 // its real heights (the CGI Moon Kit, NASA's Scientific Visualization Studio, from
@@ -56,13 +57,8 @@ const fragment = /* glsl */ `
 
 /** The Moon, of `radius`, lit from `sun` (a world direction); `fine` for its larger pictures. */
 export function buildMoon(renderer: THREE.WebGLRenderer, radius: number, sun: THREE.Vector3, fine: boolean, changed: () => void) {
-    let loaded = false;
-    const loader = new THREE.TextureLoader(
-        new THREE.LoadingManager(() => {
-            loaded = true;
-            changed();
-        }),
-    );
+    const { manager, ready } = arrival(changed);
+    const loader = new THREE.TextureLoader(manager);
     const maps = [loadTexture(renderer, loader, fine ? "isro/moon-4k.webp" : "planet-moon.webp"), loadTexture(renderer, loader, fine ? "isro/relief-3k.webp" : "isro/relief-2k.webp", false)];
     const mat = new THREE.ShaderMaterial({ uniforms: { uMap: { value: maps[0] }, uRelief: { value: maps[1] }, uSun: { value: sun } }, vertexShader: vertex, fragmentShader: fragment });
     const globe = new THREE.Mesh(new THREE.SphereGeometry(radius, 160, 96), mat);
@@ -70,7 +66,7 @@ export function buildMoon(renderer: THREE.WebGLRenderer, radius: number, sun: TH
     globe.rotation.y = Math.PI;
     return {
         group: new THREE.Group().add(globe),
-        ready: () => loaded,
+        ready,
         dispose: () => maps.forEach((m) => m.dispose()),
     };
 }

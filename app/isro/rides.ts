@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { glowTexture, loadTexture, spaceEnvironment } from "@/app/arcade/space";
-import { freeKit, materials } from "./craft-parts";
+import { arrival, freeKit, materials } from "./craft-parts";
 import { buildModule, buildRocket } from "./crafts";
 import { flat, KM, MOON, PAD, PAD_DEG, R_MOON, RAD, roundEarth, roundMoon, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
 import { buildSun } from "./landing-scene";
@@ -114,13 +114,8 @@ function buildPatch(map: THREE.Texture, [west, south, east, north]: Box, on: "ea
 export type World = { scene: THREE.Scene; stars: THREE.Object3D; hide: THREE.Object3D[]; set: (p: number, near: boolean) => void };
 
 export function buildRides(renderer: THREE.WebGLRenderer, world: World, changed: () => void) {
-    let loaded = false;
-    const loader = new THREE.TextureLoader(
-        new THREE.LoadingManager(() => {
-            loaded = true;
-            changed();
-        }),
-    );
+    const { manager, ready } = arrival(changed);
+    const loader = new THREE.TextureLoader(manager);
     const picture = (name: string) => loadTexture(renderer, loader, `isro/${name}.webp`);
     const suns = RIDES.map((d) => (d.round === "earth" ? sunAtEarth(d.p) : sunAtMoon(d.p)).normalize());
     const patches: [number, THREE.Mesh][] = [
@@ -182,7 +177,7 @@ export function buildRides(renderer: THREE.WebGLRenderer, world: World, changed:
     };
 
     return {
-        ready: () => loaded,
+        ready,
         resize(width: number, height: number) {
             [w, h] = [width, height];
         },

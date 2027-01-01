@@ -111,6 +111,15 @@ export function pointOfLight(scene: THREE.Scene, map: THREE.Texture, color: numb
     scene.add(s);
     return s;
 }
+/** A loading manager, whether all of it is in, and `changed` called when it is. */
+export function arrival(changed: () => void) {
+    let loaded = false;
+    const manager = new THREE.LoadingManager(() => {
+        loaded = true;
+        changed();
+    });
+    return { manager, ready: () => loaded };
+}
 export function rod(a: V3, b: V3, thick: number, mat: THREE.Material) {
     const [from, to] = [v(a), v(b)];
     const m = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, from.distanceTo(to), 12), mat);
