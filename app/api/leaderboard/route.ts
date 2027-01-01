@@ -129,12 +129,13 @@ async function hashIp(ip: string): Promise<string> {
     .join("");
 }
 
-const EMPTY: Stored = { boards: {}, recent: [] };
+// (a new one each time: a post changes what it was given)
+const empty = (): Stored => ({ boards: {}, recent: [] });
 
 async function read(): Promise<Stored> {
-  if (MEMORY) return structuredClone(memory ?? EMPTY);
+  if (MEMORY) return structuredClone(memory ?? empty());
   const raw = await readFile(GIST_FILE);
-  if (!raw) return EMPTY;
+  if (!raw) return empty();
   try {
     const parsed = JSON.parse(raw);
     return {
@@ -142,7 +143,7 @@ async function read(): Promise<Stored> {
       recent: Array.isArray(parsed?.recent) ? parsed.recent : [],
     };
   } catch {
-    return EMPTY;
+    return empty();
   }
 }
 
