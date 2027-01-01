@@ -411,8 +411,7 @@ export function Life({ tint }: { tint: string }) {
             }
             ctx.globalAlpha = 1;
         };
-        seed();
-        draw();
+        // (the observer calls as soon as it watches, so that draws the first board)
         const ro = new ResizeObserver(() => {
             seed();
             draw();
