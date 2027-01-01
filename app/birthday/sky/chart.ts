@@ -78,7 +78,7 @@ export function shade(g: CanvasRenderingContext2D, { x, y, r }: { x: number; y: 
 }
 
 /** Which way the Sun is from something, on the screen. */
-export function sunward(t: Thing, sun: V3, basis: Basis) {
+function sunward(t: Thing, sun: V3, basis: Basis) {
     const k = t.v[0] * sun[0] + t.v[1] * sun[1] + t.v[2] * sun[2];
     return wayTo([sun[0] - t.v[0] * k, sun[1] - t.v[1] * k, sun[2] - t.v[2] * k], basis);
 }
@@ -136,27 +136,6 @@ export function drawRing({ g, view }: Chart, { ring }: Marks) {
         g.arc(x, y, r, a + gap / 2, a + Math.PI / 2 - gap / 2);
         g.stroke();
     }
-}
-
-/** Which way to turn to what's being looked for, on the ring's edge, and how far. */
-export function drawArrow(c: Chart, t: Thing) {
-    const { g, view } = c;
-    const off = apart(t.v, c.basis.ahead);
-    if (off < 7) return;
-    const way = wayTo(t.v, c.basis);
-    g.save();
-    g.translate(view.w / 2 + Math.cos(way) * 74, view.h / 2 + Math.sin(way) * 74);
-    g.rotate(way);
-    g.fillStyle = "#fbbf24";
-    g.beginPath();
-    g.moveTo(17, 0);
-    g.lineTo(-6, -11);
-    g.lineTo(-1, 0);
-    g.lineTo(-6, 11);
-    g.fill();
-    g.restore();
-    g.textAlign = "center";
-    write(c, `${t.id} · ${Math.round(off)}°`, view.w / 2, view.h / 2 + (Math.sin(way) > 0.2 ? -66 : 80), { size: 14, colour: "#fde68a", weight: 600 });
 }
 
 /** What's in the ring: the nearest thing to the middle, stars giving way to the rest. */
