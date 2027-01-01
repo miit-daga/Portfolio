@@ -6172,13 +6172,11 @@
                     break;
 
                 default:
-                    if(command.trim() !== '') {
-                        SoundFX.error();
-                        await typeRaw(`<span class="error-text">Command not found: ${escapeHtml(command)}. Type 'help' for a list of available commands.</span>`);
-                        const suggestion = closestCommand(cmd);
-                        if (suggestion) {
-                            await typeRaw(`Did you mean '<span class="nav-link" onclick="runCommandFromClick('${suggestion}')">${suggestion}</span>'?`);
-                        }
+                    SoundFX.error();
+                    await typeRaw(`<span class="error-text">Command not found: ${escapeHtml(command)}. Type 'help' for a list of available commands.</span>`);
+                    const suggestion = closestCommand(cmd);
+                    if (suggestion) {
+                        await typeRaw(`Did you mean '<span class="nav-link" onclick="runCommandFromClick('${suggestion}')">${suggestion}</span>'?`);
                     }
             }
         }
