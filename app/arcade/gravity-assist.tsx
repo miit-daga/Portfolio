@@ -1172,7 +1172,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                 return;
             }
             // (Enter or Space on a button is that button's, not a launch)
-            if ((phase === "menu" || phase === "done" || phase === "edit") && (k === " " || k === "enter") && (e.target as HTMLElement | null)?.closest?.("button, a")) return;
+            if (phase !== "flying" && phase !== "film" && (k === " " || k === "enter") && (e.target as HTMLElement | null)?.closest?.("button, a")) return;
             if (k === "p" && phase === "flying" && !e.repeat) return pause.toggle();
             if (pause.held()) {
                 if (k === " " || k === "enter") {
@@ -1529,7 +1529,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     };
     if (noGl) return <NoWebGL onExit={onExit} title="Gravity Assist" />;
     return (
-        <div className="fixed inset-0 z-50 bg-black text-white">
+        // (a button clicked while aiming gives up the focus, so Space and Enter still launch)
+        <div className="fixed inset-0 z-50 bg-black text-white" onClickCapture={(e) => e.detail && hud.phase === "aim" && (e.target as HTMLElement).closest("button")?.blur()}>
             <div ref={mount} className={`absolute inset-0 transition-opacity duration-700 ${loaded && mapsIn ? "opacity-100" : "opacity-0"}`} aria-label="Gravity Assist: a 3D game" role="application" />
             {/* the pull's power, by the finger */}
             <div
