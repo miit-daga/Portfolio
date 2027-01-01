@@ -130,7 +130,7 @@ export const HoverEffectPublications = ({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 py-10">
+    <div className="grid grid-cols-1 md:grid-cols-2 py-10">
       {items.map((item, idx) => {
         const isLastItem = idx === items.length - 1;
         const isLonelyItem = isLastItem && items.length % 2 === 1;
@@ -236,7 +236,7 @@ const TiltCard = ({
         {/* With a DOI the whole card is covered by a link (rendered below), so
             the card itself lets clicks fall through to it; only the abstract
             toggle opts back in. */}
-        <Card className={cn("w-full h-full", hasValidLink && "pointer-events-none")} isHovered={hoveredIndex === idx} variant="paper" chart={item.title}>
+        <Card className="w-full h-full" isHovered={hoveredIndex === idx} variant="paper" chart={item.title}>
           {/* For the command palette's search (command-menu.tsx): the full
               abstract and summary, whichever is on screen */}
           <span hidden data-search={`${item.venue ?? ""} ${item.description} ${item.tldr ?? ""} ${isPatent ? "patent published filed" : "peer reviewed scopus indexed journal paper research"}`} />
@@ -350,8 +350,8 @@ const TiltCard = ({
 
   const wrapperClass = cn(
     "relative group block p-2 h-full",
-    isLonelyItem ? "md:w-1/2 lg:w-1/2" : "w-full",
-    isLonelyItem && "md:col-span-2 md:justify-self-center lg:col-span-2 lg:justify-self-center"
+    isLonelyItem ? "md:w-1/2" : "w-full",
+    isLonelyItem && "md:col-span-2 md:justify-self-center"
   );
 
   return (

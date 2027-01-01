@@ -120,7 +120,7 @@ const TiltCard = ({
   } else if (wide) {
     itemResponsiveBasisClasses = ["basis-full"];
   } else {
-    itemResponsiveBasisClasses = ["basis-full", "md:basis-1/2", "lg:basis-1/2"];
+    itemResponsiveBasisClasses = ["basis-full", "md:basis-1/2"];
   }
   // min-w-0: a flex item's minimum width defaults to its content's, so one
   // card with a long unbreakable line grew past its third and wrapped alone

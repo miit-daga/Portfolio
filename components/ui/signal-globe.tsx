@@ -1673,7 +1673,7 @@ function HomeCard({
                     </span>
                 </div>
 
-                <div className="mt-1.5 space-y-0 px-0.5 text-[11px] sm:text-[9.5px] leading-snug text-neutral-400">
+                <div className="mt-1.5 px-0.5 text-[11px] sm:text-[9.5px] leading-snug text-neutral-400">
                     {!place.kolkata && clock && (
                         <p>
                             <span className="text-neutral-100">{localClock(clock)}</span> · your time
