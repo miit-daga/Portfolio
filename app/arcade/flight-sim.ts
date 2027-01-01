@@ -101,7 +101,6 @@ export type FlightEvent = { kind: "hit"; neo: number | null } | { kind: "ring"; 
 
 export type Flight = {
     rnd: () => number;
-    daily: boolean;
     neos: RunNeo[];
     step: number;
     over: boolean;
@@ -268,7 +267,6 @@ export function newFlight(seed: number, day: string | null, neos: RunNeo[], cour
     }
     const f: Flight = {
         rnd: seededRandom(race ? `flight-race-field:${race.course}` : day ? `flight:${day}` : `flight:open:${seed >>> 0}`),
-        daily: !!day,
         neos: day ? neos.slice(0, 8) : [],
         step: 0,
         over: false,
@@ -506,7 +504,7 @@ export function stepFlight(f: Flight, input: number[] | null): FlightEvent[] {
         // more often as the flight goes on, and at speed
         f.pathTimer = f.race ? 2.4 : Math.max(0.9, 2.6 - f.time / 60) * Math.sqrt(CRUISE / Math.max(f.speed, SLOW));
     }
-    if (f.daily && f.neoNext < f.neos.length) {
+    if (f.neoNext < f.neos.length) {
         f.neoTimer -= dt;
         if (f.neoTimer <= 0) {
             const i = f.neoNext;
