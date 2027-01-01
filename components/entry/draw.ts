@@ -1,6 +1,7 @@
 // The entry screen's drawing (entry/sky.ts runs it): the stars, the black they're in, the
 // opening cut in it, its bright rim, and the Big Bang's sparks.
 
+import { cubicBezier } from "framer-motion"
 import { BANG_AT, COLLAPSE_MS, PORTHOLE_MS, RING_MS } from "./times"
 
 export type Point = { x: number; y: number }
@@ -17,21 +18,8 @@ const SPARKS = Array.from({ length: 34 }, (_, i) => {
     return { a, d: 0.35 + ((i * 53) % 40) / 100, r: (2 + ((i * 29) % 4)) / 2, c: i % 3 === 0 ? "#bfe3f5" : i % 3 === 1 ? "#99f6e4" : "#ffffff", delay: ((i * 17) % 10) * 10 }
 })
 
-/** The curve CSS calls cubic-bezier(x1, y1, x2, y2). */
-function bezier(x1: number, y1: number, x2: number, y2: number) {
-    const at = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
-    return (x: number) => {
-        let [lo, hi] = [0, 1]
-        for (let i = 0; i < 18; i++) {
-            const mid = (lo + hi) / 2
-            if (at(x1, x2, mid) < x) lo = mid
-            else hi = mid
-        }
-        return at(y1, y2, (lo + hi) / 2)
-    }
-}
-const THROUGH = bezier(0.7, 0, 0.2, 1)
-const BURST = bezier(0.16, 1, 0.3, 1)
+const THROUGH = cubicBezier(0.7, 0, 0.2, 1)
+const BURST = cubicBezier(0.16, 1, 0.3, 1)
 const within = (v: number) => Math.min(1, Math.max(0, v))
 
 function newStar(s: Star) {
