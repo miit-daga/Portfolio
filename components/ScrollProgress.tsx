@@ -295,7 +295,6 @@ export const ScrollProgress = () => {
                 />
             </div>
 
-            {/* Arrival burst */}
             {burstKey > 0 && !shouldReduceMotion && <ArrivalBurst key={`burst-${burstKey}`} />}
 
             {/* Trailing sparks */}
