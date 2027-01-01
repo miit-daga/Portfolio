@@ -55,6 +55,7 @@ export function useDescent(stops: Stop[]) {
             // (at once: the site's own smooth scrolling would trail behind)
             window.scrollTo({ top: (at.u / last) * end, behavior: AT_ONCE });
         };
+        fall.current?.kill();
         setFalling(true);
         fall.current = gsap.to(clock, { s: FALL_S, duration: (FALL_S - clock.s) / FAST, ease: "none", onUpdate: on, onComplete: stop });
     }, [at, last, stops, stop]);
