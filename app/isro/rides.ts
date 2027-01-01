@@ -38,7 +38,7 @@ type Ride = {
     /** standing upright, with the world it left behind it, `up` degrees round from the middle */
     adrift?: boolean;
 };
-export const RIDES: Ride[] = [
+const RIDES: Ride[] = [
     // three minutes and a quarter up, 115 km: the nose cone goes
     { p: 0.05, at: (r) => overEarth(mix(13.1, 13, r), mix(82.7, 83, r), 1 + mix(114, 121, r) * KM), round: "earth", rocket: true, push: 1, tip: 20, burn: 1, side: [148, 118], up: [21, 13], off: [98, 84], lens: 36, turn: 0 },
     // the third burn, 230 km up over Borneo

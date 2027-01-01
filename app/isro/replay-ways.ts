@@ -37,7 +37,7 @@ export type Now = {
 export type Way = { points: P3[]; closed: boolean; now: (t: number) => Now };
 
 const POINTS = 360;
-export const loopTime = (st: Step) => (st.kind === "cruise" ? 14 : 7 + 6 * Math.min(1, (st.orbit?.[1] ?? 0) / 150000) ** 0.6);
+const loopTime = (st: Step) => (st.kind === "cruise" ? 14 : 7 + 6 * Math.min(1, (st.orbit?.[1] ?? 0) / 150000) ** 0.6);
 
 /** Low lunar orbits (under 200 km up) differ by a few km, far under a pixel: close up, heights over the Moon are drawn this much taller. */
 export const tallness = (st: Step) => (st.scene === "moon" && st.view <= 3400 ? 6 : 1);
@@ -68,7 +68,7 @@ function round(st: Step, half: boolean, real: boolean): Way {
 }
 
 /** From the low point down to 69 degrees south, and stopped. */
-export const LANDS_IN = 26;
+const LANDS_IN = 26;
 function landing(st: Step): Way {
     const R = RADIUS.moon;
     const top = st.orbit![0] * tallness(st);
