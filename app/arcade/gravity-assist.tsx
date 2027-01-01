@@ -20,7 +20,7 @@ import { makeQuality } from "./quality";
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
 import { PLANET_AIR, PLANET_MAPS, noiseGlsl, alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, rush, startSharpening, warm } from "./space";
 import { SUN_VERT, diskFrag, photonRing } from "./worlds";
-import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe } from "./assist-sim";
+import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe, type Section } from "./assist-sim";
 
 // Gravity Assist: send a probe from Earth to another world, bending its path
 // round the planets on the way. Drag back from anywhere to aim (the further,
@@ -99,10 +99,9 @@ function loadProgress(): number[] {
 const SECTIONS = [
     { id: "solar", title: "Solar system" },
     { id: "deep", title: "Deep space" },
-] as const;
-type SectionId = (typeof SECTIONS)[number]["id"];
-const sectionOf = (i: number): SectionId => LEVELS[i]?.section ?? "solar";
-const inSection = (id: SectionId) => LEVELS.map((_, i) => i).filter((i) => sectionOf(i) === id);
+] as const satisfies readonly { id: Section; title: string }[];
+const sectionOf = (i: number): Section => LEVELS[i]?.section ?? "solar";
+const inSection = (id: Section) => LEVELS.map((_, i) => i).filter((i) => sectionOf(i) === id);
 /** Where mission i sits in its section (1-based), and how many the section has. */
 const placeOf = (i: number) => {
     const list = inSection(sectionOf(i));
@@ -1479,7 +1478,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     const filming = hud.phase === "film";
     const pick = draft.pieces[draft.picked];
     const place = placeOf(Math.max(0, hud.level));
-    const [tab, setTab] = useState<SectionId>("solar");
+    const [tab, setTab] = useState<Section>("solar");
     const reduce = useReducedMotion();
     // (the menu shows the section of the mission picked)
     useEffect(() => {
