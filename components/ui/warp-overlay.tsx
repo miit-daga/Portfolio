@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
+import { SECTIONS } from "@/constants/sections";
 
 // Brief hyperspace streak whenever the user warps between sections (navbar /
 // command palette). Listens for a window "warp-jump" CustomEvent and runs a
@@ -10,7 +11,7 @@ type WarpStar = { x: number; y: number; z: number; pz: number; color: string };
 const COLORS = ["#ffffff", "#ffffff", "#99f6e4", "#bfe3f5"];
 
 // Page sections in order; "" is the hero (top of page)
-const SECTION_IDS = ["", "about-me", "workex", "education", "skills-achievements", "projects", "publications", "contact"];
+const SECTION_IDS = ["", ...SECTIONS.map((s) => s.id)];
 const MIN_SECTIONS_FOR_WARP = 2;
 
 // Dispatch a warp only when the jump skips several sections, not for hops to a
