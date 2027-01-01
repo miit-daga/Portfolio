@@ -720,16 +720,21 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             challengeFreeze = true;
             // their whole course, in gold
             const p = launch(lvl, c.angle, c.power, c.t);
-            const pts: number[] = [p.x, 0.06, -p.y];
-            let k = 0;
-            while (p.state === "flying") {
-                step(lvl, p);
-                if (++k % 3 === 0) pts.push(p.x, 0.06, -p.y);
-            }
+            const pts = course(lvl, p, 0.06);
             pts.push(p.x, 0.06, -p.y);
             if (pts.length >= 6) challengeLine = makeLine(pts, challengeMat);
             begin();
             return null;
+        };
+        // a flight's course as a line's points, every third step, at this height
+        const course = (l: Level, p: Probe, y: number, until = Infinity) => {
+            const pts = [p.x, y, -p.y];
+            let k = 0;
+            while (p.state === "flying" && p.flight < until) {
+                step(l, p);
+                if (++k % 3 === 0) pts.push(p.x, y, -p.y);
+            }
+            return pts;
         };
         const finish = () => {
             const p = probe!;
@@ -999,20 +1004,14 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         pi = 0;
                         ai++;
                     }
-                    if (fly(level, a, pw, at).state !== "arrived") continue;
+                    const won = fly(level, a, pw, at);
+                    if (won.state !== "arrived") continue;
                     angle = a;
                     power = pw;
                     hintUsed = true;
                     hint = "shown";
                     // the first 40% of its course
-                    const p = launch(level, a, pw, at);
-                    const pts: number[] = [p.x, 0.07, -p.y];
-                    const whole = fly(level, a, pw, at).flight;
-                    let k = 0;
-                    while (p.state === "flying" && p.flight < whole * 0.4) {
-                        step(level, p);
-                        if (++k % 3 === 0) pts.push(p.x, 0.07, -p.y);
-                    }
+                    const pts = course(level, launch(level, a, pw, at), 0.07, won.flight * 0.4);
                     if (pts.length >= 6) hintLine = makeLine(pts, hintMat);
                     pushHud();
                     return;
