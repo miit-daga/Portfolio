@@ -6,7 +6,9 @@ export const metadata: Metadata = {
     title: "Terms of use",
     description: "The terms for using miitdaga.in: a free personal portfolio with games, a guestbook and an AI assistant.",
     alternates: { canonical: "/terms" },
-    openGraph: { url: "/terms", title: "Terms of use · Miit Daga", description: "The terms for using miitdaga.in." },
+    // (setting either replaces the site's own whole, so the picture is named again)
+    openGraph: { url: "/terms", title: "Terms of use · Miit Daga", description: "The terms for using miitdaga.in.", images: ["/opengraph-image.jpg"] },
+    twitter: { card: "summary_large_image", creator: "@miit_daga", title: "Terms of use · Miit Daga", description: "The terms for using miitdaga.in.", images: ["/opengraph-image.jpg"] },
 };
 
 export default function TermsPage() {

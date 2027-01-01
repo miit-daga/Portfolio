@@ -7,11 +7,9 @@ export const metadata: Metadata = {
     title: "Engineering log",
     description: "Short write-ups of problems solved building this site: replayed scores, a free-model fallback chain, deploying old versions, predicting ISS passes.",
     alternates: { canonical: "/log" },
-    openGraph: {
-        url: "/log",
-        title: "Engineering log · Miit Daga",
-        description: "Short write-ups of problems solved building this site.",
-    },
+    // (setting either replaces the site's own whole, so the picture is named again)
+    openGraph: { url: "/log", title: "Engineering log · Miit Daga", description: "Short write-ups of problems solved building this site.", images: ["/opengraph-image.jpg"] },
+    twitter: { card: "summary_large_image", creator: "@miit_daga", title: "Engineering log · Miit Daga", description: "Short write-ups of problems solved building this site.", images: ["/opengraph-image.jpg"] },
 };
 
 const date = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
