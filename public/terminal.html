@@ -6602,12 +6602,13 @@
                 setLine(v.slice(0, start) + v.slice(c), start);
                 return true;
             }
-            if (alt && (e.key === 'ArrowLeft' || e.key === 'b')) {
+            // (the physical key: Option on a Mac turns B and F into symbols)
+            if (alt && !ctrl && (e.key === 'ArrowLeft' || e.code === 'KeyB')) {
                 e.preventDefault();
                 inputLine.setSelectionRange(wordStart(v, c), wordStart(v, c));
                 return true;
             }
-            if (alt && (e.key === 'ArrowRight' || e.key === 'f')) {
+            if (alt && !ctrl && (e.key === 'ArrowRight' || e.code === 'KeyF')) {
                 e.preventDefault();
                 inputLine.setSelectionRange(wordEnd(v, c), wordEnd(v, c));
                 return true;
