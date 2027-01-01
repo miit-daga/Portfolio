@@ -11,7 +11,8 @@ import { cityOf } from "@/lib/visitor-city";
 // contact globe uses): no IP, nothing that outlives the visit.
 //
 // One Redis hash of tab to {section, city, country, time}; a check-in is two
-// or three commands. Off the live site (local development) it's kept in
+// or three commands, mostly two: the hash's expiry is set afresh now and then,
+// not at every ping. Off the live site (local development) it's kept in
 // memory instead, so a test tab never shows up for real visitors.
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,10 @@ const MAX_TABS = 1000; // aboard at once: past it new ones aren't kept
 const PLACES = new Set(["hero", ...SECTIONS.map((s) => s.id as string)]);
 const MEMORY = process.env.NODE_ENV !== "production" || !hasKv();
 const mem = new Map<string, string>();
+// (the whole hash goes an hour after its expiry was last set: nothing outlives a visit)
+const KEEP_S = 3600;
+const RENEW_MS = 10 * 60_000;
+let renewed = 0; // when this instance last set it
 
 type Entry = { s: string; c: string | null; k: string | null; t: number };
 export type Explorer = { section: string; city: string | null; country: string | null };
@@ -70,12 +75,16 @@ export async function POST(req: Request) {
             mem.set(id, JSON.stringify(me));
             all = Object.fromEntries(mem);
         } else {
-            const [, flat] = await kvPipeline<string[]>([
+            const due = now - renewed >= RENEW_MS;
+            const [added, flat] = await kvPipeline<unknown>([
                 ["HSET", KEY, id, JSON.stringify(me)],
                 ["HGETALL", KEY],
-                ["EXPIRE", KEY, 3600],
+                ...(due ? [["EXPIRE", KEY, KEEP_S]] : []),
             ]);
-            all = byTab(flat);
+            // (a tab new to the hash may have just made it, and a new one has no expiry yet)
+            if (!due && Number(added) > 0) await kvPipeline([["EXPIRE", KEY, KEEP_S]]);
+            if (due) renewed = now;
+            all = byTab(flat as string[]);
         }
     } catch {
         return NextResponse.json({ explorers: [] });
