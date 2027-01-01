@@ -19,6 +19,7 @@ import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseCon
 import { makeQuality } from "./quality";
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
 import { noiseGlsl, alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, rush, startSharpening, warm } from "./space";
+import { SUN_VERT, diskFrag, photonRing } from "./worlds";
 import { KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe } from "./assist-sim";
 
 // Gravity Assist: send a probe from Earth to another world, bending its path
@@ -145,36 +146,6 @@ const airFrag = /* glsl */ `
         float dens = exp(-h / (uR * 0.05));
         float s = dot(normalize(p - uCenter), normalize(uSun - uCenter));
         gl_FragColor = vec4(uColour.rgb * dens * smoothstep(-0.35, 0.25, s) * uColour.a * 1.4, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-    }`;
-// A black hole's accretion disk: gas swirling in, faster toward the middle,
-// white-hot at its inner edge and cooling to orange, and brighter on the side
-// coming toward you (the pattern is read round a circle, so it has no seam)
-const diskFrag = /* glsl */ `
-    uniform float uTime;
-    uniform float uIn;
-    uniform float uOut;
-    varying vec2 vP;
-    float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float n2(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
-    }
-    void main() {
-        float r = length(vP);
-        float t = clamp((r - uIn) / (uOut - uIn), 0.0, 1.0);
-        float a = atan(vP.y, vP.x);
-        float turn = a - uTime * (0.9 / (0.25 + t));
-        vec2 c = vec2(cos(turn), sin(turn));
-        float streak = n2(c * 3.0 + r * 1.4) * 0.6 + n2(c * 7.0 + r * 3.1) * 0.4;
-        float heat = pow(1.0 - t, 2.2);
-        vec3 col = mix(vec3(1.0, 0.33, 0.05), vec3(1.0, 0.93, 0.78), heat);
-        float doppler = 0.5 + 0.5 * sin(a + 0.7);
-        float edge = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.7, 1.0, t));
-        gl_FragColor = vec4(col * (0.18 + heat * 1.2) * (0.35 + streak) * (0.12 + doppler * 1.25) * edge, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
     }`;
@@ -342,23 +313,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const glowWarm = glowTexture("rgba(255,190,110,1)", "rgba(255,110,20,0)");
         const glowProbe = glowTexture("rgba(220,245,255,1)", "rgba(120,200,255,0)");
         const glowBang = glowTexture("rgba(255,230,190,1)", "rgba(255,110,40,0)");
-        // a black hole's photon ring: light bent all the way round, a thin bright circle
-        const photonRing = (() => {
-            const c = document.createElement("canvas");
-            c.width = c.height = 256;
-            const g = c.getContext("2d")!;
-            const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-            grad.addColorStop(0, "rgba(0,0,0,0)");
-            grad.addColorStop(0.6, "rgba(0,0,0,0)");
-            grad.addColorStop(0.69, "rgba(255,236,200,0.95)");
-            grad.addColorStop(0.75, "rgba(255,160,70,0.45)");
-            grad.addColorStop(1, "rgba(255,120,40,0)");
-            g.fillStyle = grad;
-            g.fillRect(0, 0, 256, 256);
-            const t = new THREE.CanvasTexture(c);
-            t.colorSpace = THREE.SRGBColorSpace;
-            return t;
-        })();
+        const ringGlow = photonRing();
         const rockGeos = [5, 17, 29, 43].map(rockGeometry);
         const rockMat = rockMaterial();
         const planetGeo = new THREE.SphereGeometry(1, 96, 48);
@@ -427,7 +382,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                     const inner = b.r * 1.35;
                     const outer = b.r * 3.8;
                     s.hot = new THREE.ShaderMaterial({
-                        uniforms: { uTime: { value: 0 }, uIn: { value: inner }, uOut: { value: outer } },
+                        uniforms: { uTime: { value: 0 }, uAlpha: { value: 1 }, uIn: { value: inner }, uOut: { value: outer } },
                         vertexShader: "varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
                         fragmentShader: diskFrag,
                         transparent: true,
@@ -438,7 +393,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                     const disk = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 160, 6), s.hot);
                     disk.rotation.x = -Math.PI / 2;
                     group.add(disk);
-                    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: photonRing, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+                    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringGlow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
                     ring.scale.setScalar(b.r * 3.6);
                     group.add(ring);
                 } else if (b.kind === "sun") {
@@ -446,7 +401,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         planetGeo,
                         new THREE.ShaderMaterial({
                             uniforms: { uTime: { value: 0 } },
-                            vertexShader: "varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+                            vertexShader: SUN_VERT,
                             fragmentShader: sunFrag,
                         }),
                     );
@@ -1511,7 +1466,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             });
             [trailMat, ghostMat, aimMat, hintMat, challengeMat, rockMat].forEach((m) => m.dispose());
             [planetGeo, airGeo, ...rockGeos].forEach((g) => g.dispose());
-            [...maps.values(), ringTex, glowWarm, glowProbe, glowBang, photonRing, sky].forEach((x) => x.dispose());
+            [...maps.values(), ringTex, glowWarm, glowProbe, glowBang, ringGlow, sky].forEach((x) => x.dispose());
             renderer.dispose();
             renderer.domElement.remove();
         };

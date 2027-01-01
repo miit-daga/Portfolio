@@ -128,13 +128,14 @@ export function buildWorld(renderer: THREE.WebGLRenderer, key: WorldKey, radius:
 export type World = ReturnType<typeof buildWorld>;
 
 // ---- the last two stops: the Sun, and a black hole --------------------------
-// Their looks are Gravity Assist's (its shaders, copied, so that game is left
-// as it is), with a fade in and out for the tour.
+// Their looks are Gravity Assist's (its disk and photon ring are these; its
+// Sun is drawn its own way, without the close-up), with a fade in and out for
+// the tour.
 
 // A black hole's accretion disk: gas swirling in, faster toward the middle,
 // white-hot at its inner edge and cooling to orange, and brighter on the side
 // coming toward you (the pattern is read round a circle, so it has no seam)
-const diskFrag = /* glsl */ `
+export const diskFrag = /* glsl */ `
     uniform float uTime;
     uniform float uAlpha;
     uniform float uIn;
@@ -187,7 +188,7 @@ const sunFrag = /* glsl */ `
         #include <colorspace_fragment>
     }`;
 
-const SUN_VERT = "varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
+export const SUN_VERT = "varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
 
 /** The Sun, `radius` across: churning granules, its glow, and the corona beyond. */
 export function buildSun(radius: number) {
@@ -236,6 +237,24 @@ export function buildSun(radius: number) {
     };
 }
 
+/** A black hole's photon ring: light bent all the way round, a thin bright circle. */
+export function photonRing() {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d")!;
+    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(0.6, "rgba(0,0,0,0)");
+    grad.addColorStop(0.69, "rgba(255,236,200,0.95)");
+    grad.addColorStop(0.75, "rgba(255,160,70,0.45)");
+    grad.addColorStop(1, "rgba(255,120,40,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+}
+
 /** A black hole: its shadow `radius` across, the accretion disk round it, and its photon ring. */
 export function buildBlackHole(radius: number) {
     const group = new THREE.Group();
@@ -257,20 +276,7 @@ export function buildBlackHole(radius: number) {
     const disk = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 180, 8), hot);
     disk.rotation.x = -Math.PI / 2 + 0.35;
     group.add(disk);
-    // light bent all the way round: a thin bright circle round the shadow
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const g = c.getContext("2d")!;
-    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(0.6, "rgba(0,0,0,0)");
-    grad.addColorStop(0.69, "rgba(255,236,200,0.95)");
-    grad.addColorStop(0.75, "rgba(255,160,70,0.45)");
-    grad.addColorStop(1, "rgba(255,120,40,0)");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 256, 256);
-    const ringTex = new THREE.CanvasTexture(c);
-    ringTex.colorSpace = THREE.SRGBColorSpace;
+    const ringTex = photonRing();
     const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
     ring.scale.setScalar(radius * 3.6);
     group.add(ring);
