@@ -118,5 +118,5 @@ export function useThrough(e: Eclipse | null, /** the same one from somewhere el
         film.current = line;
         setPlaying(true);
     };
-    return { share, playing, play, drag, open };
+    return { share, playing, play, drag };
 }
