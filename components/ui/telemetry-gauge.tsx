@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
 
 // Circular count-up gauge. Extracted from Stats so Education can reuse the same
@@ -43,6 +43,55 @@ export function useGaugeProgress(index: number) {
     return { ref, progress };
 }
 
+/** What the two gauges share: the dial, the number in its middle, and the words under it. The dial's drawing is theirs. */
+export function GaugeFrame({
+    ref,
+    svgClass,
+    number,
+    accent,
+    caption,
+    label,
+    children,
+}: {
+    ref: Ref<HTMLDivElement>;
+    svgClass: string;
+    number: ReactNode;
+    accent: GaugeAccent;
+    caption?: string;
+    label: string;
+    children: ReactNode;
+}) {
+    const rgb = accent.rgb.join(",");
+    return (
+        <div ref={ref} className="group flex flex-col items-center text-center">
+            <div className="relative h-28 w-28 transition-transform duration-300 group-hover:scale-[1.04] md:h-32 md:w-32">
+                <svg viewBox="0 0 120 120" className={`h-full w-full ${svgClass}`} aria-hidden>
+                    {children}
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                    <span
+                        className="font-display text-2xl font-bold tabular-nums md:text-3xl"
+                        style={{ color: accent.hex, filter: `drop-shadow(0 0 12px rgba(${rgb},0.35))` }}
+                    >
+                        {number}
+                    </span>
+                </div>
+            </div>
+            {caption && (
+                <span
+                    className="mt-3 font-mono text-[11px] uppercase tracking-[0.3em] [text-shadow:0_1px_3px_rgba(2,6,23,0.95),0_0_10px_rgba(2,6,23,0.8)]"
+                    style={{ color: `rgba(${rgb},0.7)` }}
+                >
+                    {caption}
+                </span>
+            )}
+            <span data-sky-avoid className="mt-1 max-w-[10rem] font-mono text-[11px] uppercase leading-relaxed tracking-[0.18em] text-neutral-300 [text-shadow:0_1px_3px_rgba(2,6,23,0.95),0_0_10px_rgba(2,6,23,0.8)]">
+                {label}
+            </span>
+        </div>
+    );
+}
+
 export function TelemetryGauge({
     value,
     max,
@@ -78,71 +127,48 @@ export function TelemetryGauge({
     const rgb = accent.rgb.join(",");
 
     return (
-        <div ref={ref} className={"group flex flex-col items-center text-center"}>
-            <div className="relative h-28 w-28 transition-transform duration-300 group-hover:scale-[1.04] md:h-32 md:w-32">
-                <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
-                    <defs>
-                        <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stopColor={accent.hex} />
-                            <stop offset="100%" stopColor={accent.light} />
-                        </linearGradient>
-                    </defs>
-                    {/* a dark face, so a planet passing behind doesn't mix with the arc */}
-                    <circle cx="60" cy="60" r="56" fill="rgba(3,7,16,0.72)" />
-                    {/* Inner tick ring: 30 hairline marks */}
-                    <circle
-                        cx="60"
-                        cy="60"
-                        r="43"
-                        fill="none"
-                        stroke="rgba(255,255,255,0.13)"
-                        strokeWidth="3"
-                        strokeDasharray="1 8.01"
-                    />
-                    {/* Track */}
-                    <circle cx="60" cy="60" r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="3.5" />
-                    <circle
-                        cx="60"
-                        cy="60"
-                        r={R}
-                        fill="none"
-                        stroke={`url(#${gradientId})`}
-                        strokeWidth="3.5"
-                        strokeLinecap="round"
-                        strokeDasharray={CIRC}
-                        strokeDashoffset={CIRC * (1 - swept)}
-                        style={{ filter: `drop-shadow(0 0 5px rgba(${rgb},0.45))` }}
-                    />
-                    {swept > 0.01 && (
-                        <circle
-                            cx={tipX}
-                            cy={tipY}
-                            r="3"
-                            fill={accent.light}
-                            style={{ filter: `drop-shadow(0 0 4px rgba(${rgb},0.9))` }}
-                        />
-                    )}
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                    <span
-                        className="font-display text-2xl font-bold tabular-nums md:text-3xl"
-                        style={{ color: accent.hex, filter: `drop-shadow(0 0 12px rgba(${rgb},0.35))` }}
-                    >
-                        {(value * progress).toFixed(decimals)}
-                    </span>
-                </div>
-            </div>
-            {caption && (
-                <span
-                    className="mt-3 font-mono text-[11px] uppercase tracking-[0.3em] [text-shadow:0_1px_3px_rgba(2,6,23,0.95),0_0_10px_rgba(2,6,23,0.8)]"
-                    style={{ color: `rgba(${rgb},0.7)` }}
-                >
-                    {caption}
-                </span>
+        <GaugeFrame ref={ref} svgClass="-rotate-90" number={(value * progress).toFixed(decimals)} accent={accent} caption={caption} label={label}>
+            <defs>
+                <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor={accent.hex} />
+                    <stop offset="100%" stopColor={accent.light} />
+                </linearGradient>
+            </defs>
+            {/* a dark face, so a planet passing behind doesn't mix with the arc */}
+            <circle cx="60" cy="60" r="56" fill="rgba(3,7,16,0.72)" />
+            {/* Inner tick ring: 30 hairline marks */}
+            <circle
+                cx="60"
+                cy="60"
+                r="43"
+                fill="none"
+                stroke="rgba(255,255,255,0.13)"
+                strokeWidth="3"
+                strokeDasharray="1 8.01"
+            />
+            {/* Track */}
+            <circle cx="60" cy="60" r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="3.5" />
+            <circle
+                cx="60"
+                cy="60"
+                r={R}
+                fill="none"
+                stroke={`url(#${gradientId})`}
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeDasharray={CIRC}
+                strokeDashoffset={CIRC * (1 - swept)}
+                style={{ filter: `drop-shadow(0 0 5px rgba(${rgb},0.45))` }}
+            />
+            {swept > 0.01 && (
+                <circle
+                    cx={tipX}
+                    cy={tipY}
+                    r="3"
+                    fill={accent.light}
+                    style={{ filter: `drop-shadow(0 0 4px rgba(${rgb},0.9))` }}
+                />
             )}
-            <span data-sky-avoid className="mt-1 max-w-[10rem] font-mono text-[11px] uppercase leading-relaxed tracking-[0.18em] text-neutral-300 [text-shadow:0_1px_3px_rgba(2,6,23,0.95),0_0_10px_rgba(2,6,23,0.8)]">
-                {label}
-            </span>
-        </div>
+        </GaugeFrame>
     );
 }
