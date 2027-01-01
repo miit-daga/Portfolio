@@ -43,6 +43,7 @@ function useEarth({ date, stands, onHold }: RingProps) {
   const [at] = useState(() => ({ years: yearsOf(date.getTime()) }))
   const [years, setYears] = useState(at.years)
   const held = useRef<{ t: number; v: number } | null>(null)
+  const fling = useRef<gsap.core.Tween | null>(null)
   const put = useCallback(
     (to: number) => {
       at.years = clamp(to)
@@ -53,18 +54,27 @@ function useEarth({ date, stands, onHold }: RingProps) {
   )
   // (the view goes its own way too: rewinding, or gliding to a day)
   useEffect(() => {
-    if (held.current || gsap.isTweening(at)) return
+    if (held.current || fling.current?.isActive()) return
     at.years = yearsOf(date.getTime())
     setYears(at.years)
   }, [date, at])
-  useEffect(() => () => gsap.killTweensOf(at), [at])
+  // any press or key stops a fling, or it would carry on over whatever was chosen
+  useEffect(() => {
+    const stop = () => fling.current?.kill()
+    window.addEventListener("pointerdown", stop, true)
+    window.addEventListener("keydown", stop, true)
+    return () => {
+      stop()
+      window.removeEventListener("pointerdown", stop, true)
+      window.removeEventListener("keydown", stop, true)
+    }
+  }, [])
   const angleAt = (e: React.PointerEvent) => {
     const b = ring.current!.getBoundingClientRect()
     return (Math.atan2(b.top + b.height / 2 - e.clientY, e.clientX - b.left - b.width / 2) * 180) / Math.PI
   }
   const hand = {
     onPointerDown: (e: React.PointerEvent) => {
-      gsap.killTweensOf(at)
       e.currentTarget.setPointerCapture(e.pointerId)
       held.current = { t: e.timeStamp, v: 0 }
       put(draggedTo(at.years, angleAt(e), newYear))
@@ -81,7 +91,7 @@ function useEarth({ date, stands, onHold }: RingProps) {
       held.current = null
       if (isCalm() || e.timeStamp - t > 80 || Math.abs(v) < 0.0002) return
       const thrown = { years: at.years }
-      gsap.to(thrown, { years: clamp(at.years + v * 900), duration: 1.9, ease: "power3.out", onUpdate: () => (held.current ? undefined : put(thrown.years)) })
+      fling.current = gsap.to(thrown, { years: clamp(at.years + v * 900), duration: 1.9, ease: "power3.out", onUpdate: () => (held.current ? undefined : put(thrown.years)) })
     },
     onPointerCancel: () => (held.current = null),
     onKeyDown: (e: React.KeyboardEvent) => {
