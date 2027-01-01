@@ -43,7 +43,7 @@ export function sun(date: Date) {
 }
 
 /** How high the Sun is (degrees) where someone stands. */
-function sunElevation(latR: number, lonR: number, date: Date) {
+export function sunElevation(latR: number, lonR: number, date: Date) {
     const s = sun(date);
     const h = lonR - s.lon;
     return Math.asin(Math.sin(latR) * Math.sin(s.dec) + Math.cos(latR) * Math.cos(s.dec) * Math.cos(h)) / RAD;

@@ -6,7 +6,7 @@ import { TownField } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
 import { RADIUS, THROUGH, isLand, kmAt, landOnBothEnds, otherSide, stopsFor, whereabouts, type Stop, CORE_KM } from "@/lib/dig";
 import type { Guess } from "@/lib/guess-place";
-import { sun } from "@/lib/iss-pass";
+import { sunElevation } from "@/lib/iss-pass";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
 import { useTown } from "@/lib/use-town";
 import { useWords } from "@/lib/use-words";
@@ -29,10 +29,9 @@ const NEAR = 0.44; // of a stop either side of one, while its words are up
 /** How it is where it comes out, now: by day or night, and the hour by the Sun. */
 function thereNow(at: { lat: number; lon: number }) {
     const now = new Date();
-    const { dec, lon } = sun(now);
-    const height = Math.asin(Math.sin(at.lat * RAD) * Math.sin(dec) + Math.cos(at.lat * RAD) * Math.cos(dec) * Math.cos(at.lon * RAD - lon));
+    const height = sunElevation(at.lat * RAD, at.lon * RAD, now);
     const hour = (now.getUTCHours() + now.getUTCMinutes() / 60 + at.lon / 15 + 24) % 24;
-    return { day: Math.max(0, Math.min(1, (height / RAD + 6) / 10)), hour: Math.round(hour) % 24 };
+    return { day: Math.max(0, Math.min(1, (height + 6) / 10)), hour: Math.round(hour) % 24 };
 }
 function sayHour(h: number) {
     if (h === 0) return "midnight";
