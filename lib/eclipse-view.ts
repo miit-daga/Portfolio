@@ -49,9 +49,10 @@ export function sayCovered(share: number) {
     const n = share * 100;
     return n < 1 ? "less than 1%" : `${n > 99 ? (Math.floor(n * 10) / 10).toFixed(1) : Math.round(n)}%`;
 }
-export function sayWait(ms: number) {
+/** `otherDay`: it falls on a later date than today, where it's seen from. */
+export function sayWait(ms: number, otherDay = false) {
     const days = Math.floor(ms / 86_400_000);
-    if (days < 1) return "today";
+    if (days < 1) return otherDay && ms > 0 ? "tomorrow" : "today";
     if (days < 60) return `in ${days} ${days === 1 ? "day" : "days"}`;
     const months = Math.round(days / 30.44);
     if (months < 24) return `in ${months} months`;
