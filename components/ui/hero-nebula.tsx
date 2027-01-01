@@ -161,7 +161,8 @@ const renderFrames = (palette: SkyPalette): [string, string] | null => {
 
 // drawn once a visit, whoever asks first (hero-warm.ts, before the hero is up)
 let drawn: [string, string] | null | undefined
-export const nebulaFrames = () => (drawn ??= renderFrames(skyPalette(resolveSkyHour())))
+// (undefined: not tried yet; null: it can't be drawn here, which is kept too)
+export const nebulaFrames = () => (drawn !== undefined ? drawn : (drawn = renderFrames(skyPalette(resolveSkyHour()))))
 /** The same, drawn and unpacked ahead of time, under short addresses: a picture written out in a style is slow to read. */
 export async function warmNebula() {
   const frames = nebulaFrames()
