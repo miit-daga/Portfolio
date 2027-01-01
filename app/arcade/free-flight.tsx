@@ -6,7 +6,7 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, sfxOver, sfxScrape, sfxShield, sfxSignal, stopEngine } from "./sound";
-import { fieldSupplies, neoLabel, type Neo } from "./field";
+import { fieldSupplies, pointerLock, neoLabel, type Neo } from "./field";
 import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
 import { rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
 import { buildGhost, buildShip } from "./ship";
@@ -482,19 +482,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         // movement turns the nose. Unlocked (after Esc), the nose turns toward
         // wherever the pointer is, away from the middle of the screen.
         const cv = renderer.domElement;
-        const locked = () => document.pointerLockElement === cv;
-        const lockPointer = () => {
-            if (locked() || !cv.requestPointerLock) return;
-            try {
-                const p = cv.requestPointerLock() as unknown as Promise<void> | undefined;
-                p?.catch?.(() => {});
-            } catch {
-                /* not allowed here: steer with the pointer instead */
-            }
-        };
-        const unlockPointer = () => {
-            if (locked()) document.exitPointerLock();
-        };
+        const { locked, lockPointer, unlockPointer } = pointerLock(cv);
         lock.current = lockPointer;
         const pause = makePause({
             playing: () => phase === "playing",

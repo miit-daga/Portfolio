@@ -69,3 +69,23 @@ export function fieldSupplies(game: "run" | "flight", onNeos: (n: Neo[]) => void
         },
     };
 }
+
+/** The pointer locked to a game's canvas, so the mouse steers without leaving it. */
+export function pointerLock(cv: HTMLCanvasElement) {
+    const locked = () => document.pointerLockElement === cv;
+    return {
+        locked,
+        lockPointer() {
+            if (locked() || !cv.requestPointerLock) return;
+            try {
+                const p = cv.requestPointerLock() as unknown as Promise<void> | undefined;
+                p?.catch?.(() => {});
+            } catch {
+                /* not allowed here: steer with the pointer instead */
+            }
+        },
+        unlockPointer() {
+            if (locked()) document.exitPointerLock();
+        },
+    };
+}

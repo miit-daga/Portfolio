@@ -6,7 +6,7 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxBoost, sfxCollect, sfxHit, sfxOver, sfxFound, sfxShield, sfxSignal, sfxSmash, sfxStar, sfxWhoosh, stopEngine } from "./sound";
-import { fieldSupplies, neoLabel, type Neo } from "./field";
+import { fieldSupplies, pointerLock, neoLabel, type Neo } from "./field";
 import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
 import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
 import { encodeTape } from "./tape";
@@ -936,7 +936,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // steering can't carry it off the field or out of the window; the
         // mouse's movement moves a sight, kept inside the game, that the ship
         // heads for. Esc (the browser's) or the run ending lets it go.
-        const locked = () => document.pointerLockElement === renderer.domElement;
+        const { locked, lockPointer, unlockPointer } = pointerLock(renderer.domElement);
         const sightAt = { x: 0, y: 0 };
         const placeSight = () => {
             const s = sight.current;
@@ -944,18 +944,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             s.style.display = locked() && phase === "playing" ? "block" : "none";
             s.style.left = `${sightAt.x}px`;
             s.style.top = `${sightAt.y}px`;
-        };
-        const lockPointer = () => {
-            if (locked() || !renderer.domElement.requestPointerLock) return;
-            try {
-                const p = renderer.domElement.requestPointerLock() as unknown as Promise<void> | undefined;
-                p?.catch?.(() => {});
-            } catch {
-                /* not allowed here: steer with the pointer as before */
-            }
-        };
-        const unlockPointer = () => {
-            if (locked()) document.exitPointerLock();
         };
         const pause = makePause({
             playing: () => phase === "playing",
