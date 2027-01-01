@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { IssPassReply } from "@/app/api/iss-pass/route";
 import type { Pass } from "@/lib/iss-pass";
+import { downloadBlob } from "@/lib/download";
 
 // When the ISS will next be visible where the visitor is (app/api/iss-pass),
 // a tab of the contact section's live panel (live-from-space.tsx): a reason to step outside. Times are in
@@ -44,11 +45,7 @@ function calendar(p: Pass, city: string | null) {
         "END:VEVENT",
         "END:VCALENDAR",
     ].join("\r\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([body], { type: "text/calendar" }));
-    a.download = "iss-pass.ics";
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadBlob(new Blob([body], { type: "text/calendar" }), "iss-pass.ics");
 }
 
 export function IssPass() {

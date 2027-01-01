@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { IconAddressBook, IconCamera, IconDownload, IconPhotoUp, IconTicket, IconTrash, IconX } from "@tabler/icons-react";
 import { drawPass } from "./visitor-pass";
 import { savedCallsign } from "@/lib/guestbook";
+import { downloadBlob } from "@/lib/download";
 
 // Two actions under the crew ID card:
 //   Save contact  - a real vCard, so the details land in the visitor's phone
@@ -75,16 +76,7 @@ function buildVCard() {
     return lines.join("\r\n");
 }
 
-function download(vcard: string) {
-    const url = URL.createObjectURL(new Blob([vcard], { type: "text/vcard" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "Miit-Daga.vcf";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+const download = (vcard: string) => downloadBlob(new Blob([vcard], { type: "text/vcard" }), "Miit-Daga.vcf");
 
 export function saveContact() {
     // Usually the photo is already in (preloaded with the contact section);
