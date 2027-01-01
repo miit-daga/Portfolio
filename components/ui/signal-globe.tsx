@@ -801,7 +801,7 @@ export const SignalGlobe = () => {
             redraw.current();
             return;
         }
-        if (e.pointerType !== "mouse" || home) return;
+        if (e.pointerType !== "mouse") return;
         const p = pick(e);
         if (!p) return;
         // The ISS takes precedence when the pointer is on it
@@ -852,7 +852,7 @@ export const SignalGlobe = () => {
         if (clickTimer.current) {
             window.clearTimeout(clickTimer.current);
             clickTimer.current = null;
-            goHome(!home, "you");
+            goHome(true, "you");
             return;
         }
         clickTimer.current = window.setTimeout(() => {
@@ -913,7 +913,7 @@ export const SignalGlobe = () => {
                 <canvas
                     ref={canvasRef}
                     style={{ width: SIZE, height: SIZE, touchAction: "pan-y" }}
-                    className={`relative ${home ? "cursor-zoom-out" : "cursor-grab active:cursor-grabbing"}`}
+                    className="relative cursor-grab active:cursor-grabbing"
                     aria-label="Globe showing the signal path from your location to Kolkata, India. Drag to spin it, hover to explore, click to ping Kolkata, double-click to see your own city from orbit"
                     role="img"
                     onPointerDown={onPointerDown}
