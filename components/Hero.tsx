@@ -128,8 +128,7 @@ const Hero = () => {
   const shouldReduceMotion = useReducedMotion()
   const scrollOpacity = useTransform(scrollY, [0, 600], [1, 0])
   const opacity = shouldReduceMotion ? 1 : scrollOpacity
-  // Its loops (the portrait's float, the scroll cues, the name's glitch) rest
-  // once the hero has been scrolled well out of view
+  // The name's glitch rests once the hero has been scrolled well out of view
   const heroRef = useRef<HTMLDivElement>(null)
   // The words a phone had until now give way (ui/hero-first.tsx)
   useLayoutEffect(() => document.querySelector("[data-hero-first]")?.setAttribute("data-done", ""), [])
