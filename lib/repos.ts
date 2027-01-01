@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { Octokit } from "@octokit/core";
+import { rested } from "./kept";
 import { FEATURED, isVisible, orderByCuration, type CuratedRepo } from "@/constants/projects";
 
 // The projects, from GitHub: for the home page (app/page.tsx) and for
@@ -21,6 +22,7 @@ async function fetchRepos(): Promise<CuratedRepo[]> {
   const response = await octokit.request("GET /users/miit-daga/repos", {
     headers: { "X-GitHub-Api-Version": "2022-11-28" },
     per_page: 100, // (30 unless asked, which would drop the last by name)
+    request: { signal: AbortSignal.timeout(6000) },
   });
   const visibleRepos = (response.data as GhRepo[]).filter((repo) => isVisible(repo));
 
@@ -33,6 +35,7 @@ async function fetchRepos(): Promise<CuratedRepo[]> {
           owner: "miit-daga",
           repo: repo.name,
           headers: { "X-GitHub-Api-Version": "2022-11-28" },
+          request: { signal: AbortSignal.timeout(6000) },
         });
         languages = langResponse.data as Record<string, number>;
       } catch (error) {
@@ -59,4 +62,7 @@ async function fetchRepos(): Promise<CuratedRepo[]> {
 // busy hour could spend thousands of calls and brush the rate limit; 15 minutes
 // keeps new repos appearing the same day at a fraction of the cost. (A failure
 // to list them throws, and isn't kept.)
-export const getRepos = unstable_cache(fetchRepos, ["github-repos"], { revalidate: 900 });
+// (GitHub down or slow: not asked again for a minute)
+const stored = unstable_cache(rested(fetchRepos, 60_000), ["github-repos"], { revalidate: 900 });
+
+export const getRepos = () => stored("");

@@ -22,6 +22,9 @@ export type Omm = Record<string, string | number> & { NORAD_CAT_ID: number };
 type Kept = { at: number; sats: Omm[] };
 let memory: Kept | null = null;
 let refreshing: Promise<void> | null = null;
+let startedAt = 0;
+// (after a failed download, CelesTrak is left alone for a minute)
+let failedAt = 0;
 
 async function fetchOrbits(): Promise<Kept | null> {
     try {
@@ -41,13 +44,15 @@ async function keep(k: Kept) {
     if (hasKv()) await kv(["SET", KEY, JSON.stringify(k), "EX", KEEP_S]).catch(() => {});
 }
 
-/** One download at a time: whoever asks during it waits for the same one. */
-function refresh() {
-    return (refreshing ??= fetchOrbits()
-        .then((k) => (k ? keep(k) : undefined))
-        .finally(() => {
-            refreshing = null;
-        }));
+/** One download at a time, shared by all who want it. */
+function refresh(): Promise<void> {
+    if (!refreshing && Date.now() - failedAt > 60_000) {
+        startedAt = Date.now();
+        refreshing = fetchOrbits()
+            .then((k) => (k ? keep(k) : void (failedAt = Date.now())))
+            .finally(() => (refreshing = null));
+    }
+    return refreshing ?? Promise.resolve();
 }
 
 export async function GET() {
@@ -63,8 +68,11 @@ export async function GET() {
         }
     }
     if (!k) {
-        // nothing kept yet: this one visitor waits for the download
-        await refresh();
+        // nothing kept yet: visitors wait for the download, until it is ten
+        // seconds old (a slower one still finishes, after answering)
+        const download = refresh();
+        after(() => download);
+        await Promise.race([download, new Promise((r) => setTimeout(r, Math.max(0, startedAt + 10_000 - Date.now())))]);
         k = memory;
         if (!k) return NextResponse.json({ error: "No orbit data just now." }, { status: 503 });
     } else if (Date.now() - k.at > FRESH_MS) {

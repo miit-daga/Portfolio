@@ -9,6 +9,8 @@ const TLE_URL = "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=
 const TLE_KEY = "iss:tle";
 const TLE_MAX_AGE = 12 * 3600_000;
 let tleCache: { at: number; tle: Tle } | null = null;
+// (after a failure CelesTrak is left alone for a minute)
+let failedAt = 0;
 
 const fresh = (k: typeof tleCache) => k !== null && Date.now() - k.at < TLE_MAX_AGE;
 /** The one Redis has; null if it has none, or can't be asked. */
@@ -28,6 +30,7 @@ export async function orbit(): Promise<Tle | null> {
         if (k && (!tleCache || k.at > tleCache.at)) tleCache = k;
     }
     if (tleCache && fresh(tleCache)) return tleCache.tle;
+    if (Date.now() - failedAt < 60_000) return tleCache?.tle ?? null;
     try {
         const r = await fetch(TLE_URL, { cache: "no-store", signal: AbortSignal.timeout(6000) });
         const lines = (await r.text())
@@ -40,6 +43,7 @@ export async function orbit(): Promise<Tle | null> {
         return tleCache.tle;
     } catch {
         // CelesTrak slow or down: an older orbit is still good for days
+        failedAt = Date.now();
         return tleCache?.tle ?? null;
     }
 }
