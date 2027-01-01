@@ -15,7 +15,7 @@ const LABEL = "font-mono text-[11px] uppercase tracking-[0.25em]";
 interface EnterScreenProps {
     onAnimationComplete: () => void
     /** Called as the transition starts, so the site can render behind it and be revealed, not swapped in */
-    onReveal?: () => void
+    onReveal: () => void
     /** The entry to start on (the Big Bang after a Big Crunch); otherwise the porthole */
     variant?: "bang" | "porthole"
 }
@@ -93,7 +93,7 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
         wakeSound()
         // The site goes up behind the black, which takes the browser a few frames: the press
         // shows meanwhile, and the entry sets off once they come steadily again
-        onReveal?.()
+        onReveal()
         if (reduce) return void setTimeout(onAnimationComplete, 450)
         whenSteady(() => !!document.querySelector("[data-hero]"), go)
     }, [onAnimationComplete, onReveal, reduce, go])
