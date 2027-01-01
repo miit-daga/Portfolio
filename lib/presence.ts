@@ -83,7 +83,7 @@ export function startPresence() {
     try {
         id = sessionStorage.getItem("presence-id") ?? "";
         if (!/^[a-z0-9]{8,24}$/.test(id)) {
-            id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 16);
+            id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(36).padStart(2, "0")).join("");
             sessionStorage.setItem("presence-id", id);
         }
     } catch {
