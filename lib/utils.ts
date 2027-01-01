@@ -25,3 +25,6 @@ export const regionName = (cc: string) => {
     return cc
   }
 }
+
+/** The words as a pattern that finds just them. */
+export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")

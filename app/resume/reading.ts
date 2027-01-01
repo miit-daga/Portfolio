@@ -3,6 +3,8 @@
 // the page, for finding things on it, and its headings, entries and bullets, for
 // reading it as ordinary text on a phone (read-view.tsx).
 
+import { escapeRegExp } from "@/lib/utils";
+
 type Span = { str: string; x: number; w: number; h: number; font: string; url?: string; from: number };
 export type Line = { page: number; y: number; text: string; spans: Span[] };
 
@@ -171,5 +173,5 @@ export function hitsOf(lines: Line[], mark: RegExp, measure: (s: string) => numb
 export function findPattern(q: string): RegExp | null {
     const s = q.trim().replace(/\s+/g, " ");
     if (s.length < 2) return null;
-    return new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+"), "gi");
+    return new RegExp(escapeRegExp(s).replace(/ /g, "\\s+"), "gi");
 }
