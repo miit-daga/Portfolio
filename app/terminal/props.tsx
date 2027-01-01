@@ -408,11 +408,15 @@ export const Phone = forwardRef<
         const onDown = (e: PointerEvent) => {
             if (phoneRef.current && !phoneRef.current.contains(e.target as Node)) setApp(null);
         };
+        // (a click into the terminal's frame reaches here only as the page losing the focus)
+        const onBlur = () => document.activeElement?.tagName === "IFRAME" && setApp(null);
         window.addEventListener("keydown", onKey);
         window.addEventListener("pointerdown", onDown);
+        window.addEventListener("blur", onBlur);
         return () => {
             window.removeEventListener("keydown", onKey);
             window.removeEventListener("pointerdown", onDown);
+            window.removeEventListener("blur", onBlur);
         };
     }, [app]);
     return (
