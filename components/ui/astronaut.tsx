@@ -451,8 +451,9 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             <div
                 ref={bodyRef}
                 role="img"
-                aria-label={asleep ? "A sleeping astronaut on a tether. Click to wake him." : "A floating astronaut on a tether. Drag to toss him; throw hard to snap the cable."}
-                className="pointer-events-auto absolute left-0 top-0 h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
+                // (with motion turned down he only floats, so nothing is offered)
+                aria-label={`A ${asleep ? "sleeping" : "floating"} astronaut on a tether.${reduce ? "" : asleep ? " Click to wake him." : " Drag to toss him; throw hard to snap the cable."}`}
+                className={`pointer-events-auto absolute left-0 top-0 h-full w-full touch-none select-none ${reduce ? "" : "cursor-grab active:cursor-grabbing"}`}
                 style={{ transformOrigin: "50% 50%" }}
             >
                 <div className="relative h-full w-full transition-[filter] duration-700" style={{ filter: asleep ? "brightness(0.72) saturate(0.85)" : undefined }}>
