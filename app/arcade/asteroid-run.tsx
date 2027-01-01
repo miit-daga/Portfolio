@@ -711,7 +711,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         };
         const smooth = (x: number) => x * x * (3 - 2 * x);
         const say = (text: string) => setNote({ text, at: Date.now() });
-        const title = (name: string) => name[0].toUpperCase() + name.slice(1);
         // how far round the world: the ground under the ship, the sun on it, and the sky
         const turnWorld = (g: THREE.Object3D | null, a: number) => {
             if (g) g.rotation.x = a;
@@ -1461,13 +1460,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                     {hud.lead === 0 ? "Level with your ghost" : hud.lead > 0 ? `Ahead of your ghost by ${hud.lead.toLocaleString()}` : `Your ghost leads by ${(-hud.lead).toLocaleString()}`}
                                 </p>
                             )}
-                            <ul className="mt-3 hidden space-y-1 text-[11px] normal-case tracking-normal sm:block">
-                                {hud.goals.map((g) => (
-                                    <li key={g.id} className={g.done ? "text-emerald-300" : "text-neutral-400"}>
-                                        {g.done ? "✓" : "○"} {g.text}
-                                    </li>
-                                ))}
-                            </ul>
+                            <GoalList goals={hud.goals} list="mt-3 hidden space-y-1 text-[11px] normal-case tracking-normal sm:block" undone="text-neutral-400" />
                         </>
                     )}
                 </div>
@@ -1572,13 +1565,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                 <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">
                                     Goals <span className="text-neutral-600">{GOALS.length - hud.goalsLeft}/{GOALS.length}</span>
                                 </p>
-                                <ul className="mt-1.5 space-y-0.5 text-sm">
-                                    {hud.goals.map((g) => (
-                                        <li key={g.id} className={g.done ? "text-emerald-300" : "text-neutral-300"}>
-                                            {g.done ? "✓" : "○"} {g.text}
-                                        </li>
-                                    ))}
-                                </ul>
+                                <GoalList goals={hud.goals} list="mt-1.5 space-y-0.5 text-sm" undone="text-neutral-300" />
                             </div>
                         ) : (
                             <p className="mt-3 text-sm text-emerald-300">All {GOALS.length} goals met.</p>
@@ -1644,13 +1631,28 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
     );
 }
 
+function GoalList({ goals, list, undone }: { goals: Hud["goals"]; list: string; undone: string }) {
+    return (
+        <ul className={list}>
+            {goals.map((g) => (
+                <li key={g.id} className={g.done ? "text-emerald-300" : undone}>
+                    {g.done ? "✓" : "○"} {g.text}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+// a world's name, starting a line
+const title = (name: string) => name[0].toUpperCase() + name.slice(1);
+
 /** The journey bar: the stops in order, the way already come lit, and the ship. */
 function Journey({ leg, hidden }: { leg: number; hidden: boolean }) {
     // launch at the left, open space (after the last stop) at the right
     const x = (p: number) => `${((p + 1) / (TOUR.length + 1)) * 100}%`;
     // (from the launch, at -1, the next stop is the first)
     const next = Math.max(0, Math.min(TOUR.length, Math.ceil(leg - 0.05)));
-    const label = next >= TOUR.length ? "Deep space" : TOUR[next].key === "blackhole" ? "Black hole" : TOUR[next].name[0].toUpperCase() + TOUR[next].name.slice(1);
+    const label = next >= TOUR.length ? "Deep space" : TOUR[next].key === "blackhole" ? "Black hole" : title(TOUR[next].name);
     return (
         <div aria-hidden className={`pointer-events-none absolute bottom-[4.75rem] left-1/2 w-[min(560px,calc(100%-2.5rem))] -translate-x-1/2 transition-opacity duration-500 md:bottom-7 ${hidden ? "opacity-0" : ""}`}>
             {/* (a dark backing, to read over the Sun) */}
