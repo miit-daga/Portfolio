@@ -11,18 +11,6 @@ type DividerVariant = "constellation" | "comet" | "planet" | "nova" | "galaxy" |
 // Every divider paints in the colour of the section it leads into, so the page
 // visibly changes region as you descend. Falls back to the house teal when no
 // section is named.
-const TEAL: SectionMeta = {
-  id: "about-me",
-  label: "",
-  
-  index: null,
-  rgb: [45, 212, 191],
-  rgb2: [59, 130, 246],
-  hex: "#2dd4bf",
-  light: "#99f6e4",
-  pale: "#ccfbf1",
-}
-
 type Accent = {
   rgba: (a: number) => string
   hex: string
@@ -49,7 +37,7 @@ export const SectionDivider = ({
 }: {
   variant?: DividerVariant
   /** The section this divider introduces; drives its colour. */
-  section?: SectionId
+  section: SectionId
 }) => {
   const ref = useRef<HTMLDivElement>(null)
   const isInView = useInView(ref, { once: true, margin: "-40px" })
@@ -58,7 +46,7 @@ export const SectionDivider = ({
   // run for anyone who asked their system to reduce motion
   const reduceMotion = useReducedMotion()
   const live = useInView(ref, { margin: "200px" }) && !reduceMotion
-  const accent = toAccent(section ? getSection(section) : TEAL)
+  const accent = toAccent(getSection(section))
 
   return (
     <div ref={ref} className="relative py-6 mx-auto w-full max-w-5xl px-8 overflow-hidden">
