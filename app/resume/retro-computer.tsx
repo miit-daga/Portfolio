@@ -86,6 +86,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         setBooted(!!reduce);
         setMode("resume");
         setHelp(false);
+        setDisk(false);
     }, [power, boot, reduce]);
 
     const powerKey = () => {
@@ -106,11 +107,11 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
 
     // The drive light ticks as it reads
     useEffect(() => {
-        if (!disk) return;
+        if (!disk || !power) return;
         playDiskTick();
         const id = window.setInterval(playDiskTick, 140);
         return () => window.clearInterval(id);
-    }, [disk]);
+    }, [disk, power]);
 
     const tubeIdx = TUBES.indexOf(tube);
     const phIdx = PHOSPHORS.indexOf(phosphor);
