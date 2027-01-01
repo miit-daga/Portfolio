@@ -39,6 +39,9 @@ export async function kv<T = unknown>(cmd: Cmd): Promise<T> {
     return d.result as T;
 }
 
+/** A hash's fields and values, from the flat list HGETALL gives. */
+export const pairs = (flat: string[] | null | undefined) => (flat ?? []).flatMap((name, i, all): [string, string][] => (i % 2 ? [] : [[name, all[i + 1]]]));
+
 /** Several Redis commands in one request. */
 export async function kvPipeline<T = unknown>(cmds: Cmd[]): Promise<T[]> {
     if (!cmds.length) return [];

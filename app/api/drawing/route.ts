@@ -2,7 +2,7 @@ import { NextResponse, after } from "next/server";
 import { MOST_LINES, canBe, inksOf, isMonth, monthOf, readLine, type Line, type Sheet } from "@/lib/drawing";
 import { brake, forgive, limited, readJson, refuseUnlessAdmin } from "@/lib/guard";
 import { MAIL_ID } from "@/lib/light-mail";
-import { hasKv, kv, kvPipeline } from "@/lib/store";
+import { hasKv, kv, kvPipeline, pairs } from "@/lib/store";
 import { cityOf } from "@/lib/visitor-city";
 
 // The picture everyone draws (app/drawing, lib/drawing.ts): a sheet for each month.
@@ -22,8 +22,6 @@ const DAY_S = 86_400;
 const sheetOf = (month: string) => `drawing:${month}`;
 const say = (error: string, status: number) => NextResponse.json({ error }, { status });
 
-/** A Redis hash's names and values, from its flat list. */
-const pairs = (flat: string[] | null) => (flat ?? []).flatMap((name, i, all): [string, string][] => (i % 2 ? [] : [[name, all[i + 1]]]));
 const linesIn = (flat: string[] | null) => pairs(flat).flatMap(([, json]) => readLine(json) ?? []).sort((a, b) => a.at - b.at);
 
 export async function GET(req: Request) {

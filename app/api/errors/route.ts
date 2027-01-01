@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { brake, readJson, refuseUnlessAdmin } from "@/lib/guard";
-import { hasKv, kv, kvPipeline, LOCAL_MEMORY } from "@/lib/store";
+import { hasKv, kv, kvPipeline, LOCAL_MEMORY, pairs } from "@/lib/store";
 import { dayKey } from "@/lib/utils";
 
 // Crash reports from the site (lib/report-error.ts, and terminal.html's own), so problems show on
@@ -100,9 +100,7 @@ export async function GET(request: Request) {
         days.forEach((d, i) => {
             const flat = (res[i] as string[]) ?? [];
             if (!flat.length) return;
-            const c: Record<string, number> = {};
-            for (let k = 0; k < flat.length; k += 2) c[flat[k]] = Number(flat[k + 1]);
-            out[d] = c;
+            out[d] = Object.fromEntries(pairs(flat).map(([k, n]) => [k, Number(n)]));
         });
         const latest = ((res[days.length] as string[]) ?? []).map((e) => {
             try {

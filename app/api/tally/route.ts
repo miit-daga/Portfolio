@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { brake, readJson, refuseUnlessAdmin } from "@/lib/guard";
-import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile, LOCAL_MEMORY } from "@/lib/store";
+import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile, LOCAL_MEMORY, pairs } from "@/lib/store";
 import { dayKey } from "@/lib/utils";
 
 // A tally of the site's analytics events, kept by the site itself, for
@@ -97,9 +97,7 @@ async function read(back = KEEP_DAYS): Promise<Tally> {
         const out: Tally = { days: {} };
         rows.forEach((flat, i) => {
             if (!flat?.length) return;
-            const counts: Record<string, number> = {};
-            for (let k = 0; k < flat.length; k += 2) counts[flat[k]] = Number(flat[k + 1]);
-            out.days[days[i]] = counts;
+            out.days[days[i]] = Object.fromEntries(pairs(flat).map(([k, n]) => [k, Number(n)]));
         });
         return out;
     }

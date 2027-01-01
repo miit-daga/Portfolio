@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isCrude, plainText } from "@/lib/words";
 import { clientIp, limited, readJson, refuseUnlessAdmin, hashIp } from "@/lib/guard";
-import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile, LOCAL_MEMORY } from "@/lib/store";
+import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile, LOCAL_MEMORY, pairs } from "@/lib/store";
 import { GAMES, GAME_KEYS, isGameKey, type GameKey } from "@/constants/games";
 import { dailyMission, dayKey, isDayKey } from "@/app/arcade/assist-daily";
 import { LEVELS, fly } from "@/app/arcade/assist-sim";
@@ -185,17 +185,14 @@ function judge(board: Entry[], { game, name, score, player, ipHash }: { game: Ga
 // another. The rate limits are Redis counters with expiry, atomic too.
 const REDIS = () => hasKv() && !LOCAL_MEMORY;
 type Row = Entry & { id: string };
-const rowsOf = (flat: string[] | null): Row[] => {
-  const out: Row[] = [];
-  for (let k = 0; flat && k < flat.length; k += 2) {
+const rowsOf = (flat: string[] | null): Row[] =>
+  pairs(flat).flatMap(([id, json]) => {
     try {
-      out.push({ ...(JSON.parse(flat[k + 1]) as Entry), id: flat[k] });
+      return [{ ...(JSON.parse(json) as Entry), id }];
     } catch {
-      /* skip a damaged row */
+      return []; // (a damaged row is skipped)
     }
-  }
-  return out;
-};
+  });
 const order = (lower?: boolean) => (a: Entry, b: Entry) =>
   (lower ? a.score - b.score : b.score - a.score) || Date.parse(a.at) - Date.parse(b.at);
 async function redisBoards(keys: string[]): Promise<Row[][]> {
