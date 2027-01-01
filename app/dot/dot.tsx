@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Card, MAIN as SHAPE_MAIN, NAME, SAYS as SHAPE_SAYS, StopButton } from "@/components/ui/ride-parts";
 import { onBeat } from "@/lib/calm";
 import { asIndia, dotWidth, measure, sayWidth, stopsFor, viewAt, type Stop } from "@/lib/dot";
-import { gsap, isCalm, riseWords, useEntrance } from "@/lib/motion";
+import { isCalm, useEntrance } from "@/lib/motion";
 import { smooth } from "@/lib/utils";
 import { makeScene, type Colour } from "./scene";
 import { useDive } from "./use-dive";
+import { useWords } from "@/lib/use-words";
 
 // Into one dot of the visitor's own screen: what's on it, what it's made of, and what
 // that's made of, as far down as anyone knows.
@@ -44,22 +45,8 @@ function useScene(stops: Stop[], dot: number, { at, moving }: Pick<ReturnType<ty
     return { canvas, bar };
 }
 
-/** Puts one stop's words up, and takes the last one's down. */
-function useWords() {
-    const list = useRef<HTMLOListElement>(null);
-    const up = useRef(-1);
-    const show = (i: number) => {
-        const all = list.current?.children;
-        if (!all || up.current === i) return;
-        const [was, now, lively] = [all[up.current], all[i], isCalm() ? 0 : 1];
-        if (was) gsap.to(was, { autoAlpha: 0, y: -26 * lively, duration: 0.26 * lively, ease: "power2.in", overwrite: true });
-        if (now) gsap.fromTo(now, { autoAlpha: 0, y: 30 * lively }, { autoAlpha: 1, y: 0, duration: 0.5 * lively, delay: was ? 0.1 * lively : 0, ease: "power3.out", overwrite: true });
-        const name = now?.querySelector("[data-name]");
-        if (name && lively) riseWords(name, { each: 0.05, delay: 0.12 });
-        up.current = i;
-    };
-    return { list, show };
-}
+/** The words come and go a little quicker here than on the rides. */
+const WORDS = { off: 26, out: 0.26, from: 30, in: 0.5, after: 0.1, title: 0.12 };
 
 const LAMPS = ["Red", "Green", "Blue"] as const;
 /** The three lamps, to be turned up and down. */
@@ -99,7 +86,7 @@ export function InsideADot() {
     lit.current = colour;
     const dive = useDive(stops.length - 1);
     const { falling, go, stop } = dive;
-    const { list, show } = useWords();
+    const { list, show } = useWords(WORDS);
     const [on, setOn] = useState(0);
     const { canvas, bar } = useScene(stops, dot, dive, lit, (i) => {
         show(i);
