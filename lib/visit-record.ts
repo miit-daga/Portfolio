@@ -68,7 +68,7 @@ export function mostly(v: Visit) {
 
 // ---- the tune ----------------------------------------------------------------------
 
-export type Voice = "pad" | "keys" | "bass" | "bell";
+type Voice = "pad" | "keys" | "bass" | "bell";
 export type Note = { t: number; midi: number; long: number; loud: number; voice: Voice };
 export type Tune = { notes: Note[]; beat: number; length: number };
 

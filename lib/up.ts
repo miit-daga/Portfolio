@@ -3,7 +3,7 @@
 
 import { onMap as onWorld } from "@/lib/neighbourhood";
 
-export const RADIUS = 6371;
+const RADIUS = 6371;
 const RAD = Math.PI / 180;
 
 export type Stop = { km: number; name: string; says: string };
@@ -63,7 +63,7 @@ const TOWN_DOWN = 13; // and the town so far under it
 /** How far down from level the world's edge is, measured from straight down, in radians. */
 const edgeAt = (km: number) => Math.asin(RADIUS / (RADIUS + km));
 
-export type Eye = { km: number; /** how far from straight down the camera looks, in radians */ tilt: number; /** how far south of the town it hangs, in radians round the Earth */ back: number };
+type Eye = { km: number; /** how far from straight down the camera looks, in radians */ tilt: number; /** how far south of the town it hangs, in radians round the Earth */ back: number };
 /** Both the edge and the town in sight, while there's room for both; then straight down on the whole of it. */
 export function eyeAt(km: number): Eye {
     const edge = edgeAt(km);
@@ -85,7 +85,7 @@ export function overTown(eye: Eye, up: number) {
 // ---- the satellite pictures ----------------------------------------------------------------
 
 export const FINEST = 14;
-export const COARSEST = 6;
+const COARSEST = 6;
 export const ACROSS = 4; // tiles to a level's side
 export const LEVELS = FINEST - COARSEST + 1;
 /** Where on the flat map of the world (0 to 1 each way, from the top left) a place is. */
