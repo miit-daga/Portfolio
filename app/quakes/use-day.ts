@@ -20,7 +20,9 @@ export function useDay() {
     const light = useCallback((all: Quake[], upTo: number) => {
         const d = day.current;
         d.upTo = upTo;
-        for (; d.next < all.length && all[d.next].t <= upTo; d.next++) d.lit.set(all[d.next].id, performance.now());
+        for (; d.next < all.length && all[d.next].t <= upTo; d.next++) {
+            if (!d.lit.has(all[d.next].id)) d.lit.set(all[d.next].id, performance.now());
+        }
         setSaid((s) => (s.count === d.next && Math.abs(s.upTo - upTo) < 60_000 ? s : { upTo, count: d.next }));
     }, []);
     const stop = useCallback(() => {
