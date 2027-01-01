@@ -5,7 +5,7 @@ import { m, AnimatePresence, useReducedMotion } from "framer-motion"
 import { Porthole } from "./ui/porthole"
 import { useLean } from "./entry/lean"
 import { makeSky, whenSteady, type Sky } from "./entry/sky"
-import { openSound, playBigBang, playPorthole, wakeSound } from "./entry/sound"
+import { openSound, playBigBang, playPorthole, shutSound, wakeSound } from "./entry/sound"
 import { BANG_AT, COLLAPSE_MS } from "./entry/times"
 
 // The one style for every small label on this screen (the portal's ENTER, the
@@ -90,11 +90,14 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
         if (pressed.current) return
         pressed.current = true
         setIsTransitioning(true)
-        wakeSound()
+        if (!reduce) wakeSound()
         // The site goes up behind the black, which takes the browser a few frames: the press
         // shows meanwhile, and the entry sets off once they come steadily again
         onReveal?.()
-        if (reduce) return void setTimeout(onAnimationComplete, 450)
+        if (reduce) {
+            shutSound()
+            return void setTimeout(onAnimationComplete, 450)
+        }
         whenSteady(() => !!document.querySelector("[data-hero]"), go)
     }, [onAnimationComplete, onReveal, reduce, go])
 

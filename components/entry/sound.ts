@@ -44,6 +44,11 @@ export function wakeSound() {
         /* no sound */
     }
 }
+/** For an entry that makes no sound: nothing is left open. */
+export function shutSound() {
+    sound?.close().catch(() => {})
+    sound = null
+}
 function takeSound() {
     wakeSound()
     const a = sound
