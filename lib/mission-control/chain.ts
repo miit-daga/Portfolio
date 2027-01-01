@@ -301,7 +301,8 @@ export async function ask(system: string, user: string): Promise<Answered | null
                 const seconds = s === 429 ? (a.daily ? left : Math.min(300, Math.max(20, a.retryAfter ?? 60))) : s === "timeout" || s === "network" || s === "empty" || (typeof s === "number" && s >= 500) ? 120 : 6 * 3600;
                 rest(r, seconds, `${s}`);
                 console.warn(`mission-control: ${r.id} failed (${s}) ${a.message}`);
-                launch();
+                // (a route that mustn't run alongside waits for the other to finish)
+                if (running === 0 || routes[next]?.hedge) launch();
             });
         };
         launch();
