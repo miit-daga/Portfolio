@@ -20,6 +20,7 @@ async function fetchRepos(): Promise<CuratedRepo[]> {
   const octokit = new Octokit({ auth: process.env.GITHUB_API_TOKEN });
   const response = await octokit.request("GET /users/miit-daga/repos", {
     headers: { "X-GitHub-Api-Version": "2022-11-28" },
+    per_page: 100, // (30 unless asked, which would drop the last by name)
   });
   const visibleRepos = (response.data as GhRepo[]).filter((repo) => isVisible(repo));
 
