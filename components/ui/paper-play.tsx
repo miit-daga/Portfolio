@@ -14,14 +14,13 @@ const Say = ({ children }: { children: ReactNode }) => (
     </p>
 );
 const Note = ({ children }: { children: ReactNode }) => <p className="mt-1.5 text-center text-[11px] leading-snug text-[#93a1ad]">{children}</p>;
-const Choice = ({ on, tone, children, ...rest }: { on?: boolean; tone?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+const Choice = ({ on, children, ...rest }: { on?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button
         type="button"
         {...rest}
         className={cn(
             "min-h-9 rounded-[3px] border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9cc4e4] disabled:cursor-default",
             on ? "border-[#9cc4e4] bg-[#9cc4e4] text-[#101c2b]" : "border-[#ece3cd52] text-[#dfe3e4] enabled:hover:border-[#9cc4e4] enabled:hover:text-[#9cc4e4]",
-            tone,
         )}
     >
         {children}
