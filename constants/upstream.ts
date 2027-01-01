@@ -1,7 +1,8 @@
 // What Miit has had merged into other people's projects, newest first, and the projects by how
 // much each matters. Under the featured projects each is a sentence, with what came out before
-// struck out for what does now (components/ui/merged-upstream.tsx); a new one needs only its
-// entry here. The resumes and /brief (the first few), the GitHub profile, /bugs, the
+// struck out for what does now (components/ui/merged-upstream.tsx); a new one needs its
+// entry here, its diff in public/upstream-diffs.json, and the lists written out in
+// public/terminal.html (its `projects`, and the names `git show` takes). The resumes and /brief (the first few), the GitHub profile, /bugs, the
 // terminal's `projects` and `git show` (public/upstream-diffs.json: its diff), and Mission
 // Control's notes mention them too.
 export type Merge = {
