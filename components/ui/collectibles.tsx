@@ -96,6 +96,26 @@ export function CollectiblesProvider({ children }: { children: ReactNode }) {
         };
     }, []);
 
+    // With all of them found, saved progress is cleared on the way out, so the hunt
+    // starts fresh next time. Not before: the command menu and the footer read it
+    const done = useRef(false);
+    done.current = found.size >= TOTAL;
+    useEffect(() => {
+        const forget = () => {
+            if (!done.current) return;
+            try {
+                sessionStorage.removeItem(FRAGMENTS_STORAGE_KEY);
+            } catch {
+                /* ignore */
+            }
+        };
+        window.addEventListener("pagehide", forget);
+        return () => {
+            window.removeEventListener("pagehide", forget);
+            forget();
+        };
+    }, []);
+
     const collect = useCallback((id: string) => {
         setFound((prev) => {
             if (prev.has(id)) return prev;
@@ -208,24 +228,9 @@ export function CollectibleHUD({ isImploding = false, onCosmicReset }: { isImplo
     const { count, total, complete } = useCollectibles();
     const [showReward, setShowReward] = useState(false);
 
-    // Show the reward once on completion, and clear saved progress on the way out so
-    // the hunt starts fresh next time (no re-popup every reload). Not before: the
-    // command menu and the footer read it
+    // Show the reward once on completion
     useEffect(() => {
-        if (!complete) return;
-        setShowReward(true);
-        const forget = () => {
-            try {
-                sessionStorage.removeItem(FRAGMENTS_STORAGE_KEY);
-            } catch {
-                /* ignore */
-            }
-        };
-        window.addEventListener("pagehide", forget);
-        return () => {
-            window.removeEventListener("pagehide", forget);
-            forget();
-        };
+        if (complete) setShowReward(true);
     }, [complete]);
 
     const dismiss = () => setShowReward(false);
