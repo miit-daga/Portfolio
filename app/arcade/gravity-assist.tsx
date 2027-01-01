@@ -312,7 +312,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
 
         // The mission it opens on: where the player left off, or a challenge
         // link's. The loading screen waits for that one's planets; the other
-        // planets come right behind, then the sharper sky
+        // planets come right behind
         const first = Math.max(0, stars.findIndex((s) => s === 0));
         const code = new URLSearchParams(window.location.search).get("c");
         const linked = code ? decodeChallenge(code) : null;
