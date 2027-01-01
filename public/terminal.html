@@ -6501,7 +6501,7 @@
 
         // What the desk adds, since help lists the terminal's own commands
         async function deskHelp() {
-            const row = (c, what) => `  <span class="nav-link" onclick="runCommandFromClick('${/[<\[]/.test(c) ? c.split(' ')[0] : c}')">${escapeHtml(c.padEnd(15))}</span>${escapeHtml(what)}`;
+            const row = (c, what) => `  <span class="nav-link" onclick="runCommandFromClick('${/[<\[]/.test(c) ? c.split(' ')[0] : c}')">${escapeHtml(c.padEnd(17))}</span>${escapeHtml(what)}`;
             await typeRaw('<span class="highlight-name">THIS DESK</span>  <span class="highlight-dim">commands that work only here</span>');
             for (const line of [
                 row('selfie', 'an ASCII selfie from the webcam on the display (or click the webcam)'),
