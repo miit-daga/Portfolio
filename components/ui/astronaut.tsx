@@ -286,7 +286,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
 
         // --- Pointer: drag to toss, click to wake or wave ---
         const onDown = (e: PointerEvent) => {
-            if (mode === "return" || mode === "snapped") return;
+            if (e.button !== 0 || mode === "return" || mode === "snapped") return;
             e.preventDefault();
             body.setPointerCapture(e.pointerId);
             const r = root.getBoundingClientRect();
@@ -415,6 +415,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
         body.addEventListener("pointerdown", onDown);
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
         window.addEventListener("pointermove", onPointer, { passive: true });
         scheduleWave();
         start();
@@ -429,6 +430,7 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
             body.removeEventListener("pointerdown", onDown);
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
             window.removeEventListener("pointermove", onPointer);
             puffs.forEach((p) => p.el.remove());
         };
