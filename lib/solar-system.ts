@@ -114,7 +114,7 @@ function wide(c: CanvasRenderingContext2D, text: string) {
 
 // The planets' maps in sky/ are saved at the size they're drawn from (the games use
 // the full-size ones beside it); the Sun's, only ever drawn here, is its own size
-function loadMap(file: string, w = 512): Promise<Map> {
+function loadMap(file: string, w: number): Promise<Map> {
     return new Promise((resolve, reject) => {
         const img = new Image();
         // (decoded off the page's own thread, so it never holds up a frame)
@@ -519,7 +519,7 @@ export function createSolarSystem() {
      * Where everything is this frame; call before drawBack. `implode` (1 down to 0) pulls it all into (cx, cy).
      * `sky`: how far into the solar system view (0 to 1, eased), and where the Sun is in each view.
      */
-    const layout = (w: number, h: number, sun: SunPlace, mouse: { x: number; y: number }, implode: number, sky?: { e: number; left: SunPlace; centre: SunPlace }): SunPlace => {
+    const layout = (w: number, h: number, sun: SunPlace, mouse: { x: number; y: number }, implode: number, sky: { e: number; left: SunPlace; centre: SunPlace }): SunPlace => {
         sunAt = sun;
         placed = [];
         dots = [];
@@ -534,9 +534,9 @@ export function createSolarSystem() {
         const at = simPositions();
         when = at && sim.days < -0.5 ? `on ${at.date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "today";
         const size = Math.max(0.65, Math.min(1.25, w / 1440));
-        const e = sky?.e ?? 0;
-        const readingOrbits = orbitsFor(w, h, sky?.left ?? sun, false);
-        const viewOrbits = orbitsFor(w, h, sky?.centre ?? sun, true);
+        const e = sky.e;
+        const readingOrbits = orbitsFor(w, h, sky.left, false);
+        const viewOrbits = orbitsFor(w, h, sky.centre, true);
         squash = SQUASH + (viewSquash(w, h) - SQUASH) * e;
         orbits = readingOrbits.map((o, i) => {
             const a = o.a + (viewOrbits[i].a - o.a) * e;
@@ -551,8 +551,7 @@ export function createSolarSystem() {
         const key = `${now.at}|${w}|${h}`;
         // (not while in the view, where it would turn under you)
         if (!framing || (framing.key !== key && e === 0)) {
-            const left = sky?.left ?? sun;
-            const centre = sky?.centre ?? sun;
+            const { left, centre } = sky;
             framing = { key, earthAt: frame(w, h, left, earthLon, readingOrbits), viewAt: frame(w, h, centre, earthLon, viewOrbits) };
         }
         const earthAt = framing.earthAt + (framing.viewAt - framing.earthAt) * e;
@@ -1142,22 +1141,20 @@ export function createSolarSystem() {
          * it turns slowly), at `alpha`. Painted `paintR` in radius, however big it's drawn,
          * and not at all while it glides between the views or the camera zooms: it's
          * the biggest thing painted here, and repainting it on the way dropped frames.
-         * False until the map has loaded.
          */
-        drawSun(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, alpha = 1, paintR = r) {
+        drawSun(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, alpha: number, paintR: number) {
             const sp = sprites.get("Sun")!;
             const size = Math.max(8, Math.round(paintR * 2) & ~1);
             const still = sunPainted.size > 0 && moving();
             // (a big one, zoomed in, a little less often)
             if (!still && (t - sunPainted.at > (size > 400 ? 240 : 120) || sunPainted.size !== size)) {
-                if (!paint(sp, size, (t / 1000) * (TWO_PI / SUN.spinHours), 0, 0)) return false;
+                if (!paint(sp, size, (t / 1000) * (TWO_PI / SUN.spinHours), 0, 0)) return;
                 sunPainted = { at: t, size };
             }
             c.save();
             c.globalAlpha = alpha;
             c.drawImage(sp.canvas, x - r, y - r, r * 2, r * 2);
             c.restore();
-            return true;
         },
         /** Paints the Sun ahead of its first showing (its button, pointed at), so the way in starts without it. */
         warmSun(r: number) {
