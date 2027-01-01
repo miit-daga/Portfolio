@@ -125,7 +125,8 @@ export function Arcade() {
     useEffect(() => {
         const go = () => wantMusic(true);
         const events = ["pointerup", "keydown", "touchend"] as const;
-        events.forEach((e) => window.addEventListener(e, go, { once: true }));
+        // every one, not only the first: a browser may not take the first for sound
+        events.forEach((e) => window.addEventListener(e, go));
         return () => {
             events.forEach((e) => window.removeEventListener(e, go));
             wantMusic(false);

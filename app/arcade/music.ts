@@ -93,9 +93,10 @@ function soundSpan(buf: AudioBuffer) {
 }
 
 async function start() {
-    if (playing || choice === "off") return;
+    if (choice === "off") return;
+    // (also wakes a context that a scroll's touch couldn't)
     const a = audioContext();
-    if (!a) return;
+    if (!a || playing) return;
     playing = true;
     const mine = ++generation;
     const track = TRACKS.find((t) => t.id === choice)!;
