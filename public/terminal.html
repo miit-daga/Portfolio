@@ -6342,18 +6342,18 @@
         // The rubber duck on the desk: explain the bug to it, out loud or typed.
         // It only ever quacks, but it quacks a real tip for what it heard
         const DUCK_TIPS = [
-            [/undefined|null|nan|cannot read/, 'Log the value one step before it breaks. It was undefined earlier than you think.'],
-            [/async|await|promise|then|callback|race/, 'Check for a missing await. The code ran, just not in the order you pictured.'],
-            [/css|style|layout|align|center|centre|overflow|z-index/, 'Open devtools, pick the element, read its computed styles. Something up the tree is winning.'],
-            [/cache|stale|old version|not updating|refresh/, 'Hard refresh, then clear the cache. If it is still old, the bug is upstream of you.'],
-            [/deploy|prod|production|works locally|vercel|ci/, 'Diff the environments: env vars, versions, build flags. Works on my machine is a clue, not a verdict.'],
-            [/sql|query|database|db|postgres|mongo|bigquery/, 'Run the query by hand with the exact values. Then check the indexes and the joins.'],
-            [/type|typescript|ts\b|any\b/, 'Hover the variable and read the type the compiler actually inferred, not the one you meant.'],
-            [/loop|infinite|hang|freeze|stuck|slow/, 'Pause it in the debugger and look at the stack. The loop condition is lying to you.'],
-            [/regex|pattern|match/, 'Test the pattern on the smallest input that fails. Anchors and greedy quantifiers first.'],
-            [/test|flaky|sometimes|random/, 'Flaky means state or timing. Run it alone, then in a loop of a hundred, and compare.'],
-            [/api|fetch|request|cors|404|500|network/, 'Open the network tab. Read the request that was sent, not the one in your code.'],
-            [/merge|git|branch|conflict|rebase/, 'git log --oneline --graph. Find the commit where it last worked, then bisect.'],
+            [/\bundefined|\bnull|\bnan\b|cannot read/, 'Log the value one step before it breaks. It was undefined earlier than you think.'],
+            [/\b(async|await|promise|then\b|callback|race)/, 'Check for a missing await. The code ran, just not in the order you pictured.'],
+            [/\b(css|style|layout|align|center|centre|overflow|z-index)/, 'Open devtools, pick the element, read its computed styles. Something up the tree is winning.'],
+            [/\b(cache|stale|old version|not updating|refresh)/, 'Hard refresh, then clear the cache. If it is still old, the bug is upstream of you.'],
+            [/\b(deploy|prod|works locally|vercel|ci\b)/, 'Diff the environments: env vars, versions, build flags. Works on my machine is a clue, not a verdict.'],
+            [/\b(sql|mysql|query|database|db\b|postgres|mongo|bigquery)/, 'Run the query by hand with the exact values. Then check the indexes and the joins.'],
+            [/\b(type|ts\b|any\b)/, 'Hover the variable and read the type the compiler actually inferred, not the one you meant.'],
+            [/\b(loop|infinite|hang|freeze|stuck|slow)/, 'Pause it in the debugger and look at the stack. The loop condition is lying to you.'],
+            [/\b(regex|pattern|match)/, 'Test the pattern on the smallest input that fails. Anchors and greedy quantifiers first.'],
+            [/\b(test|flaky|sometimes|random)/, 'Flaky means state or timing. Run it alone, then in a loop of a hundred, and compare.'],
+            [/\b(api|fetch|request|cors|404\b|500\b|network)/, 'Open the network tab. Read the request that was sent, not the one in your code.'],
+            [/\b(merge|git|branch|conflict|rebase)/, 'git log --oneline --graph. Find the commit where it last worked, then bisect.'],
         ];
         const DUCK_ANY = [
             'Explain it again, one line at a time. The line you skip is the bug.',
