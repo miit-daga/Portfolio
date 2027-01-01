@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { Partly, kept } from "@/lib/kept";
 import { VIEWS } from "@/lib/sun-views";
 
 // The Sun, today, for the card in the contact section (components/ui/sun-today.tsx):
 // when NASA's Solar Dynamics Observatory last updated its latest pictures (they
 // load straight from NASA; this only says how old they are, since SDO's feed
 // can fall behind), and the week's solar flares from NOAA's GOES satellites.
-// Worked out at most every 10 minutes.
+// Worked out at most every 10 minutes, and kept for every instance (lib/kept.ts).
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +22,6 @@ export type SunNow = {
     strongFlare: { cls: string; at: string } | null;
     flaresThisWeek: number | null;
 };
-
-let cached: { at: number; v: SunNow } | null = null;
 
 /** A flare class as a number, for comparing: B1 < C1 < M1 < X1, each ten times the last. */
 const strength = (cls: string) => {
@@ -53,16 +52,27 @@ async function build(): Promise<SunNow> {
     const newestFirst = [...notable].sort((a, b) => b.max_time.localeCompare(a.max_time));
     const strongest = [...notable].sort((a, b) => strength(b.max_class) - strength(a.max_class))[0];
     const told = (f: Flare | undefined) => (f ? { cls: f.max_class, at: f.max_time } : null);
-    return {
+    const v: SunNow = {
         images,
         latestFlare: told(newestFirst[0]),
         strongestFlare: told(strongest),
         strongFlare: told(newestFirst.find((f) => strength(f.max_class) >= 1000)),
         flaresThisWeek: flares ? notable.length : null,
     };
+    if (!flares || images.some((i) => i.at === null)) throw new Partly(v);
+    return v;
 }
 
+// (forty minutes: as old as the edge may serve it, by the header below)
+const today = kept("sun", build, { every: 600, atMost: 2400, rest: 60 });
+
 export async function GET() {
-    if (!cached || Date.now() - cached.at > 10 * 60_000) cached = { at: Date.now(), v: await build() };
-    return NextResponse.json(cached.v, { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1800" } });
+    let v: SunNow;
+    try {
+        v = await today("");
+    } catch (error) {
+        if (!(error instanceof Partly)) throw error;
+        v = error.value as SunNow;
+    }
+    return NextResponse.json(v, { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1800" } });
 }

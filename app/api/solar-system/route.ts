@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
 import * as A from "astronomy-engine";
+import { Partly, kept } from "@/lib/kept";
 import { hasKv, kv } from "@/lib/store";
 
 // Where the planets are today, for the solar system in the site's background
@@ -35,7 +36,6 @@ export type SolarNow = {
     craft: Craft[];
 };
 
-let cached: { at: number; v: SolarNow } | null = null;
 let refreshing = false;
 
 const craftKey = (day: string) => `solar:craft:v2:${day}`;
@@ -127,20 +127,33 @@ async function craftToday(): Promise<Craft[]> {
     return fetchCraft(day);
 }
 
+async function work(): Promise<SolarNow> {
+    const now = new Date();
+    const v: SolarNow = {
+        at: now.getTime(),
+        planets: BODIES.map((name) => ({
+            name,
+            lon: A.EclipticLongitude(A.Body[name], now),
+            fromEarthAu: name === "Earth" ? null : A.GeoVector(A.Body[name], now, true).Length(),
+        })),
+        moonLon: A.EclipticGeoMoon(now).lon,
+        craft: await craftToday(),
+    };
+    if (v.craft.length < CRAFT.length) throw new Partly(v);
+    return v;
+}
+
+// (kept an hour; six hours old it's worked out while the visitor waits. With
+// Horizons down, it isn't asked again for a minute)
+const solar = kept("solar-system", work, { every: 3600, atMost: 6 * 3600, rest: 60 });
+
 export async function GET() {
-    if (!cached || Date.now() - cached.at > 3600_000) {
-        const now = new Date();
-        const v: SolarNow = {
-            at: now.getTime(),
-            planets: BODIES.map((name) => ({
-                name,
-                lon: A.EclipticLongitude(A.Body[name], now),
-                fromEarthAu: name === "Earth" ? null : A.GeoVector(A.Body[name], now, true).Length(),
-            })),
-            moonLon: A.EclipticGeoMoon(now).lon,
-            craft: await craftToday(),
-        };
-        cached = { at: Date.now(), v };
+    let v: SolarNow;
+    try {
+        v = await solar("");
+    } catch (error) {
+        if (!(error instanceof Partly)) throw error;
+        v = error.value as SolarNow;
     }
-    return NextResponse.json(cached.v, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+    return NextResponse.json(v, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
 }

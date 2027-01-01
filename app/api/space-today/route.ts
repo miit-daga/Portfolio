@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Partly, kept } from "@/lib/kept";
 import { hasKv, kv } from "@/lib/store";
 
 // What's really happening in space today, for the arcade's daily games:
@@ -19,9 +20,6 @@ export const dynamic = "force-dynamic";
 
 type Asteroid = { name: string; d: number; v: number; ld: number; hazardous: boolean; at: string };
 type Today = { day: string; asteroids: Asteroid[] | null; kp: number | null; people: number | null; fetched: string };
-
-// (with something missing, an answer is only held ten minutes)
-const cache = new Map<string, { until: number; s: number; v: Today }>();
 
 async function getJson<T>(url: string): Promise<T | null> {
     try {
@@ -73,10 +71,20 @@ async function people(): Promise<number | null> {
 }
 
 export async function GET() {
-    const day = new Date().toISOString().slice(0, 10);
-    const hit = cache.get(day);
-    if (hit && Date.now() < hit.until) return NextResponse.json(hit.v, { headers: { "Cache-Control": `public, s-maxage=${hit.s}` } });
+    let out: Today;
+    let s = 1800;
+    try {
+        out = await spaceOn(new Date().toISOString().slice(0, 10));
+    } catch (error) {
+        if (!(error instanceof Partly)) throw error;
+        out = error.value as Today;
+        s = 600; // (with something missing, an answer is only held ten minutes)
+    }
+    return NextResponse.json(out, { headers: { "Cache-Control": `public, s-maxage=${s}` } });
+}
 
+/** The day's, from Redis, or from the sources if that's old. */
+async function read(day: string): Promise<Today> {
     const redisKey = `space:today:${day}`;
     let stored: Today | null = null;
     if (hasKv()) {
@@ -106,7 +114,9 @@ export async function GET() {
             }
         }
     }
-    const s = missed || out!.asteroids === null || out!.kp === null || out!.people === null ? 600 : 1800;
-    cache.set(day, { until: Date.now() + s * 1000, s, v: out! });
-    return NextResponse.json(out, { headers: { "Cache-Control": `public, s-maxage=${s}` } });
+    if (missed || out!.asteroids === null || out!.kp === null || out!.people === null) throw new Partly(out!);
+    return out!;
 }
+
+// (kept half an hour; with a source down, not asked again for a minute)
+const spaceOn = kept("space-today", read, { every: 1800, atMost: 3 * 3600, rest: 60 });

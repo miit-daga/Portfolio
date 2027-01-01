@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { kept } from "@/lib/kept";
 
 // NASA's Deep Space Network, right now: which of its dishes (at Goldstone,
 // Madrid and Canberra) is talking to which spacecraft, how far away it is,
@@ -37,7 +38,6 @@ const PLACES: Record<string, string> = { Goldstone: "California", Madrid: "Spain
 const BIG = new Set(["DSS14", "DSS43", "DSS63"]);
 
 let names: { at: number; map: Map<string, string> } | null = null;
-let cached: { at: number; v: Dsn } | null = null;
 
 const attr = (tag: string, name: string) => tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] ?? "";
 
@@ -110,17 +110,20 @@ function parse(xml: string, map: Map<string, string>): Dsn {
     return { at: at || Date.now(), links: out };
 }
 
+async function read(): Promise<Dsn> {
+    const [r, map] = await Promise.all([fetch(`${FEED}?r=${Math.floor(Date.now() / 30_000)}`, { cache: "no-store", signal: AbortSignal.timeout(6000) }), friendlyNames()]);
+    if (!r.ok) throw new Error(`DSN ${r.status}`);
+    return parse(await r.text(), map);
+}
+
+// (kept half a minute; older than the edge may serve it, by the header below, it's
+// waited for. NASA slow or down: not asked again for half a minute)
+const now = kept("dsn", read, { every: 30, atMost: 90, rest: 30 });
+
 export async function GET() {
-    if (cached && Date.now() - cached.at < 30_000) return NextResponse.json(cached.v, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } });
     try {
-        const [r, map] = await Promise.all([fetch(`${FEED}?r=${Math.floor(Date.now() / 30_000)}`, { cache: "no-store", signal: AbortSignal.timeout(6000) }), friendlyNames()]);
-        if (!r.ok) throw new Error(`DSN ${r.status}`);
-        const v = parse(await r.text(), map);
-        cached = { at: Date.now(), v };
-        return NextResponse.json(v, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } });
+        return NextResponse.json(await now(""), { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } });
     } catch {
-        // NASA slow or down: the last picture, if there is one
-        if (cached) return NextResponse.json(cached.v, { headers: { "Cache-Control": "public, s-maxage=15" } });
         return NextResponse.json({ at: Date.now(), links: [] } satisfies Dsn, { status: 503 });
     }
 }
