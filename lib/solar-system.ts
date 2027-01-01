@@ -270,11 +270,21 @@ export function createSolarSystem() {
         loadMap(spec === SUN ? spec.file : `sky/${spec.file}`, spec === SUN ? 1024 : 512).then((m) => (sp.map = m)).catch(() => {});
     }
     let now: SolarNow | null = null;
-    const refresh = () =>
+    // with nothing to draw yet, a failed fetch is tried again soon (5 s, then twice as long each time)
+    let retry = 0;
+    let tries = 0;
+    let disposed = false;
+    const again = () => {
+        if (!now && !disposed && tries < 6) retry = window.setTimeout(refresh, 5000 * 2 ** tries++);
+    };
+    const refresh = (): Promise<void> =>
         fetch("/api/solar-system")
             .then((r) => (r.ok ? (r.json() as Promise<SolarNow>) : null))
-            .then((d) => d && (now = d))
-            .catch(() => {});
+            .then((d) => {
+                if (d) now = d;
+                else again();
+            })
+            .catch(again);
     refresh();
     const timer = window.setInterval(refresh, 3600_000);
     // (the ephemeris, once the page has settled, so the planets are worked out live on the page too;
@@ -1246,6 +1256,8 @@ export function createSolarSystem() {
         dispose() {
             window.clearInterval(timer);
             window.clearTimeout(settle);
+            window.clearTimeout(retry);
+            disposed = true;
         },
     };
 }
