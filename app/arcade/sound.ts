@@ -46,15 +46,21 @@ function tone(f: number, at: number, dur: number, level: number, type: Oscillato
     o.stop(t + dur + 0.05);
 }
 
-function noiseBurst(dur: number, level: number, from: number, to: number) {
-    const a = audioContext();
-    if (!a || muted) return;
-    const t = a.currentTime;
-    const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
+// white noise, this many seconds of it
+function noise(a: AudioContext, seconds: number) {
+    const buf = a.createBuffer(1, Math.floor(a.sampleRate * seconds), a.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const src = a.createBufferSource();
     src.buffer = buf;
+    return src;
+}
+
+function noiseBurst(dur: number, level: number, from: number, to: number) {
+    const a = audioContext();
+    if (!a || muted) return;
+    const t = a.currentTime;
+    const src = noise(a, dur);
     const lp = a.createBiquadFilter();
     lp.type = "lowpass";
     lp.frequency.setValueAtTime(from, t);
@@ -148,11 +154,7 @@ export function setEngine(level: number, speed = 0) {
     if (!a) return;
     engineLevel = level;
     if (!engine && level > 0) {
-        const buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        const src = a.createBufferSource();
-        src.buffer = buf;
+        const src = noise(a, 2);
         src.loop = true;
         const lp = a.createBiquadFilter();
         lp.type = "lowpass";
@@ -182,11 +184,7 @@ export const sfxWhoosh = (chain: number) => {
     const a = audioContext();
     if (!a || muted) return;
     const t = a.currentTime;
-    const buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.32), a.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = a.createBufferSource();
-    src.buffer = buf;
+    const src = noise(a, 0.32);
     const bp = a.createBiquadFilter();
     bp.type = "bandpass";
     bp.Q.value = 1.4;
