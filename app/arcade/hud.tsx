@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import { neoLabel, type Neo } from "./field";
-import { SHIELDS } from "./run-sim";
 
 // What Asteroid Run and Free flight both show over the field.
 
@@ -27,12 +26,12 @@ export function Flashes({ hitAt, shieldAt }: { hitAt: number; shieldAt: number }
     );
 }
 
-export function Shields({ left }: { left: number }) {
+export function Shields({ left, of }: { left: number; of: number }) {
     return (
         <>
             <p className="text-teal-300/80">Shields</p>
             <p className="mt-1 flex justify-end gap-1.5">
-                {Array.from({ length: SHIELDS }, (_, i) => (
+                {Array.from({ length: of }, (_, i) => (
                     <span key={i} className={`block h-2.5 w-6 rounded-sm ${i < left ? "bg-teal-300 shadow-[0_0_8px_rgba(45,212,191,0.8)]" : "bg-white/10"}`} />
                 ))}
             </p>

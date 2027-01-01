@@ -1362,7 +1362,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     )}
                 </div>
                 <div className="text-right">
-                    <Shields left={hud.shields} />
+                    <Shields left={hud.shields} of={SHIELDS} />
                     <p className="mt-2 text-neutral-500">{hud.speed.toLocaleString()} km/s</p>
                 </div>
             </div>

@@ -952,7 +952,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                     </div>
                 )}
                 <div className="text-right">
-                    <Shields left={hud.shields} />
+                    <Shields left={hud.shields} of={SHIELDS} />
                     <p className="mt-2 text-neutral-500">{hud.speed.toLocaleString()} km/s</p>
                     <p className="mt-1 text-amber-300/90">Rings {racing ? `${hud.gate}/${racing.gates}` : hud.rings}</p>
                 </div>
