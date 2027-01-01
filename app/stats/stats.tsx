@@ -223,7 +223,6 @@ export function Stats() {
                     {MAIN_GROUPS.map(group)}
 
                     <h2 className="font-display border-t border-white/10 pt-8 text-xl font-bold">The arcade</h2>
-                    {/* the day-by-day of games opened */}
                     <section>
                         <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-neutral-400">Games opened, day by day</h2>
                         <div className="mt-3 flex h-28 items-end gap-1">

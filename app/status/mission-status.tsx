@@ -102,7 +102,6 @@ export function MissionStatus() {
                 Live: the AI models behind Mission Control, the database, and the NASA and space feeds the live cards use. It refreshes every 30 seconds.
             </PageHead>
 
-            {/* the summary */}
             <div className={`mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border px-5 py-4 ${!s ? "border-white/10" : allGood ? "border-emerald-400/30 bg-emerald-400/[0.04]" : "border-amber-300/30 bg-amber-300/[0.04]"}`}>
                 <p className="flex items-center gap-3 text-lg font-semibold">
                     <span className={`h-2.5 w-2.5 rounded-full ${dot(s ? !!allGood : null)}`} />
@@ -118,7 +117,6 @@ export function MissionStatus() {
             </div>
 
             <div className="mt-6 grid gap-6 lg:grid-cols-2">
-                {/* Mission Control's models */}
                 <section className="min-h-[50rem] rounded-2xl lg:min-h-0 border border-white/10 bg-neutral-950/70 p-5">
                     <h2 className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">Mission Control&apos;s models</h2>
                     <p className="mt-1 text-xs text-neutral-500">
@@ -151,7 +149,6 @@ export function MissionStatus() {
                 </section>
 
                 <div className="space-y-6">
-                    {/* Redis and the feeds */}
                     <section className="min-h-[25rem] rounded-2xl lg:min-h-[23rem] border border-white/10 bg-neutral-950/70 p-5">
                         <h2 className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">Database and feeds</h2>
                         <ul className="mt-4 space-y-3">
@@ -180,7 +177,6 @@ export function MissionStatus() {
                         </ul>
                     </section>
 
-                    {/* the site's own APIs, from here */}
                     <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-5">
                         <h2 className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">This site&apos;s APIs, timed from your browser</h2>
                         <ul className="mt-4 space-y-2.5">
@@ -199,7 +195,6 @@ export function MissionStatus() {
                         </ul>
                     </section>
 
-                    {/* the last 24 hours */}
                     <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-5">
                         <h2 className="font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">Response times, last 24 hours</h2>
                         <ul className="mt-4 space-y-2">
