@@ -116,9 +116,13 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
     const embedded = new URLSearchParams(window.location.search).get("embed") === "1";
     // entered this session, or a phone, which has no entry screen
     const hasEntered = document.documentElement.hasAttribute("data-entered");
-    if (sessionStorage.getItem("after-big-crunch")) {
-      sessionStorage.removeItem("after-big-crunch");
-      setEntry("bang");
+    try {
+      if (sessionStorage.getItem("after-big-crunch")) {
+        sessionStorage.removeItem("after-big-crunch");
+        setEntry("bang");
+      }
+    } catch {
+      /* storage refused: the usual entry */
     }
     if (hasEntered || embedded) setShowEnterScreen(false);
     setIsLoaded(true);
@@ -226,15 +230,20 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
     // 1. Wait for animation to finish (Black Hole Suck)
     setTimeout(() => {
       // 2. Clear Session Logic
-      sessionStorage.removeItem("hasEnteredCosmos");
-      sessionStorage.removeItem(FRAGMENTS_STORAGE_KEY);
-      sessionStorage.removeItem("visitor-callsign");
+      try {
+        sessionStorage.removeItem("hasEnteredCosmos");
+        sessionStorage.removeItem(FRAGMENTS_STORAGE_KEY);
+        sessionStorage.removeItem("visitor-callsign");
+        // (the reload starts on the Big Bang this once)
+        sessionStorage.setItem("after-big-crunch", "1");
+      } catch {
+        /* storage refused */
+      }
 
       // 3. Scroll to top instantly
       window.scrollTo(0, 0);
 
-      // 4. Force Reload to Trigger Big Bang via EnterScreen (it starts on the Big Bang this once)
-      sessionStorage.setItem("after-big-crunch", "1");
+      // 4. Force Reload to Trigger Big Bang via EnterScreen
       window.location.reload();
     }, 2500); // 2.5s duration matches the sound effect
   };
@@ -267,7 +276,11 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   const handleEnterComplete = () => {
     entering.current = false;
     setShowEnterScreen(false);
-    sessionStorage.setItem("hasEnteredCosmos", "true");
+    try {
+      sessionStorage.setItem("hasEnteredCosmos", "true");
+    } catch {
+      /* storage refused: the entry shows again next time */
+    }
     document.documentElement.setAttribute("data-entered", "");
   };
 
