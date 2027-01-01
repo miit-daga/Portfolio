@@ -69,7 +69,7 @@ export const BackgroundGradientAnimation = ({ children }: { children?: React.Rea
   useEffect(() => {
     const box = containerRef.current;
     const layer = gradientsRef.current;
-    if (!box || !layer || typeof IntersectionObserver === "undefined") return;
+    if (!box || !layer) return;
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) layer.removeAttribute("data-paused");
       else layer.setAttribute("data-paused", "");
