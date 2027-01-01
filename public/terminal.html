@@ -2535,8 +2535,12 @@
                     const addrs = answers.filter((a) => a.type === 1 || a.type === 28);
                     const cnames = answers.filter((a) => a.type === 5);
                     for (const c of cnames) out += `${escapeHtml(c.name.replace(/\.$/, ''))}\tcanonical name = ${escapeHtml(c.data)}\n`;
+                    // the other record types, worded as nslookup words them
+                    const labels = { 2: 'nameserver', 6: 'origin', 15: 'mail exchanger', 16: 'text' };
+                    const others = answers.filter((a) => labels[a.type]);
+                    for (const o of others) out += `${escapeHtml(host)}\t${labels[o.type]} = ${escapeHtml(o.data)}\n`;
                     if (addrs.length) for (const a of addrs) out += `Name:\t${escapeHtml(host)}\nAddress: ${escapeHtml(a.data)}\n`;
-                    else out += `*** Can't find ${escapeHtml(host)}: No answer`;
+                    else if (!others.length) out += `*** Can't find ${escapeHtml(host)}: No answer`;
                 }
                 await unixLines(out.trimEnd());
                 return;
