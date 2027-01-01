@@ -16,7 +16,10 @@ const whole = new Intl.NumberFormat("en-US");
 const MAIN = "h-11 rounded-lg bg-amber-200 px-5 text-[15px] font-semibold text-neutral-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-40";
 const PLAIN = "h-11 rounded-lg border border-white/25 px-4 text-[15px] font-medium text-white transition-colors hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 
-const sayTime = (s: number) => (s < 60 ? `${Math.round(s)} seconds` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
+const sayTime = (seconds: number) => {
+    const s = Math.round(seconds); // (rounded first, or it can say "60 s")
+    return s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`;
+};
 /** What it was to someone at home. */
 function atHome(q: Quake, home: Guess, now: number) {
     const far = degreesApart(q, home);
