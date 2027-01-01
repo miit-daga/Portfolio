@@ -23,6 +23,7 @@ async function newest(day: Date): Promise<string | null> {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prod: PRODUCT, st_date: day.toISOString().slice(0, 10), count: 1 }),
         cache: "no-store",
+        signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return null;
     const [files] = (await res.json()) as [string, string];
