@@ -99,6 +99,7 @@ export function SatellitesGlobe() {
     // speed and zoom, handed to the running scene
     useEffect(() => {
         state.current.speed = speed;
+        if (speed === 1) state.current.simT = Date.now(); // (live is now, however far ahead it had run)
     }, [speed]);
     useEffect(() => {
         state.current.zoom = zoom;
