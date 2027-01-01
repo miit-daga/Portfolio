@@ -43,7 +43,7 @@ export function Display({ glow }: { glow: string }) {
 
 // ---- Tower -----------------------------------------------------------------
 
-export const TOWER = { x: 1196, y: 236, w: 176, h: 424 };
+const TOWER = { x: 1196, y: 236, w: 176, h: 424 };
 // The left port's centre, in the tower's own box (its top edge is 34 above the body):
 // strip at inset 12, padding 8, two 16px ports 6 apart, ending at the strip's right
 const PORT = { x: TOWER.w - 12 - 8 - 16 - 6 - 8, y: 34 + 10 + 10 };
@@ -365,7 +365,7 @@ export function HardDrive({ on, idle, busy, onClick }: { on: boolean; idle: bool
 
 // ---- Phone ------------------------------------------------------------------
 
-export const PHONE = { x: 92, y: 410, w: 112, h: 226 };
+const PHONE = { x: 92, y: 410, w: 112, h: 226 };
 export type Note = { id: number; app: string; text: string; icon: string; at: number };
 type App = "messages" | "weather" | "music" | "airdrop" | "qr" | "note";
 
