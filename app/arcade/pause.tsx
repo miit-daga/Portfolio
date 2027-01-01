@@ -26,7 +26,8 @@ export function makePause(opts: {
     const pause = () => {
         window.clearTimeout(timer);
         if (!opts.playing()) return;
-        const was = state.on;
+        // (counting in is going again: stop it all over)
+        const was = state.on && !state.count;
         set({ on: true, count: 0 });
         if (!was) opts.onStop?.();
     };
