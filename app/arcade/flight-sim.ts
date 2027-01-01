@@ -21,10 +21,10 @@ export const INPUT_EVERY = 4;
 export const SHIELDS = 3;
 export const ROCKS = 280;
 export const FIELD = 115;
-export const SHIP_R = 0.85;
-export const CRUISE = 20;
-export const FAST = 46;
-export const SLOW = 6;
+const SHIP_R = 0.85;
+const CRUISE = 20;
+const FAST = 46;
+const SLOW = 6;
 export const RING_R = 3.4;
 export const TAPE_DELTA = [false, false, false];
 export const TAPE_WIDTH = 3;
@@ -37,17 +37,17 @@ const HALF_PI = 1.5707963267948966;
 const TWO_PI = 6.283185307179586;
 
 /** sin, from a Taylor polynomial after reducing to [-pi/2, pi/2] (about 1e-12 off). */
-export function dsin(x: number) {
+function dsin(x: number) {
     x -= TWO_PI * Math.round(x / TWO_PI);
     if (x > HALF_PI) x = PI - x;
     else if (x < -HALF_PI) x = -PI - x;
     const x2 = x * x;
     return x * (1 + x2 * (-1 / 6 + x2 * (1 / 120 + x2 * (-1 / 5040 + x2 * (1 / 362880 + x2 * (-1 / 39916800 + x2 * (1 / 6227020800 + x2 * (-1 / 1307674368000))))))));
 }
-export const dcos = (x: number) => dsin(x + HALF_PI);
+const dcos = (x: number) => dsin(x + HALF_PI);
 
 /** atan2, from a series after reducing the ratio to below tan(pi/8) (about 1e-10 off). */
-export function datan2(y: number, x: number) {
+function datan2(y: number, x: number) {
     const ax = Math.abs(x);
     const ay = Math.abs(y);
     if (ax === 0 && ay === 0) return 0;
@@ -87,7 +87,7 @@ const around = (axis: "x" | "y" | "z", a: number): Q => {
     return { x: axis === "x" ? s : 0, y: axis === "y" ? s : 0, z: axis === "z" ? s : 0, w: dcos(a / 2) };
 };
 /** A vector turned by a quaternion. */
-export function rotate(q: Q, p: V): V {
+function rotate(q: Q, p: V): V {
     const tx = 2 * (q.y * p.z - q.z * p.y);
     const ty = 2 * (q.z * p.x - q.x * p.z);
     const tz = 2 * (q.x * p.y - q.y * p.x);
@@ -96,7 +96,7 @@ export function rotate(q: Q, p: V): V {
 
 // ---- the flight -------------------------------------------------------------
 export type Body = V & { r: number; live: boolean; drift: V };
-export type NamedBody = Body & { neo: number; near: boolean };
+type NamedBody = Body & { neo: number; near: boolean };
 export type FlightEvent = { kind: "hit"; neo: number | null } | { kind: "ring"; shield: boolean } | { kind: "neo"; index: number } | { kind: "passed"; neo: number } | { kind: "signal"; place: PlaceKind } | { kind: "found"; place: PlaceKind } | { kind: "scrape" } | { kind: "finish" } | { kind: "over" };
 
 export type Flight = {
@@ -145,18 +145,18 @@ export type Flight = {
 // not a shield), and add nothing to the score. They come from a random
 // sequence of their own, so the field is the same with or without them.
 export type PlaceKind = "voyager" | "derelict" | "cave";
-export type Place = V & { kind: PlaceKind; axis: V; found: boolean };
+type Place = V & { kind: PlaceKind; axis: V; found: boolean };
 /** The ice cave: a tunnel through a rock (its radius, the rock's, and half its length). */
 export const CAVE = { inner: 9, outer: 18, half: 24 };
 /** The other two's solid parts: a radius round a line along their axis, this far either way. */
-export const SOLID = { voyager: { r: 2.6, half: 0 }, derelict: { r: 4, half: 11 } } as const;
-export const FIND_AT = { voyager: 22, derelict: 30 } as const;
+const SOLID = { voyager: { r: 2.6, half: 0 }, derelict: { r: 4, half: 11 } } as const;
+const FIND_AT = { voyager: 22, derelict: 30 } as const;
 
 // ---- ring races ----------------------------------------------------------------
 // The same ship and rocks, against the clock: a course of rings, each flown
 // through in turn (miss one and turn back for it). Raced in this browser only.
-export type Gate = V & { n: V };
-export type Race = { course: number; gates: Gate[]; at: number; finished: boolean };
+type Gate = V & { n: V };
+type Race = { course: number; gates: Gate[]; at: number; finished: boolean };
 /** The courses, and the times (s) for gold, silver and bronze. */
 export const COURSES = [
     { name: "Sprint", say: "Wide, easy turns", gates: 14, medals: [27, 33, 45] },

@@ -86,7 +86,7 @@ const airFrag = /* glsl */ `
     }`;
 
 // (the half-size ones are 2048 px wide, each pixel the average of four)
-export const EARTH_MAPS = { day: "earth-day.webp", night: "earth-night.jpg", water: "earth-water.jpg", clouds: "earth-clouds.jpg" };
+const EARTH_MAPS = { day: "earth-day.webp", night: "earth-night.jpg", water: "earth-water.jpg", clouds: "earth-clouds.jpg" };
 export const EARTH_MAPS_HALF = { ...EARTH_MAPS, day: "isro/earth-day-2k.webp", clouds: "isro/earth-clouds-2k.webp" };
 
 /**
