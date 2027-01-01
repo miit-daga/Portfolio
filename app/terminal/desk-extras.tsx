@@ -255,7 +255,7 @@ export function Drawer({
     open: boolean;
     onToggle: () => void;
     fragment: boolean;
-    onFragment: (at: { x: number; y: number }) => void;
+    onFragment: () => void;
 }) {
     const [held, setHeld] = useState<"floppy" | "note" | "fragment" | null>(null);
     const putBack = useCallback(() => setHeld(null), []);
@@ -303,9 +303,8 @@ export function Drawer({
                             {fragment ? (
                                 <button
                                     type="button"
-                                    onClick={(e) => {
-                                        const r = e.currentTarget.getBoundingClientRect();
-                                        onFragment({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+                                    onClick={() => {
+                                        onFragment();
                                         setHeld("fragment");
                                     }}
                                     aria-label="A glowing cosmic fragment. Take it"
