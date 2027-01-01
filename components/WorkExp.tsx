@@ -2,7 +2,7 @@
 import React, { useState, useRef } from "react";
 import { Timeline } from "./ui/timeline";
 import Heading from "./Heading";
-import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, useReducedMotion } from "framer-motion";
 import { IconChevronDown } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { accentVars, getSection } from "@/constants/sections";
@@ -67,8 +67,10 @@ const ExperienceCard = ({
   const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["7deg", "-7deg"]);
   const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-7deg", "7deg"]);
 
+  const reduceMotion = useReducedMotion();
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!ref.current) return;
+    if (!ref.current || reduceMotion) return;
     const rect = ref.current.getBoundingClientRect();
     const width = rect.width;
     const height = rect.height;
