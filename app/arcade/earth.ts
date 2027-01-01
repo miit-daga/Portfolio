@@ -1,16 +1,12 @@
 import * as THREE from "three";
 import { fetchSharper, loadTexture } from "./space";
 
-// The Earth as Stack the Station draws it (its shaders, copied, so that game
-// is left as it is), for Asteroid Run's opening flyby: day and night in one,
-// clouds and their shadows, the sun's glint on the sea, the blue haze toward
-// the edge, and the glow of the air against space.
+// The Earth the site's 3D scenes share (Stack the Station takes its shaders
+// from here): day and night in one, clouds and their shadows, the sun's glint
+// on the sea, the blue haze toward the edge, and the glow of the air against
+// space.
 
-// Day and night in one: the Blue Marble lit by the sun, the city lights where
-// it's dark, clouds (drifting a little faster than the ground) and their
-// shadows, the sun's glint off the oceans, and the blue haze of the air
-// thickening toward the edge
-const earthVert = /* glsl */ `
+export const earthVert = /* glsl */ `
     varying vec2 vUv;
     varying vec3 vN;
     varying vec3 vW;
@@ -21,7 +17,7 @@ const earthVert = /* glsl */ `
         vW = w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;
     }`;
-const earthFrag = /* glsl */ `
+export const earthFrag = /* glsl */ `
     uniform sampler2D uDay;
     uniform sampler2D uNight;
     uniform sampler2D uWater;
@@ -65,7 +61,7 @@ const earthFrag = /* glsl */ `
 // The glow of the air round the Earth's edge, against space: the density of
 // air along each line of sight (it thins with height), lit blue by day and
 // orange along the line where the sun is setting
-const airFrag = /* glsl */ `
+export const airFrag = /* glsl */ `
     uniform vec3 uCenter;
     uniform float uR;
     uniform float uH;
