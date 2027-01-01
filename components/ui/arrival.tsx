@@ -1,7 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef } from "react";
 import { launch } from "@/app/resume/launch";
-import { EARTH, seenKey, type Arriving } from "@/lib/arriving";
+import { EARTH, seenKey, type Arriving, parts, playWhenIn } from "@/lib/arriving";
 
 // How three pages make their entrance, once a session (lib/arriving.ts says when):
 //   resume   the rocket it's aboard lifts off (app/resume/launch.ts)
@@ -15,7 +15,6 @@ import { EARTH, seenKey, type Arriving } from "@/lib/arriving";
 // played apart from the page's work. What moves is marked data-arrive.
 
 type Played = { all: Animation[]; stop?: () => void };
-const parts = (name: string) => [...document.querySelectorAll<HTMLElement>(`[data-arrive="${name}"]`)];
 const fadeIn = (els: HTMLElement[], delay: number) => els.map((el) => el.animate([{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay, easing: "ease-out", fill: "both" }));
 
 function arcade(): Played {
@@ -185,9 +184,7 @@ function isro(): Played {
         ...parts("panel").map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, delay: 2020, easing: "ease-out", fill: "both" })),
     );
     // (it waits a moment for the Earth's picture, never long)
-    all.forEach((x) => x.pause());
-    const go = () => all.forEach((x) => x.playState === "paused" && x.play());
-    void Promise.race([earth.decode().catch(() => {}), new Promise((done) => window.setTimeout(done, 600))]).then(go);
+    playWhenIn(all, earth, 600);
     return {
         all,
         stop: () => {
