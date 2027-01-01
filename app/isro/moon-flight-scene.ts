@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { buildEarth } from "@/app/arcade/earth";
 import { glowTexture, starPoints } from "@/app/arcade/space";
 import { craftAt, flat, KM, LEGS, MOON, moonShort, PAD, PAD_AT, PAD_DEG, R_MOON, RAD, roundMoon, SEPARATION, SITE_AT, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
+import { hermite } from "./descent";
 import { buildLanding } from "./landing-scene";
 import { buildMoon } from "./moon";
 import { buildRides, type World } from "./rides";
@@ -43,11 +44,7 @@ function through(at: number, pick: (s: (typeof SHOTS)[number]) => number) {
         return (pick(b) - pick(a)) / (b.t - a.t);
     };
     const [a, b] = [SHOTS[i], SHOTS[i + 1]];
-    const d = b.t - a.t;
-    const f = THREE.MathUtils.clamp((at - a.t) / d, 0, 1);
-    const f2 = f * f;
-    const f3 = f2 * f;
-    return pick(a) * (2 * f3 - 3 * f2 + 1) + slope(i) * d * (f3 - 2 * f2 + f) + pick(b) * (3 * f2 - 2 * f3) + slope(i + 1) * d * (f3 - f2);
+    return hermite([pick(a), slope(i)], [pick(b), slope(i + 1)], b.t - a.t)(at - a.t);
 }
 
 export type Spot = { x: number; y: number; seen: boolean };

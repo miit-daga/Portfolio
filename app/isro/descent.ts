@@ -22,7 +22,7 @@ export function smoothly(keys: readonly (readonly [number, number])[]) {
     };
 }
 /** From one [value, speed] to another in so long. */
-function hermite([y0, v0]: [number, number], [y1, v1]: [number, number], long: number) {
+export function hermite([y0, v0]: [number, number], [y1, v1]: [number, number], long: number) {
     return (t: number) => {
         const f = Math.min(1, Math.max(0, t / long));
         const [f2, f3] = [f * f, f * f * f];
