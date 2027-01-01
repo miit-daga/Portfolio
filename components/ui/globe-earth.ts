@@ -128,7 +128,7 @@ export function buildGlobeEarth(canvas: HTMLCanvasElement, changed: () => void) 
             gl.uniform2f(at.middle, x, canvas.height - y);
             gl.uniform1f(at.radius, radius);
             gl.uniform2f(at.turn, theta, phi);
-            gl.uniform3f(at.sun, ...(sun as [number, number, number]));
+            gl.uniform3f(at.sun, ...sun);
             // (the clouds move on, about once round in three weeks)
             gl.uniform1f(at.drift, (Date.now() / (21 * 86_400_000)) % 1);
             gl.uniform1f(at.in, still ? 1 : Math.min(1, (performance.now() - since) / 700));
