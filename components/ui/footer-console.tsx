@@ -243,10 +243,6 @@ export function VisitLog() {
         };
     }, []);
 
-    useEffect(() => {
-        if (open) setLog(readLog());
-    }, [open]);
-
     if (!log) return null;
     const f = finds(log);
 
@@ -254,7 +250,10 @@ export function VisitLog() {
         <div data-sky-avoid className="relative">
             <button
                 type="button"
-                onClick={() => setOpen((v) => !v)}
+                onClick={() => {
+                    if (!open) setLog(readLog()); // (fresh as it opens)
+                    setOpen(!open);
+                }}
                 className="text-balance px-6 font-mono text-[11px] uppercase tracking-[0.12em] text-neutral-400 transition-colors hover:text-neutral-200 sm:px-0 sm:tracking-[0.2em]"
             >
                 visit log · {log.minutes} min aboard · {log.visited.length}/{SECTIONS.length} sections · {f} {f === 1 ? "find" : "finds"}
