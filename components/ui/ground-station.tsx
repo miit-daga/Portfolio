@@ -23,18 +23,16 @@ function hash(s: string, salt: number) {
     return (h >>> 0) / 4294967296;
 }
 type Placed = Signature & { x: number; y: number };
-/** Each has a place of its own from its id (0 to 1 across and down), clear of the dish and of the others. Oldest first, so a new one never moves them. */
+/** Each has a place of its own from its id (0 to 1 across and down), clear of the dish and of the others. Oldest first, so a new one never moves them.
+ *  The newest is always shown (it may be the visitor's own, just sent): close to another, if there's no room. */
 function place(entries: Signature[]): Placed[] {
     const out: Placed[] = [];
-    const free = (x: number, y: number) => Math.hypot((x - 0.5) / 0.33, (y - 0.42) / 0.4) > 1 && out.every((o) => Math.abs(o.x - x) > 0.15 || Math.abs(o.y - y) > 0.075);
+    const clear = (x: number, y: number) => Math.hypot((x - 0.5) / 0.33, (y - 0.42) / 0.4) > 1;
+    const free = (x: number, y: number) => clear(x, y) && out.every((o) => Math.abs(o.x - x) > 0.15 || Math.abs(o.y - y) > 0.075);
     for (const e of [...entries].reverse()) {
-        for (let k = 0; k < 40; k++) {
-            const [x, y] = [0.05 + hash(e.id, 7 + k * 13) * 0.9, 0.05 + hash(e.id, 3 + k * 17) * 0.56];
-            if (free(x, y)) {
-                out.push({ ...e, x, y });
-                break;
-            }
-        }
+        const tries = Array.from({ length: 40 }, (_, k) => [0.05 + hash(e.id, 7 + k * 13) * 0.9, 0.05 + hash(e.id, 3 + k * 17) * 0.56]);
+        const at = tries.find(([x, y]) => free(x, y)) ?? (e === entries[0] ? tries.find(([x, y]) => clear(x, y)) : undefined);
+        if (at) out.push({ ...e, x: at[0], y: at[1] });
     }
     return out;
 }
