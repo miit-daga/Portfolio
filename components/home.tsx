@@ -50,7 +50,7 @@ const whenIdle = (run: () => void) => (window.requestIdleCallback ? window.reque
 
 // Easter eggs load just after first paint, in their own
 // chunks, rather than in the page bundle every visitor downloads up front.
-// Each renders exactly as before once loaded. The black hole stays eager: it
+// The black hole stays eager: it
 // is part of the timed Konami sequence and must be ready the instant it fires.
 const WarpOverlay = dynamic(() => import("@/components/ui/warp-overlay").then((m) => m.WarpOverlay), { ssr: false });
 const DefenseMode = dynamic(() => import("@/components/ui/defense-mode").then((m) => m.DefenseMode), { ssr: false });
@@ -153,7 +153,6 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   const awakeRef = useRef(awake);
   awakeRef.current = awake;
 
-  // COSMIC EVENT STATE
   const [isImploding, setIsImploding] = useState(false);
   // The page content is far taller than the screen, so the implosion must pivot
   // around the CURRENT viewport centre, not the element's geometric centre.
@@ -376,10 +375,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
                 each of these had the whole of it restyled on the click) */}
             <div className="contents">
             {awake && (<>
-            {/* 
-              FIX: BackToTop moved OUTSIDE the transformed m.div so 'position: fixed' works correctly.
-              We add a transition wrapper so it still disappears during the black hole event.
-            */}
+            {/* (outside the transformed m.div, or position: fixed breaks; it still fades for the black hole) */}
             <div className={`relative z-50 transition-opacity duration-500 ${isImploding ? "opacity-0" : "opacity-100"}`}>
               <BackToTop />
               <CollectibleHUD isImploding={isImploding} onCosmicReset={triggerCosmicReset} />
@@ -456,7 +452,6 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
               className="isolate overflow-hidden relative w-full"
               style={{ transformOrigin: implodeOrigin }}
             >
-              {/* FIXED: Passing isImploding prop */}
               {awake && <FloatingNav navItems={NAV_ITEMS} isImploding={isImploding} />}
 
               <main id="content">
