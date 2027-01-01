@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { box, drawn, engine, flame, rod, shaded, type Kit, type V3 } from "./craft-parts";
+import { box, drawn, drum, engine, flame, rod, shaded, type Kit, type V3 } from "./craft-parts";
 import { BOTTOM, buildVikram } from "./vikram";
 
 // The rest of the ISRO page's spacecraft, after ISRO's drawings and photographs, at
@@ -16,12 +16,6 @@ function panel(kit: Kit, w: number, h: number, at: V3) {
     m.position.set(...at);
     return m;
 }
-function drum(top: number, bottom: number, high: number, at: V3, mat: THREE.Material) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, high, 48), mat);
-    m.position.set(...at);
-    return m;
-}
-
 /** Chandrayaan-3 as it flew to the Moon: the box of the propulsion module, the cone that holds the lander, and Vikram. */
 export function buildModule(kit: Kit, dot: THREE.Texture) {
     const MIDDLE = 2.3;

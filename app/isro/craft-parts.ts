@@ -111,6 +111,11 @@ export function rod(a: V3, b: V3, thick: number, mat: THREE.Material) {
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.sub(from).normalize());
     return m;
 }
+export function drum(top: number, bottom: number, high: number, at: V3, mat: THREE.Material, sides = 48) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, high, sides), mat);
+    m.position.set(...at);
+    return m;
+}
 export function box(size: V3, at: V3, mat: THREE.Material) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
     m.position.set(...at);
