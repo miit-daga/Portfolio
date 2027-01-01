@@ -44,7 +44,6 @@ type Result = {
     skipped?: string;
     rings?: boolean;
     tooFast?: number;
-    time?: number; // today's sky: its flight time, in hundredths
     flight?: number; // any arrival's flight time, in hundredths
     shot?: Shot;
     challenge?: { theirs: number; beat: boolean };
@@ -750,13 +749,13 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         /* ignore */
                     }
                 }
-                result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, time: cs, flight: cs, shot, challenge: challengeResult(cs) };
+                result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
                 trackEvent("gravity_assist_daily", { day, seconds: Math.round(p.flight), launches });
                 sfxArrive();
             } else if (p.state === "arrived" && levelIndex === OWN) {
                 // an own mission: a time, and if it's yours it can be sent now
                 const cs = Math.max(1, Math.round(p.flight * 100));
-                result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, time: cs, flight: cs, shot, challenge: challengeResult(cs) };
+                result = { kind: "arrived", body: called(level.bodies[level.target]), top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
                 if (ownMine) award("designer");
                 sfxArrive();
             } else if (p.state === "arrived") {
@@ -1839,8 +1838,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                             <>
                                 <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-emerald-300">Arrived</p>
                                 <h2 className="font-display mt-2 text-3xl font-bold">You made it to {hud.result.body}</h2>
-                                {(isDaily || isOwn) && hud.result.time ? (
-                                    <p className="mt-2 font-display text-3xl font-bold text-amber-300">{fmtTime(hud.result.time)}</p>
+                                {(isDaily || isOwn) && hud.result.flight ? (
+                                    <p className="mt-2 font-display text-3xl font-bold text-amber-300">{fmtTime(hud.result.flight)}</p>
                                 ) : (
                                     <p className="mt-2 text-2xl tracking-widest text-amber-300">
                                         {"★".repeat(hud.result.stars ?? 1)}
@@ -1867,8 +1866,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                                 {!isDaily && !isOwn && hud.result.flight && hud.result.shot && (
                                     <Board game="assist-mission" mission={hud.level} score={hud.result.flight} shot={hud.result.shot} lower format={fmtTime} title="Fastest on this mission" />
                                 )}
-                                {isDaily && hud.result.time && hud.result.shot && (
-                                    <Board game="assist-daily" day={today} score={hud.result.time} shot={hud.result.shot} lower format={fmtTime} title="Today's fastest" />
+                                {isDaily && hud.result.flight && hud.result.shot && (
+                                    <Board game="assist-daily" day={today} score={hud.result.flight} shot={hud.result.shot} lower format={fmtTime} title="Today's fastest" />
                                 )}
                                 {(!isOwn || own.mine) && (
                                 <button
