@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState, useId, useEffect } from "react";
 import { VisualAbstract, type VisualAbstractKind } from "./visual-abstract";
 import { PopCheck, SwapText } from "./copied-swap";
-import { PAPER } from "./ink";
+import { BLUE, INK, OCHRE, PAPER } from "./ink";
 import { StarChart } from "./star-chart";
 
 type PublicationItem = {
@@ -115,7 +115,7 @@ const PUBLISHER: [RegExp, string][] = [
 const Masthead = ({ venue, kind }: { venue: string; kind: string }) => {
   const [journal, publisher] = venue.split(" · ");
   return (
-    <div className="border-b-2 pb-2.5 pr-[68px]" style={{ borderColor: PUBLISHER.find(([name]) => name.test(venue))?.[1] ?? "#ece3cd" }}>
+    <div className="border-b-2 pb-2.5 pr-[68px]" style={{ borderColor: PUBLISHER.find(([name]) => name.test(venue))?.[1] ?? INK }}>
       <p className="font-display text-[17px] font-bold leading-tight tracking-tight text-[#ece3cd]">{journal}</p>
       <p className="mt-0.5 text-[13px] text-[#93a1ad]">{publisher ? `${publisher}, ${kind}` : kind}</p>
     </div>
@@ -158,7 +158,7 @@ const VenueSeal = ({ isPatent, isHovered }: { isPatent: boolean; isHovered: bool
     <div
       aria-hidden
       className="pointer-events-none absolute right-5 top-4 z-30 h-[70px] w-[70px] -rotate-12 transition-opacity duration-300"
-      style={{ opacity: isHovered ? 0.95 : 0.72, color: isPatent ? "#9cc4e4" : "#e2b04a" }}
+      style={{ opacity: isHovered ? 0.95 : 0.72, color: isPatent ? BLUE : OCHRE }}
     >
       <svg viewBox="0 0 64 64" className="h-full w-full">
         <defs>
