@@ -5,7 +5,7 @@ import { secondsTo } from "@/lib/earth-waves";
 import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
 import { gsap, riseWords, useEntrance, useMotion } from "@/lib/motion";
 import { degreesApart, sayAgo, sayEnergy, sayFelt, type Quake } from "@/lib/quakes";
-import { shakePage, soundOf } from "./rumble";
+import { readySound, shakePage, soundOf } from "./rumble";
 import { Shaken } from "./shaken";
 import { useDay } from "./use-day";
 
@@ -94,6 +94,7 @@ export function Quakes() {
     useEffect(() => void guessPlace().then((p) => p.theirs && setHome(p)), []);
     const [picked, setPicked] = useState<Quake | null>(null);
     const [mag, setMag] = useState(5);
+    useEffect(() => readySound(), []);
     const { quakes, failed, playing, said, day, load, play, skip } = useDay();
     const choose = (q: Quake) => {
         if (playing) skip();

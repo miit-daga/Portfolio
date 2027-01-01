@@ -35,6 +35,44 @@ export function shakePage(el: HTMLElement, mag: number) {
     });
 }
 
+// The noise of it is some hundreds of thousands of numbers, which to make at the press held
+// the shaking back. It's the same at every size, only cut shorter, so it's made beforehand,
+// a little at a time while nothing else wants doing.
+const LONGEST = lastsOf(9.5);
+const USUAL_RATE = 48_000;
+const SOME = 4096;
+
+/** Fills `all` from `from` to `to`, going on from `last`; returns where the noise got to. */
+function rumbleInto(all: Float32Array, from: number, to: number, last: number, rate: number) {
+    for (let i = from; i < to; i++) {
+        last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04;
+        // (it comes in shudders, not as a hiss)
+        all[i] = last * 6 * (0.55 + 0.45 * Math.sin((i / rate) * 34 + 4 * Math.sin((i / rate) * 5)));
+    }
+    return last;
+}
+
+let ready: { rate: number; all: Float32Array } | null = null;
+let making = false;
+const whenIdle = (f: () => void) => (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 2000 }) : window.setTimeout(f, 30));
+
+/** Makes the next press's noise ahead of it. */
+export function readySound(rate = ctx?.sampleRate ?? USUAL_RATE) {
+    if (making || ready?.rate === rate) return;
+    making = true;
+    const all = new Float32Array(Math.ceil(rate * LONGEST));
+    let [at, last] = [0, 0];
+    const some = () => {
+        const to = Math.min(all.length, at + SOME);
+        last = rumbleInto(all, at, to, last, rate);
+        at = to;
+        if (at < all.length) return void whenIdle(some);
+        ready = { rate, all };
+        making = false;
+    };
+    whenIdle(some);
+}
+
 let ctx: AudioContext | null = null;
 /** From a press: browsers let nothing sound before one. */
 export function soundOf(mag: number) {
@@ -43,12 +81,12 @@ export function soundOf(mag: number) {
     const n = Math.ceil(ctx.sampleRate * long);
     const buffer = ctx.createBuffer(1, n, ctx.sampleRate);
     const all = buffer.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < n; i++) {
-        last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04;
-        // (it comes in shudders, not as a hiss)
-        all[i] = last * 6 * (0.55 + 0.45 * Math.sin((i / ctx.sampleRate) * 34 + 4 * Math.sin((i / ctx.sampleRate) * 5)));
-    }
+    // (not ready yet, or this machine sounds at another rate: made now)
+    if (ready?.rate === ctx.sampleRate && ready.all.length >= n) {
+        all.set(ready.all.subarray(0, n));
+        ready = null; // fresh noise for the next one
+    } else rumbleInto(all, 0, n, 0, ctx.sampleRate);
+    readySound(ctx.sampleRate);
     const [from, dull, loud, limit] = [ctx.createBufferSource(), ctx.createBiquadFilter(), ctx.createGain(), ctx.createDynamicsCompressor()];
     from.buffer = buffer;
     dull.type = "lowpass";
