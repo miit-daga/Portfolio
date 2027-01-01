@@ -1370,6 +1370,8 @@ function IssLive({ onClose }: { onClose: () => void }) {
         setFeed(f);
     };
     const frameRef = useRef<HTMLIFrameElement>(null);
+    // A feed that would not play is not gone back to at sunrise, round and round
+    const errored = useRef(false);
     // Whether the station is in Earth's shadow, and for how much longer
     const [night, setNight] = useState<{ dark: boolean; minutes: number | null } | null>(null);
 
@@ -1389,7 +1391,9 @@ function IssLive({ onClose }: { onClose: () => void }) {
             } catch {
                 return;
             }
-            if (data?.event === "onError") setFeed((f) => NEXT_FEED[f] ?? f);
+            if (data?.event !== "onError") return;
+            errored.current = true;
+            setFeed((f) => NEXT_FEED[f] ?? f);
         };
         window.addEventListener("message", onMessage);
         return () => window.removeEventListener("message", onMessage);
@@ -1431,7 +1435,7 @@ function IssLive({ onClose }: { onClose: () => void }) {
     useEffect(() => {
         if (!auto || !night) return;
         if (night.dark && FEEDS[feed].live) setFeed("spacewalk");
-        if (!night.dark && feed === "spacewalk") setFeed("sen");
+        if (!night.dark && feed === "spacewalk" && !errored.current) setFeed("sen");
     }, [night, auto, feed]);
     const nightSwap = auto && !!night?.dark && feed === "spacewalk";
 
