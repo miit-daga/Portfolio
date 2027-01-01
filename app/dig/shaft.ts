@@ -256,6 +256,5 @@ export function makeShaft(canvas: HTMLCanvasElement) {
             for (const [n, v] of [["u", u], ["last", last], ["time", seconds % 3600], ["day", day]] as const) gl.uniform1f(where[n], v);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         },
-        dispose: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),
     };
 }
