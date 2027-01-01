@@ -512,21 +512,19 @@ export function stepFlight(f: Flight, input: number[] | null): FlightEvent[] {
             const i = f.neoNext;
             const k = f.named[i];
             f.neoNext += 1;
-            if (k) {
-                const sideSign = rnd() < 0.5 ? -1 : 1;
-                const across = sideSign * (16 + rnd() * 8);
-                const lift = (rnd() - 0.5) * 14;
-                k.x = f.pos.x + f.fwd.x * 95 + f.right.x * across + f.up.x * lift;
-                k.y = f.pos.y + f.fwd.y * 95 + f.right.y * across + f.up.y * lift;
-                k.z = f.pos.z + f.fwd.z * 95 + f.right.z * across + f.up.z * lift;
-                const aim = norm(v(f.pos.x + f.fwd.x * 70 - k.x, f.pos.y + f.fwd.y * 70 - k.y, f.pos.z + f.fwd.z * 70 - k.z));
-                k.drift = v(aim.x * 7, aim.y * 7, aim.z * 7);
-                k.r = neoScale(f.neos[i].d) * 1.5 * 0.92;
-                k.neo = i;
-                k.near = false;
-                k.live = true;
-                ev.push({ kind: "neo", index: i });
-            }
+            const sideSign = rnd() < 0.5 ? -1 : 1;
+            const across = sideSign * (16 + rnd() * 8);
+            const lift = (rnd() - 0.5) * 14;
+            k.x = f.pos.x + f.fwd.x * 95 + f.right.x * across + f.up.x * lift;
+            k.y = f.pos.y + f.fwd.y * 95 + f.right.y * across + f.up.y * lift;
+            k.z = f.pos.z + f.fwd.z * 95 + f.right.z * across + f.up.z * lift;
+            const aim = norm(v(f.pos.x + f.fwd.x * 70 - k.x, f.pos.y + f.fwd.y * 70 - k.y, f.pos.z + f.fwd.z * 70 - k.z));
+            k.drift = v(aim.x * 7, aim.y * 7, aim.z * 7);
+            k.r = neoScale(f.neos[i].d) * 1.5 * 0.92;
+            k.neo = i;
+            k.near = false;
+            k.live = true;
+            ev.push({ kind: "neo", index: i });
             f.neoTimer = 12;
         }
     }
