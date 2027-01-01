@@ -5661,6 +5661,7 @@
             if (cmd.startsWith('ls ')) {
                 const lsTarget = command.substring(3).trim();
                 const lsDirResponses = {
+                    __proto__: null,
                     'documents': "📄 3 unfinished to-do lists, 2 grocery lists, and a partridge in a pear tree.",
                     'downloads': "📦 47 copies of 'final_FINAL_v3(2).zip'. You know what you did.",
                     'music': "🎵 Just lo-fi beats on infinite repeat. The vibe never stops.",
@@ -5714,6 +5715,7 @@
             if (cmd === 'play' || cmd.startsWith('play ')) {
                 const arg = command.substring(4).trim().toLowerCase();
                 const games = {
+                    __proto__: null,
                     snake: {
                         launch: startSnakeGame,
                         hint: 'arrows / WASD to move, Q to quit',
