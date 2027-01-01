@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { noiseGlsl, glowTexture, loadTexture } from "./space";
+import { PLANET_AIR, PLANET_MAPS, noiseGlsl, glowTexture, loadTexture } from "./space";
 
 // The worlds past the Earth on Asteroid Run's tour (the Earth itself is
 // earth.ts): the Moon, Mars, Jupiter, Saturn with its rings, Uranus, Neptune
@@ -12,22 +12,10 @@ import { noiseGlsl, glowTexture, loadTexture } from "./space";
 
 export type WorldKey = "moon" | "mars" | "jupiter" | "saturn" | "uranus" | "neptune" | "pluto";
 
-const MAPS: Record<WorldKey, string> = {
-    moon: "planet-moon.webp",
-    mars: "planet-mars.jpg",
-    jupiter: "planet-jupiter.jpg",
-    saturn: "planet-saturn.jpg",
-    uranus: "planet-uranus.jpg",
-    neptune: "planet-neptune.jpg",
-    pluto: "planet-pluto.jpg",
-};
+const MAPS: Record<WorldKey, string> = { ...PLANET_MAPS, pluto: "planet-pluto.jpg" };
 // the colour and strength of each one's air at the rim (as Gravity Assist draws them)
 const AIR: Partial<Record<WorldKey, [number, number, number, number]>> = {
-    mars: [1, 0.65, 0.45, 0.35],
-    jupiter: [0.95, 0.85, 0.7, 0.35],
-    saturn: [0.95, 0.88, 0.7, 0.3],
-    uranus: [0.6, 0.9, 1, 0.7],
-    neptune: [0.4, 0.7, 1, 0.9],
+    ...PLANET_AIR,
     // (Pluto's thin air: the blue haze New Horizons saw layered over it)
     pluto: [0.55, 0.72, 1, 0.3],
 };

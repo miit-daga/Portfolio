@@ -280,6 +280,24 @@ export function fetchSharper(renderer: THREE.WebGLRenderer, slot: Slot, file: st
     });
 }
 
+// The worlds that Gravity Assist and the tour past them (worlds.ts) both draw:
+// each one's map, and the colour and strength of its air at the rim
+export const PLANET_MAPS = {
+    moon: "planet-moon.webp",
+    mars: "planet-mars.jpg",
+    jupiter: "planet-jupiter.jpg",
+    saturn: "planet-saturn.jpg",
+    uranus: "planet-uranus.jpg",
+    neptune: "planet-neptune.jpg",
+};
+export const PLANET_AIR: Record<"mars" | "jupiter" | "saturn" | "uranus" | "neptune", [number, number, number, number]> = {
+    mars: [1, 0.65, 0.45, 0.35],
+    jupiter: [0.95, 0.85, 0.7, 0.35],
+    saturn: [0.95, 0.88, 0.7, 0.3],
+    uranus: [0.6, 0.9, 1, 0.7],
+    neptune: [0.4, 0.7, 1, 0.9],
+};
+
 /** The whole sky, for scene.background: stars and the Milky Way. */
 export function skyTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader) {
     const t = loadTexture(renderer, loader, "sky.webp", true, true);

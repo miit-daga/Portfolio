@@ -18,7 +18,7 @@ import { award, awardStars, logPlay, paintNow } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
 import { makeQuality } from "./quality";
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
-import { noiseGlsl, alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, rush, startSharpening, warm } from "./space";
+import { PLANET_AIR, PLANET_MAPS, noiseGlsl, alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, rush, startSharpening, warm } from "./space";
 import { SUN_VERT, diskFrag, photonRing } from "./worlds";
 import { KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe } from "./assist-sim";
 
@@ -72,22 +72,13 @@ const MAPS: Partial<Record<Kind, string>> = {
     earth: "planet-earth.jpg",
     mercury: "planet-mercury.jpg",
     venus: "planet-venus.jpg",
-    uranus: "planet-uranus.jpg",
-    moon: "planet-moon.webp",
-    mars: "planet-mars.jpg",
-    jupiter: "planet-jupiter.jpg",
-    saturn: "planet-saturn.jpg",
-    neptune: "planet-neptune.jpg",
+    ...PLANET_MAPS,
 };
 // each world's air, if it has any to speak of, and its tilt
 const AIR: Partial<Record<Kind, [number, number, number, number]>> = {
     earth: [0.35, 0.6, 1, 1],
-    neptune: [0.4, 0.7, 1, 0.9],
-    jupiter: [0.95, 0.85, 0.7, 0.35],
-    saturn: [0.95, 0.88, 0.7, 0.3],
-    mars: [1, 0.65, 0.45, 0.35],
     venus: [1, 0.9, 0.65, 0.9],
-    uranus: [0.6, 0.9, 1, 0.7],
+    ...PLANET_AIR,
 };
 // (Saturn stands upright, so its rings lie flat in the plane of play: what you see is what you hit)
 const TILT: Partial<Record<Kind, number>> = { earth: 0.41, mars: 0.44, jupiter: 0.05, neptune: 0.49, moon: 0.03, uranus: 1.71, venus: 3.1 };
