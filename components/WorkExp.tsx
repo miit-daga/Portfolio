@@ -104,10 +104,12 @@ const ExperienceCard = ({
       style={{
         rotateY,
         rotateX,
+        // (on the card itself, or the tilt has no depth)
+        transformPerspective: 1000,
         transformStyle: "preserve-3d",
       }}
       className={cn(
-        "group relative overflow-hidden rounded-xl bg-neutral-950/80 transition-colors duration-300 hover:bg-neutral-900/85 p-5 md:p-6 perspective-1000 meteor-border",
+        "group relative overflow-hidden rounded-xl bg-neutral-950/80 transition-colors duration-300 hover:bg-neutral-900/85 p-5 md:p-6 meteor-border",
         isOpen ? "bg-neutral-900/60 meteor-active" : ""
       )}
     >
