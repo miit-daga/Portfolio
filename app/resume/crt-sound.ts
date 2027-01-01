@@ -12,7 +12,7 @@ const audio = () => (ctx = openAudio(ctx));
 // Only once the visitor has clicked something: before that the context is not allowed to run
 const live = () => (ctx && ctx.state === "running" ? ctx : null);
 
-function env(a: AudioContext, g: GainNode, t: number, peak: number, attack: number, hold: number, release: number) {
+function env(g: GainNode, t: number, peak: number, attack: number, hold: number, release: number) {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + attack);
     g.gain.setValueAtTime(peak, t + attack + hold);
@@ -30,7 +30,7 @@ function hiss(a: AudioContext, s: Shape & { length: number; type: BiquadFilterTy
     filter.frequency.value = s.freq;
     if (s.q !== undefined) filter.Q.value = s.q;
     const g = a.createGain();
-    env(a, g, s.start, s.peak, s.attack, s.hold, s.release);
+    env(g, s.start, s.peak, s.attack, s.hold, s.release);
     n.connect(filter).connect(g).connect(a.destination);
     n.start(s.start);
     n.stop(s.stop);
@@ -43,7 +43,7 @@ function sweep(a: AudioContext, s: Shape & { type?: OscillatorType; from: number
     o.frequency.setValueAtTime(s.from, s.start);
     o.frequency.exponentialRampToValueAtTime(s.to, s.by);
     const g = a.createGain();
-    env(a, g, s.start, s.peak, s.attack, s.hold, s.release);
+    env(g, s.start, s.peak, s.attack, s.hold, s.release);
     o.connect(g).connect(a.destination);
     o.start(s.start);
     o.stop(s.stop);
@@ -70,7 +70,7 @@ export function playPowerOn() {
     lp.type = "lowpass";
     lp.frequency.value = 420;
     const hg = a.createGain();
-    env(a, hg, t + 0.05, 0.28, 0.03, 0.25, 0.6);
+    env(hg, t + 0.05, 0.28, 0.03, 0.25, 0.6);
     hum.connect(lp).connect(hg).connect(a.destination);
     hum.start(t + 0.05);
     hum.stop(t + 1);
@@ -111,7 +111,7 @@ export function playPostBeep() {
     o.type = "square";
     o.frequency.value = 880;
     const g = a.createGain();
-    env(a, g, t, 0.06, 0.003, 0.11, 0.02);
+    env(g, t, 0.06, 0.003, 0.11, 0.02);
     o.connect(g).connect(a.destination);
     o.start(t);
     o.stop(t + 0.16);
@@ -147,7 +147,7 @@ export function playPrinter(lines: number, lineSeconds: number) {
         bp.frequency.value = 1800;
         bp.Q.value = 0.8;
         const out = a.createGain();
-        env(a, out, t, 0.09, 0.01, lineSeconds - 0.04, 0.02);
+        env(out, t, 0.09, 0.01, lineSeconds - 0.04, 0.02);
         head.connect(g).connect(bp).connect(out).connect(a.destination);
         head.start(t);
         chop.start(t);
@@ -177,7 +177,7 @@ export function playDegauss() {
     const wobGain = a.createGain();
     wobGain.gain.value = 0.18;
     const g = a.createGain();
-    env(a, g, t, 0.45, 0.02, 0.15, 1.0);
+    env(g, t, 0.45, 0.02, 0.15, 1.0);
     wob.connect(wobGain).connect(g.gain);
     o.connect(lp).connect(g).connect(a.destination);
     o.start(t);
@@ -196,7 +196,7 @@ export function playModem() {
             const o = a.createOscillator();
             o.frequency.value = f;
             const g = a.createGain();
-            env(a, g, start, level, 0.005, dur - 0.02, 0.015);
+            env(g, start, level, 0.005, dur - 0.02, 0.015);
             o.connect(g).connect(a.destination);
             o.start(start);
             o.stop(start + dur + 0.02);
@@ -221,7 +221,7 @@ export function playModem() {
     sq.frequency.linearRampToValueAtTime(2400, t + 0.3);
     sq.frequency.linearRampToValueAtTime(980, t + 0.6);
     const sg = a.createGain();
-    env(a, sg, t, 0.06, 0.02, 0.5, 0.1);
+    env(sg, t, 0.06, 0.02, 0.5, 0.1);
     sq.connect(sg).connect(a.destination);
     sq.start(t);
     sq.stop(t + 0.65);
@@ -255,7 +255,7 @@ export function playFloppyRead(seconds: number) {
     mlp.type = "lowpass";
     mlp.frequency.value = 260;
     const mg = a.createGain();
-    env(a, mg, t, 0.07, 0.15, seconds - 0.3, 0.15);
+    env(mg, t, 0.07, 0.15, seconds - 0.3, 0.15);
     motor.connect(mlp).connect(mg).connect(a.destination);
     motor.start(t);
     motor.stop(t + seconds + 0.05);
@@ -268,7 +268,7 @@ export function playFloppyRead(seconds: number) {
             o.type = "square";
             o.frequency.value = 420 + Math.random() * 160;
             const g = a.createGain();
-            env(a, g, s, 0.05, 0.002, 0.012, 0.02);
+            env(g, s, 0.05, 0.002, 0.012, 0.02);
             o.connect(g).connect(a.destination);
             o.start(s);
             o.stop(s + 0.04);

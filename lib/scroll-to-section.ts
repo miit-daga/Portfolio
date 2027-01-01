@@ -83,7 +83,7 @@ const TAKES_OVER = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
 // it (Projects is its own chunk) can turn up after the glide, and push it thousands
 // of pixels down: so the page stays with it for a while as it grows, until the
 // visitor does anything. Returns its undo.
-export function arriveAtSection(id: string, ms = 20_000) {
+export function arriveAtSection(id: string) {
     let over = false;
     let ro: ResizeObserver | null = null;
     let timer = 0;
@@ -104,7 +104,7 @@ export function arriveAtSection(id: string, ms = 20_000) {
             window.scrollTo({ top: topOf(el), behavior: "instant" as ScrollBehavior });
         });
         ro.observe(document.body);
-        timer = window.setTimeout(end, ms);
+        timer = window.setTimeout(end, 20_000);
     });
     return end;
 }

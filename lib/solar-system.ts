@@ -243,7 +243,8 @@ type Arrow = { text: string; x: number; y: number; align: CanvasTextAlign; ray?:
  * today and tomorrow), between the points either side of now (or on from the last two, if the
  * day's track is late). Its angle round the Sun, distance, speed, and how fast it's moving away.
  */
-function craftNow(c: Craft, at = Date.now()) {
+function craftNow(c: Craft) {
+    const at = Date.now();
     const tr = c.track;
     if (!tr || tr.length < 2) return { lon: c.lon, au: c.au, speed: null as number | null, away: null as number | null };
     let i = tr.findIndex((p) => p[0] > at);

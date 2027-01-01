@@ -1029,7 +1029,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         let last = performance.now();
         let hudTimer = 0;
         let heldFrames = 0;
-        const tmp = new THREE.Vector3();
         const loop = (now: number) => {
             raf = requestAnimationFrame(loop);
             const frameMs = now - last;
