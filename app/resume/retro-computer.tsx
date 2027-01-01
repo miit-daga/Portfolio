@@ -1,14 +1,12 @@
 "use client";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { PdfScreen, type Phosphor, type Tube } from "./pdf-screen";
+import { PdfScreen, type Phosphor, type Section, type Tube } from "./pdf-screen";
 import { DosBoot, DosPrompt, FKeyBar, HelpBox, dosColours, type FKey } from "./dos";
-import { playDegauss, playDiskTick, playPowerOff, playPowerOn, playPrinter } from "./crt-sound";
+import { playDegauss, playDiskTick, playFloppyEject, playFloppyInsert, playFloppyRead, playPowerOff, playPowerOn, playPrinter } from "./crt-sound";
 import { JumpMenu, Printer, Starfield } from "./extras";
 import { DISKS, DiskShelf, Drive, LABEL_KEY, type DiskId } from "./floppy";
 import { DiskScreen } from "./disk-screen";
-import { playFloppyEject, playFloppyInsert, playFloppyRead } from "./crt-sound";
-import type { Section } from "./pdf-screen";
 import { ReadView, useReadView } from "./read-view";
 import { MarkBar, useMarks } from "./marks";
 import type { Reading } from "./reading";
