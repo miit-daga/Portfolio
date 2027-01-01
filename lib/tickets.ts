@@ -94,6 +94,8 @@ function goOn(h: Hall, who: Shopper) {
         return;
     }
     if (who.gives) who.seats.forEach((s) => h.sold[s]++);
+    // (with nothing held, a seat you already have the ticket for can still be paid for again)
+    if (h.you.where === "got" && !h.you.shared && h.you.seats.some((s) => h.sold[s] > 1)) h.you = { ...h.you, shared: true };
     leave(h, who);
 }
 
