@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { TownField, type Town } from "@/components/ui/town-field";
+import { TownField } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
 import { RADIUS, THROUGH, isLand, kmAt, landOnBothEnds, otherSide, stopsFor, whereabouts, type Stop } from "@/lib/dig";
-import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
+import type { Guess } from "@/lib/guess-place";
 import { sun } from "@/lib/iss-pass";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
+import { useTown } from "@/lib/use-town";
 import { useWords } from "@/lib/use-words";
 import { sayMissed } from "@/lib/dig-finds";
 import { Finds, type FindsHand } from "./finds";
@@ -176,10 +177,7 @@ function Controls({ loud, onLoud, falling, midway, onStop, onFall }: { loud: boo
 export function Dig() {
     const page = useRef<HTMLDivElement>(null);
     useEntrance(page);
-    const [from, setFrom] = useState<Guess>(KOLKATA);
-    const [town, setTown] = useState<Town | null>(null);
-    // (a town picked in the meantime stays)
-    useEffect(() => void guessPlace().then((p) => p.theirs && setFrom((was) => (was === KOLKATA ? p : was))), []);
+    const { from, town, pick } = useTown();
     const way = useMemo(() => wayFrom(from), [from]);
     const { at, falling, jump, stop } = useDescent(way.stops);
     const { list, show } = useWords();
@@ -189,10 +187,6 @@ export function Dig() {
         show(i);
         setOn(i);
     });
-    const pick = (t: Town | null) => {
-        setTown(t);
-        if (t) setFrom({ lat: t.lat, lon: t.lon, name: t.name.split(",")[0], theirs: false });
-    };
     const { found, find } = useBag(() => {
         stop();
         hum.current?.found();

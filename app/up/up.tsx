@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { TownField, type Town } from "@/components/ui/town-field";
 import { onBeat } from "@/lib/calm";
-import { KOLKATA, guessPlace, type Guess } from "@/lib/guess-place";
+import type { Guess } from "@/lib/guess-place";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
 import { STOPS, eyeAt, kmAt, overTown, type Stop } from "@/lib/up";
+import { useTown } from "@/lib/use-town";
 import { useWords } from "@/lib/use-words";
 import { Passing, StationNow, type PassingHand } from "./passing";
 import { Readings, sayHeight, type ReadingsHand } from "./readings";
@@ -88,17 +89,6 @@ function Passed({ stop, children }: { stop: Stop; children?: ReactNode }) {
 function Ride({ rising, midway, onStop, onLift }: { rising: boolean; midway: boolean; onStop: () => void; onLift: () => void }) {
     if (!rising && !midway) return null;
     return <button type="button" data-stops onClick={rising ? onStop : onLift} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{rising ? "Stop here" : "Carry on rising"}</button>;
-}
-
-function useTown() {
-    const [from, setFrom] = useState<Guess | null>(null);
-    const [town, setTown] = useState<Town | null>(null);
-    useEffect(() => void guessPlace().then((p) => setFrom((was) => was ?? p)), []);
-    const pick = (t: Town | null) => {
-        setTown(t);
-        if (t) setFrom({ lat: t.lat, lon: t.lon, name: t.name.split(",")[0], theirs: false });
-    };
-    return { known: from, from: from ?? KOLKATA, town, pick };
 }
 
 export function Up() {
