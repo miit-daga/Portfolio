@@ -78,90 +78,86 @@ const ExperienceCard = ({
         rotateX: tilt.rotateX,
         // (on the card itself, or the tilt has no depth)
         transformPerspective: 1000,
-        transformStyle: "preserve-3d",
       }}
       className={cn(
         "group relative overflow-hidden rounded-xl bg-neutral-950/80 transition-colors duration-300 hover:bg-neutral-900/85 p-5 md:p-6 meteor-border",
         isOpen ? "bg-neutral-900/60 meteor-active" : ""
       )}
     >
-      {/* Content Container with slight Z lift for depth */}
-      <div style={{ transform: "translateZ(20px)" }}>
-        <div className="flex flex-col gap-2">
-          <div className="flex justify-between items-start gap-3">
-            {/* Patch stacks above the name on phones, where sitting beside it
-                squeezed the title and date into a narrow column */}
-            <div className="flex flex-col items-start gap-3 sm:flex-row md:gap-4">
-              {patch && (
-                // Sewn on at a slight angle; straightens up when the card is hovered
-                <Image
-                  src={patch}
-                  alt=""
-                  aria-hidden
-                  width={56}
-                  height={56}
-                  unoptimized
-                  className="h-11 w-11 flex-shrink-0 -rotate-6 drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)] transition-transform duration-500 group-hover:rotate-0 group-hover:scale-105 md:h-14 md:w-14"
-                />
-              )}
-              <div>
-              <h3 className="font-display text-xl md:text-2xl font-bold text-white group-hover:text-[color:var(--workex-light)] transition-colors">
-                {company}
-              </h3>
-              <p className="text-md md:text-lg font-medium text-neutral-400">
-                {role}
-              </p>
-              <p className="text-sm font-mono text-neutral-400 mt-1">{place}</p>
-              </div>
+      <div className="flex flex-col gap-2">
+        <div className="flex justify-between items-start gap-3">
+          {/* Patch stacks above the name on phones, where sitting beside it
+              squeezed the title and date into a narrow column */}
+          <div className="flex flex-col items-start gap-3 sm:flex-row md:gap-4">
+            {patch && (
+              // Sewn on at a slight angle; straightens up when the card is hovered
+              <Image
+                src={patch}
+                alt=""
+                aria-hidden
+                width={56}
+                height={56}
+                unoptimized
+                className="h-11 w-11 flex-shrink-0 -rotate-6 drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)] transition-transform duration-500 group-hover:rotate-0 group-hover:scale-105 md:h-14 md:w-14"
+              />
+            )}
+            <div>
+            <h3 className="font-display text-xl md:text-2xl font-bold text-white group-hover:text-[color:var(--workex-light)] transition-colors">
+              {company}
+            </h3>
+            <p className="text-md md:text-lg font-medium text-neutral-400">
+              {role}
+            </p>
+            <p className="text-sm font-mono text-neutral-400 mt-1">{place}</p>
             </div>
-
-            <motion.div
-              animate={{ rotate: isOpen ? 180 : 0 }}
-              transition={{ duration: 0.3 }}
-              className="p-1 rounded-full bg-white/5 group-hover:bg-white/10 text-neutral-300"
-            >
-              <IconChevronDown size={20} />
-            </motion.div>
           </div>
 
-          {metrics && metrics.length > 0 && <MetricChips metrics={metrics} />}
-
-          <ul className="mt-3 space-y-2">
-            {points.map((point, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-sm md:text-base text-neutral-300">
-                <span
-                  className="mt-2 h-1.5 w-1.5 min-w-[6px] rounded-full"
-                  style={{ background: accentRgba(WORKEX, 0.7) }}
-                />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-
-          {quote && (
-            <figure className="mt-4 border-l-2 pl-4" style={{ borderColor: accentRgba(WORKEX, 0.6) }}>
-              <blockquote className="text-sm italic leading-relaxed text-neutral-200 md:text-base">&ldquo;{quote.text}&rdquo;</blockquote>
-              <figcaption className="mt-1.5 text-xs text-neutral-400 md:text-sm">{quote.by}</figcaption>
-            </figure>
-          )}
+          <motion.div
+            animate={{ rotate: isOpen ? 180 : 0 }}
+            transition={{ duration: 0.3 }}
+            className="p-1 rounded-full bg-white/5 group-hover:bg-white/10 text-neutral-300"
+          >
+            <IconChevronDown size={20} />
+          </motion.div>
         </div>
 
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="overflow-hidden"
-            >
-              <div className="pt-6 border-t border-white/10 mt-4 space-y-4 text-sm md:text-base text-neutral-300 leading-relaxed">
-                {children}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {metrics && metrics.length > 0 && <MetricChips metrics={metrics} />}
+
+        <ul className="mt-3 space-y-2">
+          {points.map((point, idx) => (
+            <li key={idx} className="flex items-start gap-2 text-sm md:text-base text-neutral-300">
+              <span
+                className="mt-2 h-1.5 w-1.5 min-w-[6px] rounded-full"
+                style={{ background: accentRgba(WORKEX, 0.7) }}
+              />
+              <span>{point}</span>
+            </li>
+          ))}
+        </ul>
+
+        {quote && (
+          <figure className="mt-4 border-l-2 pl-4" style={{ borderColor: accentRgba(WORKEX, 0.6) }}>
+            <blockquote className="text-sm italic leading-relaxed text-neutral-200 md:text-base">&ldquo;{quote.text}&rdquo;</blockquote>
+            <figcaption className="mt-1.5 text-xs text-neutral-400 md:text-sm">{quote.by}</figcaption>
+          </figure>
+        )}
       </div>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className="pt-6 border-t border-white/10 mt-4 space-y-4 text-sm md:text-base text-neutral-300 leading-relaxed">
+              {children}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {!isOpen && (
         <div
