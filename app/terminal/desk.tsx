@@ -319,7 +319,7 @@ export function Desk() {
                 setFreshUntil(Date.now() + 20 * 60000);
                 pushNote("Chai", "Fresh cup poured from the terminal. Careful, it is hot", "☕");
             }
-            else if (d.type === "selfie-count") playCountBeep(false);
+            else if (d.type === "selfie-count") playCountBeep();
             else if (d.type === "quack") {
                 playQuack();
                 setQuack((q) => q + 1);

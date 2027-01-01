@@ -219,10 +219,10 @@ export function playShutter() {
     });
 }
 
-/** The selfie's countdown: a beep for each number, and a higher one for the picture. */
-export function playCountBeep(last: boolean) {
+/** The selfie's countdown: a beep for each number. */
+export function playCountBeep() {
     whenAudio((a) => {
-        tone(a, last ? 1760 : 880, a.currentTime + 0.01, last ? 0.2 : 0.12, 0.09);
+        tone(a, 880, a.currentTime + 0.01, 0.12, 0.09);
     });
 }
 
