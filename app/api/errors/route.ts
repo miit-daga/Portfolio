@@ -22,17 +22,27 @@ const KINDS = new Set(["crash", "no-webgl", "load-failed", "error", "rejection",
 const MEMORY = process.env.NODE_ENV !== "production" && process.env.LEADERBOARD_MEMORY === "1";
 const memory = { days: {} as Record<string, Record<string, number>>, latest: [] as string[] };
 
+const BROWSERS: [string, RegExp][] = [
+    ["Edge", /Edg\/(\d+)/],
+    ["Opera", /OPR\/(\d+)/],
+    ["Firefox", /Firefox\/(\d+)/],
+    ["Chrome", /CriOS\/(\d+)/],
+    ["Chrome", /Chrome\/(\d+)/],
+    ["Safari", /Version\/(\d+).*Safari/],
+];
 /** "Chrome 140 · macOS", from a user agent. */
 function browserOf(ua: string) {
     const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "other";
-    const m =
-        /Edg\/(\d+)/.exec(ua) ? ["Edge", /Edg\/(\d+)/.exec(ua)![1]] :
-        /OPR\/(\d+)/.exec(ua) ? ["Opera", /OPR\/(\d+)/.exec(ua)![1]] :
-        /Firefox\/(\d+)/.exec(ua) ? ["Firefox", /Firefox\/(\d+)/.exec(ua)![1]] :
-        /CriOS\/(\d+)/.exec(ua) ? ["Chrome", /CriOS\/(\d+)/.exec(ua)![1]] :
-        /Chrome\/(\d+)/.exec(ua) ? ["Chrome", /Chrome\/(\d+)/.exec(ua)![1]] :
-        /Version\/(\d+).*Safari/.exec(ua) ? ["Safari", /Version\/(\d+)/.exec(ua)![1]] : ["other", ""];
-    return `${m[0]}${m[1] ? " " + m[1] : ""} · ${os}`;
+    // (first that matches: most browsers also claim to be Chrome or Safari)
+    let seen = "other";
+    for (const [name, pattern] of BROWSERS) {
+        const version = pattern.exec(ua)?.[1];
+        if (version) {
+            seen = `${name} ${version}`;
+            break;
+        }
+    }
+    return `${seen} · ${os}`;
 }
 const clean = (s: unknown, n: number) =>
     String(s ?? "")
