@@ -49,7 +49,14 @@ function buildWorlds(renderer: THREE.WebGLRenderer, root: THREE.Group, sharp: bo
     sun.children[0].scale.setScalar(6.4);
     sun.children[1].scale.setScalar(2);
     root.add(tilt, moon.group, mars.group, sun);
-    if (sharp) window.setTimeout(() => earth.ready() && earth.sharpen(changed), 4000);
+    // (not before the half-size one is in)
+    const sharpening = sharp
+        ? window.setInterval(() => {
+              if (!earth.ready()) return;
+              window.clearInterval(sharpening);
+              earth.sharpen(changed);
+          }, 4000)
+        : undefined;
     return {
         lit,
         earth: tilt,
@@ -65,6 +72,7 @@ function buildWorlds(renderer: THREE.WebGLRenderer, root: THREE.Group, sharp: bo
             air.uH.value = size * THREE.MathUtils.lerp(0.012, 0.0018, low);
         },
         dispose() {
+            window.clearInterval(sharpening);
             earth.dispose();
             moon.dispose();
             mars.dispose();
