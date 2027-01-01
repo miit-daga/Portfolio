@@ -31,8 +31,9 @@ import { buildGlobeEarth } from "./globe-earth";
 //               watch it live: Sen's 4K cameras on the station, embedded
 //   Home        double-click to zoom in on the visitor's own city (Kolkata for
 //               a visitor there, or before their location is known), with a
-//               switch to Kolkata in the card: the last three hours from
-//               Meteosat, looping (live, every 15 minutes), ISRO's own
+//               switch to Kolkata in the card: the last three hours from a
+//               weather satellite, looping (Meteosat every 15 minutes, GOES or Himawari
+//               every 10), ISRO's own
 //               INSAT-3DS (every 30), or today's sharper view from NASA; the
 //               weather there, the time and the reply line
 const BASE = { lat: 22.57, lon: 88.36 }; // Kolkata
@@ -1312,9 +1313,9 @@ function IsroView() {
 }
 
 // Live video from the ISS, a few ways. YouTube IDs change whenever a stream
-// restarts, so the live ones are addressed the way YouTube resolves itself in
-// the visitor's browser: Sen's channel's current live stream, and NASA's ISS
-// playlist. (Looking them up from the server does not work: YouTube turns
+// restarts, so Sen and NASA are addressed the way YouTube resolves itself in
+// the visitor's browser (Sen's channel's current live stream, NASA's ISS
+// playlist); the others are fixed video IDs. (Looking them up from the server does not work: YouTube turns
 // data centres away.) If a feed errors, the player moves on to the next.
 type Feed = "sen" | "nasa" | "afar" | "dream" | "spacewalk";
 // `badge` heads the player for the recorded ones
