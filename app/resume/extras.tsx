@@ -178,7 +178,7 @@ export function JumpMenu({ sections, phosphor, onPick, onClose }: { sections: Se
         return () => window.removeEventListener("keydown", onKey);
     }, [sections, sel, onPick, onClose]);
 
-    const nice = (l: string) => l.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase()).replace(/ & /g, " & ");
+    const nice = (l: string) => l.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
     return (
         <motion.div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
             <div
