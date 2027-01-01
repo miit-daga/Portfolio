@@ -228,7 +228,6 @@ export const FlightPath = () => {
                     here.length ? (
                         <span
                             key={`aboard-${WAYPOINTS[i].id || "hero"}`}
-                            title={`${here.length === 1 ? "An explorer" : `${here.length} explorers`} here · ${[...new Set(here.map(placeOf))].join(", ")}`}
                             className="group/aboard absolute -left-3 flex -translate-y-1/2 items-center gap-0.5"
                             style={{ top: `${fracs[i] * 100}%` }}
                         >
