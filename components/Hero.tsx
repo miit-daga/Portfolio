@@ -15,6 +15,7 @@ import { CalmLoop, useCalmLoop } from "./ui/calm-loop"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 import { kolkataNow } from "@/lib/kolkata"
+import { portraitIn } from "@/lib/first-picture"
 import { useHoloDepth } from "./ui/holo-depth"
 import { useTilt } from "@/lib/use-tilt"
 
@@ -321,6 +322,10 @@ const Hero = () => {
                       WebkitMaskImage: "linear-gradient(to bottom, black 70%, transparent 100%)"
                     }}
                     priority
+                    fetchPriority="high"
+                    // the sky's pictures wait for this one (lib/first-picture.ts)
+                    onLoad={portraitIn}
+                    onError={portraitIn}
                   />
                   </div>
                 </div>

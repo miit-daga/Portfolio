@@ -1,5 +1,6 @@
 import type { Craft, SolarNow } from "@/app/api/solar-system/route";
 import { issNow } from "@/lib/iss";
+import { afterPortrait } from "@/lib/first-picture";
 import { describeLocation } from "@/lib/locate";
 
 // The solar system in the site's background (components/ui/animated-background.tsx),
@@ -126,8 +127,11 @@ function loadMap(file: string, w: number): Promise<Map> {
             g.drawImage(img, 0, 0, w, w / 2);
             resolve({ w, h: w / 2, d: g.getImageData(0, 0, w, w / 2).data });
         };
-        img.src = ASSET + file;
-        img.decode().then(ready, reject);
+        // (after the hero's portrait: these are ten times its size)
+        afterPortrait(() => {
+            img.src = ASSET + file;
+            img.decode().then(ready, reject);
+        });
     });
 }
 

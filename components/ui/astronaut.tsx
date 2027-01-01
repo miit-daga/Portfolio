@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
 import { onBeat } from "@/lib/calm";
 import { kolkataNow } from "@/lib/kolkata";
+import { afterPortrait } from "@/lib/first-picture";
 import { ATTACH, FRAME, NOZZLES, SHEET_STYLE, VISOR, WAVE, turnFrame, type Pt } from "./astronaut-frames";
 
 // A little astronaut floating in the hero, on a tether.
@@ -52,7 +53,8 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
         const id = window.setTimeout(() => {
             const sheet = new Image();
             sheet.onload = () => setMoves(true);
-            sheet.src = "/hero/astronaut-moves.webp";
+            // (on a slow line the hero's portrait may still be on its way: it goes first)
+            afterPortrait(() => (sheet.src = "/hero/astronaut-moves.webp"));
         }, 2500);
         return () => window.clearTimeout(id);
     }, [reduce]);
