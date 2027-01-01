@@ -26,7 +26,10 @@ import type { Reading } from "./reading";
 //   blank     sign the guestbook (the ground station on the main page) by writing to it
 //   alien     the alien's disk: a message, and a clue for the fragment hunt
 
-type Props = { disk: DiskId; phosphor: Phosphor; onDisk: (busy: boolean) => void; onLabel: (name: string) => void; resume: Reading | null; onShow: (m: Match) => void };
+type Props = { disk: DiskId; phosphor: Phosphor; onDisk: (busy: boolean) => void; onLabel: (name: string) => void; resume: Reading | null; onShow: (m: Match) => void; covered: boolean };
+
+// Enter on a focused button or link is that one's own, but for the disk just put in
+const theirs = (control: Element) => !control.hasAttribute("data-in");
 
 const PROGRAMS: Record<DiskId, React.ComponentType<Props>> = {
     match: MatchDisk,
@@ -56,7 +59,7 @@ export function DiskProgram(props: Props) {
 
 // ---- PROJECTS ---------------------------------------------------------------
 
-function Projects({ phosphor }: Props) {
+function Projects({ phosphor, covered }: Props) {
     const c = dosColours(phosphor);
     const [repos, setRepos] = useState<CuratedRepo[] | null | "failed">(null);
     useEffect(() => {
@@ -66,7 +69,7 @@ function Projects({ phosphor }: Props) {
             .catch(() => setRepos("failed"));
     }, []);
     const list = Array.isArray(repos) ? repos : [];
-    const [sel, setSel] = useSelection(list.length, (i) => list[i] && window.open(list[i].html_url, "_blank", "noopener"));
+    const [sel, setSel] = useSelection(list.length, (i) => list[i] && window.open(list[i].html_url, "_blank", "noopener"), theirs, covered);
 
     if (repos === null) return <p>Fetching from github.com/miit-daga ...</p>;
     if (repos === "failed") return <p>General failure reading GitHub. Abort, Retry, Fail?</p>;
@@ -100,13 +103,13 @@ function Projects({ phosphor }: Props) {
 
 // ---- PAPERS -----------------------------------------------------------------
 
-function Papers({ phosphor }: Props) {
+function Papers({ phosphor, covered }: Props) {
     const c = dosColours(phosphor);
     const [copied, setCopied] = useState<string | null>(null);
     const [sel, setSel] = useSelection(Publications.length, (i) => {
         const p = Publications[i];
         if (p.link) window.open(p.link, "_blank", "noopener");
-    });
+    }, theirs, covered);
     const copy = async (text: string, what: string) => {
         try {
             await navigator.clipboard.writeText(text);

@@ -201,6 +201,7 @@ export function DiskShelf({
                         key={d.id}
                         type="button"
                         data-arrive="disk"
+                        data-in={out || undefined}
                         title={title}
                         aria-label={`${title}. ${out ? "In the drive" : "Put it in the drive"}`}
                         className={`relative shrink-0 cursor-grab touch-manipulation focus-visible:outline-none active:cursor-grabbing ${look.disk}`}
