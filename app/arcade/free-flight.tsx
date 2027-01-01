@@ -8,7 +8,7 @@ import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, sfxOver, sfxScrape, sfxShield, sfxSignal, stopEngine } from "./sound";
 import { fieldSupplies, neoLabel, type Neo } from "./field";
 import { FullscreenButton, MuteButton } from "./fullscreen";
-import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey, warm, gameStage } from "./space";
+import { rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky } from "./space";
 import { buildShip } from "./ship";
 import { encodeTape } from "./tape";
 import type { RunNeo } from "./run-sim";
@@ -18,7 +18,6 @@ import { COURSES, DT, FIELD, INPUT_EVERY, MAX_SAMPLES, RING_R, ROCKS, SHIELDS, T
 import { PLACE_SAYS, buildPlace, type Built } from "./places";
 import { award, logPlay, paintNow } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
-import { makeQuality } from "./quality";
 import { makeTrail } from "./trail";
 import { keepGhost, loadGhost } from "./ghost";
 
@@ -121,15 +120,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const loader = new THREE.TextureLoader(manager);
 
         // The real sky, all the way round: here you can turn to see any of it
-        const sky = skyTexture(renderer, loader);
-        scene.background = sky;
-        scene.backgroundIntensity = 0.7;
-        scene.backgroundRotation.set(2.503, 0.244, -3.006);
-        const stars = starPoints(350, manager);
-        alignStars(stars, scene.backgroundRotation);
-        (stars.material as THREE.ShaderMaterial).uniforms.uScale.value = renderer.getPixelRatio();
-        scene.add(stars);
-        const quality = makeQuality(renderer, (ratio) => ((stars.material as THREE.ShaderMaterial).uniforms.uScale.value = ratio));
+        const { sky, stars, quality } = spaceSky(renderer, loader, manager, scene, 0.7, [2.503, 0.244, -3.006], 350);
 
         const SUN = new THREE.Vector3(6, 7, 5).normalize();
         scene.add(new THREE.AmbientLight(0x8090c0, 0.1));

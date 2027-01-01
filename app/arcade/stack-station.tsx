@@ -8,13 +8,12 @@ import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setMuted, sfxCrackle, sfxDock, sfxFound, sfxSignal, sfxSmash, sfxOver, sfxPlace, sfxPerfect, sfxSlice } from "./sound";
 import { FullscreenButton, MuteButton } from "./fullscreen";
-import { alignStars, fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey, warm, gameStage } from "./space";
+import { fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky } from "./space";
 import { airFrag, earthFrag, earthVert } from "./earth";
 import { subscribeIss } from "@/lib/iss";
 import { BASE, H, drop as dropModule, movingAt, newStack, roundTime, specialAt, type Special, type Stack } from "./stack-sim";
 import { award, logPlay } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
-import { makeQuality } from "./quality";
 import { Odometer } from "@/components/ui/odometer";
 
 // Stack the Station: build a space station above the Earth, one module at a
@@ -319,17 +318,8 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         const loader = new THREE.TextureLoader(manager);
 
         // The sky: the real one, with the Milky Way arching up behind the station
-        const sky = skyTexture(renderer, loader);
-        scene.background = sky;
-        scene.backgroundIntensity = 0.55;
-        scene.backgroundRotation.set(-2.966, -0.592, 1.616);
-        const stars = starPoints(4000, manager);
-        alignStars(stars, scene.backgroundRotation);
-        const starMat = stars.material as THREE.ShaderMaterial;
-        starMat.uniforms.uScale.value = renderer.getPixelRatio();
-        starMat.uniforms.uBright.value = 0.8;
-        scene.add(stars);
-        const quality = makeQuality(renderer, (ratio) => (starMat.uniforms.uScale.value = ratio));
+        const { sky, stars, quality } = spaceSky(renderer, loader, manager, scene, 0.55, [-2.966, -0.592, 1.616], 4000);
+        (stars.material as THREE.ShaderMaterial).uniforms.uBright.value = 0.8;
 
         // Light: the sun, hard and white, with shadows; the Earth's blue glow
         // from below; and almost nothing else, as in space

@@ -8,14 +8,13 @@ import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxBoost, sfxCollect, sfxHit, sfxOver, sfxFound, sfxShield, sfxSignal, sfxSmash, sfxStar, sfxWhoosh, stopEngine } from "./sound";
 import { fieldSupplies, neoLabel, type Neo } from "./field";
 import { FullscreenButton, MuteButton } from "./fullscreen";
-import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, startSharpening, todayKey, warm, gameStage } from "./space";
+import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky } from "./space";
 import { encodeTape } from "./tape";
 import { buildEarth } from "./earth";
 import { buildStop, type Stop } from "./worlds";
 import { buildShip } from "./ship";
 import { award, logPlay, paintNow } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
-import { makeQuality } from "./quality";
 import { makeTrail } from "./trail";
 import { keepGhost, loadGhost } from "./ghost";
 import { GOALS, goalsDone, goalsNow, markGoal, nothingYet, type Did } from "./goals";
@@ -146,15 +145,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
 
         // The sky: the real one, the Milky Way across the way ahead. It is
         // so far off that flying doesn't move it.
-        const sky = skyTexture(renderer, loader);
-        scene.background = sky;
-        scene.backgroundIntensity = 0.7;
-        scene.backgroundRotation.set(2.503, 0.244, -3.006);
-        const stars = starPoints(350, manager);
-        alignStars(stars, scene.backgroundRotation);
-        (stars.material as THREE.ShaderMaterial).uniforms.uScale.value = renderer.getPixelRatio();
-        scene.add(stars);
-        const quality = makeQuality(renderer, (ratio) => ((stars.material as THREE.ShaderMaterial).uniforms.uScale.value = ratio));
+        const { sky, stars, quality } = spaceSky(renderer, loader, manager, scene, 0.7, [2.503, 0.244, -3.006], 350);
 
         // Light: the sun, hard, from over the right shoulder; a faint cold
         // glow from the other side; and reflections of the sun for the ship

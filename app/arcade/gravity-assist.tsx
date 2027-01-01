@@ -16,9 +16,8 @@ import { FullscreenButton, MuteButton } from "./fullscreen";
 import { EDGE, MAX_PIECES, OWN, PALETTE, canBeFlyby, canBeTarget, canMove, decodeMission, loadDraft, pieceName, pieceRadius, pieceRoom, saveDraft, sendable, snap, toLevel, wrongWith, type Piece, type Shot } from "./own-mission";
 import { award, awardStars, logPlay, paintNow } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
-import { makeQuality } from "./quality";
 import { PopCheck, SwapText } from "@/components/ui/copied-swap";
-import { PLANET_AIR, PLANET_MAPS, noiseGlsl, alignStars, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, skyTexture, starPoints, startSharpening, warm, gameStage } from "./space";
+import { PLANET_AIR, PLANET_MAPS, noiseGlsl, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, startSharpening, warm, gameStage, spaceSky } from "./space";
 import { SUN_VERT, diskFrag, photonRing } from "./worlds";
 import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe, type Section } from "./assist-sim";
 
@@ -216,15 +215,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const camera = new THREE.PerspectiveCamera(36, 1, 1, 3000);
         const loader = new THREE.TextureLoader(manager);
 
-        const sky = skyTexture(renderer, loader);
-        scene.background = sky;
-        scene.backgroundIntensity = 0.6;
-        scene.backgroundRotation.set(2.411, 1.018, 1.482);
-        const starField = starPoints(2500, manager);
-        alignStars(starField, scene.backgroundRotation);
-        (starField.material as THREE.ShaderMaterial).uniforms.uScale.value = renderer.getPixelRatio();
-        scene.add(starField);
-        const quality = makeQuality(renderer, (ratio) => ((starField.material as THREE.ShaderMaterial).uniforms.uScale.value = ratio));
+        const { sky, stars: starField, quality } = spaceSky(renderer, loader, manager, scene, 0.6, [2.411, 1.018, 1.482], 2500);
 
         // The mission it opens on: where the player left off, or a challenge
         // link's. The loading screen waits for that one's planets; the other

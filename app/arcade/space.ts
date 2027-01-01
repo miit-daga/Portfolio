@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { makeQuality } from "./quality";
 import { reportError } from "@/lib/report-error";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -201,6 +202,21 @@ export function gameStage(el: HTMLElement, game: "run" | "flight" | "assist" | "
         onIn(renderer, manager);
     }, 12_000);
     return { renderer, manager, cancel: () => window.clearTimeout(giveUp) };
+}
+
+/** A game's sky: the real one and its stars, turned as asked, and the frame-rate watcher that keeps the stars' size. */
+export function spaceSky(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader, manager: THREE.LoadingManager, scene: THREE.Scene, intensity: number, turn: [number, number, number], starRadius: number) {
+    const sky = skyTexture(renderer, loader);
+    scene.background = sky;
+    scene.backgroundIntensity = intensity;
+    scene.backgroundRotation.set(...turn);
+    const stars = starPoints(starRadius, manager);
+    alignStars(stars, scene.backgroundRotation);
+    const { uScale } = (stars.material as THREE.ShaderMaterial).uniforms;
+    uScale.value = renderer.getPixelRatio();
+    scene.add(stars);
+    const quality = makeQuality(renderer, (ratio) => (uScale.value = ratio));
+    return { sky, stars, quality };
 }
 
 /**
