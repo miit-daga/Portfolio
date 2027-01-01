@@ -1,4 +1,5 @@
 import { ORCID_URL } from "@/lib/orcid";
+import { LINKEDIN_URL } from "@/lib/contact";
 
 // Who the site is about, as search engines read it (schema.org), on every page
 // (app/layout.tsx); and that the home page is his own (app/page.tsx).
@@ -26,7 +27,7 @@ export const ABOUT_HIM = {
             hasOccupation: { "@type": "Occupation", name: "Software Engineer", skills: "Python, FastAPI, Node.js, TypeScript, PostgreSQL, Redis, AWS, Google Cloud, Next.js, React" },
             knowsLanguage: ["en", "hi", "gu", "bn"],
             knowsAbout: ["Backend development", "Full-stack development", "System design", "FastAPI", "Node.js", "PostgreSQL", "Amazon Web Services", "Google Cloud", "Machine learning", "Deep learning"],
-            sameAs: ["https://github.com/miit-daga", "https://www.linkedin.com/in/miit-daga", "https://x.com/miit_daga", "https://instagram.com/miit_daga", ORCID_URL],
+            sameAs: ["https://github.com/miit-daga", LINKEDIN_URL, "https://x.com/miit_daga", "https://instagram.com/miit_daga", ORCID_URL],
         },
         { "@type": "WebSite", "@id": WEBSITE, url: SITE, name: "Miit Daga", inLanguage: "en", about: { "@id": PERSON }, publisher: { "@id": PERSON } },
     ],

@@ -17,6 +17,7 @@ import type { Match } from "./match";
 import type { Reading } from "./reading";
 import { savedCallsign, signGuestbook } from "@/lib/guestbook";
 import { copyText, useCopied } from "@/lib/use-copied";
+import { EMAIL, LINKEDIN_SAID, LINKEDIN_URL, PHONE, PHONE_SAID } from "@/lib/contact";
 
 // The programs on the resume computer's floppies (floppy.tsx). Each fills the
 // screen above the function-key bar while its disk is in drive A:
@@ -154,9 +155,9 @@ function Papers({ phosphor, covered }: Props) {
 function Contact({ phosphor }: Props) {
     const c = dosColours(phosphor);
     const rows: [string, string, string][] = [
-        ["EMAIL", "miitcodes27@gmail.com", "mailto:miitcodes27@gmail.com"],
-        ["PHONE", "+91 7003816564", "tel:+917003816564"],
-        ["LINKEDIN", "linkedin.com/in/miit-daga", "https://www.linkedin.com/in/miit-daga"],
+        ["EMAIL", EMAIL, `mailto:${EMAIL}`],
+        ["PHONE", PHONE_SAID, `tel:${PHONE}`],
+        ["LINKEDIN", LINKEDIN_SAID, LINKEDIN_URL],
         ["GITHUB", "github.com/miit-daga", "https://github.com/miit-daga"],
         ["SITE", "miitdaga.in", "https://miitdaga.in"],
     ];

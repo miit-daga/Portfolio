@@ -1,6 +1,7 @@
 import { FaGithub, FaLinkedin } from 'react-icons/fa';
 import { BsFileEarmarkPerson } from 'react-icons/bs';
 import type { IconType } from 'react-icons';
+import { LINKEDIN_URL } from "@/lib/contact";
 
 export const socials: {
     name: string;
@@ -16,7 +17,7 @@ export const socials: {
     },
     {
         name: 'LinkedIn',
-        url: 'https://www.linkedin.com/in/miit-daga',
+        url: LINKEDIN_URL,
         key: 'linkedin',
         icon: FaLinkedin 
     },

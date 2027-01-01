@@ -6,6 +6,7 @@ import { IconAddressBook, IconCamera, IconDownload, IconPhotoUp, IconTicket, Ico
 import { drawPass } from "./visitor-pass";
 import { savedCallsign } from "@/lib/guestbook";
 import { downloadBlob } from "@/lib/download";
+import { EMAIL, LINKEDIN_URL, PHONE } from "@/lib/contact";
 
 // Two actions under the crew ID card:
 //   Save contact  - a real vCard, so the details land in the visitor's phone
@@ -24,18 +25,18 @@ const VCARD_LINES = [
     "N:Daga;Miit;;;",
     "FN:Miit Daga",
     "TITLE:Software Development Engineer",
-    "EMAIL;TYPE=INTERNET:miitcodes27@gmail.com",
-    "TEL;TYPE=CELL:+917003816564",
+    `EMAIL;TYPE=INTERNET:${EMAIL}`,
+    `TEL;TYPE=CELL:${PHONE}`,
     "URL:https://miitdaga.in",
     // Labelled links show on Android and elsewhere; X-SOCIALPROFILE is read
     // only by Apple's Contacts, so both are given
-    "item1.URL:https://www.linkedin.com/in/miit-daga",
+    `item1.URL:${LINKEDIN_URL}`,
     "item1.X-ABLabel:LinkedIn",
     "item2.URL:https://github.com/miit-daga",
     "item2.X-ABLabel:GitHub",
     "item3.URL:https://miitdaga.in/resume",
     "item3.X-ABLabel:Resume",
-    "X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/miit-daga",
+    `X-SOCIALPROFILE;TYPE=linkedin:${LINKEDIN_URL}`,
     "X-SOCIALPROFILE;TYPE=github:https://github.com/miit-daga",
     // City and country only, not tagged as a home address
     "ADR:;;;Kolkata;;;India",

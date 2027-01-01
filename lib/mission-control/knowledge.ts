@@ -10,6 +10,7 @@
 // pages app/quick-seed and app/brief.
 
 import { SECTIONS, type SectionId as HomeSection } from "@/constants/sections";
+import { EMAIL, LINKEDIN_SAID } from "@/lib/contact";
 
 export type SectionId = HomeSection | "arcade" | "quick-seed" | "brief";
 
@@ -103,7 +104,7 @@ export const FACTS: { section: SectionId | "site"; text: string; keys?: string }
     },
     {
         section: "contact",
-        text: "Contact: email miitcodes27@gmail.com; GitHub github.com/miit-daga; LinkedIn linkedin.com/in/miit-daga; the resume is at /resume on this site. The Let's Connect section has a message form, the email and phone, and a guestbook. Miit is open to questions about his research, project ideas and conversations about code.",
+        text: `Contact: email ${EMAIL}; GitHub github.com/miit-daga; LinkedIn ${LINKEDIN_SAID}; the resume is at /resume on this site. The Let's Connect section has a message form, the email and phone, and a guestbook. Miit is open to questions about his research, project ideas and conversations about code.`,
         keys: "contact email reach hire hiring message phone linkedin resume cv get in touch",
     },
     {

@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { kolkataNow } from "@/lib/kolkata";
 import { signGuestbook } from "@/lib/guestbook";
 import { weatherWord } from "@/lib/weather";
+import { EMAIL } from "@/lib/contact";
 
 // The terminal desk's props (desk.tsx), drawn in the scene's design units
 // (1440 x 900). The display and tower are shaped after a pro desktop's: a thin
@@ -681,7 +682,7 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
                         {state === "sending" ? "…" : "↑"}
                     </button>
                 </div>
-                <a href="mailto:miitcodes27@gmail.com?subject=Hello%20from%20the%20terminal%20desk" className="block text-center text-[6px] text-sky-300 hover:underline">
+                <a href={`mailto:${EMAIL}?subject=Hello%20from%20the%20terminal%20desk`} className="block text-center text-[6px] text-sky-300 hover:underline">
                     or email instead
                 </a>
             </div>

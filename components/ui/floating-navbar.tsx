@@ -20,6 +20,7 @@ import { MagneticWrapper } from "./magnetic-wrapper";
 import { trackEvent } from "@/lib/track";
 import { getSection, type SectionId } from "@/constants/sections";
 import { offsetTopOf } from "@/lib/offset-top";
+import { EMAIL, LINKEDIN_URL } from "@/lib/contact";
 
 // Desktop: the full bar at the top of the page and whenever you scroll up;
 // otherwise it shrinks to a small pill showing where you are, which opens
@@ -768,8 +769,8 @@ export const FloatingNav = ({
                   <div className="flex items-center justify-center gap-3">
                     {[
                       { href: "https://github.com/miit-daga", label: "GitHub", Icon: IconBrandGithub },
-                      { href: "https://www.linkedin.com/in/miit-daga", label: "LinkedIn", Icon: IconBrandLinkedin },
-                      { href: "mailto:miitcodes27@gmail.com", label: "Email", Icon: IconMail },
+                      { href: LINKEDIN_URL, label: "LinkedIn", Icon: IconBrandLinkedin },
+                      { href: `mailto:${EMAIL}`, label: "Email", Icon: IconMail },
                     ].map(({ href, label, Icon }) => (
                       <a
                         key={label}

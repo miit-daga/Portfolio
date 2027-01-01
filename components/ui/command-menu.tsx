@@ -56,6 +56,7 @@ import { flightFits, watchFlight } from "@/components/ui/solar-flight";
 import { FRAGMENT_IDS, FRAGMENTS_STORAGE_KEY } from "@/components/ui/collectibles";
 import { OrcidIcon } from "@/components/ui/orcid-icon";
 import { ORCID_URL } from "@/lib/orcid";
+import { EMAIL, LINKEDIN_URL } from "@/lib/contact";
 
 // The Cmd/Ctrl+K palette.
 //
@@ -69,7 +70,6 @@ import { ORCID_URL } from "@/lib/orcid";
 //   Easter eggs  the hidden things, findable
 //   > command    anything after ">" runs in the terminal (terminal.html?cmd=)
 
-const EMAIL = "miitcodes27@gmail.com";
 
 // Where each cosmic fragment hides (app/page.tsx), for the hunt's hint
 const FRAGMENT_SECTION: Record<string, string> = {
@@ -367,7 +367,7 @@ export function CommandMenu() {
                                                 <Item value="github code" external icon={<IconBrandGithub />} onSelect={() => runCommand(() => { trackEvent("profile_link", { to: "github" }); window.open("https://github.com/miit-daga", "_blank"); })}>
                                                     GitHub
                                                 </Item>
-                                                <Item value="linkedin" external icon={<IconBrandLinkedin />} onSelect={() => runCommand(() => { trackEvent("profile_link", { to: "linkedin" }); window.open("https://www.linkedin.com/in/miit-daga", "_blank"); })}>
+                                                <Item value="linkedin" external icon={<IconBrandLinkedin />} onSelect={() => runCommand(() => { trackEvent("profile_link", { to: "linkedin" }); window.open(LINKEDIN_URL, "_blank"); })}>
                                                     LinkedIn
                                                 </Item>
                                                 <Item value="orcid publications papers research record" external icon={<OrcidIcon />} hint="every publication, not only the highlights" onSelect={() => runCommand(() => { trackEvent("profile_link", { to: "orcid" }); window.open(ORCID_URL, "_blank"); })}>
