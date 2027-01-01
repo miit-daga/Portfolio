@@ -351,7 +351,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (course !== null) return finished ? ghost.score / 100 - sim.time : (sim.race?.at ?? 0) - (ghost.sim.race?.at ?? 0);
             return flightScore(sim) - (ghost.sim.over || phase === "over" ? ghost.score : flightScore(ghost.sim));
         };
-        const flying = () => phase === "playing" && !sim.ghost;
+        const flying = () => phase === "playing"; // (a ghost flies only between flights)
         const pushHud = () =>
             setHud({ score: flightScore(sim), best, shields: sim.shields, speed: Math.round(sim.speed * 36), rings: sim.rings, phase, hitAt: flying() ? hitAt : 0, newBest, shieldAt, daily, dodged: dodged.slice(), hitBy, course, time: sim.time, gate: sim.race?.at ?? 0, finished, lead: leadNow(), beatGhost, signal: !!sim.place && !sim.place.found });
         // the scene's copy of where the flight is, for drawing (three.js's vectors)
@@ -815,7 +815,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                     stepFlight(ghost.sim, at % INPUT_EVERY === 0 ? (ghost.samples[at / INPUT_EVERY] ?? null) : null);
                 }
                 const ev = stepFlight(sim, fresh ? current : null);
-                if (flying() || phase === "playing") handle(ev);
+                if (flying()) handle(ev);
                 acc -= DT;
                 n += 1;
             }
