@@ -94,7 +94,8 @@ export function MissionStatus() {
     const upModels = keyedModels.filter((m) => modelState(m).ok).length;
     const feedsDown = s?.feeds.filter((f) => !f.check.ok) ?? [];
     const probesDown = PROBES.filter((p) => probes[p.path] && !probes[p.path]!.ok);
-    const allGood = s && s.redis.ok && upModels > 0 && !feedsDown.length && !probesDown.length;
+    // (after a refresh that failed, what was last heard no longer counts as good)
+    const allGood = !failed && s && s.redis.ok && upModels > 0 && !feedsDown.length && !probesDown.length;
 
     return (
         <div className="mx-auto max-w-5xl px-4 pb-16 pt-8 md:px-8">
