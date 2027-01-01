@@ -342,10 +342,9 @@ export const FloatingNav = ({
   }, [mounted]);
 
   useEffect(() => {
-    const collapsed = !expanded && showCompact;
-    insetX.set(collapsed ? Math.max(0, (sizes.fullW - sizes.compactW) / 2) : 0);
-    insetY.set(collapsed ? Math.max(0, (sizes.fullH - sizes.compactH) / 2) : 0);
-  }, [expanded, showCompact, sizes, insetX, insetY]);
+    insetX.set(showCompact ? Math.max(0, (sizes.fullW - sizes.compactW) / 2) : 0);
+    insetY.set(showCompact ? Math.max(0, (sizes.fullH - sizes.compactH) / 2) : 0);
+  }, [showCompact, sizes, insetX, insetY]);
 
   const openBar = () => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
@@ -505,16 +504,16 @@ export const FloatingNav = ({
           aria-label={`Navigation: ${activeItem?.name ?? "top of the page"}. Open the menu`}
           className={cn(
             "absolute left-1/2 top-1/2 flex w-max -translate-x-1/2 -translate-y-1/2 items-center gap-2.5 rounded-full py-2 pl-4 pr-3 text-sm font-bold text-white",
-            showCompact && !expanded ? "pointer-events-auto" : "pointer-events-none"
+            showCompact ? "pointer-events-auto" : "pointer-events-none"
           )}
           initial={false}
-          animate={{ opacity: showCompact && !expanded ? 1 : 0 }}
-          transition={showCompact && !expanded ? { duration: 0.2, delay: 0.18 } : { duration: 0.1 }}
+          animate={{ opacity: showCompact ? 1 : 0 }}
+          transition={showCompact ? { duration: 0.2, delay: 0.18 } : { duration: 0.1 }}
           onMouseEnter={openBar}
           onMouseLeave={closeBarSoon}
           onFocus={openBar}
           onClick={openBar}
-          tabIndex={showCompact && !expanded ? 0 : -1}
+          tabIndex={showCompact ? 0 : -1}
         >
           <span className="h-2 w-2 rounded-full" style={{ background: activeAccent.light, boxShadow: `0 0 8px ${rgba(activeAccent.rgb, 0.9)}` }} />
           <span style={{ color: activeItem ? activeAccent.light : undefined }}>{activeItem?.name ?? "Launch pad"}</span>
