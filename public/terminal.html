@@ -101,6 +101,7 @@
         .output {
             white-space: pre-wrap;
         }
+        #output-container > .block.done { contain: layout style; }
         .input-container {
             position: relative;
             flex-grow: 1;
@@ -776,6 +777,25 @@
 
         // A command to click, as typeRaw accepts it
         const runLink = (cmd, text = cmd) => `<span class="nav-link" onclick="runCommandFromClick('${cmd}')">${text}</span>`;
+        // Output is kept in blocks of fifty lines or more, each begun at a command's
+        // own line. A finished block is closed off (contain), so that a new line
+        // no longer has all the old ones laid out again: a long scrollback made
+        // each command slower than the last. Everything stays in the page, to
+        // scroll back to, select and search
+        function addOutput(el) {
+            (outputContainer.lastElementChild || newBlock()).appendChild(el);
+        }
+        function newBlock() {
+            const block = document.createElement('div');
+            block.className = 'block';
+            return outputContainer.appendChild(block);
+        }
+        // (not one with something wider than the screen in it: closed off, it
+        // could no longer be scrolled sideways to)
+        function closeBlocks(blocks) {
+            const fits = blocks.map((b) => b.scrollWidth <= b.clientWidth);
+            blocks.forEach((b, i) => b.classList.toggle('done', fits[i]));
+        }
 
         function typeLine(line, delay = 20) {
             throwIfCancelled();
@@ -785,7 +805,7 @@
                 let i = 0;
                 const p = document.createElement('div');
                 p.className = 'output';
-                outputContainer.appendChild(p);
+                addOutput(p);
                 
                 function type() {
                     if (bootSkipped) {
@@ -813,7 +833,7 @@
             return new Promise(resolve => {
                 const p = document.createElement('div');
                 p.className = 'output';
-                outputContainer.appendChild(p);
+                addOutput(p);
                 p.append(cleanHtml(html));
                 terminal.scrollTop = terminal.scrollHeight;
                 resolve();
@@ -826,7 +846,7 @@
             return new Promise(resolve => {
                 const p = document.createElement('div');
                 p.className = 'output';
-                outputContainer.appendChild(p);
+                addOutput(p);
                 let i = 0;
                 const interval = duration / steps;
                 function update() {
@@ -858,7 +878,7 @@
             return new Promise(resolve => {
                 const p = document.createElement('div');
                 p.className = 'output';
-                outputContainer.appendChild(p);
+                addOutput(p);
                 const frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
                 let i = 0;
                 const interval = 80;
@@ -883,7 +903,12 @@
             const div = document.createElement('div');
             div.className = 'output';
             div.append(cleanHtml(`<span class="prompt"></span> ${escapeHtml(command)}`));
-            outputContainer.appendChild(div);
+            const last = outputContainer.lastElementChild;
+            if (last && last.childElementCount >= 50) {
+                closeBlocks([last]);
+                newBlock();
+            }
+            addOutput(div);
         }
 
         // Hand the prompt back to the visitor, once the whole line has run.
@@ -2200,7 +2225,7 @@
                     // Typed out character by character, like someone at the keyboard
                     const div = document.createElement('div');
                     div.className = 'output';
-                    outputContainer.appendChild(div);
+                    addOutput(div);
                     let typed = '';
                     for (const ch of line.text) {
                         typed += ch;
@@ -2213,7 +2238,7 @@
                     const div = document.createElement('div');
                     div.className = 'output';
                     div.style.color = REEL_TONES.accent;
-                    outputContainer.appendChild(div);
+                    addOutput(div);
                     for (let pct = 0; pct <= 100; pct += 5) {
                         const filled = Math.round((pct / 100) * 20);
                         div.textContent = `${'='.repeat(filled)}${'-'.repeat(20 - filled)} ${pct}% | ${Math.round((pct / 100) * line.total)}/${line.total} | ${line.label}`;
@@ -3496,7 +3521,7 @@
             const row = document.createElement('div');
             row.className = 'output';
             row.append(cleanHtml(`<span class="highlight-value">${label}</span>`));
-            outputContainer.appendChild(row);
+            addOutput(row);
             if (masked) inputLine.type = 'password';
             const value = await awaitInput();
             inputLine.type = 'text';
@@ -4352,7 +4377,7 @@
             return new Promise((resolve) => {
                 const row = document.createElement('div');
                 row.className = 'output';
-                outputContainer.appendChild(row);
+                addOutput(row);
                 const steps = 16;
                 const started = Date.now();
                 let i = 0;
@@ -6744,7 +6769,7 @@
             skipHintEl = document.createElement('div');
             skipHintEl.className = 'output';
             skipHintEl.innerHTML = `<span class="highlight-dim">[ press any key to skip ]</span>`;
-            outputContainer.appendChild(skipHintEl);
+            addOutput(skipHintEl);
             terminal.scrollTop = terminal.scrollHeight;
 
             SoundFX.compute();
@@ -6782,6 +6807,10 @@
         window.addEventListener('resize', () => {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
+            // open every finished block, then close again those that still fit
+            const done = [...outputContainer.children].slice(0, -1);
+            done.forEach((b) => b.classList.remove('done'));
+            closeBlocks(done);
             const newColumns = canvas.width / fontSize;
             drops.length = Math.floor(newColumns);
             for(let i = 0; i < drops.length; i++) {
