@@ -26,7 +26,7 @@ const loadEngine = () => {
         engine = null; // so the next press tries again
         throw e;
     });
-    return engine as Promise<Engine>;
+    return engine;
 };
 
 /** JSON.parse, saying which line. */
