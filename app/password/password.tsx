@@ -19,10 +19,11 @@ type List = ReturnType<typeof readList>;
 /** The list guessers start from, fetched once the page is up. */
 function useList() {
     const [list, setList] = useState<List | null>(null);
+    const [missing, setMissing] = useState(false);
     useEffect(() => {
-        void fetch("/password/common.txt").then((r) => (r.ok ? r.text() : "")).then((t) => t && setList(readList(t)), () => {});
+        void fetch("/password/common.txt").then((r) => (r.ok ? r.text() : "")).then((t) => (t ? setList(readList(t)) : setMissing(true)), () => setMissing(true));
     }, []);
-    return list;
+    return { list, missing };
 }
 
 function Wall({ list, on }: { list: List | null; on: string }) {
@@ -105,7 +106,7 @@ function Better({ list, onPick }: { list: List | null; onPick: (v: string) => vo
 export function Password() {
     const page = useRef<HTMLDivElement>(null);
     useEntrance(page);
-    const list = useList();
+    const { list, missing } = useList();
     const { value, mine, type } = useTyped();
     const [hidden, setHidden] = useState(false);
     const { parts, guesses } = useMemo(() => takeApart(value, list?.ranks ?? new Map()), [value, list]);
@@ -123,6 +124,8 @@ export function Password() {
                         <button type="button" aria-pressed={hidden} onClick={() => setHidden(!hidden)} className={`${PLAIN} h-14`}>{hidden ? "Show" : "Hide"}</button>
                     </div>
                     <p className="mt-2 text-[13px] text-neutral-400">It stays on this page. Nothing you type is sent anywhere, or kept.</p>
+                    {/* (without it a common password looks strong) */}
+                    {missing && <p role="status" className="mt-2 text-[15px] text-amber-300">The list of common passwords didn&apos;t load, so these times may be far too long. Reload the page to try again.</p>}
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                         {EXAMPLES.map((x) => <button key={x} type="button" onClick={() => type(x)} className={`${PLAIN} !min-h-9 !px-3 font-mono !text-[13px]`}>{x}</button>)}
                     </div>
