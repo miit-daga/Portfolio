@@ -46,7 +46,10 @@ function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
         gl.attachShader(p, s);
     }
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`The sky's shader: ${gl.getProgramInfoLog(p)}`);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        console.error("the sky's shader:", gl.getProgramInfoLog(p));
+        return null;
+    }
     return p;
 }
 
@@ -96,6 +99,7 @@ export function makeSky(canvas: HTMLCanvasElement, ready: () => void) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
     if (!gl) return null;
     const [sky, points] = [program(gl, PASS, SKY), program(gl, POINT, DOT)];
+    if (!sky || !points) return null;
     const [whole, all] = [gl.createVertexArray(), gl.createVertexArray()];
     gl.bindVertexArray(whole);
     feed(gl, sky, "p", 2, new Float32Array([-1, -1, 3, -1, -1, 3]));
