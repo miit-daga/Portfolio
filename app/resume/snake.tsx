@@ -21,14 +21,15 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
     const game = useRef<{ snake: P[]; food: P }>({ snake: [], food: { x: 0, y: 0 } });
 
     const turn = (d: P) => {
+        if (state !== "play") return start(d);
         if (d.x === -dir.current.x && d.y === -dir.current.y) return;
         next.current = d;
-        if (state !== "play") start();
     };
-    const start = () => {
+    // (it starts off the way of the arrow that started it, unless that is back into itself)
+    const start = (d?: P) => {
         game.current.snake = [{ x: 8, y: 7 }, { x: 7, y: 7 }, { x: 6, y: 7 }];
         dir.current = { x: 1, y: 0 };
-        next.current = { x: 1, y: 0 };
+        next.current = d && d.x !== -1 ? d : { x: 1, y: 0 };
         place();
         setScore(0);
         setState("play");
