@@ -24,3 +24,16 @@ export const EXPERIMENTS: Experiment[] = [
     { href: "/quakes", event: "quakes_link", title: "The Earth shook today", line: "Every earthquake of the last day, and what each one feels like", Icon: IconRipple, rgb: "251,146,60", words: "earthquakes today globe seismic waves magnitude richter shake usgs", hint: "the last day's earthquakes, live" },
     { href: "/password", event: "password_link", title: "How long would your password last?", line: "Type one like yours, and see what gives it away", Icon: IconLockQuestion, rgb: "190,242,100", words: "password strength crack guess hash bcrypt md5 security passphrase", hint: "what gives it away, and how soon" },
 ];
+
+export type Tile = Pick<Page, "href" | "event" | "title" | "line" | "newTab">;
+export const PAGES: Tile[] = [
+    { href: "/bugs", event: "bugs_link", title: "Meet the bugs I fixed", line: "In Mongoose, NestJS and more. Run into them yourself" },
+    { href: "/arcade", event: "arcade_link", title: "Crew arcade", line: "Space games under real NASA skies", newTab: true },
+    { href: "/isro", event: "isro_link", title: "India in space", line: "ISRO's satellites, live, and its journeys to scale" },
+    { href: "/time-machine", event: "time_machine_link", title: "Time machine", line: "How this site grew since March 2025" },
+];
+// (two that are all words)
+export const READING: Tile[] = [
+    { href: "/log", event: "log_link", title: "Engineering log", line: "How this site is built" },
+    { href: "/status", event: "status_link", title: "Mission status", line: "The machinery behind it, live" },
+];

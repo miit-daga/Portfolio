@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { brake, readJson, refuseUnlessAdmin } from "@/lib/guard";
 import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile, LOCAL_MEMORY, pairs } from "@/lib/store";
 import { dayKey } from "@/lib/utils";
+import { EXPERIMENTS, PAGES, READING } from "@/constants/experiments";
 
 // A tally of the site's analytics events, kept by the site itself, for
 // hosting plans where Vercel doesn't keep custom events. lib/track.ts sends
@@ -43,26 +44,8 @@ const EVENTS: Record<string, { split?: string[] }> = {
     project_link: { split: ["project"] },
     paper_link: { split: ["paper"] },
     brief_link: { split: ["from"] },
-    lightspeed_link: { split: ["from"] },
-    record_link: { split: ["from"] },
-    star_link: { split: ["from"] },
-    dot_link: { split: ["from"] },
-    future_link: { split: ["from"] },
-    eclipse_link: { split: ["from"] },
-    dig_link: { split: ["from"] },
-    drawing_link: { split: ["from"] },
-    neighbourhood_link: { split: ["from"] },
-    journey_link: { split: ["from"] },
-    birthday_link: { split: ["from"] },
-    break_link: { split: ["from"] },
-    up_link: { split: ["from"] },
-    quakes_link: { split: ["from"] },
-    password_link: { split: ["from"] },
-    bugs_link: { split: ["from"] },
-    isro_link: { split: ["from"] },
-    time_machine_link: { split: ["from"] },
-    log_link: { split: ["from"] },
-    status_link: { split: ["from"] },
+    // the site's other pages, as they're listed above the footer
+    ...Object.fromEntries([...EXPERIMENTS, ...PAGES, ...READING].map((p) => [p.event, { split: ["from"] }])),
     upstream_pick: { split: ["project"] },
     mission_control_fly: { split: ["to"] },
     // things to try
@@ -70,7 +53,6 @@ const EVENTS: Record<string, { split?: string[] }> = {
     mission_control_ask: {},
     low_power: { split: ["why"] },
     // the arcade
-    arcade_link: { split: ["from"] },
     arcade_game_open: { split: ["game"] },
     asteroid_run_over: {},
     free_flight_over: {},
