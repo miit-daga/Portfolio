@@ -194,9 +194,9 @@ export function HeroMoon({ className = "" }: { className?: string }) {
     }, [wide]);
     const up = preview || (altitude !== null && altitude > 0);
 
-    // Tonight's phase and the last month's libration
+    // Tonight's phase and the last month's libration, afresh each time it rises
     useEffect(() => {
-        if (!up || tonight) return;
+        if (!up) return;
         let alive = true;
         import("astronomy-engine")
             .then((A) => {
@@ -212,7 +212,7 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         return () => {
             alive = false;
         };
-    }, [up, tonight]);
+    }, [up]);
 
     // Draw: the map on a sphere, lit by tonight's Sun, wobbling
     useEffect(() => {
