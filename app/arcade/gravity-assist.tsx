@@ -641,6 +641,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             phase = "menu";
             build(i, given);
             probe = null;
+            probeGlow.visible = false;
             result = null;
             t = 0;
             launches = 0;
