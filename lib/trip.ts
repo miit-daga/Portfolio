@@ -40,7 +40,7 @@ export const packetsIn = (bytes: number) => Math.max(1, Math.ceil(bytes / PACKET
 /** The two places in the host's own label for a reply: "bom1::iad1::…" came by way of the first, and was made in the second. */
 export function placesIn(label: string | null): { near: Spot | null; far: Spot | null } {
     const [near, far] = (label ?? "").split("::").map((r) => (Object.hasOwn(REGIONS, r) ? REGIONS[r] : null));
-    return { near: near ?? null, far: far ?? null };
+    return { near, far: far ?? null };
 }
 
 /** The best of several goes: the others waited for something. */

@@ -51,7 +51,7 @@ type Hall = {
     until: number;
 };
 
-const pick = (h: Hall, [from, to]: readonly number[] | number[]) => from + (to - from) * h.random();
+const pick = (h: Hall, [from, to]: readonly number[]) => from + (to - from) * h.random();
 const isFree = (h: Hall, s: number) => h.sold[s] === 0 && (h.held[s] === null || !h.guard.hold);
 const freeSeats = (h: Hall) => h.sold.reduce((n, _, s) => n + (isFree(h, s) ? 1 : 0), 0);
 /** Any seat at all that might yet be had: free, or only held. */
