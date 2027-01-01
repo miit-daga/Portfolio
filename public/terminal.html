@@ -1608,7 +1608,10 @@
             }
             if (name === 'wc') return [String(nonEmpty(lines).length)];
             if (name === 'head') return lines.slice(0, count(10));
-            if (name === 'tail') return lines.slice(-count(10));
+            if (name === 'tail') {
+                const n = count(10);
+                return n ? lines.slice(-n) : []; // slice(-0) would keep every line
+            }
             throw new Error(`${name}: unknown filter. Available: ${PIPE_STAGES.join(', ')}`);
         }
 
