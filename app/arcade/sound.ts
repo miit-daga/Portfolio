@@ -100,7 +100,7 @@ export const sfxOver = () => {
     tone(220, 0.25, 0.5, 0.08, "square", 110);
 };
 /** A module set down: a soft clunk. */
-export const sfxPlace = (step = 0) => tone(220 + step * 30, 0, 0.12, 0.12, "triangle", 150);
+export const sfxPlace = () => tone(220, 0, 0.12, 0.12, "triangle", 150);
 /** A perfect drop: a bright note, higher with each one in a row. */
 export const sfxPerfect = (streak: number) => {
     const f = 523 * Math.pow(2, Math.min(streak - 1, 12) / 12);

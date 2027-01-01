@@ -979,7 +979,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 streak = 0;
                 tumble(r.cut.w, r.cut.d, r.cut.x, r.cut.y, r.cut.z, n, push(r.axis, r.sign, 1.5));
                 sfxSlice();
-                sfxPlace(0);
+                sfxPlace();
             }
             layers.push(addLayer({ group: null as unknown as THREE.Group, ...r.placed }, n));
             fitUpTo(layers.length - 1 - FIT_BELOW);
