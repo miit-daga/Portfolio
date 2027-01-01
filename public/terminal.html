@@ -3364,6 +3364,7 @@
             let data;
             try {
                 const res = await fetch('/api/guestbook');
+                if (!res.ok) throw new Error(`guestbook ${res.status}`);
                 data = await res.json();
             } catch {
                 SoundFX.error();
