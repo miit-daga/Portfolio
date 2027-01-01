@@ -23,8 +23,9 @@ async function kept(): Promise<typeof tleCache> {
 
 export async function orbit(): Promise<Tle | null> {
     if (!fresh(tleCache)) {
+        // (even an old one: it's what there is if CelesTrak doesn't answer)
         const k = await kept();
-        if (fresh(k)) tleCache = k;
+        if (k && (!tleCache || k.at > tleCache.at)) tleCache = k;
     }
     if (tleCache && fresh(tleCache)) return tleCache.tle;
     try {
