@@ -207,7 +207,6 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     const lastActive = useRef(Date.now());
     const saverGrace = useRef(0);
     useEffect(() => {
-        if (reduce) return;
         const wake = () => {
             if (performance.now() < saverGrace.current) return;
             lastActive.current = Date.now();
@@ -215,9 +214,12 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         };
         const events = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] as const;
         events.forEach((e) => window.addEventListener(e, wake, { passive: true }));
-        const id = window.setInterval(() => {
-            if (Date.now() - lastActive.current > 30000) setSaver(true);
-        }, 3000);
+        // (with reduced motion it never starts by itself, only when asked for, and still has to wake)
+        const id = reduce
+            ? 0
+            : window.setInterval(() => {
+                  if (Date.now() - lastActive.current > 30000) setSaver(true);
+              }, 3000);
         return () => {
             events.forEach((e) => window.removeEventListener(e, wake));
             window.clearInterval(id);
