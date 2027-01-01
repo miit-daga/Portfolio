@@ -49,7 +49,7 @@ export function DiskProgram(props: Props) {
 
     return (
         <DiskScreen disk={props.disk} phosphor={props.phosphor}>
-            {!loading && <Program {...props} />}
+            {loading ? null : <Program {...props} />}
         </DiskScreen>
     );
 }
