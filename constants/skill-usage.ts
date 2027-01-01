@@ -1,5 +1,5 @@
-// Where each skill in the Skills section was actually used, shown in the
-// panel readout when a visitor hovers or taps a skill.
+// Where each skill in the Skills section was actually used: the section lists
+// each place with its skills (components/ui/skills-by-place.tsx).
 //
 // Only entries with evidence are listed: the work descriptions in
 // components/WorkExp.tsx, the education notes, and the featured repos'
@@ -29,7 +29,7 @@ const THIS_SITE: Usage = { label: "This site" };
 const EVERYWHERE: Usage = { label: "Every project and internship" };
 const DAILY: Usage = { label: "Daily, for everything" };
 
-/** Shown for a skill with no entry below, so the readout is never empty. */
+/** For a skill with no entry below, so its hint in the command menu's search is never empty. */
 export const FALLBACK_USAGE: Usage[] = [{ label: "Various projects" }];
 
 export const SKILL_USAGE: Record<string, Usage[]> = {
