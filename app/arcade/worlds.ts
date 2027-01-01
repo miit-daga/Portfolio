@@ -108,7 +108,6 @@ export function buildWorld(renderer: THREE.WebGLRenderer, key: WorldKey, radius:
     }
     return {
         group,
-        radius,
         ready: () => loaded,
         setAlpha(a: number) {
             mat.uniforms.uAlpha.value = a;
@@ -214,7 +213,6 @@ export function buildSun(radius: number) {
     let alpha = 1;
     return {
         group,
-        radius,
         ready: () => true,
         setAlpha(a: number) {
             alpha = a;
@@ -283,7 +281,6 @@ export function buildBlackHole(radius: number) {
     let t = 0;
     return {
         group,
-        radius,
         ready: () => true,
         setAlpha(a: number) {
             (hole.material as THREE.MeshBasicMaterial).opacity = a;
