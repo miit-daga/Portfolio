@@ -366,7 +366,7 @@ export function HardDrive({ on, idle, busy, onClick }: { on: boolean; idle: bool
 // ---- Phone ------------------------------------------------------------------
 
 export const PHONE = { x: 92, y: 410, w: 112, h: 226 };
-export type Note = { id: number; app: string; text: string; icon: string; at?: number };
+export type Note = { id: number; app: string; text: string; icon: string; at: number };
 type App = "messages" | "weather" | "music" | "airdrop" | "qr" | "note";
 
 const APPS: { id: App; icon: string; label: string; bg: string }[] = [
@@ -579,8 +579,7 @@ function NoteCard({ note, onDismiss, onOpen }: { note: Note; onDismiss: (id: num
 }
 
 // A notification, opened: the whole of it, and when it came
-const ago = (at?: number) => {
-    if (!at) return "";
+const ago = (at: number) => {
     const m = Math.floor((Date.now() - at) / 60000);
     return m < 1 ? "now" : m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`;
 };
