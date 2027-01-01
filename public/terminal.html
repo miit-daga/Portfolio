@@ -1592,7 +1592,7 @@
             const nonEmpty = (ls) => ls.filter((l) => lineText(l).trim().length > 0);
 
             if (name === 'grep') {
-                const pattern = args.join(' ');
+                const pattern = args.join(' ').replace(/^(["'])(.*)\1$/, '$2'); // a shell drops the quotes
                 if (!pattern) throw new Error('grep: missing pattern. Usage: grep [-i] [-v] <pattern>');
                 // Smart case: lowercase patterns match case-insensitively.
                 const insensitive = hasFlag('i') || !/[A-Z]/.test(pattern);
