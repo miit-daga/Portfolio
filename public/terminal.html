@@ -3649,8 +3649,7 @@
         function expandHistory(input) {
             const t = String(input || '').trim();
             if (t === '!!') {
-                // The current command is already on the stack, so skip it.
-                return commandHistory[commandHistory.length - 2] || null;
+                return commandHistory[commandHistory.length - 1] || null;
             }
             const m = /^!(\d+)$/.exec(t);
             if (m) return commandHistory[parseInt(m[1], 10) - 1] || null;
@@ -5262,6 +5261,10 @@
             isTyping = true;
             deskSay('busy', { on: true, command });
 
+            // Read before this line joins the history: a full one drops its oldest,
+            // which would shift every number by one
+            const expanded = expandHistory(command);
+
             if (command) {
                 commandHistory.push(command);
                 if (commandHistory.length > 100) commandHistory.shift();
@@ -5277,7 +5280,6 @@
 
             try {
                 // History expansion happens before anything else parses the line.
-                const expanded = expandHistory(command);
                 if (expanded === null) {
                     SoundFX.error();
                     await typeRaw('<span class="error-text">No such command in history.</span>');
