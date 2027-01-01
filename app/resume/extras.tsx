@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Phosphor, Section } from "./pdf-screen";
 import { dosColours } from "./dos";
+import { useSelection } from "./selection";
 
 // More of the resume computer (retro-computer.tsx):
 //   Starfield  the screensaver: flying through stars, after 30 seconds idle
@@ -158,25 +159,16 @@ export function Printer({ printing, seconds, onDone }: { printing: number; secon
 
 export function JumpMenu({ sections, phosphor, onPick, onClose }: { sections: Section[]; phosphor: Phosphor; onPick: (s: Section) => void; onClose: () => void }) {
     const c = dosColours(phosphor);
-    const [sel, setSel] = useState(0);
+    const [sel, setSel] = useSelection(Math.max(1, sections.length), (i) => sections[i] && onPick(sections[i]));
     const paper = phosphor === "paper";
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setSel((i) => (i + 1) % Math.max(1, sections.length));
-            } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setSel((i) => (i - 1 + sections.length) % Math.max(1, sections.length));
-            } else if (e.key === "Enter" && sections[sel]) {
-                e.preventDefault();
-                onPick(sections[sel]);
-            } else if (e.key === "Escape") onClose();
+            if (e.key === "Escape") onClose();
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [sections, sel, onPick, onClose]);
+    }, [onClose]);
 
     const nice = (l: string) => l.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
     return (
