@@ -11,9 +11,9 @@ const READ_MS = 140;
 const LONGEST_S = 0.12; // after a tab was hidden, it goes on from where it was
 
 export type Settings = { many: number } & Guard;
-export type View = { at: "before" } | { at: "waiting"; seconds: number } | { at: "on"; you: You; counts: ReturnType<Sale["counts"]>; drawn: number; many: number; guard: Guard; over: boolean };
+export type View = { at: "before" } | { at: "waiting"; seconds: number } | { at: "on"; you: You; counts: ReturnType<Sale["counts"]>; drawn: number; many: number; guard: Guard };
 
-const read = (s: Sale): View => ({ at: "on", you: s.you(), counts: s.counts(), drawn: s.drawn, many: s.many, guard: s.guard, over: s.over() });
+const read = (s: Sale): View => ({ at: "on", you: s.you(), counts: s.counts(), drawn: s.drawn, many: s.many, guard: s.guard });
 
 export function useSale() {
     const sale = useRef<Sale | null>(null);

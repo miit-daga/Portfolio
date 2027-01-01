@@ -3,7 +3,7 @@ import { ACROSS, ROWS, SEATS, type Look, type Sale } from "@/lib/tickets";
 
 // The house and the crowd at its door, drawn: a dot to a seat, and a dot to a person.
 
-const INK: Record<Look, string> = { free: "#2dd4bf", held: "#fbbf24", sold: "#39414c", yours: "#ffffff", twice: "#f43f5e" };
+export const INK: Record<Look, string> = { free: "#2dd4bf", held: "#fbbf24", sold: "#39414c", yours: "#ffffff", twice: "#f43f5e" };
 const LOOKS: Look[] = ["free", "held", "sold", "yours", "twice"];
 const AISLES = [7, 22]; // after so many seats
 const POP_MS = 420;
