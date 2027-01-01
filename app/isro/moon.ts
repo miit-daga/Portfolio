@@ -54,7 +54,7 @@ const fragment = /* glsl */ `
         #include <colorspace_fragment>
     }`;
 
-/** The Moon, `radius` across its middle, lit from `sun` (a world direction); `fine` for its larger pictures. */
+/** The Moon, of `radius`, lit from `sun` (a world direction); `fine` for its larger pictures. */
 export function buildMoon(renderer: THREE.WebGLRenderer, radius: number, sun: THREE.Vector3, fine: boolean, changed: () => void) {
     let loaded = false;
     const loader = new THREE.TextureLoader(

@@ -201,7 +201,7 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
     let landing: ReturnType<typeof buildLanding> | null = null;
     let turnedAt = performance.now();
 
-    /** Where the worlds are and how big, \`true\` to their size or enlarged to be seen. */
+    /** Where the worlds are and how big, `real`ly their size or enlarged to be seen. */
     const place = (v: View, now: Now, real: boolean) => {
         const st = v.mission.steps[v.si];
         const { lit, earth, moon, mars, sun } = worlds;
