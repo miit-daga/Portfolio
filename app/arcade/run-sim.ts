@@ -74,6 +74,13 @@ const CLOSE = 0.85;
 /** How long a close call keeps its chain going (s). */
 export const CHAIN_TIME = 5;
 export const STYLE = { close: 10, comet: 40, charged: 50, belt: 150 } as const;
+/** How much faster the field comes while boosting. */
+export const BOOST = 2.2;
+/** A rock's radius for its drawn size. */
+export const ROCK_R = 0.92;
+/** How many of today's asteroids a run meets, and when the first comes. */
+export const NEOS = 8;
+export const NEO_FIRST = 8;
 type Surprise = "comet" | "storm" | "belt";
 
 /** About two hours: longer is past any run. */
@@ -159,7 +166,7 @@ export function newRun(seed: number, day: string | null, neos: RunNeo[]): Run {
     const s: Run = {
         rnd,
         daily: !!day,
-        neos: day ? neos.slice(0, 8) : [],
+        neos: day ? neos.slice(0, NEOS) : [],
         step: 0,
         over: false,
         time: 0,
@@ -172,7 +179,7 @@ export function newRun(seed: number, day: string | null, neos: RunNeo[]): Run {
         tour: { index: 0, stage: "gap", t: 0, dist: 0 },
         ship: { x: 0, y: 0, vx: 0, vy: 0 },
         rocks: Array.from({ length: ROCKS }, thing),
-        named: Array.from({ length: 8 }, () => ({ ...thing(), neo: -1 })),
+        named: Array.from({ length: NEOS }, () => ({ ...thing(), neo: -1 })),
         frags: Array.from({ length: FRAGS }, thing),
         ring: thing(),
         pickup: { ...thing(), kind: null },
@@ -183,7 +190,7 @@ export function newRun(seed: number, day: string | null, neos: RunNeo[]): Run {
         ringTimer: 0,
         pickupTimer: 0,
         neoNext: 0,
-        neoTimer: 8,
+        neoTimer: NEO_FIRST,
         rx,
         surpriseTimer: 15 + rx() * 6,
         lastSurprise: null,
@@ -211,7 +218,7 @@ function spawnRock(s: Run, aimed: boolean) {
     if (!r) return null;
     const rnd = s.rnd;
     const scale = 0.7 + rnd() * 1.7;
-    r.r = scale * 0.92;
+    r.r = scale * ROCK_R;
     r.x = aimed ? s.ship.x + (rnd() - 0.5) * 2 : (rnd() - 0.5) * (BOUNDS.x * 2 + 6);
     r.y = aimed ? s.ship.y + (rnd() - 0.5) * 1.5 : (rnd() - 0.5) * (BOUNDS.y * 2 + 4);
     r.z = FAR - rnd() * 20;
@@ -335,7 +342,7 @@ export function stepRun(s: Run, input: number[] | null): RunEvent[] {
     }
     s.invulnerable = Math.max(0, s.invulnerable - dt);
     s.grace = Math.max(0, s.grace - dt);
-    const dz = s.speed * dt * (s.power === "boost" ? 2.2 : 1);
+    const dz = s.speed * dt * (s.power === "boost" ? BOOST : 1);
 
     // the tour past the worlds
     const tr = s.tour;
@@ -420,7 +427,7 @@ export function stepRun(s: Run, input: number[] | null): RunEvent[] {
             const i = s.neoNext;
             const r = s.named[i];
             s.neoNext += 1;
-            r.r = neoScale(s.neos[i].d) * 0.92;
+            r.r = neoScale(s.neos[i].d) * ROCK_R;
             r.x = (rnd() - 0.5) * BOUNDS.x * 1.4;
             r.y = (rnd() - 0.5) * BOUNDS.y * 1.4;
             r.z = FAR;

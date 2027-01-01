@@ -21,7 +21,7 @@ import { keepGhost, loadGhost } from "./ghost";
 import { GOALS, goalsDone, goalsNow, markGoal, nothingYet, type Did } from "./goals";
 // The run's rules: a seeded simulation, stepped here and replayed by the server
 // to score a posted run (the leaderboard doesn't take the browser's word for it)
-import { BOUNDS, CHAIN_TIME, COMET_R, COMET_TIME, DT, FAR, FRAGS, GAP_R, INPUT_EVERY, MAX_SAMPLES, POWER_TIME, ROCKS, SHIELDS, STORM_TIME, TAPE_DELTA, TAPE_WIDTH, TOUR, TOUR_FIRST, TOUR_GAP, TOUR_IN, TOUR_OUT, WALL, neoScale, newRun, runScore, runStyle, sample, stepRun, type Power, type Run, type RunEvent, type RunNeo, type Thing, type TourStage } from "./run-sim";
+import { BOOST, BOUNDS, NEOS, NEO_FIRST, ROCK_R, STYLE, CHAIN_TIME, COMET_R, COMET_TIME, DT, FAR, FRAGS, GAP_R, INPUT_EVERY, MAX_SAMPLES, POWER_TIME, ROCKS, SHIELDS, STORM_TIME, TAPE_DELTA, TAPE_WIDTH, TOUR, TOUR_FIRST, TOUR_GAP, TOUR_IN, TOUR_OUT, WALL, neoScale, newRun, runScore, runStyle, sample, stepRun, type Power, type Run, type RunEvent, type RunNeo, type Thing, type TourStage } from "./run-sim";
 
 // Asteroid Run: fly a small ship forward through an asteroid field, dodging
 // rocks and picking up glowing fragments. It gets faster the longer you last.
@@ -318,7 +318,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         hazardMat.emissive.set(0x991b1b);
         hazardMat.emissiveIntensity = 0.8;
         const named: Rock[] = [];
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < NEOS; i++) {
             const mesh = new THREE.Mesh(rockGeos[(i * 3) % rockGeos.length], rockMat);
             mesh.visible = false;
             scene.add(mesh);
@@ -503,7 +503,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 daily,
                 score: s ? runScore(s) : 0,
                 shields: s ? s.shields : SHIELDS,
-                speed: Math.round(speed * (power === "boost" ? 2.2 : 1) * 36),
+                speed: Math.round(speed * (power === "boost" ? BOOST : 1) * 36),
                 best,
                 phase,
                 hitAt: phase === "playing" ? hitAt : 0,
@@ -903,7 +903,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                     if (e.clean) {
                         did.belts += 1;
                         sfxFound();
-                        say("Clean through the gap · +150 style");
+                        say(`Clean through the gap · +${STYLE.belt} style`);
                     }
                 } else if (e.kind === "charged") did.charged += 1;
                 else if (e.kind === "shield") {
@@ -954,7 +954,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // a rock where the run has it; one just come gets a spin of its own
         const show = (k: { mesh: THREE.Mesh; spin: THREE.Vector3; live: boolean }, t: Thing) => {
             if (t.live && !k.live) {
-                k.mesh.scale.setScalar(t.r / 0.92);
+                k.mesh.scale.setScalar(t.r / ROCK_R);
                 k.mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
                 k.spin.set((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.6);
             }
@@ -1181,7 +1181,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             engineGlow.scale.setScalar(1 + Math.random() * 0.2 + (power === "boost" ? 0.6 : 0));
 
             // the field comes at you
-            const dz = speed * dt * (power === "boost" ? 2.2 : 1);
+            const dz = speed * dt * (power === "boost" ? BOOST : 1);
             // the boost widens the view; the aura flickers in its last second
             const fovTo = baseFov + (power === "boost" ? 16 : 0);
             if (Math.abs(camera.fov - fovTo) > 0.05) {
@@ -1615,7 +1615,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                                       ? `${hud.hitBy.name}, one of today's real asteroids (≈${hud.hitBy.d} m${hud.hitBy.hazardous ? ", potentially hazardous" : ""}), got you. It passed Earth today at ${hud.hitBy.v} km/s, ${Math.round(hud.hitBy.ld)} times the Moon's distance away.`
                                       : hud.coming
                                         ? `${hud.coming.name}, one of today's real asteroids (≈${hud.coming.d} m), was still on its way when your run ended. It passed Earth today at ${hud.coming.v} km/s.`
-                                        : `You didn't reach any of today's ${neos.length} real asteroids this time: the first comes 8 seconds in.`}
+                                        : `You didn't reach any of today's ${neos.length} real asteroids this time: the first comes ${NEO_FIRST} seconds in.`}
                             </p>
                         )}
                     </div>
