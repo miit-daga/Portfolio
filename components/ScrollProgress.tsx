@@ -212,7 +212,7 @@ export const ScrollProgress = () => {
         const center = window.scrollY + window.innerHeight / 2;
         let current = checkpoints[0].label;
         for (const c of checkpoints) if (center >= c.top) current = c.label;
-        setLabel((prev) => (prev === current ? prev : current));
+        setLabel(current);
     });
 
     // Fire an arrival burst when the ROCKET (spring-lagged position) actually

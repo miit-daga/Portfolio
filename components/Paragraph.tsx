@@ -142,7 +142,7 @@ const Word = ({
   const [roll, setRoll] = useState(0);
   useMotionValueEvent(progress, "change", (v) => {
     const n = resolvedAt(v);
-    setShown((prev) => (prev === n ? prev : n));
+    setShown(n);
     if (n > 0 && n < len) setRoll((r) => r + 1);
   });
 
