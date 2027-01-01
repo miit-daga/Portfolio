@@ -850,6 +850,8 @@ export const SignalGlobe = () => {
         drag.current = null;
         if (!d || d.moved) {
             if (d) view.current.lastTouch = performance.now();
+            // Held still before letting go: it stays where it was put
+            if (d && performance.now() - d.t > 100) view.current.vTheta = view.current.vPhi = 0;
             return;
         }
         // A click, not a spin: on the ISS it follows it; anywhere else it pings,
