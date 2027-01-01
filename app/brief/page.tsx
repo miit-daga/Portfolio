@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RESUME_DOWNLOAD_URL } from "@/lib/resume";
+import { ORCID_URL } from "@/lib/orcid";
 
 export const metadata: Metadata = {
     title: "In brief",
@@ -108,7 +109,7 @@ export default function BriefPage() {
                     <a className={link} href={`mailto:${EMAIL}`}>{EMAIL}</a>
                     <a className={link} href="https://github.com/miit-daga" target="_blank" rel="noopener noreferrer">GitHub</a>
                     <a className={link} href="https://www.linkedin.com/in/miit-daga" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-                    <a className={link} href="https://orcid.org/0009-0005-4629-458X" target="_blank" rel="noopener noreferrer">All papers</a>
+                    <a className={link} href={ORCID_URL} target="_blank" rel="noopener noreferrer">All papers</a>
                     <a className={link} href="/bugs">Bugs I fixed</a>
                     <Link className={`${link} md:ml-auto`} href="/">See the full site, planets and all</Link>
                 </footer>
