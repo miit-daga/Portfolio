@@ -61,8 +61,6 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
     const fit = () => {
         [w, h] = [el.clientWidth, el.clientHeight];
         renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
         redraw = true;
     };
     fit();
