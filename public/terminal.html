@@ -5118,12 +5118,10 @@
                 document.body.appendChild(layer);
                 window.setTimeout(() => { foot.style.opacity = '1'; }, 2200);
 
-                const w = () => window.innerWidth;
-                const h = () => window.innerHeight;
                 const lw = logo.offsetWidth || 190;
                 const lh = logo.offsetHeight || 44;
-                let x = Math.random() * Math.max(1, w() - lw);
-                let y = Math.random() * Math.max(1, h() - lh);
+                let x = Math.random() * Math.max(1, window.innerWidth - lw);
+                let y = Math.random() * Math.max(1, window.innerHeight - lh);
                 let vx = 1.6, vy = 1.15;
 
                 // An exact simultaneous bounce is vanishingly rare, so a hit
@@ -5134,8 +5132,8 @@
 
                 let raf = 0;
                 const step = () => {
-                    const maxX = Math.max(0, w() - lw);
-                    const maxY = Math.max(0, h() - lh);
+                    const maxX = Math.max(0, window.innerWidth - lw);
+                    const maxY = Math.max(0, window.innerHeight - lh);
                     x += vx; y += vy;
                     framesSinceX++; framesSinceY++;
 
