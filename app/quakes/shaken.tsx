@@ -13,7 +13,7 @@ import { drawMarks, quakeAt, type Shown } from "./marks";
 
 const FAST = 100;
 const [START, SLOWLY] = [{ lat: 12, lon: 110 }, 0.0035]; // degrees a millisecond, when it's left alone
-type Props = { quakes: Quake[]; day: RefObject<{ upTo: number; lit: Map<string, number> }>; picked: Quake | null; home: { lat: number; lon: number; name: string }; onPick: (q: Quake) => void };
+type Props = { quakes: Quake[]; day: RefObject<{ upTo: number; lit: Map<string, number> }>; picked: Quake | null; home: Shown["home"]; onPick: (q: Quake) => void };
 
 export function Shaken({ quakes, day, picked, home, onPick }: Props) {
     const [box, canvas, marks] = [useRef<HTMLDivElement>(null), useRef<HTMLCanvasElement>(null), useRef<HTMLCanvasElement>(null)];

@@ -1,5 +1,5 @@
 import { fit, photo, program } from "@/app/eclipse/gl";
-import { arrowTo, eyeOver } from "@/lib/globe-view";
+import { arrowTo, eyeOver, type Place } from "@/lib/globe-view";
 
 // The Earth at night, and an earthquake's two waves going out over it (WebGL).
 
@@ -38,7 +38,6 @@ void main() {
     o = vec4(pow(c, vec3(1. / 2.2)) + (hash(gl_FragCoord.xy) - .5) / 220., 1.);
 }`;
 
-type Place = { lat: number; lon: number };
 /** Where the globe is on the picture, in its own pixels. */
 export function globeIn(w: number, h: number) {
     return w >= 1024 ? { x: w * 0.66, y: h * 0.5, r: Math.min(w * 0.3, h * 0.44) } : { x: w * 0.5, y: h * 0.5, r: Math.min(w * 0.44, h * 0.46) };
