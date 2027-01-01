@@ -74,7 +74,7 @@ export function visiblePasses(tle: [string, string], lat: number, lon: number, f
         let visible = false;
         let el = 0;
         let az = 0;
-        if (pos && typeof pos !== "boolean") {
+        if (pos) {
             const look = ecfToLookAngles(observer, eciToEcf(pos, gstime(date)));
             el = look.elevation / RAD;
             az = look.azimuth;
@@ -111,7 +111,7 @@ export function visiblePasses(tle: [string, string], lat: number, lon: number, f
 export function whereNow(tle: [string, string], date = new Date()) {
     const pv = propagate(twoline2satrec(tle[0], tle[1]), date);
     const pos = pv?.position;
-    if (!pos || typeof pos === "boolean") return null;
+    if (!pos) return null;
     const gd = (() => {
         const ecf = eciToEcf(pos, gstime(date));
         const lonR = Math.atan2(ecf.y, ecf.x);
