@@ -95,7 +95,7 @@ export default function PrivacyPage() {
                         If you submit a score, the leaderboard stores the name you choose, your score, the time, a record of the game run (your inputs) used to check the score is genuine, and a salted hash of your IP address. Names and scores are <strong>shown publicly</strong>. Only each game&apos;s top 10 are kept.
                     </p>
                     <p>
-                        The site also counts anonymous game events (for example, how many games were started each day) and receives crash reports when a game breaks. Crash reports contain the game, a short error message, and your browser and operating system, but not your IP address. They are kept for 30 days.
+                        The site also counts anonymous game events (for example, how many games were started each day) and receives crash reports when something on one of its pages breaks. Crash reports contain the part of the site, a short error message, and your browser and operating system, but not your IP address. Counts of them are kept for 30 days, and the newest 50 reports until newer ones take their place.
                     </p>
                 </Sub>
                 <Sub title="When you ask Mission Control a question">
