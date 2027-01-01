@@ -754,6 +754,9 @@
             if (el) runCommand(el.dataset.run);
         });
 
+        // A command to click, as typeRaw accepts it
+        const runLink = (cmd, text = cmd) => `<span class="nav-link" onclick="runCommandFromClick('${cmd}')">${text}</span>`;
+
         function typeLine(line, delay = 20) {
             throwIfCancelled();
             line = String(line);
@@ -2106,7 +2109,7 @@
                 await typeRaw('<div class="section-title">Abstracts</div>');
                 for (const [i, pub] of pubs.entries()) {
                     await typeRaw(
-                        `  <span class="nav-link" onclick="runCommandFromClick('abstract ${i + 1}')">abstract ${i + 1}</span>  ` +
+                        `  ${runLink(`abstract ${i + 1}`)}  ` +
                         `<span class="highlight-name">${escapeHtml(pub.title)}</span>`
                     );
                 }
@@ -2157,7 +2160,7 @@
                 }
                 await typeRaw('<div class="section-title">Demos</div>');
                 for (const n of names) {
-                    await typeRaw(`  <span class="nav-link" onclick="runCommandFromClick('demo ${n}')">demo ${n}</span>`);
+                    await typeRaw(`  ${runLink(`demo ${n}`)}`);
                 }
                 await typeRaw('<span class="highlight-dim">Scripted replays: nothing runs. Ctrl+C stops one early.</span>');
                 return;
@@ -2212,7 +2215,7 @@
             if (!arg) {
                 SoundFX.error();
                 await typeRaw('<span class="error-text">usage: which &lt;command|skill&gt;</span>');
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('which fastapi')">which fastapi</span> or <span class="nav-link" onclick="runCommandFromClick('which ls')">which ls</span>.`);
+                await typeRaw(`Try ${runLink('which fastapi')} or ${runLink('which ls')}.`);
                 return;
             }
             const q = arg.toLowerCase();
@@ -2309,7 +2312,7 @@
             const sub = (args[0] || '').toLowerCase();
             if (!sub) {
                 await typeRaw('usage: git &lt;command&gt;');
-                await typeRaw(`This repository answers <span class="nav-link" onclick="runCommandFromClick('git log')">git log</span>, <span class="nav-link" onclick="runCommandFromClick('git log --oneline')">git log --oneline</span>, <span class="nav-link" onclick="runCommandFromClick('git show')">git show</span> and <span class="nav-link" onclick="runCommandFromClick('git status')">git status</span>.`);
+                await typeRaw(`This repository answers ${runLink('git log')}, ${runLink('git log --oneline')}, ${runLink('git show')} and ${runLink('git status')}.`);
                 return;
             }
             if (sub === 'status') {
@@ -2368,7 +2371,6 @@
         // git show: the code of the fixes merged into other people's projects, as
         // it was merged (public/upstream-diffs.json, taken from GitHub: a merged
         // change doesn't change again). The code by default; the tests on asking.
-        const runLink = (cmd, text = cmd) => `<span class="nav-link" onclick="runCommandFromClick('${cmd}')">${text}</span>`;
         let upstreamDiffs = null;
         async function loadUpstreamDiffs() {
             if (upstreamDiffs) return upstreamDiffs;
@@ -2508,7 +2510,7 @@
             if (!host || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)) {
                 SoundFX.error();
                 await typeRaw(`<span class="error-text">usage: ${mode} &lt;domain&gt;${mode === 'dig' ? ' [A|AAAA|MX|TXT|NS|CNAME]' : ''}</span>`);
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('${mode} miitdaga.in')">${mode} miitdaga.in</span>.`);
+                await typeRaw(`Try ${runLink(`${mode} miitdaga.in`)}.`);
                 return;
             }
             const started = performance.now();
@@ -2627,7 +2629,7 @@
             if (!target) {
                 SoundFX.error();
                 await typeRaw('<span class="error-text">kill: usage: kill [-9] &lt;pid&gt;</span>');
-                await typeRaw(`See <span class="nav-link" onclick="runCommandFromClick('ps')">ps</span> for what is running.`);
+                await typeRaw(`See ${runLink('ps')} for what is running.`);
                 return;
             }
             const pid = Number(target);
@@ -2677,7 +2679,7 @@
             }
             if (m[1] === 'USER') {
                 SoundFX.error();
-                await typeRaw(`<span class="error-text">export: USER is read-only here. Use <span class="nav-link" onclick="runCommandFromClick('login')">login</span> to change your name.</span>`);
+                await typeRaw(`<span class="error-text">export: USER is read-only here. Use ${runLink('login')} to change your name.</span>`);
                 return;
             }
             SHELL_EXPORTS[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
@@ -2737,7 +2739,7 @@
                     '<span class="highlight-value">Plan:</span>\n' +
                     `  ${escapeHtml(now.role.split('·')[0].trim())}, building full-stack products.\n` +
                     '  Research on the side: 13 Scopus-indexed papers and counting.\n' +
-                    `  Always up for an interesting problem. <span class="nav-link" onclick="runCommandFromClick('contact')">contact</span> if you have one.`
+                    `  Always up for an interesting problem. ${runLink('contact')} if you have one.`
                 );
                 return;
             }
@@ -2759,7 +2761,7 @@
             if (!rest) {
                 SoundFX.error();
                 await typeRaw('<span class="error-text">cowsay: what should the cow say?</span>');
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('cowsay hello from the terminal')">cowsay hello from the terminal</span>.`);
+                await typeRaw(`Try ${runLink('cowsay hello from the terminal')}.`);
                 return;
             }
             SoundFX.funny();
@@ -2818,7 +2820,7 @@
             if (!rest) {
                 SoundFX.error();
                 await typeRaw('<span class="error-text">figlet: nothing to print</span>');
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('figlet hello')">figlet hello</span>.`);
+                await typeRaw(`Try ${runLink('figlet hello')}.`);
                 return;
             }
             SoundFX.funny();
@@ -2917,7 +2919,7 @@
             if (!question) {
                 SoundFX.error();
                 await typeRaw('<span class="error-text">usage: ask &lt;question&gt;</span>');
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('ask what is his backend experience')">ask what is his backend experience</span>.`);
+                await typeRaw(`Try ${runLink('ask what is his backend experience')}.`);
                 return;
             }
             await typeRaw('<span class="highlight-dim">Mission Control, transmitting…</span>');
@@ -2942,7 +2944,7 @@
             await typeRaw(`<div style="white-space:pre-wrap">${escapeHtml(data.answer)}</div>`);
             const places = (data.sections || []).map((x) => ASK_OPEN[x.id]).filter(Boolean);
             if (places.length) {
-                await typeRaw('<span class="highlight-dim">see:</span> ' + places.map((t) => `<span class="nav-link" onclick="runCommandFromClick('open ${t}')">open ${t}</span>`).join('  '));
+                await typeRaw('<span class="highlight-dim">see:</span> ' + places.map((t) => `${runLink(`open ${t}`)}`).join('  '));
             }
         }
 
@@ -3018,9 +3020,9 @@
             await typeRaw('<div class="section-title">Time machine</div>');
             await typeRaw('How this site grew, one version at a time. Every one is still live:');
             for (const v of TIME_MACHINE) {
-                await typeRaw(unixPre(`  ${v.month.padEnd(10)}${v.title.padEnd(20)}`) .replace('</div>', `<span class="nav-link" onclick="runCommandFromClick('timemachine ${v.keys[0]}')">timemachine ${v.keys[0]}</span></div>`));
+                await typeRaw(unixPre(`  ${v.month.padEnd(10)}${v.title.padEnd(20)}`) .replace('</div>', `${runLink(`timemachine ${v.keys[0]}`)}</div>`));
             }
-            await typeRaw(`The whole story, with a slider: <span class="nav-link" onclick="runCommandFromClick('open /time-machine')">open /time-machine</span>`);
+            await typeRaw(`The whole story, with a slider: ${runLink('open /time-machine')}`);
         }
 
         // --- MANUAL ------------------------------------------------------
@@ -3108,7 +3110,7 @@
                 await typeRaw('<div class="section-title">Manual</div>');
                 await typeRaw('Usage: man &lt;command&gt;');
                 await typeRaw('Entries: ' + Object.keys(MANUAL).sort()
-                    .map((k) => `<span class="nav-link" onclick="runCommandFromClick('man ${k}')">${k}</span>`).join('  '));
+                    .map((k) => `${runLink(`man ${k}`, k)}`).join('  '));
                 return;
             }
             const entry = MANUAL[topic];
@@ -3117,7 +3119,7 @@
                 await typeRaw(`<span class="error-text">No manual entry for '${escapeHtml(topic)}'.</span>`);
                 const near = closestCommand(topic);
                 if (near && MANUAL[near]) {
-                    await typeRaw(`Did you mean '<span class="nav-link" onclick="runCommandFromClick('man ${near}')">${near}</span>'?`);
+                    await typeRaw(`Did you mean '${runLink(`man ${near}`, near)}'?`);
                 }
                 return;
             }
@@ -3313,7 +3315,7 @@
                 SoundFX.error();
                 await typeRaw('<span class="error-text">ssh: missing destination</span>');
                 await typeRaw('Usage: ssh &lt;user&gt;@&lt;host&gt;');
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('ssh miit@mothership')">ssh miit@mothership</span>.`);
+                await typeRaw(`Try ${runLink('ssh miit@mothership')}.`);
                 return;
             }
 
@@ -3387,7 +3389,7 @@
             }
             if (!data || !Array.isArray(data.entries) || data.entries.length === 0) {
                 await typeRaw('<span class="highlight-dim">Nobody has signed yet. You could be first.</span>');
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('man sign')">man sign</span>.`);
+                await typeRaw(`Try ${runLink('man sign')}.`);
                 return;
             }
             for (const e of data.entries) {
@@ -3494,7 +3496,7 @@
                 SoundFX.error();
                 await typeRaw('<span class="error-text">jettison: which entry?</span>');
                 await typeRaw('Usage: jettison &lt;id&gt;   or   jettison all');
-                await typeRaw(`Run <span class="nav-link" onclick="runCommandFromClick('guestbook')">guestbook</span> to list ids.`);
+                await typeRaw(`Run ${runLink('guestbook')} to list ids.`);
                 return;
             }
             // The listing prints ids as "#ff597805", so accept a pasted hash.
@@ -3764,7 +3766,7 @@
                 SoundFX.error();
                 await typeRaw('<span class="error-text">find: what am I looking for?</span>');
                 await typeRaw('Usage: find &lt;term&gt;');
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('find aws')">find aws</span>.`);
+                await typeRaw(`Try ${runLink('find aws')}.`);
                 return;
             }
             if (q.length < 2) {
@@ -3819,7 +3821,7 @@
             const pad = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t.padEnd(n));
             for (const h of hits) {
                 await typeRaw(
-                    `  <span class="nav-link" onclick="runCommandFromClick('${h.cmd}')">${pad(h.cmd, 13)}</span>` +
+                    `  ${runLink(h.cmd, pad(h.cmd, 13))}` +
                     `<span class="highlight-name">${escapeHtml(pad(h.label, 34))}</span>` +
                     `<span class="highlight-dim">${h.n} match${h.n === 1 ? '' : 'es'}</span>`
                 );
@@ -3864,7 +3866,7 @@
                 SoundFX.error();
                 await typeRaw('<span class="error-text">ping: no host given</span>');
                 await typeRaw('Usage: ping &lt;host&gt;');
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('ping mothership')">ping mothership</span>.`);
+                await typeRaw(`Try ${runLink('ping mothership')}.`);
                 return;
             }
             const safe = escapeHtml(host.slice(0, 40));
@@ -4046,7 +4048,7 @@
             for (const a of MOCK_DATA.achievements) {
                 await typeRaw(`  <span class="highlight-dim">-</span> ${escapeHtml(a.title)}`);
             }
-            await typeRaw(`<span class="highlight-dim">The PDF lives behind <span class="nav-link" onclick="runCommandFromClick('resume')">resume</span>.</span>`);
+            await typeRaw(`<span class="highlight-dim">The PDF lives behind ${runLink('resume')}.</span>`);
         }
 
 
@@ -4080,8 +4082,8 @@
             if (message) await typeRaw(`<span class="error-text">curl: ${escapeHtml(message)}</span>`);
             await typeRaw('Usage: curl [-i|-I] [-s] [-X &lt;method&gt;] [-d &lt;data&gt;] &lt;url&gt;');
             await typeRaw(
-                `Try <span class="nav-link" onclick="runCommandFromClick('curl /api/github-repos')">curl /api/github-repos</span>` +
-                ` or <span class="nav-link" onclick="runCommandFromClick('man curl')">man curl</span>.`
+                `Try ${runLink('curl /api/github-repos')}` +
+                ` or ${runLink('man curl')}.`
             );
         }
 
@@ -4383,7 +4385,7 @@
                 SoundFX.error();
                 await typeRaw('<span class="error-text">scp: no source given</span>');
                 await typeRaw('Usage: scp &lt;file&gt; &lt;destination&gt;');
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('scp resume.pdf .')">scp resume.pdf .</span>.`);
+                await typeRaw(`Try ${runLink('scp resume.pdf .')}.`);
                 return;
             }
 
@@ -4461,9 +4463,9 @@
             await typeRaw(`<span class="error-text">telnet: Unable to connect to remote host: Connection refused</span>`);
             await typeLine(bagPick(TELNET_LINES, telnetBag), 12);
             if (/mothership/i.test(host)) {
-                await typeRaw(`They only accept keys. Try <span class="nav-link" onclick="runCommandFromClick('ssh miit@mothership')">ssh miit@mothership</span>.`);
+                await typeRaw(`They only accept keys. Try ${runLink('ssh miit@mothership')}.`);
             } else {
-                await typeRaw(`Try <span class="nav-link" onclick="runCommandFromClick('ssh miit@mothership')">ssh miit@mothership</span> instead.`);
+                await typeRaw(`Try ${runLink('ssh miit@mothership')} instead.`);
             }
         }
 
@@ -4577,13 +4579,13 @@
                 await typeRaw('<span class="error-text">open: what should I open?</span>');
                 await typeRaw('Usage: open &lt;section|path|url&gt;');
                 await typeRaw('Sections: ' + Object.keys(OPEN_SECTIONS).sort()
-                    .map((k) => `<span class="nav-link" onclick="runCommandFromClick('open ${k}')">${k}</span>`).join('  '));
+                    .map((k) => `${runLink(`open ${k}`, k)}`).join('  '));
                 // Most large sites send X-Frame-Options and simply refuse. These
                 // were checked and do not, so the first attempt is not a coin flip.
                 await typeRaw(
                     '<span class="highlight-dim">Most big sites refuse to be framed (google, github, mdn). These do not:</span> ' +
                     ['info.cern.ch', 'en.wikipedia.org', 'news.ycombinator.com', 'xkcd.com']
-                        .map((h) => `<span class="nav-link" onclick="runCommandFromClick('open ${h}')">${h}</span>`).join('  ')
+                        .map((h) => `${runLink(`open ${h}`, h)}`).join('  ')
                 );
                 return;
             }
@@ -4740,7 +4742,7 @@
                 SoundFX.error();
                 await typeRaw(`<span class="error-text">leaderboard: no game called '${escapeHtml(game)}'</span>`);
                 await typeRaw('Games: ' + Object.keys(LB_GAMES)
-                    .map((g) => `<span class="nav-link" onclick="runCommandFromClick('leaderboard ${g}')">${g}</span>`).join('  '));
+                    .map((g) => `${runLink(`leaderboard ${g}`, g)}`).join('  '));
                 return;
             }
 
@@ -4854,7 +4856,7 @@
             if (score <= bestBefore) {
                 await typeRaw(
                     `<span class="highlight-dim">Personal best is still ${score}. ` +
-                    `<span class="nav-link" onclick="runCommandFromClick('submit ${game}')">submit ${game}</span> to post it.</span>`
+                    `${runLink(`submit ${game}`)} to post it.</span>`
                 );
                 return;
             }
@@ -4928,7 +4930,7 @@
                 await typeRaw('<span class="error-text">submit: which game?</span>');
                 await typeRaw('Usage: submit &lt;game&gt;');
                 await typeRaw('Games: ' + Object.keys(LB_GAMES)
-                    .map((g) => `<span class="nav-link" onclick="runCommandFromClick('submit ${g}')">${g}</span>`).join('  '));
+                    .map((g) => `${runLink(`submit ${g}`, g)}`).join('  '));
                 return;
             }
 
@@ -4939,7 +4941,7 @@
                 // Defense Mode is the main site's game: there is no `play defense` here
                 await typeRaw(game === 'defense'
                     ? 'Play it first: Defense Mode, in the command menu on the main site.'
-                    : `Play it first: <span class="nav-link" onclick="runCommandFromClick('play ${game}')">play ${game}</span>`);
+                    : `Play it first: ${runLink(`play ${game}`)}`);
                 return;
             }
             if (termUser === DEFAULT_USER) {
@@ -5202,7 +5204,7 @@
             await typeRaw('\n<span class="highlight-value">That is the tour.</span>');
             await typeRaw(
                 'Everything else is behind ' +
-                `<span class="nav-link" onclick="runCommandFromClick('help')">help</span>. ` +
+                `${runLink('help')}. ` +
                 `There is an arcade in there, and a guestbook if you would like to leave a note.`
             );
         }
@@ -5302,8 +5304,8 @@
                     `Usage: <span class="highlight-value">${escapeHtml('<command> | ' + bareStage + args)}</span>`
                 );
                 await typeRaw(
-                    `Try <span class="nav-link" onclick="runCommandFromClick('experience | grep aws')">experience | grep aws</span>` +
-                    ` or <span class="nav-link" onclick="runCommandFromClick('man ${bareStage}')">man ${bareStage}</span>.`
+                    `Try ${runLink('experience | grep aws')}` +
+                    ` or ${runLink(`man ${bareStage}`)}.`
                 );
                 return;
             }
@@ -5654,7 +5656,7 @@
                     SoundFX.enter();
                     await typeRaw('<div class="section-title">Themes</div>');
                     await typeRaw(`Usage: theme &lt;color&gt;`);
-                    await typeRaw('Presets: ' + names.map(n => `<span class="nav-link" onclick="runCommandFromClick('theme ${n}')">${n}</span>`).join('  '));
+                    await typeRaw('Presets: ' + names.map(n => `${runLink(`theme ${n}`, n)}`).join('  '));
                     await typeRaw(`Or use <span class="highlight-value">any</span> CSS colour, a name (<span class="highlight-value">tomato</span>, <span class="highlight-value">violet</span>, <span class="highlight-value">gold</span>), a hex (<span class="highlight-value">#ff6600</span>), or rgb()/hsl().`);
                 } else if (applyTheme(arg)) {
                     SoundFX.successChime();
@@ -5741,7 +5743,7 @@
                     SoundFX.enter();
                     await typeRaw('<div class="section-title">Arcade</div>');
                     await typeRaw('Usage: play &lt;game&gt;');
-                    await typeRaw('Available: ' + Object.keys(games).map(g => `<span class="nav-link" onclick="runCommandFromClick('play ${g}')">${g}</span>`).join('  '));
+                    await typeRaw('Available: ' + Object.keys(games).map(g => `${runLink(`play ${g}`, g)}`).join('  '));
                 } else if (games[arg]) {
                     SoundFX.enter();
                     await typeLine(`Launching ${arg.toUpperCase()}... ${games[arg].hint}.`, 10);
@@ -5779,7 +5781,7 @@
                     helpHtml += '<div class="help-grid">';
                     for (const [category, cmds] of Object.entries(helpCategories)) {
                         helpHtml += `<div><div class="help-category">${category}</div>`;
-                        helpHtml += cmds.map(c => `<span class="nav-link" onclick="runCommandFromClick('${c}')">${c}</span>`).join('  ');
+                        helpHtml += cmds.map(c => `${runLink(c)}`).join('  ');
                         helpHtml += '</div>';
                     }
                     helpHtml += '</div>';
@@ -5789,8 +5791,8 @@
                         `Filter any of the output commands: ` +
                         `<span class="highlight-value">${escapeHtml('<command> | grep <pattern>')}</span>` +
                         `\nAlso available: <span class="highlight-value">${PIPE_STAGES.join(' ')}</span>. ` +
-                        `Try <span class="nav-link" onclick="runCommandFromClick('experience | grep aws')">experience | grep aws</span>` +
-                        ` or <span class="nav-link" onclick="runCommandFromClick('man grep')">man grep</span>.`
+                        `Try ${runLink('experience | grep aws')}` +
+                        ` or ${runLink('man grep')}.`
                     );
                     break;
                 case 'brief': {
@@ -5819,7 +5821,7 @@
                     await typeRaw(
                         `\n<span class="highlight-dim">More detail:</span> ` +
                         ['experience', 'projects', 'publications', 'guestbook']
-                            .map(c => `<span class="nav-link" onclick="runCommandFromClick('${c}')">${c}</span>`).join('  ')
+                            .map(c => `${runLink(c)}`).join('  ')
                     );
                     break;
                 }
@@ -5948,7 +5950,7 @@
                                     ['haystack', "Readable text in any script when a person edits an agent's tool call", 'https://github.com/deepset-ai/haystack/pull/14311'],
                                     ['haystack', 'Readable text in any script when one agent calls another', 'https://github.com/deepset-ai/haystack/pull/14279'],
                                     ['mingo', 'One missing value no longer loses the maximum', 'https://github.com/kofrasa/mingo/pull/669'],
-                                ]) await typeRaw(`  <span class="highlight-name">${name}</span>  ${what}  <a href="${href}" target="_blank" class="nav-link">#${href.split('/').pop()}</a>  <span class="nav-link" onclick="runCommandFromClick('git show ${href.split('/').pop()}')">the code</span>`);
+                                ]) await typeRaw(`  <span class="highlight-name">${name}</span>  ${what}  <a href="${href}" target="_blank" class="nav-link">#${href.split('/').pop()}</a>  ${runLink(`git show ${href.split('/').pop()}`, 'the code')}`);
                                 await typeRaw(`\n<span class="highlight-dim">- also on the shelf -</span>`);
                             }
                             const star = proj.featured ? `<span class="highlight-value">*</span> ` : '  ';
@@ -6105,7 +6107,7 @@
                     await typeRaw(`<span class="error-text">Command not found: ${escapeHtml(command)}. Type 'help' for a list of available commands.</span>`);
                     const suggestion = closestCommand(cmd);
                     if (suggestion) {
-                        await typeRaw(`Did you mean '<span class="nav-link" onclick="runCommandFromClick('${suggestion}')">${suggestion}</span>'?`);
+                        await typeRaw(`Did you mean '${runLink(suggestion)}'?`);
                     }
             }
         }
@@ -6432,7 +6434,7 @@
 
         // What the desk adds, since help lists the terminal's own commands
         async function deskHelp() {
-            const row = (c, what) => `  <span class="nav-link" onclick="runCommandFromClick('${/[<\[]/.test(c) ? c.split(' ')[0] : c}')">${escapeHtml(c.padEnd(17))}</span>${escapeHtml(what)}`;
+            const row = (c, what) => `  ${runLink(/[<\[]/.test(c) ? c.split(' ')[0] : c, escapeHtml(c.padEnd(17)))}${escapeHtml(what)}`;
             await typeRaw('<span class="highlight-name">THIS DESK</span>  <span class="highlight-dim">commands that work only here</span>');
             for (const line of [
                 row('selfie', 'an ASCII selfie from the webcam on the display (or click the webcam)'),
@@ -6646,7 +6648,7 @@
                     inputLine.value = prefixOut(prefix);
                     ghostInput.value = '';
                     // ...then list the candidates (bash-style).
-                    typeRaw(matches.map(m => `<span class="nav-link" onclick="runCommandFromClick('${prefixOut(m)}')">${m}</span>`).join('  '));
+                    typeRaw(matches.map(m => `${runLink(prefixOut(m), m)}`).join('  '));
                     terminal.scrollTop = terminal.scrollHeight;
                 }
             } else if (e.key === 'ArrowUp') {
@@ -6744,7 +6746,7 @@
 
             SoundFX.successChime();
             await typeLine(`Access granted. Welcome, ${termUser}.`, 30);
-            await typeRaw(`\nType <span class="nav-link" onclick="runCommandFromClick('help')">help</span> for a list of commands, or <span class="nav-link" onclick="runCommandFromClick('tour')">tour</span> for a guided one.`);
+            await typeRaw(`\nType ${runLink('help')} for a list of commands, or ${runLink('tour')} for a guided one.`);
             finishReady();
         };
 
