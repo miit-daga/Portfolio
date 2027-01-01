@@ -63,13 +63,11 @@ export function SatellitesGlobe() {
     // The Earth's pictures, fetched while the orbits are, so it's there as
     // soon as the globe is (asked for as three.js will, so they're fetched once)
     useEffect(() => {
-        const pictures = Object.values(EARTH_MAPS_HALF).map((file) => {
+        for (const file of Object.values(EARTH_MAPS_HALF)) {
             const img = new Image();
             img.crossOrigin = "anonymous";
             img.src = `/arcade/${file}`;
-            return img;
-        });
-        return () => void (pictures.length = 0);
+        }
     }, []);
 
     // the orbits, and the visitor's rough location (for "above your horizon")
