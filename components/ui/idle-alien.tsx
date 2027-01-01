@@ -120,7 +120,7 @@ export const IdleAlien = () => {
         let pause = 5000;
         let retryAt = 0;
         const fetchHim = async (dark: boolean) => {
-            if (Date.now() < retryAt) return false;
+            if (!summoned.current && Date.now() < retryAt) return false; // (called by name, he's tried at once)
             const here = await loadAlien(dark);
             if (!here) {
                 retryAt = Date.now() + pause;
