@@ -344,15 +344,6 @@ export async function POST(request: Request) {
 
   if (REDIS()) {
     try {
-      // the limits: ten seconds between posts, twenty a day
-      const [gap, count] = await kvPipeline<string | number | null>([
-        ["SET", `lbgap:${ipHash}`, "1", "NX", "PX", MIN_INTERVAL_MS],
-        ["INCR", `lbday:${ipHash}:${today()}`],
-        ["EXPIRE", `lbday:${ipHash}:${today()}`, 86_400],
-      ]);
-      if (gap === null) return NextResponse.json({ error: "Easy there. Ten seconds between submissions." }, { status: 429 });
-      if (Number(count) > MAX_PER_DAY) return NextResponse.json({ error: "That is enough for today." }, { status: 429 });
-
       const key = boardKey(game, day);
       const sort = order(meta.lower);
       const board = (await redisBoards([key]))[0].sort(sort);
@@ -373,6 +364,16 @@ export async function POST(request: Request) {
       if (sameName.some((e) => e.score === score)) return unchanged();
       const weakest = sameName.length >= PER_NAME ? worstOf(sameName.map((e) => e.score)) : null;
       if (weakest !== null && !better(score, weakest)) return unchanged();
+
+      // the limits: ten seconds between posts, twenty a day (spent only by a
+      // post that goes on the board: a refused name can be tried again at once)
+      const [gap, count] = await kvPipeline<string | number | null>([
+        ["SET", `lbgap:${ipHash}`, "1", "NX", "PX", MIN_INTERVAL_MS],
+        ["INCR", `lbday:${ipHash}:${today()}`],
+        ["EXPIRE", `lbday:${ipHash}:${today()}`, 86_400],
+      ]);
+      if (gap === null) return NextResponse.json({ error: "Easy there. Ten seconds between submissions." }, { status: 429 });
+      if (Number(count) > MAX_PER_DAY) return NextResponse.json({ error: "That is enough for today." }, { status: 429 });
 
       // add this row, on its own
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
