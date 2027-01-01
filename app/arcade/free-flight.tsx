@@ -955,12 +955,8 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
 
     if (noGl) return <NoWebGL onExit={onExit} title="Free flight" />;
     const playing = hud.phase === "playing";
-    const launch = (daily: boolean) => (e: React.MouseEvent) => {
-        start.current(daily, null);
-        if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current();
-    };
-    const race = (course: number) => (e: React.MouseEvent) => {
-        start.current(false, course);
+    const go = (daily: boolean, course: number | null) => (e: React.MouseEvent) => {
+        start.current(daily, course);
         if ((e.nativeEvent as PointerEvent).pointerType === "mouse") lock.current();
     };
     const racing = hud.course !== null ? COURSES[hud.course] : null;
@@ -1151,10 +1147,10 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                             <span className="sm:hidden">Drag to steer · hold ▲ ▼ for speed</span>
                         </p>
                         <div className="mt-5 flex flex-wrap justify-center gap-2">
-                            <button type="button" onClick={racing && hud.phase === "over" ? race(hud.course!) : launch(hud.phase === "over" ? hud.daily : false)} className="pointer-events-auto rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-amber-200">
+                            <button type="button" onClick={racing && hud.phase === "over" ? go(false, hud.course!) : go(hud.phase === "over" ? hud.daily : false, null)} className="pointer-events-auto rounded-full bg-amber-300 px-6 py-2.5 text-sm font-semibold text-neutral-950 hover:bg-amber-200">
                                 {hud.phase === "over" ? (racing ? "Race again" : "Fly again") : "Launch"}
                             </button>
-                            <button type="button" onClick={launch(!racing && !(hud.phase === "over" && hud.daily))} className="pointer-events-auto rounded-full border border-amber-300/40 px-5 py-2.5 text-sm text-amber-200 hover:border-amber-300/70">
+                            <button type="button" onClick={go(!racing && !(hud.phase === "over" && hud.daily), null)} className="pointer-events-auto rounded-full border border-amber-300/40 px-5 py-2.5 text-sm text-amber-200 hover:border-amber-300/70">
                                 {racing || (hud.phase === "over" && hud.daily) ? "Fly the open field" : "Today's field"}
                             </button>
                         </div>
@@ -1166,7 +1162,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                                     const t = bests[i];
                                     const m = t === null ? null : medalFor(i, t);
                                     return (
-                                        <button key={c.name} type="button" onClick={race(i)} title={c.say} className={`rounded-lg border px-2 py-2 text-left hover:border-amber-300/60 ${hud.course === i ? "border-amber-300/50" : "border-white/10"}`}>
+                                        <button key={c.name} type="button" onClick={go(false, i)} title={c.say} className={`rounded-lg border px-2 py-2 text-left hover:border-amber-300/60 ${hud.course === i ? "border-amber-300/50" : "border-white/10"}`}>
                                             <span className="block text-sm text-white">{c.name}</span>
                                             <span className="mt-0.5 flex items-center gap-1 font-mono text-[10px] text-neutral-400">
                                                 {m !== null && <span className="block h-2 w-2 rounded-full" style={{ background: MEDALS[m].colour }} />}
