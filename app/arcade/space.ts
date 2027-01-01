@@ -88,6 +88,9 @@ function stream(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: string, d
                 if (gone) return bitmap.close();
                 t.flipY = false; // (it's flipped already)
                 f.again.add(go);
+                // (sent again, after the card lost it: as a new source, so that
+                // it's given its room there afresh)
+                if (t.image) t.source = new THREE.Source(null);
                 if (whole) {
                     // (for a background: three.js makes its own copy of it, at once and in one go)
                     t.image = bitmap;
