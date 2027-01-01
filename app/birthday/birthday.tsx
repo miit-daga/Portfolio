@@ -26,9 +26,9 @@ const birthStars = async (): Promise<Record<string, BirthStar>> => {
 
 function useBirth() {
     const [given, setGiven] = useState<SkyNow | null>(null);
-    const sky = useSky(given);
     const [birth, setBirth] = useState<Birth | null>(null);
     const [busy, setBusy] = useState(false);
+    const sky = useSky(given, busy || birth !== null);
     const [says, setSays] = useState("");
     const year = useRef<HTMLParagraphElement>(null);
 

@@ -9,9 +9,9 @@ export type Chart = { g: CanvasRenderingContext2D; view: View; basis: Basis; tur
 /** What GSAP moves: the ring closing on what's found (0 to 1), and how strongly the figures are drawn. */
 export type Marks = { ring: number; figures: number };
 
-export function loadPictures() {
+export function loadPictures(came: () => void) {
     const all = new Map<string, HTMLImageElement>();
-    for (const src of PICTURES) all.set(src, Object.assign(new Image(), { src }));
+    for (const src of PICTURES) all.set(src, Object.assign(new Image(), { src, onload: came }));
     return all;
 }
 

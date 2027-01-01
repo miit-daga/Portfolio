@@ -29,7 +29,7 @@ function bestOf(sky: SkyNow) {
 /** What moves, outside React: it changes at every frame. */
 type Film = { hours: number; ring: number; figures: number };
 /** What the loop looks at, and React needn't: the latest of each. */
-type Live = { sky: SkyNow | null; names: Names | null; mark?: Star | null; things: Thing[] };
+type Live = { sky: SkyNow | null; names: Names | null; mark?: Star | null; things: Thing[]; shown: boolean };
 
 /** The constellations' figures and names. (Without them the sky is still the sky.) */
 function useNames(live: React.RefObject<Live>, film: Film) {
@@ -48,11 +48,12 @@ function keepDrawing({ cv, over, aim, film, live }: Drawing) {
     const g = over.getContext("2d");
     if (!g) return;
     let fresh = true; // (something has come in, and it's to be drawn whether or not it's moving)
-    const [painter, pictures] = [makeSky(cv, () => (fresh = true)), loadPictures()];
+    const [painter, pictures] = [makeSky(cv, () => (fresh = true)), loadPictures(() => (fresh = true))];
     const font = getComputedStyle(document.body).fontFamily;
     const degrees = () => (over.clientWidth < over.clientHeight ? HEIGHT.phone : HEIGHT.wide);
     const letGo = takeHold(over, aim, degrees);
     let was: string | null = null;
+    let drawn: unknown[] = [];
 
     /** The canvas made ready, and how the sky is seen on it `hours` from when it was looked up. */
     const look = (sky: SkyNow, hours: number): Chart => {
@@ -70,9 +71,13 @@ function keepDrawing({ cv, over, aim, film, live }: Drawing) {
         gsap.to(film, { ring: thing ? 1 : 0, duration: 0.45, ease: "back.out(2)", overwrite: "auto" });
     };
     const step = (now: number) => {
-        const { sky, names, mark } = live;
-        if (!sky) return;
+        const { sky, names, mark, shown } = live;
+        if (!sky || !shown) return;
         const { hours } = film;
+        // (with reduced motion nothing twinkles: only what's changed is worth drawing again)
+        const latest = [sky, names, mark, hours, film.figures, film.ring, aim.cam.az, aim.cam.alt, over.clientWidth, over.clientHeight];
+        if (isCalm() && !fresh && latest.every((v, i) => v === drawn[i])) return;
+        drawn = latest;
         const c = look(sky, hours);
         painter?.paint({ basis: c.basis, turn: c.turn, slope: c.view.slope, seconds: isCalm() ? 0 : now / 1000 });
         fresh = false;
@@ -83,7 +88,7 @@ function keepDrawing({ cv, over, aim, film, live }: Drawing) {
         drawRing(c, film);
         close(inRing(live.things, c.basis.ahead));
     };
-    const stop = onBeat(step, () => fresh || aim.lively() || gsap.isTweening(film));
+    const stop = onBeat(step, () => live.shown && (fresh || aim.lively() || gsap.isTweening(film)));
     return () => {
         stop();
         letGo();
@@ -93,14 +98,17 @@ function keepDrawing({ cv, over, aim, film, live }: Drawing) {
     };
 }
 
-/** `given`: the sky to show, and stay at (null till there is one). */
-export function useSky(given: SkyNow | null) {
+/** `given`: the sky to show, and stay at (null till there is one). `shown`: whether it can be seen. */
+export function useSky(given: SkyNow | null, shown: boolean) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const chart = useRef<HTMLCanvasElement>(null);
     const [aim] = useState<Aim>(makeAim);
     const [film] = useState<Film>(() => ({ hours: 0, ring: 0, figures: 0 }));
-    const live = useRef<Live>({ sky: null, names: null, things: [] });
+    const live = useRef<Live>({ sky: null, names: null, things: [], shown: false });
     useNames(live, film);
+    useEffect(() => {
+        live.current.shown = shown;
+    }, [shown]);
     useEffect(() => {
         if (!given) return;
         live.current.sky = given;
