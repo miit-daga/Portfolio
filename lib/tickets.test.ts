@@ -102,6 +102,19 @@ test("sold out before your turn, you're told so", () => {
     assert.deepEqual(s.you(), { where: "missed", why: "sold out" });
 });
 
+test("sold out while you're still paying, and your payment still goes through", () => {
+    const random = seeded();
+    let first = true; // (drawn first: your place, at the very front)
+    const s = startSale({ many: 2000, guard: { queue: true, hold: false }, random: () => (first ? ((first = false), 0) : random()) });
+    while (s.you().where === "waiting") s.step(0.1);
+    s.chooseFor(2);
+    while (s.counts().left > 0) s.step(0.1);
+    assert.equal(s.over(), false);
+    s.pay();
+    run(s, 60);
+    assert.equal(s.you().where, "got");
+});
+
 test("seats have names", () => assert.deepEqual([0, 31, SEATS - 1].map(sayRow), ["A1", "B2", "R30"]));
 
 test("seats picked for you are together, held, and swapped for others when asked again", () => {
