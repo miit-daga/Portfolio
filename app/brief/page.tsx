@@ -79,7 +79,7 @@ export default function BriefPage() {
                                     <a href={p.href} target="_blank" rel="noopener noreferrer" className={`font-semibold text-white ${link}`}>
                                         {p.name}
                                     </a>
-                                    {"tryIt" in p && p.tryIt && <Link href={p.tryIt} className={`ml-3 text-teal-200 ${link}`}>Try it in your browser</Link>}
+                                    {p.tryIt && <Link href={p.tryIt} className={`ml-3 text-teal-200 ${link}`}>Try it in your browser</Link>}
                                     <span className="mt-0.5 block">{p.line}</span>
                                 </li>
                             ))}
