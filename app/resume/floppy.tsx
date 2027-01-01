@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 // The resume computer's floppies (retro-computer.tsx): a box of 3.5" disks
 // and an external drive. Drag a disk into the drive or tap it; its program
@@ -104,19 +104,17 @@ export function Drive({
         <div ref={driveRef} className={`relative shrink-0 ${compact ? "h-[40px] w-[118px]" : "h-[46px] w-[134px]"}`}>
             {/* the disk sliding in, above the slot */}
             <div className="pointer-events-none absolute bottom-[26px] left-1/2 h-[60px] w-[60px] -translate-x-1/2 overflow-hidden">
-                <AnimatePresence>
-                    {inserted && !reduce && (
-                        <motion.div
-                            key={insertKey}
-                            className="absolute inset-x-0 top-0 flex justify-center"
-                            initial={{ y: -2 }}
-                            animate={{ y: 62 }}
-                            transition={{ duration: 0.28, ease: "easeIn" }}
-                        >
-                            <DiskArt disk={inserted} size={50} />
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                {inserted && !reduce && (
+                    <motion.div
+                        key={insertKey}
+                        className="absolute inset-x-0 top-0 flex justify-center"
+                        initial={{ y: -2 }}
+                        animate={{ y: 62 }}
+                        transition={{ duration: 0.28, ease: "easeIn" }}
+                    >
+                        <DiskArt disk={inserted} size={50} />
+                    </motion.div>
+                )}
             </div>
             <div
                 className="absolute inset-0 rounded-[7px]"
