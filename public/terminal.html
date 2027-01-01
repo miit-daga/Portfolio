@@ -3952,28 +3952,21 @@
         ];
         const cheatBag = [];
 
-        const SCORE_KEYS = [
-            ['snake-highscore', 'Snake'],
-            ['invaders-highscore', 'Invaders'],
-            ['dodge-highscore', 'Meteor Dodge'],
-            ['tetris-highscore', 'Tetris'],
-            ['typing-highscore', 'Typing'],
-            ['flappy-highscore', 'Flappy Rocket'],
-            ['defense-highscore', 'Defense Mode'],
-        ];
+        // A number kept in this browser, or 0
+        function readCount(key) {
+            try { return parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch (e) { return 0; }
+        }
 
         async function showStats() {
             SoundFX.dataBurst();
-            const read = (k) => {
-                try { return parseInt(localStorage.getItem(k) || '0', 10) || 0; } catch (e) { return 0; }
-            };
+            const scores = Object.entries(LB_GAMES).map(([id, label]) => [`${id}-highscore`, label]);
             let theme = 'teal', historyLen = 0;
             try { theme = localStorage.getItem('term-theme') || 'teal'; } catch (e) {}
             try { historyLen = (JSON.parse(localStorage.getItem('term-history') || '[]') || []).length; } catch (e) {}
 
             const flagged = [];
-            const rows = SCORE_KEYS.map(([key, label]) => {
-                const v = read(key);
+            const rows = scores.map(([key, label]) => {
+                const v = readCount(key);
                 const limit = SCORE_LIMITS[key];
                 const impossible = v !== 0 && (v > limit.max || v < 0);
                 if (impossible) flagged.push({ label, v, limit });
@@ -3985,7 +3978,7 @@
                 return `  <span class="highlight-name">${label.padEnd(16)}</span>${cell}`;
             }).join('\n');
 
-            const played = SCORE_KEYS.filter(([k]) => read(k) > 0).length;
+            const played = scores.filter(([k]) => readCount(k) > 0).length;
             await typeRaw('<div class="section-title">Session Stats</div>');
             await typeRaw(
                 `<div style="white-space:pre">` +
@@ -3993,18 +3986,18 @@
                 `  <span class="highlight-name">${'history depth'.padEnd(16)}</span><span class="highlight-value">${historyLen}</span>\n` +
                 `  <span class="highlight-name">${'aliases'.padEnd(16)}</span><span class="highlight-value">${Object.keys(aliases).length}</span>\n` +
                 `  <span class="highlight-name">${'theme'.padEnd(16)}</span><span class="highlight-value">${escapeHtml(theme)}</span>\n` +
-                (saverCorners() ? `  <span class="highlight-name">${'corner hits'.padEnd(16)}</span><span class="highlight-value">${saverCorners()}</span>\n` : '') +
+                (readCount(SAVER_CORNER_KEY) ? `  <span class="highlight-name">${'corner hits'.padEnd(16)}</span><span class="highlight-value">${readCount(SAVER_CORNER_KEY)}</span>\n` : '') +
                 // The main site's idle alien (idle-alien.tsx) keeps these
-                (read('alien-sightings') ? `  <span class="highlight-name">${'alien sightings'.padEnd(16)}</span><span class="highlight-value">${read('alien-sightings')}</span>\n` : '') +
-                (read('alien-sightings') ? `  <span class="highlight-name">${'aliens caught'.padEnd(16)}</span><span class="highlight-value">${read('alien-caught')}</span>\n` : '') +
+                (readCount('alien-sightings') ? `  <span class="highlight-name">${'alien sightings'.padEnd(16)}</span><span class="highlight-value">${readCount('alien-sightings')}</span>\n` : '') +
+                (readCount('alien-sightings') ? `  <span class="highlight-name">${'aliens caught'.padEnd(16)}</span><span class="highlight-value">${readCount('alien-caught')}</span>\n` : '') +
                 `</div>`
             );
             await typeRaw('<div class="help-category">High scores</div>');
             await typeRaw(`<div style="white-space:pre">${rows}</div>`);
             await typeRaw(
-                played === SCORE_KEYS.length
+                played === scores.length
                     ? '<span class="highlight-value">Every game played. Nothing left to conquer here.</span>'
-                    : `<span class="highlight-dim">${played} of ${SCORE_KEYS.length} played. 'play' for the rest.</span>`
+                    : `<span class="highlight-dim">${played} of ${scores.length} played. 'play' for the rest.</span>`
             );
 
             // A score the game cannot emit says more about the visitor than a
@@ -4683,13 +4676,6 @@
             tetris: 'Tetris', typing: 'Typing', flappy: 'Flappy Rocket',
             defense: 'Defense Mode',
         };
-        const LB_STORAGE = {
-            snake: 'snake-highscore', invaders: 'invaders-highscore',
-            dodge: 'dodge-highscore', tetris: 'tetris-highscore',
-            typing: 'typing-highscore', flappy: 'flappy-highscore',
-            defense: 'defense-highscore',
-        };
-
         // Identity for name ownership. Browser-scoped, like the scores it sits
         // beside, so a changing IP never costs someone their own name. Clearing
         // storage loses the name and the high scores together, which is at least
@@ -4705,10 +4691,7 @@
             }
         } catch (e) { playerId = ''; }
 
-        function lbLocalBest(game) {
-            try { return parseInt(localStorage.getItem(LB_STORAGE[game]) || '0', 10) || 0; }
-            catch (e) { return 0; }
-        }
+        const lbLocalBest = (game) => readCount(`${game}-highscore`);
 
         // The crew arcade's 3D games (miitdaga.in/arcade) keep their boards
         // in the same place: shown after the terminal's own, or alone with
@@ -5040,10 +5023,6 @@
         let saverStartedAt = 0;
         let lastActivity = Date.now();
 
-        function saverCorners() {
-            try { return parseInt(localStorage.getItem(SAVER_CORNER_KEY) || '0', 10) || 0; }
-            catch (e) { return 0; }
-        }
 
         // isTyping covers commands, games, top, sl, open and the boot sequence,
         // since runCommand holds it for the whole of each.
@@ -5077,7 +5056,7 @@
                 foot.style.cssText =
                     "position:absolute;left:0;right:0;bottom:22px;text-align:center;color:#555;font-size:11px;" +
                     "letter-spacing:0.2em;text-transform:uppercase;opacity:0;transition:opacity 1.2s ease;";
-                const corners = saverCorners();
+                const corners = readCount(SAVER_CORNER_KEY);
                 foot.textContent = corners
                     ? `press any key  ·  ${corners} corner${corners === 1 ? '' : 's'} hit`
                     : 'press any key';
@@ -5118,7 +5097,7 @@
                         logo.style.color = palette[colourIdx];
                         if (framesSinceX < CORNER_WINDOW && framesSinceY < CORNER_WINDOW) {
                             framesSinceX = framesSinceY = 999; // one corner per contact
-                            const n = saverCorners() + 1;
+                            const n = readCount(SAVER_CORNER_KEY) + 1;
                             try { localStorage.setItem(SAVER_CORNER_KEY, String(n)); } catch (e) {}
                             logo.style.textShadow = '0 0 26px ' + palette[colourIdx];
                             foot.style.opacity = '1';
