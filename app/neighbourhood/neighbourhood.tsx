@@ -52,7 +52,7 @@ function useWalk() {
     }, [walking, at]);
     const go = (to: number) => {
         setWalking(false);
-        setAt(Math.max(0, Math.min(LAST, to)));
+        setAt(to);
     };
     const walk = () => {
         if (at >= LAST) setAt(0);
