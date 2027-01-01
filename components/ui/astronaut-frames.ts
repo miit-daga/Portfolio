@@ -12,9 +12,8 @@ import type { CSSProperties } from "react";
 const COLS = 11;
 const ROWS = 3;
 const NAMES = ["rest", ...Array.from({ length: 8 }, (_, i) => `w${i}`), ...Array.from({ length: 24 }, (_, i) => `t${String(i).padStart(2, "0")}`)];
-export type Sheet = string;
 
-export const FRAME: Record<Sheet, { x: number; y: number }> = Object.fromEntries(
+export const FRAME: Record<string, { x: number; y: number }> = Object.fromEntries(
     NAMES.map((n, i) => [n, { x: ((i % COLS) / (COLS - 1)) * 100, y: (Math.floor(i / COLS) / (ROWS - 1)) * 100 }]),
 );
 
@@ -25,7 +24,7 @@ const SWING = ["w4", "w5", "w5", "w4", "w3", "w6", "w7", "w7", "w6", "w3"];
 export const WAVE = { ms: 62, frames: ["w0", "w1", "w2", "w3", ...SWING, ...SWING, "w2", "w1", "w0"] };
 
 /** The picture for a turn of `t` 24ths, either way round. */
-export const turnFrame = (t: number): Sheet => `t${String((((Math.round(t) % 24) + 24) % 24)).padStart(2, "0")}`;
+export const turnFrame = (t: number): string => `t${String((((Math.round(t) % 24) + 24) % 24)).padStart(2, "0")}`;
 
 export type Pt = { x: number; y: number };
 // Where things are on him, as parts of his picture

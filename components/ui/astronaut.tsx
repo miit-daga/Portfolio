@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "framer-motion";
 import { onBeat } from "@/lib/calm";
 import { kolkataNow } from "@/lib/kolkata";
-import { ATTACH, FRAME, NOZZLES, SHEET_STYLE, VISOR, WAVE, turnFrame, type Pt, type Sheet } from "./astronaut-frames";
+import { ATTACH, FRAME, NOZZLES, SHEET_STYLE, VISOR, WAVE, turnFrame, type Pt } from "./astronaut-frames";
 
 // A little astronaut floating in the hero, on a tether.
 //
@@ -84,8 +84,8 @@ export const AstronautBuddy = ({ className }: { className?: string }) => {
 
         // --- Which picture of him is up ---
         const sheet = sheetRef.current;
-        let shown: Sheet = "rest";
-        const show = (f: Sheet) => {
+        let shown = "rest";
+        const show = (f: string) => {
             if (f === shown || !sheet?.style.backgroundImage) return; // (the sheet isn't here yet)
             shown = f;
             const { x, y } = FRAME[f];
