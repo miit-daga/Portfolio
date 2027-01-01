@@ -9,6 +9,7 @@ import { VisualAbstract, type VisualAbstractKind } from "./visual-abstract";
 import { PopCheck, SwapText } from "./copied-swap";
 import { BLUE, INK, OCHRE, PAPER } from "./ink";
 import { StarChart } from "./star-chart";
+import { copyText, useCopied } from "@/lib/use-copied";
 
 type PublicationItem = {
   title: string;
@@ -25,36 +26,15 @@ type PublicationItem = {
   cite?: { bibtex: string; apa: string };
 };
 
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // Older browsers, or clipboard permission refused
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    ta.remove();
-    return ok;
-  }
-}
-
 // "Cite": BibTeX and APA, each copied with one tap. Clickable on top of the
 // card's DOI overlay, like the abstract toggle
 const CiteRow = ({ cite }: { cite: { bibtex: string; apa: string } }) => {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState<"bibtex" | "apa" | null>(null);
+  const [copied, said] = useCopied<"bibtex" | "apa">(1800);
   const copy = async (e: React.MouseEvent, kind: "bibtex" | "apa") => {
     e.stopPropagation();
     e.preventDefault();
-    if (await copyText(cite[kind])) {
-      setCopied(kind);
-      window.setTimeout(() => setCopied((c) => (c === kind ? null : c)), 1800);
-    }
+    if (await copyText(cite[kind])) said(kind);
   };
   const chip =
     "pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-[3px] border px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9cc4e4]";

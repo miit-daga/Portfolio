@@ -16,6 +16,7 @@ import { MatchDisk } from "./match-disk";
 import type { Match } from "./match";
 import type { Reading } from "./reading";
 import { savedCallsign, signGuestbook } from "@/lib/guestbook";
+import { copyText, useCopied } from "@/lib/use-copied";
 
 // The programs on the resume computer's floppies (floppy.tsx). Each fills the
 // screen above the function-key bar while its disk is in drive A:
@@ -106,21 +107,13 @@ function Projects({ phosphor, covered }: Props) {
 
 function Papers({ phosphor, covered }: Props) {
     const c = dosColours(phosphor);
-    const [copied, setCopied] = useState<string | null>(null);
+    const [copied, said] = useCopied<string>(1600);
     const [sel, setSel] = useSelection(Publications.length, (i) => {
         const p = Publications[i];
         if (p.link) window.open(p.link, "_blank", "noopener");
     }, theirs, covered);
-    const uncopy = useRef(0);
     const copy = async (text: string, what: string) => {
-        try {
-            await navigator.clipboard.writeText(text);
-            setCopied(what);
-            window.clearTimeout(uncopy.current);
-            uncopy.current = window.setTimeout(() => setCopied(null), 1600);
-        } catch {
-            /* ignore */
-        }
+        if (await copyText(text)) said(what);
     };
     return (
         <div>
