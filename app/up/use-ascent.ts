@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { onHand } from "@/lib/hand";
 import { gsap, isCalm } from "@/lib/motion";
 
 // How far up: by scrolling up, which is why the page begins at its foot; or by lifting
@@ -6,7 +7,6 @@ import { gsap, isCalm } from "@/lib/motion";
 
 const RIDE_S = 58; // from the ground to the Moon
 const AT_ONCE = "instant" as string as ScrollBehavior; // (missing from the types)
-const HEARD = ["wheel", "touchstart", "keydown"] as const;
 
 const room = () => Math.max(1, (document.querySelector<HTMLElement>("[data-way]")?.offsetHeight ?? 0) - window.innerHeight);
 
@@ -59,8 +59,7 @@ export function useAscent(last: number, onWrongWay: () => void) {
     }, [at, last, stop]);
     useEffect(() => {
         if (!rising) return;
-        HEARD.forEach((n) => window.addEventListener(n, stop, { passive: true }));
-        return () => HEARD.forEach((n) => window.removeEventListener(n, stop));
+        return onHand(stop);
     }, [rising, stop]);
     useEffect(() => () => void ride.current?.kill(), []);
     return { at, rising, stop, lift: () => go(last, (RIDE_S * (last - at.u)) / last), land: () => go(0, 9) };

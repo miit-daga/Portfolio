@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FALL_S, THROUGH, fallenAt, kmAt, placeOf, secondsAt, type Stop } from "@/lib/dig";
+import { onHand } from "@/lib/hand";
 import { gsap, isCalm } from "@/lib/motion";
 
 // How far down: by scrolling, which is digging; or by jumping in, and falling the way it
@@ -59,9 +60,7 @@ export function useDescent(stops: Stop[]) {
     }, [at, last, stops, stop]);
     useEffect(() => {
         if (!falling) return;
-        const heard = ["wheel", "touchstart", "keydown"] as const;
-        heard.forEach((n) => window.addEventListener(n, stop, { passive: true }));
-        return () => heard.forEach((n) => window.removeEventListener(n, stop));
+        return onHand(stop);
     }, [falling, stop]);
     useEffect(() => () => void fall.current?.kill(), []);
     return { at, falling, jump, stop };

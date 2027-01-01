@@ -142,7 +142,7 @@ export function InsideADot() {
                 </div>
                 {/* (stopped on the way, it can go on from there) */}
                 {(falling || (on !== 0 && on !== stops.length - 1)) && (
-                    <button type="button" onClick={falling ? stop : go} className="absolute left-5 top-[4.6rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{falling ? "Stop here" : "Carry on falling"}</button>
+                    <button type="button" data-stops onClick={falling ? stop : go} className="absolute left-5 top-[4.6rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{falling ? "Stop here" : "Carry on falling"}</button>
                 )}
             </div>
         </div>

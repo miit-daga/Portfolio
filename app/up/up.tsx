@@ -87,7 +87,7 @@ function Passed({ stop, children }: { stop: Stop; children?: ReactNode }) {
 /** Rising, and stopping; from part of the way it goes on. */
 function Ride({ rising, midway, onStop, onLift }: { rising: boolean; midway: boolean; onStop: () => void; onLift: () => void }) {
     if (!rising && !midway) return null;
-    return <button type="button" onClick={rising ? onStop : onLift} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{rising ? "Stop here" : "Carry on rising"}</button>;
+    return <button type="button" data-stops onClick={rising ? onStop : onLift} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{rising ? "Stop here" : "Carry on rising"}</button>;
 }
 
 function useTown() {

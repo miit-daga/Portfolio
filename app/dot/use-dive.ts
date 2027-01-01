@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { onHand } from "@/lib/hand";
 import { gsap, isCalm } from "@/lib/motion";
 
 // How far in: by scrolling; or let go, falling in by itself till a hand stops it.
@@ -82,9 +83,7 @@ export function useDive(last: number) {
     }, [at, last, stop]);
     useEffect(() => {
         if (!falling) return;
-        const heard = ["wheel", "touchstart", "keydown"] as const;
-        heard.forEach((n) => window.addEventListener(n, stop, { passive: true }));
-        return () => heard.forEach((n) => window.removeEventListener(n, stop));
+        return onHand(stop);
     }, [falling, stop]);
     useEffect(() => () => void fall.current?.kill(), []);
     return { at, moving, falling, go, stop };

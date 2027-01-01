@@ -165,7 +165,7 @@ function Controls({ loud, onLoud, falling, midway, onStop, onFall }: { loud: boo
         <>
             <button type="button" aria-pressed={loud} onClick={onLoud} className="absolute right-5 top-5 rounded-lg border border-white/30 bg-black/50 px-3.5 py-2 text-sm transition-colors hover:border-white md:right-8">{loud ? "Sound is on" : "Turn sound on"}</button>
             {(falling || midway) && (
-                <button type="button" onClick={falling ? onStop : onFall} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{falling ? "Stop here" : "Carry on falling"}</button>
+                <button type="button" data-stops onClick={falling ? onStop : onFall} className="absolute left-5 top-[11.4rem] rounded-lg border border-white/40 bg-black/70 px-4 py-2 text-sm font-medium transition-colors hover:border-white lg:bottom-6 lg:left-1/2 lg:top-auto lg:-translate-x-1/2 lg:px-5 lg:py-2.5">{falling ? "Stop here" : "Carry on falling"}</button>
             )}
         </>
     );
