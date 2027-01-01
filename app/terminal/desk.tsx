@@ -64,7 +64,7 @@ type TermWindow = Window & {
     runCommandFromClick?: (c: string) => void;
     deskMount?: (label: string) => void;
     deskEject?: (label: string) => void;
-    deskSelfie?: (result: { art: string } | { error: string }) => void;
+    deskSelfie?: (result: { art: string } | { error: string } | { ready: true }) => void;
     deskAirdrop?: (what: string) => void;
 };
 
@@ -224,12 +224,8 @@ export function Desk() {
     const input = () => doc()?.getElementById("input-line") as HTMLInputElement | null;
     const isStarted = () => (doc()?.getElementById("start-overlay") as HTMLElement | null)?.style.display === "none";
     const refocus = useCallback(() => {
-        try {
-            frameRef.current?.contentWindow?.focus();
-            input()?.focus({ preventScroll: true });
-        } catch {
-            /* ignore */
-        }
+        frameRef.current?.contentWindow?.focus();
+        input()?.focus({ preventScroll: true });
     }, []);
     // Start the terminal if it is not yet, then run fn once its prompt is ready
     const whenReady = useCallback((fn: () => void) => {
@@ -314,7 +310,7 @@ export function Desk() {
             });
         const onMsg = (e: MessageEvent) => {
             if (e.origin !== window.location.origin || e.data?.source !== "mdos") return;
-            const d = e.data as { type: string; on?: boolean; filename?: string; app?: string; text?: string };
+            const d = e.data as { type: string; on?: boolean; filename?: string; app?: string; text?: string; label?: string };
             if (d.type === "busy") setBusy(!!d.on);
             else if (d.type === "game") setGame(!!d.on);
             else if (d.type === "download") airDrop(SAVED_AS[d.filename || ""] || d.filename || "Resume-Miit_Daga.pdf");
@@ -331,13 +327,7 @@ export function Desk() {
                 playQuack();
                 setQuack((q) => q + 1);
             } else if (d.type === "selfie-open" || d.type === "selfie-snap") {
-                const reply = (r: { art: string } | { error: string } | { ready: true }) => {
-                    try {
-                        (frameRef.current?.contentWindow as TermWindow | null)?.deskSelfie?.(r as { art: string });
-                    } catch {
-                        /* ignore */
-                    }
-                };
+                const reply = (r: Parameters<NonNullable<TermWindow["deskSelfie"]>>[0]) => term()?.deskSelfie?.(r);
                 const off = () => {
                     window.clearTimeout(camTimer.current);
                     closeCamera(cam.current);
@@ -365,11 +355,11 @@ export function Desk() {
                 }
             }
             else if (d.type === "unmount" || d.type === "mounted") {
-                const label = (d as { label?: string }).label || "";
+                const label = d.label || "";
                 markUnmounted(label, d.type === "unmount");
                 if (d.type === "unmount") pushNote(label === "TIMECAPSULE" ? "Time Capsule" : "USB drive", `${label === "ALIEN" ? "?????" : label} unmounted · safe to remove`, "⏏️");
             } else if (d.type === "eject") {
-                const label = (d as { label?: string }).label;
+                const label = d.label;
                 markUnmounted(label || "", false);
                 playUsbOut();
                 if (label === "TIMECAPSULE") {
