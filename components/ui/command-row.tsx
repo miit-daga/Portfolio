@@ -9,7 +9,7 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 
 // The selected row, shared with the rows so one highlight can glide between them
 export const SelectedRow = React.createContext<{ value: string; reduce: boolean }>({ value: "", reduce: false });
-const sameRow = (a?: string, b?: string) => a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
+const sameRow = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 export function Kbd({ children }: { children: React.ReactNode }) {
     return (
@@ -45,7 +45,7 @@ export function Item({
     icon: React.ReactNode;
     onSelect: () => void;
     external?: boolean;
-    value?: string;
+    value: string;
     keywords?: string[];
     /** Second line, dimmer. */
     hint?: string;
@@ -54,20 +54,16 @@ export function Item({
 }) {
     const selected = React.useContext(SelectedRow);
     // One highlight (with its accent bar) glides from row to row instead of each
-    // row lighting up on its own; rows without a value fall back to the old look
-    const glides = value !== undefined;
-    const active = glides && sameRow(selected.value, value);
+    // row lighting up on its own
+    const active = sameRow(selected.value, value);
     return (
         <Command.Item
             value={value}
             keywords={keywords}
             onSelect={onSelect}
-            className={`group relative isolate flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-neutral-300 outline-none transition-colors data-[selected=true]:text-white ${glides ? "" : "data-[selected=true]:bg-teal-500/10"}`}
+            className="group relative isolate flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-neutral-300 outline-none transition-colors data-[selected=true]:text-white"
         >
             {active && <Highlight still={selected.reduce} />}
-            {!glides && (
-                <span className="absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-teal-400 opacity-0 transition-opacity group-data-[selected=true]:opacity-100" />
-            )}
             <span className="flex w-[18px] justify-center text-neutral-500 transition-colors group-data-[selected=true]:text-teal-300 [&>svg]:h-[18px] [&>svg]:w-[18px]">
                 {icon}
             </span>
