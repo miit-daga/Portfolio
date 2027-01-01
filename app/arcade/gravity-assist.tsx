@@ -1521,6 +1521,13 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
         const r = hud.result;
         if (!r?.shot || !r.flight) return;
         const code = encodeChallenge({ level: hud.level, day: isDaily ? today : undefined, ...r.shot });
+        // (a hair's-breadth arrival can miss once its shot is rounded for the link)
+        const sent = decodeChallenge(code);
+        if (!sent || fly(L, sent.angle, sent.power, sent.t).state !== "arrived") {
+            setShared("failed");
+            window.setTimeout(() => setShared("idle"), 2500);
+            return;
+        }
         const url = `${window.location.origin}/arcade?game=assist&c=${code}`;
         const where = isDaily ? "today's sky" : `${sectionOf(hud.level) === "deep" ? "deep space" : "mission"} ${place.n}, ${L.name}`;
         const text = `I reached ${r.body} in ${fmtTime(r.flight)} on Gravity Assist (${where}). My course is in gold: can you beat my time?`;
