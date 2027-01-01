@@ -10,7 +10,7 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { dailyMission, dayKey } from "./assist-daily";
-import { decodeChallenge, encodeChallenge, type Challenge } from "./challenge";
+import { decodeChallenge, encodeChallenge, nameOf as called, type Challenge } from "./challenge";
 import { isMuted, setMuted, sfxArrive, sfxDeny, sfxFlyby, sfxHit, sfxLaunch, sfxOver } from "./sound";
 import { FullscreenButton, MuteButton } from "./fullscreen";
 import { EDGE, MAX_PIECES, OWN, PALETTE, canBeFlyby, canBeTarget, canMove, decodeMission, loadDraft, pieceName, pieceRadius, pieceRoom, saveDraft, sendable, snap, toLevel, wrongWith, type Piece, type Shot } from "./own-mission";
@@ -66,7 +66,6 @@ type Draft = { pieces: Piece[]; picked: number; wrong: string | null };
 type Hint = "idle" | "searching" | "shown" | "none";
 type Hud = { phase: Phase; level: number; launches: number; power: number; speed: number; against: number; result: Result | null; stars: number[]; passed: boolean[]; warn: number; hint: Hint; challenge: number | null };
 
-const NAMES: Record<Kind, string> = { blackhole: "the black hole", sun: "the Sun", mercury: "Mercury", venus: "Venus", uranus: "Uranus", earth: "Earth", moon: "the Moon", mars: "Mars", jupiter: "Jupiter", saturn: "Saturn", neptune: "Neptune", rock: "an asteroid" };
 const MAPS: Partial<Record<Kind, string>> = {
     earth: "planet-earth.jpg",
     mercury: "planet-mercury.jpg",
@@ -114,9 +113,7 @@ const unlocked = (stars: number[], i: number) => {
 /** "Mars", "Jupiter and Saturn": the flybys named. */
 const listNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "");
 /** A body's name without "the", for short labels ("Flyby captured giant"). */
-const bareOf = (b: Body) => (b.name ?? NAMES[b.kind]).replace(/^the /, "");
-/** What a body is called: its own name out in deep space, else its planet's. */
-const called = (b: Body) => b.name ?? NAMES[b.kind];
+const bareOf = (b: Body) => called(b).replace(/^the /, "");
 
 // The glow of a world's air against space: the density of air along each line
 // of sight, thinning with height, lit on the side toward the sun

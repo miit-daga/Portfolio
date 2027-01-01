@@ -21,7 +21,7 @@ export function decodeChallenge(code: string): Challenge | null {
     return { level: day ? -1 : Number(m[1]), day, angle: Number(m[2]) / 1e5, power, t: Number(m[4]) / 1000 };
 }
 
-const PLANET: Record<string, string> = { sun: "the Sun", mercury: "Mercury", venus: "Venus", earth: "Earth", moon: "the Moon", mars: "Mars", jupiter: "Jupiter", saturn: "Saturn", uranus: "Uranus", neptune: "Neptune", rock: "an asteroid", blackhole: "the black hole" };
+const PLANET: Record<Body["kind"], string> = { sun: "the Sun", mercury: "Mercury", venus: "Venus", earth: "Earth", moon: "the Moon", mars: "Mars", jupiter: "Jupiter", saturn: "Saturn", uranus: "Uranus", neptune: "Neptune", rock: "an asteroid", blackhole: "the black hole" };
 /** What a body is called: its own name out in deep space, else its planet's. */
 export const nameOf = (b: Body) => b.name ?? PLANET[b.kind];
 
