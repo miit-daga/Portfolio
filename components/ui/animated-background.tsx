@@ -22,7 +22,6 @@ interface AnimatedBackgroundProps {
   isImploding?: boolean
 }
 
-// --- Types ---
 type Star = {
   x: number; y: number; size: number; brightness: number;
   color: { r: number; g: number; b: number };
@@ -609,14 +608,12 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       c.restore()
     }
 
-    // --- State ---
     let stars: Star[] = []
     let potentialTwinklers: Star[] = []
     let activeTwinklers: Star[] = []
     let shootingStars: ShootingStar[] = []
     let lastWidth = window.innerWidth;
 
-    // --- Helper Functions ---
     const getStarColor = () => {
       const colorType = Math.random()
       if (colorType < 0.5) return { r: 255, g: 255, b: 255 }
@@ -651,7 +648,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       activeTwinklers = []
       twinkling.clear()
 
-      // Generate Stars
       const starCount = Math.floor((canvas.width * canvas.height) / AREA_PER_STAR)
       for (let i = 0; i < starCount; i++) {
         const canTwinkle = Math.random() < TWINKLE_CHANCE
