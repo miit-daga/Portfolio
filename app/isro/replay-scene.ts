@@ -29,7 +29,7 @@ const LAYOUT: Record<Scene, [wide: number, middle: number, lower: number]> = { e
 
 export type Label = { text: string; x: number; y: number; colour: string; dx?: number; dy?: number; align?: CanvasTextAlign };
 export type Rect = { x: number; y: number; w: number; h: number };
-type View = { mission: Mission; si: number; scene: Scene; /** km from edge to middle */ view: number; t: number; fade: number };
+type View = { mission: Mission; si: number; scene: Scene; /** km from edge to middle */ view: number; t: number };
 
 function buildWorlds(renderer: THREE.WebGLRenderer, root: THREE.Group, sharp: boolean, changed: () => void) {
     const lit = { earth: new THREE.Vector3(), moon: new THREE.Vector3(), mars: new THREE.Vector3() };
