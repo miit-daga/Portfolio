@@ -1,5 +1,5 @@
 import * as A from "astronomy-engine";
-import { frameAt } from "@/lib/eclipse";
+import { MOON_KM, SUN_KM, frameAt } from "@/lib/eclipse";
 import type { Eclipse, Spot } from "@/lib/eclipse-view";
 import { dot, placeOf, unit, type Arrow } from "@/lib/globe-view";
 
@@ -7,7 +7,7 @@ import { dot, placeOf, unit, type Arrow } from "@/lib/globe-view";
 // minute, from when it first touches the ground until it leaves. In half widths of the Earth.
 
 const EARTH_KM = 6378.137;
-const [SUN, MOON] = [695_700 / EARTH_KM, 1737.4 / EARTH_KM];
+const [SUN, MOON] = [SUN_KM / EARTH_KM, MOON_KM / EARTH_KM];
 const SQUASH = 0.99664719; // the Earth is a little flat at the poles
 const [MIN, HOURS, FRAMES] = [60_000, 4, 241];
 

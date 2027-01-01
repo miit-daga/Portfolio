@@ -6,7 +6,8 @@ import { coveredAt, type Eclipse, type Frame, type Spot } from "@/lib/eclipse-vi
 // the browser, so the place goes nowhere.
 
 const FRAMES = 121;
-const [SUN_KM, MOON_KM] = [695_700, 1737.4];
+/** The Sun's and the Moon's radii. */
+export const [SUN_KM, MOON_KM] = [695_700, 1737.4];
 const RAD = Math.PI / 180;
 
 type Way = { azimuth: number; altitude: number };
