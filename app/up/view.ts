@@ -1,5 +1,5 @@
 import { fit, photo, program } from "@/app/eclipse/gl";
-import { ACROSS, FINEST, FOV, LEVELS, eyeAt, levelRound } from "@/lib/up";
+import { ACROSS, FINEST, FOV, LEVELS, eyeAt, levelRound, onMap } from "@/lib/up";
 import { SIDE, gatherTiles } from "./tiles";
 import { streetsRound } from "./streets-round";
 import { VIEW_GLSL } from "./view-glsl";
@@ -81,9 +81,8 @@ export function makeView(canvas: HTMLCanvasElement) {
     /** How to get from the flat map, measured from under the camera, to a square of tiles: where the camera is on it, and how much bigger it is. */
     const square = (round: { x0: number; y0: number }, z: number, across: number, under: Place, ready: number) => {
         const n = 2 ** z;
-        const s = Math.sin(under.lat * RAD);
-        const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
-        return [((under.lon / 360 + 0.5) * n - round.x0) / across, (y * n - round.y0) / across, n / across, ready];
+        const { x, y } = onMap(under);
+        return [(x * n - round.x0) / across, (y * n - round.y0) / across, n / across, ready];
     };
     return {
         go(to: Place) {
