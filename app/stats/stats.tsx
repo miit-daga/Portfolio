@@ -76,7 +76,7 @@ const MAIN_GROUPS: Group[] = [
 ];
 const GROUPS: Group[] = [
     { title: "Came to the arcade from", prefix: "arcade_link:from=" },
-    { title: "Games opened", prefix: "arcade_game_open:game=", label: (v) => ({ run: "Asteroid Run", flight: "Free flight", stack: "Stack the Station", assist: "Gravity Assist" })[v] ?? v },
+    { title: "Games opened", prefix: "arcade_game_open:game=", label: (v) => GAME_NAME[v] ?? v },
     { title: "Gravity Assist missions arrived", prefix: "gravity_assist_arrived:mission=", label: (v) => `Mission ${v}` },
 ];
 const SINGLES: [string, string][] = [
