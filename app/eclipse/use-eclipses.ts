@@ -109,7 +109,11 @@ export function useThrough(e: Eclipse | null, /** the same one from somewhere el
         if (e.whole) line.to(at.current, { share: to, duration: DARK_S, ease: "none" });
         line.to(at.current, { share: 1, duration: SIDE_S, ease: e.whole ? "power1.in" : "none" });
         const now = at.current.share;
-        const when = now <= from ? (now / Math.max(from, 1e-6)) * SIDE_S : line.duration() * now;
+        // (picked up where it is: each stretch's easing undone; with no dark, time runs evenly)
+        const when = !e.whole ? line.duration() * now
+            : now <= from ? (1 - Math.sqrt(1 - now / Math.max(from, 1e-6))) * SIDE_S
+            : now <= to ? SIDE_S + ((now - from) / (to - from)) * DARK_S
+            : SIDE_S + DARK_S + Math.sqrt((now - to) / (1 - to)) * SIDE_S;
         line.time(now === 0 ? 0 : when);
         film.current = line;
         setPlaying(true);
