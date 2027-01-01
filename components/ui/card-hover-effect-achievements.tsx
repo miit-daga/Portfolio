@@ -19,15 +19,13 @@ type AchievementItem = {
 
 export const HoverEffectAchievements = ({
     items,
-    className,
 }: {
     items: AchievementItem[];
-    className?: string;
 }) => {
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
     return (
-        <div className={cn("grid grid-cols-1 py-10 md:grid-cols-2", items.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2", className)}>
+        <div className={cn("grid grid-cols-1 py-10 md:grid-cols-2", items.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
             {items.map((item, idx) => {
                 const isLastItem = idx === items.length - 1;
                 const isLonelyItem = isLastItem && items.length % 2 === 1;
