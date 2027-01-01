@@ -1,4 +1,5 @@
 import { track } from "@vercel/analytics";
+import { postBeacon } from "@/lib/beacon";
 import { isOwnVisit } from "@/lib/own-visits";
 
 // Custom Vercel Analytics events, for how the arcade gets found and played.
@@ -25,13 +26,7 @@ let listening = false;
 function flush() {
     if (!queue.length) return;
     const body = JSON.stringify({ events: queue.splice(0, queue.length) });
-    try {
-        if (!navigator.sendBeacon?.("/api/tally", new Blob([body], { type: "application/json" }))) {
-            fetch("/api/tally", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
-        }
-    } catch {
-        /* ignore */
-    }
+    postBeacon("/api/tally", body);
 }
 function listen() {
     if (listening || typeof window === "undefined") return;

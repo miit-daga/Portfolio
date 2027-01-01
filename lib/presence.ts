@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { SECTIONS } from "@/constants/sections";
+import { postBeacon } from "@/lib/beacon";
 import type { Explorer } from "@/app/api/presence/route";
 
 // Who else is aboard (app/api/presence), for the flight path's other ships,
@@ -72,12 +73,7 @@ function checkIn() {
 }
 
 function leave() {
-    const body = JSON.stringify({ id, leave: true });
-    try {
-        if (!navigator.sendBeacon?.("/api/presence", new Blob([body], { type: "application/json" }))) throw 0;
-    } catch {
-        fetch("/api/presence", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
-    }
+    postBeacon("/api/presence", JSON.stringify({ id, leave: true }));
 }
 
 /** Starts the check-ins (once per page); returns a stop. */
