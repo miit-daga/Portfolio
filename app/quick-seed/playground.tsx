@@ -35,8 +35,9 @@ function parse(text: string): Record<string, { count?: unknown; fields?: Record<
         return JSON.parse(text);
     } catch (e) {
         const message = (e as Error).message;
+        // (Chrome says how far in, Firefox which line)
         const at = message.match(/position (\d+)/);
-        const line = at ? text.slice(0, Number(at[1])).split("\n").length : null;
+        const line = at ? text.slice(0, Number(at[1])).split("\n").length : message.match(/at line (\d+)/)?.[1];
         throw new Error(`This isn't valid JSON${line ? `: look around line ${line}` : ""}. A missing comma or quote is the usual cause.`);
     }
 }
