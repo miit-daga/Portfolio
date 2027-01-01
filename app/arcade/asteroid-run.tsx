@@ -581,9 +581,10 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         // swings in behind it. Any key, click or tap skips it. Scenery only:
         // the run (and its simulation) starts after it.
         let intro: { t: number; daily: boolean } | null = null;
-        const launch = (asDaily = daily) => {
+        const launch = (asDaily = daily, supplied = false) => {
             // (not while it's still fuelling up: the field can't be seen yet)
             if (!open || phase === "playing" || phase === "intro") return;
+            if (!supplied && field.later(asDaily, () => launch(asDaily, true))) return;
             if (!flownBy && !reduce && earthFx.ready()) {
                 flownBy = true;
                 phase = "intro";

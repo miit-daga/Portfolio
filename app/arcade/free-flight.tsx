@@ -410,7 +410,14 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             // (a race starts on the count)
             if (course !== null) pause.countIn();
         };
-        start.current = begin;
+        // (a flight waits for what it needs, if that isn't here or has gone stale)
+        const launch = (asDaily = daily, asCourse: number | null = course) => {
+            const go = () => {
+                if (phase !== "playing") begin(asDaily, asCourse);
+            };
+            if (asCourse !== null || !field.later(asDaily, go)) begin(asDaily, asCourse);
+        };
+        start.current = launch;
         const end = () => {
             phase = "over";
             unlockPointer();
@@ -524,7 +531,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                     if (!e.repeat) pause.resume();
                     return;
                 }
-                if ((k === " " || k === "enter") && phase !== "playing") begin();
+                if ((k === " " || k === "enter") && phase !== "playing") launch();
                 if (k === "m") {
                     setMuted(!isMuted());
                 }
@@ -578,7 +585,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const onPointer = (e: PointerEvent) => {
             if (e.pointerType === "mouse") {
                 if (e.type === "pointerdown") {
-                    if (phase !== "playing") begin();
+                    if (phase !== "playing") launch();
                     else if (locked()) mouseHeld = true;
                     lockPointer();
                 } else if (e.type === "pointerup" || e.type === "pointercancel") mouseHeld = false;
@@ -597,7 +604,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             }
             // a finger: drag from where it went down, like a joystick
             if (e.type === "pointerdown") {
-                if (phase !== "playing") begin();
+                if (phase !== "playing") launch();
                 touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
             } else if (touch && e.pointerId === touch.id) {
                 if (e.type === "pointermove") {
