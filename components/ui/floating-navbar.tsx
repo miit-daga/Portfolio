@@ -146,39 +146,37 @@ export const FloatingNav = ({
   }, [isMenuOpen]);
 
   useMotionValueEvent(scrollY, "change", (current) => {
-    if (typeof current === "number") {
-      // 50px threshold for "Very Top"
-      const isTop = current < 50;
-      // Auto-hide is laptop-only. On phones, the address-bar show/hide fires
-      // scroll events that would randomly hide the nav and close the menu.
-      if (!isDesktop) return setIsAtVeryTop(isTop);
+    // 50px threshold for "Very Top"
+    const isTop = current < 50;
+    // Auto-hide is laptop-only. On phones, the address-bar show/hide fires
+    // scroll events that would randomly hide the nav and close the menu.
+    if (!isDesktop) return setIsAtVeryTop(isTop);
 
-      const previous = scrollY.getPrevious() ?? 0;
-      const direction = current - previous;
+    const previous = scrollY.getPrevious() ?? 0;
+    const direction = current - previous;
 
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
 
-      if (isTop) {
-        setIsAtVeryTop(true);
+    if (isTop) {
+      setIsAtVeryTop(true);
+      setVisible(true);
+      setActiveSection("");
+    } else {
+      setIsAtVeryTop(false);
+
+      if (direction < 0) {
         setVisible(true);
-        setActiveSection("");
-      } else {
-        setIsAtVeryTop(false);
 
-        if (direction < 0) {
-          setVisible(true);
-
-          timerRef.current = setTimeout(() => {
-            setVisible(false);
-            setIsMenuOpen(false);
-          }, 5000);
-
-        } else if (direction > 0) {
+        timerRef.current = setTimeout(() => {
           setVisible(false);
           setIsMenuOpen(false);
-        }
+        }, 5000);
+
+      } else if (direction > 0) {
+        setVisible(false);
+        setIsMenuOpen(false);
       }
     }
   });
@@ -269,7 +267,6 @@ export const FloatingNav = ({
   // mid-scroll interrupts momentum and makes scrolling feel jaggy/sticky.
   const hadSection = useRef(false);
   useEffect(() => {
-    if (typeof window === "undefined") return;
     // (not before a section has been in view: a link's #hash is still to be followed)
     if (activeSection) hadSection.current = true;
     else if (!hadSection.current) return;
