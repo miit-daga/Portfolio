@@ -238,7 +238,7 @@ function place(f: Flight, k: Body, atStart: boolean) {
 function placeRing(f: Flight) {
     if (f.race) {
         // the course's next ring, where it is
-        const g = f.race.gates[Math.min(f.race.at, f.race.gates.length - 1)];
+        const g = f.race.gates[f.race.at];
         f.ring = { x: g.x, y: g.y, z: g.z, n: g.n, side: 0 };
         f.ring.side = ringSide(f);
         return;
