@@ -16,7 +16,7 @@ export type Step = {
     farOnly?: boolean;
     kind?: "launch" | "orbit" | "transfer" | "cruise" | "halo" | "land" | "separate";
 };
-export type Mission = { id: string; name: string; craft: string; rocket: string; summary: string; steps: Step[] };
+export type Mission = { id: string; name: string; summary: string; steps: Step[] };
 
 export const RADIUS: Record<"earth" | "moon" | "mars", number> = { earth: 6371, moon: 1737, mars: 3390 };
 export const MOON_DIST = 384400;
@@ -27,8 +27,6 @@ export const MISSIONS: Mission[] = [
     {
         id: "chandrayaan-3",
         name: "Chandrayaan-3",
-        craft: "Vikram and Pragyan",
-        rocket: "LVM3-M4",
         summary: "Apollo reached the Moon in three days. Chandrayaan-3 took 40, spiralling out round the Earth and in round the Moon, because its rocket couldn't throw it there directly: the slow route trades time for fuel. It landed near the Moon's south pole, the first craft ever to.",
         steps: [
             { date: "14 Jul 2023, 2:35 pm", title: "Launch", scene: "earth", view: 45000, orbit: [170, 36500], kind: "launch", text: "LVM3, ISRO's heaviest rocket, lifts off from Sriharikota and leaves Chandrayaan-3 in a long, thin orbit round the Earth." },
@@ -52,8 +50,6 @@ export const MISSIONS: Mission[] = [
     {
         id: "mangalyaan",
         name: "Mangalyaan",
-        craft: "the Mars Orbiter Mission",
-        rocket: "PSLV-C25",
         summary: "India's first interplanetary mission reached Mars orbit on its first attempt, the first Asian country to get there, for about ₹450 crore. Its rocket was too small to send it straight to Mars, so it circled the Earth for almost a month first, raising its orbit in six burns.",
         steps: [
             { date: "5 Nov 2013, 2:38 pm", title: "Launch", scene: "earth", view: 30000, orbit: [264, 23904], kind: "launch", text: "PSLV-C25 lifts off from Sriharikota and leaves Mangalyaan in an elongated orbit round the Earth." },
@@ -70,8 +66,6 @@ export const MISSIONS: Mission[] = [
     {
         id: "aditya-l1",
         name: "Aditya-L1",
-        craft: "India's solar observatory",
-        rocket: "PSLV-C57",
         summary: "India's first mission to study the Sun works from the Sun–Earth L1 point, 1.5 million km from Earth toward the Sun, where the pull of the two balances. From there it watches the Sun without ever being eclipsed by the Earth or the Moon.",
         steps: [
             { date: "2 Sep 2023, 11:50 am", title: "Launch", scene: "earth", view: 26000, orbit: [235, 19500], kind: "launch", text: "PSLV-C57 lifts off from Sriharikota and leaves Aditya-L1 in an elongated orbit round the Earth." },
