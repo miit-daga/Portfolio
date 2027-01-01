@@ -8,7 +8,7 @@ import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, sfxOver, sfxScrape, sfxShield, sfxSignal, stopEngine } from "./sound";
 import { fieldSupplies, neoLabel, type Neo } from "./field";
 import { FullscreenButton, MuteButton } from "./fullscreen";
-import { rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky } from "./space";
+import { rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
 import { buildShip } from "./ship";
 import { encodeTape } from "./tape";
 import type { RunNeo } from "./run-sim";
@@ -893,13 +893,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             pause.dispose();
             unlockPointer();
             stopEngine();
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                const mat = m.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined;
-                mat?.map?.dispose();
-                mat?.dispose();
-            });
+            disposeScene(scene);
             sky.dispose();
             env.dispose();
             renderer.dispose();
