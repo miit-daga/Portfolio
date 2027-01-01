@@ -595,7 +595,6 @@ export const FloatingNav = ({
           >
             <span className="inline-block text-sm font-bold relative px-4 py-2 rounded-full transition-colors duration-300 ease-in-out border border-white/[0.3] hover:bg-white/10">
               <span>Resume</span>
-              <span className="absolute inset-x-0 w-1/2 mx-auto -bottom-px h-px" />
             </span>
             <AnimatePresence>
               {preview === "resume" && (
