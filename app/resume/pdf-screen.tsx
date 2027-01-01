@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MarkLayer, useHits } from "./marks";
 import { isHeading, linesOf, readingOf, type Item, type Line, type PageLink, type Reading } from "./reading";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 
 // The resume, drawn by pdf.js onto canvases, so nothing of Drive's viewer
 // (its pop-out button, its page bar) sits on top of it. Its links stay live
@@ -104,11 +104,15 @@ export function PdfScreen({
     // Load the document once
     useEffect(() => {
         let cancelled = false;
+        // (destroyed with the screen, or its worker and the parsed PDF stay for good)
+        let loading: PDFDocumentLoadingTask | null = null;
         (async () => {
             try {
                 const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
                 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
-                const doc = await pdfjs.getDocument({ url: src }).promise;
+                if (cancelled) return;
+                loading = pdfjs.getDocument({ url: src });
+                const doc = await loading.promise;
                 if (cancelled) return;
                 docRef.current = doc;
                 // The text, for screen readers and find-in-page tools
@@ -129,6 +133,7 @@ export function PdfScreen({
         })();
         return () => {
             cancelled = true;
+            loading?.destroy().catch(() => {});
         };
     }, [src, onReading]);
 
