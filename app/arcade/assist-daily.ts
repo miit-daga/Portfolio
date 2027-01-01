@@ -43,7 +43,7 @@ const LOOK: Record<Planet, { r: number; mu: number }> = {
 const TARGETS: Planet[] = ["mars", "jupiter", "saturn", "venus", "neptune", "uranus", "mercury"];
 
 /** The share of a spread of shots that arrive: every 3 degrees, powers 0.2 to 1. */
-export function winShare(level: Level) {
+function winShare(level: Level) {
     let win = 0;
     let n = 0;
     for (let a = 0; a < 360; a += 3)
