@@ -13,16 +13,25 @@ export function shakePage(el: HTMLElement, mag: number) {
     shaking?.kill();
     if (isCalm()) return;
     const [far, long, clock] = [pushOf(mag), lastsOf(mag), { t: 0 }];
+    // what's fixed to the window would be laid out against the whole page while it's moved, so it's held where it was
+    const fixed = [...el.children].filter((c) => getComputedStyle(c).position === "fixed");
+    const hold = () => void (fixed.length && gsap.set(fixed, { position: "absolute", top: window.scrollY - el.offsetTop, height: window.innerHeight, bottom: "auto" }));
+    const letGo = () => void (fixed.length && gsap.set(fixed, { clearProps: "position,top,height,bottom" }));
     shaking = gsap.to(clock, {
         t: long, duration: long, ease: "none",
         onUpdate: () => {
+            hold();
             const { t } = clock;
             const quick = Math.exp(-t * 1.6) * 0.22 * Math.sin(t * 74);
             const late = Math.max(0, t - long * 0.22);
             const slow = late * 5 * Math.exp(-late * (3.4 / long) * 1.9) * 0.5;
             gsap.set(el, { x: far * (quick + slow * Math.sin(t * 31 + Math.sin(t * 7))), y: far * 0.6 * (quick + slow * Math.sin(t * 27 + 1.3)), rotation: far * 0.012 * slow * Math.sin(t * 19) });
         },
-        onComplete: () => void gsap.set(el, { clearProps: "transform" }),
+        onComplete: () => {
+            gsap.set(el, { clearProps: "transform" });
+            letGo();
+        },
+        onInterrupt: letGo,
     });
 }
 
