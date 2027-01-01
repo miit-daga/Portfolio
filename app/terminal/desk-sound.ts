@@ -117,24 +117,25 @@ let fan: { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode } | 
 
 /** Fan hum, 0 (off) to 1 (flat out). Quiet enough to be felt more than heard. */
 export function setFan(level: number) {
-    const a = audio();
-    if (!a) return;
-    if (!fan) {
-        const src = noise(a, 2);
-        src.loop = true;
-        const lp = a.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.value = 300;
-        const gain = a.createGain();
-        gain.gain.value = 0;
-        src.connect(lp).connect(gain).connect(a.destination);
-        src.start();
-        fan = { src, gain, lp };
-    }
-    const t = a.currentTime;
-    fan.gain.gain.cancelScheduledValues(t);
-    fan.gain.gain.setTargetAtTime(level * 0.03, t, 0.6);
-    fan.lp.frequency.setTargetAtTime(220 + level * 700, t, 0.6);
+    // (the click that brings the fans in is only just starting the audio)
+    whenAudio((a) => {
+        if (!fan) {
+            const src = noise(a, 2);
+            src.loop = true;
+            const lp = a.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = 300;
+            const gain = a.createGain();
+            gain.gain.value = 0;
+            src.connect(lp).connect(gain).connect(a.destination);
+            src.start();
+            fan = { src, gain, lp };
+        }
+        const t = a.currentTime;
+        fan.gain.gain.cancelScheduledValues(t);
+        fan.gain.gain.setTargetAtTime(level * 0.03, t, 0.6);
+        fan.lp.frequency.setTargetAtTime(220 + level * 700, t, 0.6);
+    });
 }
 
 // ---- The desk's small things ---------------------------------------------
