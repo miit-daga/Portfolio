@@ -4,6 +4,7 @@ import { onBeat } from "@/lib/calm";
 import { degreesAfter } from "@/lib/earth-waves";
 import { gsap, isCalm } from "@/lib/motion";
 import type { Quake } from "@/lib/quakes";
+import { shortWay } from "@/lib/telescope";
 import { useHand, useSize } from "@/lib/use-globe";
 import { globeIn, makeGlobe, type Waves } from "./globe";
 import { drawMarks, quakeAt, type Shown } from "./marks";
@@ -31,9 +32,8 @@ export function Shaken({ quakes, day, picked, home, onPick }: Props) {
 
     useEffect(() => {
         if (!picked) return;
-        // (the short way round)
         const from = { ...latest.current.over };
-        const by = ((((picked.lon - from.lon) % 360) + 540) % 360) - 180;
+        const by = shortWay(from.lon, picked.lon);
         const move = gsap.to(from, { lat: picked.lat * 0.7, lon: from.lon + by, duration: isCalm() ? 0 : 1.2, ease: "power3.inOut", onUpdate: () => latest.current.turn({ ...from }) });
         waves.current = { from: picked, push: -1, shake: -1, power: Math.max(0.14, Math.min(1, (picked.mag - 1) / 4.6)), began: performance.now() + (isCalm() ? 0 : 900) };
         return () => void move.kill();
