@@ -13,6 +13,7 @@ import {
 import { RocketIcon } from "./ui/rocket";
 import { CalmLoop } from "./ui/calm-loop";
 import { useMedia } from "@/lib/use-media";
+import { SECTIONS } from "@/constants/sections";
 
 // On desktop the side rail (ui/flight-path.tsx) shows where you are, so this
 // bar would say it twice: it shows only where the rail doesn't (below lg, and
@@ -22,15 +23,8 @@ const BAR_ONLY_WITHOUT_RAIL = "lg:hidden [@media(max-height:540px)]:lg:block";
 const BAR_SHOWN = "(max-width: 1023.98px), (max-height: 540px)";
 
 // Sections the rocket "passes" - used for checkpoints and the live label
-const SECTIONS = [
-    { id: "about-me", label: "About" },
-    { id: "workex", label: "Work" },
-    { id: "education", label: "Education" },
-    { id: "skills-achievements", label: "Skills" },
-    { id: "projects", label: "Projects" },
-    { id: "publications", label: "Publications" },
-    { id: "contact", label: "Contact" },
-];
+const SHORT: Record<string, string> = { workex: "Work", "skills-achievements": "Skills", publications: "Publications", contact: "Contact" };
+const STOPS = SECTIONS.map((s) => ({ id: s.id, label: SHORT[s.id] ?? s.label }));
 
 // A checkpoint star that dims before the rocket reaches it and pops bright after
 // A small amber "station" bead sitting on the route, brightening as it's passed
@@ -173,7 +167,7 @@ export const ScrollProgress = () => {
         const measure = () => {
             const max = document.documentElement.scrollHeight - window.innerHeight;
             if (max <= 0) return;
-            const cps = SECTIONS.map((s) => {
+            const cps = STOPS.map((s) => {
                 const el = document.getElementById(s.id);
                 if (!el) return null;
                 const top = offsetTopOf(el);
