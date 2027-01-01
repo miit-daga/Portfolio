@@ -5,7 +5,7 @@ import type { Phosphor, Section } from "./pdf-screen";
 import { dosColours } from "./dos";
 
 // More of the resume computer (retro-computer.tsx):
-//   Starfield  the screensaver: flying through stars, after a minute idle
+//   Starfield  the screensaver: flying through stars, after 30 seconds idle
 //   Printer    a dot-matrix printer beside the stand; downloads print first
 //   JumpMenu   a DOS menu of the resume's sections
 
