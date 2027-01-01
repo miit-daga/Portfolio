@@ -9,7 +9,7 @@ import { CROWD, ON_CALL, RUSH, SHIFT_S, mend, planShift, sayDown, strike, verdic
 const BEST = "break-best";
 const COUNT_IN_S = 3;
 type Now = { left: number; answered: number; fixed: number };
-export type Shift = ReturnType<typeof useShift>;
+type Shift = ReturnType<typeof useShift>;
 
 const readBest = () => {
     try {
