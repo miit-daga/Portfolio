@@ -78,6 +78,7 @@ export function useDive(last: number) {
             at.u = Math.min(last, i + k * k * (3 - 2 * k));
             window.scrollTo({ top: (at.u / last) * endOf(), behavior: AT_ONCE });
         };
+        fall.current?.kill();
         setFalling(true);
         fall.current = gsap.to(film, { t: last, duration: (last - at.u) * EACH_S, ease: "none", onUpdate: on, onComplete: stop });
     }, [at, last, stop]);
