@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { MOST_LINES, canBe, inksOf, isMonth, monthOf, readLine, type Line, type Sheet } from "@/lib/drawing";
 import { brake, forgive, limited, readJson, refuseUnlessAdmin } from "@/lib/guard";
 import { MAIL_ID } from "@/lib/light-mail";
@@ -65,7 +65,15 @@ export async function POST(req: Request) {
         if (Number(many) >= MOST_LINES) return say("This month's paper is full. A blank one goes up on the 1st.", 503);
         if (await limited(req, "drawing", 1, DAY_S)) return say("You've drawn today's line already. Come back tomorrow for another.", 429);
         counted = true;
-        if (await kv<number>(["HSETNX", sheetOf(month), line.id, JSON.stringify(line)])) await kv(["HINCRBY", MONTHS, month, 1]);
+        if (await kv<number>(["HSETNX", sheetOf(month), line.id, JSON.stringify(line)])) {
+            // (the month's count is for the list of sheets: nobody waits for it)
+            const count = () => kv(["HINCRBY", MONTHS, month, 1]).catch((error) => console.error("Drawing count failed:", error));
+            try {
+                after(count);
+            } catch {
+                await count(); // (outside a request, as in a test)
+            }
+        }
         return NextResponse.json({ line }, { status: 201 });
     } catch (error) {
         console.error("Drawing add failed:", error);

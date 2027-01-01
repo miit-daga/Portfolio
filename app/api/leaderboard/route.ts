@@ -397,12 +397,14 @@ export async function POST(request: Request) {
       // add this row, on its own
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
       const entry: Entry = { name, score, at: new Date().toISOString(), ipHash, player };
-      await kvPipeline([
+      // and read the board back with it (a pipeline's commands run in order)
+      const added = await kvPipeline<unknown>([
         ["HSET", `lbe:${key}`, id, JSON.stringify(entry)],
         ...(DAILY.has(game) ? [["EXPIRE", `lbe:${key}`, 8 * 86_400] as (string | number)[]] : []),
+        ["HGETALL", `lbe:${key}`],
       ]);
       // then take away whatever has fallen off, as the board stands now
-      const now = (await redisBoards([key]))[0].sort(sort);
+      const now = rowsOf(added[added.length - 1] as string[] | null).sort(sort);
       const perPlayer = new Map<string, number>();
       const keep: Row[] = [];
       const drop: string[] = [];

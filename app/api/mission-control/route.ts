@@ -161,6 +161,11 @@ export async function POST(req: Request) {
         .map((t) => ({ q: clean(t?.q, MAX_Q), a: clean(t?.a, 700) }))
         .filter((t) => t.q && t.a);
 
+    // the same first question, asked before: looked for while the visitor is
+    // counted, so the two take one wait, not two
+    const cacheKey = history.length ? null : `mc:ans2:${VERSION}:${createHash("sha256").update(same(question)).digest("hex").slice(0, 20)}`;
+    const asked = cacheKey ? getMany([cacheKey]).catch(() => [null]) : null;
+
     // a few questions an hour, and a day, for each visitor
     const who = ipHash(clientIp(req));
     const hour = Math.floor(Date.now() / 3_600_000);
@@ -174,11 +179,9 @@ export async function POST(req: Request) {
         /* no store: no limit */
     }
 
-    // the same first question, asked before
-    const cacheKey = history.length ? null : `mc:ans2:${VERSION}:${createHash("sha256").update(same(question)).digest("hex").slice(0, 20)}`;
-    if (cacheKey) {
+    if (asked) {
         try {
-            const [hit] = await getMany([cacheKey]);
+            const [hit] = await asked;
             if (hit) return NextResponse.json(JSON.parse(hit) as Reply);
         } catch {
             /* ignore */

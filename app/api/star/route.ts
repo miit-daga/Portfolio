@@ -14,8 +14,10 @@ const NOW = "star:v1";
 const DEAD = "star:dead";
 const BURIED = 60; // the ones before it that are remembered
 
-async function look(): Promise<{ star: Star | null; dead: Dead[] }> {
-    const [flat, list] = await kvPipeline<string[] | null>([["HGETALL", NOW], ["LRANGE", DEAD, 0, BURIED - 1]]);
+/** The star and the dead, read after `first` has been done, in the same trip. */
+async function look(first: (string | number)[][] = []): Promise<{ star: Star | null; dead: Dead[] }> {
+    const replies = await kvPipeline<string[] | null>([...first, ["HGETALL", NOW], ["LRANGE", DEAD, 0, BURIED - 1]]);
+    const [flat, list] = replies.slice(-2);
     return { star: readStar(flat), dead: (list ?? []).map((d) => JSON.parse(d) as Dead) };
 }
 const say = (d: StarNow) => NextResponse.json(d, { headers: { "Cache-Control": "no-store" } });
@@ -54,14 +56,13 @@ export async function POST(req: Request) {
     if (!hasKv()) return NextResponse.json({ error: "No sky here." }, { status: 503 });
     const now = Date.now();
     try {
-        const before = await look();
+        // (neither waits for the other: both at once)
+        const [before, again] = await Promise.all([look(), limited(req, "star", 1, 86_400)]);
         const out = !before.star || isOut(before.star, now);
-        const again = await limited(req, "star", 1, 86_400);
         // (one gone out can be lit by anyone, even someone who fed the last)
         if (out && (await light(before.star, now))) return say({ now, ...(await look()), did: "lit" });
         if (again) return say({ now, ...before, did: "already" });
-        await kvPipeline([["HINCRBY", NOW, "fed", 1], ["HSET", NOW, "last", now]]);
-        return say({ now, ...(await look()), did: "fed" });
+        return say({ now, ...(await look([["HINCRBY", NOW, "fed", 1], ["HSET", NOW, "last", now]])), did: "fed" });
     } catch (error) {
         console.error("Star feed failed:", error);
         return NextResponse.json({ error: "Too cloudy to reach it just now." }, { status: 502 });

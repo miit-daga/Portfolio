@@ -159,6 +159,10 @@ export async function POST(request: Request) {
     );
   }
 
+  // (the book is fetched while the visitor is counted: one trip to the store fewer)
+  const book = readEntries();
+  book.catch(() => {}); // (dealt with below, where it's waited for)
+
   // (several sent at the same moment each see the book before the others are in
   // it, so the checks below aren't enough alone)
   if (await limited(request, "sign", MAX_PER_DAY * 3, 86_400)) {
@@ -167,7 +171,7 @@ export async function POST(request: Request) {
   const ipHash = await hashIp(clientIp(request));
 
   try {
-    const entries = await readEntries();
+    const entries = await book;
 
     // Rate limiting rides on the stored entries, so it survives cold starts and
     // multiple serverless instances the way an in-memory map would not.

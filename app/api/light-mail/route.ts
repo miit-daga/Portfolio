@@ -85,6 +85,9 @@ export async function POST(req: Request) {
     if (!hasKv()) return say("The transmitter is off here.", 503);
     const mail = readMail(await readJson(req, 4_000));
     if (typeof mail === "string") return say(mail, 400);
+    // (the box is fetched while the sender is counted: one trip to the store fewer)
+    const reading = box();
+    reading.catch(() => {}); // (dealt with below, where it's waited for)
     if (await limited(req, "light-mail", PER_DAY, 86_400)) {
         // (one that got through, sent again because the reply was lost, isn't another one)
         const raw = await kv<string | null>(["HGET", KEY, mail.id]).catch(() => null);
@@ -92,7 +95,7 @@ export async function POST(req: Request) {
         return gone?.text === mail.text ? NextResponse.json({ mail: gone }) : say(`That's ${PER_DAY} for today. The dish needs to cool down.`, 429);
     }
     try {
-        const all = await box();
+        const all = await reading;
         const at = Date.now();
         const there = all.find((m) => m.id === mail.id);
         if (there) return there.text === mail.text ? NextResponse.json({ mail: there }) : say("That one has gone already. Try again?", 409);
