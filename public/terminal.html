@@ -4737,8 +4737,7 @@
                 await typeRaw(`<span class="highlight-name">${escapeHtml(b.label)}</span>`);
                 if (!boards[i].length) { await typeRaw('  <span class="highlight-dim">nobody yet</span>'); continue; }
                 for (const [k, r] of boards[i].slice(0, 5).entries()) {
-                    const place = k === 0 ? '1st' : k === 1 ? '2nd' : k === 2 ? '3rd' : `${k + 1}th`;
-                    await typeRaw(`  <span class="highlight-dim">${place.padStart(4)}</span>  <span class="highlight-name">${escapeHtml(r.name.padEnd(18))}</span><span class="highlight-value">${escapeHtml(b.fmt(r.score))}</span>`);
+                    await typeRaw(`  <span class="highlight-dim">${placeName(k).padStart(4)}</span>  <span class="highlight-name">${escapeHtml(r.name.padEnd(18))}</span><span class="highlight-value">${escapeHtml(b.fmt(r.score))}</span>`);
                 }
             }
             await typeRaw(`<span class="highlight-dim">Play them at <a class="nav-link" href="/arcade" target="_blank" rel="noopener">miitdaga.in/arcade</a>; sign your run there with three initials.</span>`);
@@ -4790,13 +4789,7 @@
                 if (!rows.length) continue;
                 any = true;
                 await typeRaw(`\n<span class="highlight-name">${escapeHtml(LB_GAMES[key] || key)}</span>`);
-                rows.forEach((r, i) => {
-                    const medal = i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `${i + 1}th`;
-                    const mine = r.name.toLowerCase() === termUser.toLowerCase();
-                    lbRow(medal, r, mine);
-                });
-                for (const line of lbBuffer) await typeRaw(line);
-                lbBuffer.length = 0;
+                await renderBoard(rows);
             }
             if (!any) {
                 await typeRaw('<span class="highlight-dim">Nothing posted yet. Play something, then: submit &lt;game&gt;</span>');
@@ -4805,17 +4798,7 @@
             await typeRaw(`<span class="highlight-dim">Post yours with: submit &lt;game&gt;. Scores are made on your machine, so treat them the way you would treat any number a stranger typed.</span>`);
         }
 
-        // Rows are built first so the "is this me" highlight can be applied
-        // without an await inside the forEach.
-        const lbBuffer = [];
-        function lbRow(medal, r, mine) {
-            lbBuffer.push(
-                `  <span class="highlight-dim">${medal.padStart(4)}</span>  ` +
-                `<span class="${mine ? 'highlight-value' : 'highlight-name'}">${escapeHtml(r.name.padEnd(18))}</span>` +
-                `<span class="highlight-value">${r.score}</span>` +
-                (mine ? ' <span class="highlight-dim">(you)</span>' : '')
-            );
-        }
+        const placeName = (i) => (i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `${i + 1}th`);
 
         const LB_TOP = [
             'First place. Whoever held that is going to notice.',
@@ -4867,11 +4850,14 @@
 
         async function renderBoard(rows) {
             for (const [i, r] of (rows || []).entries()) {
-                const medal = i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `${i + 1}th`;
-                lbRow(medal, r, r.name.toLowerCase() === termUser.toLowerCase());
+                const mine = r.name.toLowerCase() === termUser.toLowerCase();
+                await typeRaw(
+                    `  <span class="highlight-dim">${placeName(i).padStart(4)}</span>  ` +
+                    `<span class="${mine ? 'highlight-value' : 'highlight-name'}">${escapeHtml(r.name.padEnd(18))}</span>` +
+                    `<span class="highlight-value">${r.score}</span>` +
+                    (mine ? ' <span class="highlight-dim">(you)</span>' : '')
+                );
             }
-            for (const line of lbBuffer) await typeRaw(line);
-            lbBuffer.length = 0;
         }
 
         // Offered once a game ends. Declining costs one keypress and nothing is
