@@ -4,6 +4,8 @@ import * as A from "astronomy-engine";
 import type { SunNow } from "@/app/api/sun/route";
 import { VIEWS } from "@/lib/sun-views";
 import { ago } from "@/lib/ago";
+import { KOLKATA } from "@/lib/kolkata";
+import { AU_KM, LIGHT_KM_S } from "@/lib/light-mail";
 
 // The Sun, today, a tab of the contact section's live panel (live-from-space.tsx):
 // - its latest picture from NASA's Solar Dynamics Observatory, in three
@@ -14,9 +16,6 @@ import { ago } from "@/lib/ago";
 //   the Sun it covers there
 // and a pointer to Aditya-L1, ISRO's Sun watcher, on the ISRO page.
 
-const C_KM_S = 299_792.458;
-const AU_KM = 149_597_870.7;
-const KOLKATA = { lat: 22.57, lon: 88.36, city: "Kolkata" };
 
 const mmss = (s: number) => `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -56,7 +55,7 @@ export function SunToday() {
             .then((r) => r.json())
             .catch(() => ({}))
             .then((d: { lat?: number | null; lon?: number | null; city?: string | null }) => {
-                const where = typeof d?.lat === "number" && typeof d?.lon === "number" ? { lat: d.lat, lon: d.lon, city: d.city ?? null, guessed: false } : { ...KOLKATA, guessed: true };
+                const where = typeof d?.lat === "number" && typeof d?.lon === "number" ? { lat: d.lat, lon: d.lon, city: d.city ?? null, guessed: false } : { ...KOLKATA, city: "Kolkata", guessed: true };
                 const obs = new A.Observer(where.lat, where.lon, 0);
                 let e = A.SearchLocalSolarEclipse(new Date(), obs);
                 // (skip grazing ones: under 1% covered, or the Sun below the horizon at its greatest)
@@ -69,12 +68,12 @@ export function SunToday() {
 
     // the light's journey: today, and this year's closest and farthest
     const km = A.GeoVector(A.Body.Sun, now, true).Length() * AU_KM;
-    const light = { km, s: km / C_KM_S };
+    const light = { km, s: km / LIGHT_KM_S };
     const apsides = useMemo(() => {
         const first = A.SearchPlanetApsis(A.Body.Earth, new Date(Date.UTC(now.getUTCFullYear(), 0, 1)));
         const second = A.NextPlanetApsis(A.Body.Earth, first);
         const [peri, aph] = first.kind === A.ApsisKind.Pericenter ? [first, second] : [second, first];
-        return { peri: { when: peri.time.date, s: (peri.dist_au * AU_KM) / C_KM_S }, aph: { when: aph.time.date, s: (aph.dist_au * AU_KM) / C_KM_S } };
+        return { peri: { when: peri.time.date, s: (peri.dist_au * AU_KM) / LIGHT_KM_S }, aph: { when: aph.time.date, s: (aph.dist_au * AU_KM) / LIGHT_KM_S } };
         // (the year's, worked out once)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [now.getUTCFullYear()]);

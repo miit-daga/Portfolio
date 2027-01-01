@@ -15,6 +15,7 @@ import { BASE, H, drop as dropModule, movingAt, newStack, roundTime, specialAt, 
 import { award, logPlay, readNumber, writeValue } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
 import { Odometer } from "@/components/ui/odometer";
+import { KOLKATA } from "@/lib/kolkata";
 
 // Stack the Station: build a space station above the Earth, one module at a
 // time. Each module slides in over the last; tap, click or press Space to drop
@@ -360,7 +361,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         const earth = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R, 160, 120), earthMat);
         // turned so that Kolkata faces the station, with north toward the horizon;
         // on today's station, turned to wherever the real ISS is, with the real Sun
-        earth.quaternion.copy(earthTurn(22.57, 88.36, null));
+        earth.quaternion.copy(earthTurn(KOLKATA.lat, KOLKATA.lon, null));
         scene.add(earth);
         let live = false;
         const liveTurn = new THREE.Quaternion();
@@ -374,7 +375,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             stopIss = null;
             live = on;
             if (!on) {
-                earth.quaternion.copy(earthTurn(22.57, 88.36, null));
+                earth.quaternion.copy(earthTurn(KOLKATA.lat, KOLKATA.lon, null));
                 sunDir.copy(SUN);
                 sun.intensity = 3.2;
                 ambient.intensity = 0.12;

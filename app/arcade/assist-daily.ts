@@ -20,6 +20,7 @@
 import { KMS, RING_OUTER, racer, type Body, type Level } from "./assist-sim";
 import { PLANETS, distanceKm, longitude, moonLongitude, type Planet } from "./ephemeris";
 import { dayKey } from "@/lib/utils";
+import { LIGHT_KM_S } from "@/lib/light-mail";
 
 export { dayKey };
 export const isDayKey = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -95,7 +96,7 @@ function layout(key: string, date: Date, target: Planet, ask: Ask): Level {
     return {
         name: "Today's sky",
         brief: `The planets where they really are on ${key}, each in its true direction from the Sun (distances squeezed to fit). Reach ${NAME[target]}${via}.${slow}`,
-        fact: `Today ${NAME[target]} is ${Math.round(km / 1e6).toLocaleString("en")} million km from Earth: its light takes ${fmtTime(km / 299_792.458)} to reach us.`,
+        fact: `Today ${NAME[target]} is ${Math.round(km / 1e6).toLocaleString("en")} million km from Earth: its light takes ${fmtTime(km / LIGHT_KM_S)} to reach us.`,
         bodies,
         start: 0,
         target: bodies.findIndex((b) => b.kind === target),

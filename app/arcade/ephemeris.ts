@@ -5,6 +5,8 @@
 // short series for its longitude, good to a degree or so. Checked against JPL
 // Horizons. Positions are heliocentric, in the ecliptic, in AU.
 
+import { AU_KM } from "@/lib/light-mail";
+
 export type Planet = "mercury" | "venus" | "earth" | "mars" | "jupiter" | "saturn" | "uranus" | "neptune";
 
 // a (AU), e, I, L, long. perihelion, long. ascending node (degrees), then each per century
@@ -66,5 +68,5 @@ export function moonLongitude(date: Date) {
 export function distanceKm(a: Planet, b: Planet, date: Date) {
     const p = planetAt(a, date);
     const q = planetAt(b, date);
-    return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) * 149_597_870.7;
+    return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) * AU_KM;
 }

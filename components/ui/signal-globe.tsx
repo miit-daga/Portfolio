@@ -9,6 +9,7 @@ import { LAND_COLS, LAND_MASK, LAND_ROWS, LAND_STEP } from "@/constants/land-mas
 import { issNow, subscribeIss } from "@/lib/iss";
 import { onBeat } from "@/lib/calm";
 import { buildGlobeEarth } from "./globe-earth";
+import { KOLKATA } from "@/lib/kolkata";
 
 // The Earth as it is right now (globe-earth.ts), slowly swaying, with a glowing signal arc from the
 // visitor's location (IP-geolocated by Vercel's edge headers, with a
@@ -36,7 +37,7 @@ import { buildGlobeEarth } from "./globe-earth";
 //               every 10), ISRO's own
 //               INSAT-3DS (every 30), or today's sharper view from NASA; the
 //               weather there, the time and the reply line
-const BASE = { lat: 22.57, lon: 88.36 }; // Kolkata
+const BASE = KOLKATA;
 const LIGHTSPEED_KM_S = 299792;
 
 // Approximate coordinates for common IANA timezones: [lat, lon]

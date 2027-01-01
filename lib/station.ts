@@ -1,5 +1,6 @@
 import * as A from "astronomy-engine";
 import { windOf } from "@/lib/telescope";
+import { KOLKATA } from "@/lib/kolkata";
 
 // What the ground station's dish (components/ui/ground-station.tsx) can turn to: a few
 // spacecraft and worlds, and where each really is in the sky over Kolkata, or over
@@ -10,7 +11,7 @@ export type Target = { id: string; name: string; look: (at: Date) => Look | null
 
 const RAD = Math.PI / 180;
 export type Spot = { lat: number; lon: number };
-export const KOLKATA: Spot = { lat: 22.57, lon: 88.36 };
+export { KOLKATA };
 const EARTH_KM = 6371;
 
 /** Which way to look from one place for something over another, so high up. */

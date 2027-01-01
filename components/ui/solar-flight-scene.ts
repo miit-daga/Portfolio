@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { buildEarth } from "@/app/arcade/earth";
 import { starPoints, glowTexture } from "@/app/arcade/space";
 import { buildWorld, type WorldKey } from "@/app/arcade/worlds";
+import { KOLKATA } from "@/lib/kolkata";
 
 // The picture behind components/ui/solar-flight.tsx: one path between Pluto (0)
 // and Kolkata at night (1), with the arcade's worlds (their real maps) along it.
@@ -9,7 +10,6 @@ import { buildWorld, type WorldKey } from "@/app/arcade/worlds";
 
 const EARTH = new THREE.Vector3(0, 0, -300);
 const EARTH_R = 10;
-const KOLKATA = { lat: 22.57, lon: 88.36 };
 
 // where each world is, how big, and which side the sun is on
 const WORLDS: { key: WorldKey; at: [number, number, number]; r: number; sun: [number, number, number]; turn: number }[] = [

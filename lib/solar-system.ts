@@ -2,6 +2,7 @@ import type { Craft, SolarNow } from "@/app/api/solar-system/route";
 import { issNow } from "@/lib/iss";
 import { afterPortrait } from "@/lib/first-picture";
 import { describeLocation } from "@/lib/locate";
+import { AU_KM } from "@/lib/light-mail";
 
 // The solar system in the site's background (components/ui/animated-background.tsx),
 // round the big half-Sun on the left, seen from above and a little to the side
@@ -77,7 +78,6 @@ const MAX_BACK_DAYS = (Date.now() - YEAR_ONE) / 86_400_000;
 // angle that shows the most planets, nearest this
 const EARTH_AT = 0.5;
 const AU_OF = [0.387, 0.723, 1, 1.524, 5.203, 9.537, 19.19, 30.07, 39.48];
-const AU_KM = 149_597_870.7;
 // each one's year, in days (for how fast it whirls round in the time-lapse)
 const YEAR_DAYS: Record<string, number> = { Mercury: 87.97, Venus: 224.7, Earth: 365.26, Mars: 686.98, Jupiter: 4332.6, Saturn: 10759, Uranus: 30687, Neptune: 60190, Pluto: 90560 };
 
