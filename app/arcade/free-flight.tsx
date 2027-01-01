@@ -6,7 +6,7 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setEngine, setMuted, sfxArrive, sfxCollect, sfxFound, sfxHit, sfxOver, sfxScrape, sfxShield, sfxSignal, stopEngine } from "./sound";
-import { FullscreenButton } from "./fullscreen";
+import { FullscreenButton, MuteButton } from "./fullscreen";
 import { alignStars, rockGeometry, rockMaterial, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
 import { buildShip } from "./ship";
 import { encodeTape } from "./tape";
@@ -67,7 +67,6 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
     const reticle = useRef<HTMLDivElement>(null);
     const ringMark = useRef<HTMLDivElement>(null);
     const [hud, setHud] = useState<Hud>({ score: 0, best: 0, shields: SHIELDS, speed: 0, rings: 0, phase: "ready", hitAt: 0, newBest: false, shieldAt: 0, daily: false, dodged: [], hitBy: null, course: null, time: 0, gate: 0, finished: false, lead: null, beatGhost: false, signal: false });
-    const [muted, setMutedState] = useState(isMuted);
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
     const start = useRef<(daily?: boolean, course?: number | null) => void>(() => {});
@@ -545,7 +544,6 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 if ((k === " " || k === "enter") && phase !== "playing") begin();
                 if (k === "m") {
                     setMuted(!isMuted());
-                    setMutedState(isMuted());
                 }
                 keys.add(k);
             } else keys.delete(k);
@@ -1107,18 +1105,8 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                 <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
                     ← Arcade
                 </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setMuted(!isMuted());
-                        setMutedState(isMuted());
-                    }}
-                    aria-label={muted ? "Sound on" : "Mute"}
-                    className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white"
-                >
-                    {muted ? "🔇" : "🔊"}
-                </button>
-                <FullscreenButton className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white" />
+                <MuteButton />
+                <FullscreenButton />
                 {playing && <PauseButton onClick={() => pauser.current?.pause()} />}
             </div>
             <PauseScreen

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { GAME_BUTTON } from "./fullscreen";
 
 // Pausing, the same in every arcade game: the button, P, or leaving the tab (or
 // the window) stops the game, and coming back counts down from three first, so
@@ -83,7 +84,7 @@ export function PauseButton({ onClick }: { onClick: () => void }) {
             }}
             aria-label="Pause"
             title="Pause (P)"
-            className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white"
+            className={GAME_BUTTON}
         >
             <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor">
                 <rect x="3.5" y="2.5" width="3" height="11" rx="1" />

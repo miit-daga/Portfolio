@@ -7,7 +7,7 @@ import { NoWebGL } from "./no-webgl";
 import { reportError } from "@/lib/report-error";
 import { Board } from "./board";
 import { isMuted, setMuted, sfxCrackle, sfxDock, sfxFound, sfxSignal, sfxSmash, sfxOver, sfxPlace, sfxPerfect, sfxSlice } from "./sound";
-import { FullscreenButton } from "./fullscreen";
+import { FullscreenButton, MuteButton } from "./fullscreen";
 import { alignStars, fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, skyTexture, spaceEnvironment, starPoints, rush, startSharpening, todayKey, warm } from "./space";
 import { subscribeIss } from "@/lib/iss";
 import { BASE, H, drop as dropModule, movingAt, newStack, roundTime, specialAt, type Special, type Stack } from "./stack-sim";
@@ -354,7 +354,6 @@ const airFrag = /* glsl */ `
 export default function StackStation({ onExit }: { onExit: () => void }) {
     const mount = useRef<HTMLDivElement>(null);
     const [hud, setHud] = useState<Hud>({ effect: null, drops: [], daily: false, score: 0, best: 0, phase: "ready", perfect: 0, streak: 0, newBest: false });
-    const [muted, setMutedState] = useState(isMuted);
     const [loaded, setLoaded] = useState(false);
     const [noGl, setNoGl] = useState(false);
     const drop = useRef<() => void>(() => {});
@@ -1281,7 +1280,6 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             const k = e.key.toLowerCase();
             if (k === "m") {
                 setMuted(!isMuted());
-                setMutedState(isMuted());
                 return;
             }
             if (k === "p" && !e.repeat) return pause.toggle();
@@ -1567,18 +1565,8 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 <button type="button" onClick={onExit} className="rounded-full border border-white/15 bg-black/50 px-4 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white">
                     ← Arcade
                 </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setMuted(!isMuted());
-                        setMutedState(isMuted());
-                    }}
-                    aria-label={muted ? "Sound on" : "Mute"}
-                    className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white"
-                >
-                    {muted ? "🔇" : "🔊"}
-                </button>
-                <FullscreenButton className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white" />
+                <MuteButton />
+                <FullscreenButton />
                 {hud.phase === "playing" && <PauseButton onClick={() => pauser.current?.pause()} />}
             </div>
             <PauseScreen pause={paused} onExit={onExit} onResume={() => pauser.current?.resume()} note="The module will come in again from its side." />

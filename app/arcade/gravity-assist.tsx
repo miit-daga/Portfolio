@@ -12,7 +12,7 @@ import { Board } from "./board";
 import { dailyMission, dayKey } from "./assist-daily";
 import { decodeChallenge, encodeChallenge, type Challenge } from "./challenge";
 import { isMuted, setMuted, sfxArrive, sfxDeny, sfxFlyby, sfxHit, sfxLaunch, sfxOver } from "./sound";
-import { FullscreenButton } from "./fullscreen";
+import { FullscreenButton, MuteButton } from "./fullscreen";
 import { EDGE, MAX_PIECES, OWN, PALETTE, canBeFlyby, canBeTarget, canMove, decodeMission, loadDraft, pieceName, pieceRadius, pieceRoom, saveDraft, sendable, snap, toLevel, wrongWith, type Piece } from "./own-mission";
 import { award, awardStars, logPlay, paintNow } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
@@ -212,7 +212,6 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
     // a challenge link that no longer flies true (the mission has changed), or has closed
     const [challengeNote, setChallengeNote] = useState<string | null>(null);
     const [shared, setShared] = useState<"idle" | "copied" | "failed">("idle");
-    const [muted, setMutedState] = useState(isMuted);
     const [loaded, setLoaded] = useState(false);
     // whether the open mission's planets are in (on a slow line, one opened
     // before the rest of the pictures have arrived waits for its own)
@@ -1221,7 +1220,6 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             }
             if (k === "m") {
                 setMuted(!isMuted());
-                setMutedState(isMuted());
                 return;
             }
             // (Enter or Space on a button is that button's, not a launch)
@@ -1685,18 +1683,8 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
                         {hud.hint === "searching" ? "Plotting…" : hud.hint === "shown" ? "Launch hint ▶" : hud.hint === "none" ? "No course from here" : "Hint"}
                     </button>
                 )}
-                <button
-                    type="button"
-                    onClick={() => {
-                        setMuted(!isMuted());
-                        setMutedState(isMuted());
-                    }}
-                    aria-label={muted ? "Sound on" : "Mute"}
-                    className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white"
-                >
-                    {muted ? "🔇" : "🔊"}
-                </button>
-                <FullscreenButton className="rounded-full border border-white/15 bg-black/50 px-3 py-2 text-sm text-neutral-200 backdrop-blur hover:border-white/30 hover:text-white" />
+                <MuteButton />
+                <FullscreenButton />
             </div>
             <PauseScreen pause={paused} onExit={onExit} onResume={() => pauser.current?.resume()} />
             {/* the film: bars top and bottom, and the probe's speed */}
