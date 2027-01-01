@@ -206,21 +206,9 @@ export async function POST(req: Request) {
     if (!answer) return NextResponse.json(search(question));
     const reply: Reply = { answer, sections: places(sections), via: got.route.label };
     // (for the status page: when this model last answered; after the reply, like the cache)
-    try {
-        after(() => markAnswered(got.route.id));
-    } catch {
-        markAnswered(got.route.id);
-    }
+    after(() => markAnswered(got.route.id));
     console.info(`mission-control: ${got.route.id} in ${got.ms} ms (tried ${got.tried.join(", ")})`);
-    // (kept after the reply is sent: the function stays up for it; outside a
-    // request, as in a test, straight away)
-    if (cacheKey) {
-        const keep = () => setFor(cacheKey, JSON.stringify(reply), 7 * 86400).catch(() => {});
-        try {
-            after(keep);
-        } catch {
-            keep();
-        }
-    }
+    // (kept after the reply is sent: the function stays up for it)
+    if (cacheKey) after(() => setFor(cacheKey, JSON.stringify(reply), 7 * 86400).catch(() => {}));
     return NextResponse.json(reply);
 }
