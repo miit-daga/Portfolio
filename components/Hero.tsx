@@ -68,19 +68,15 @@ const ShootingStar = ({ disabled }: { disabled: boolean }) => {
 }
 
 // Kolkata's clock and a guess at what that hour looks like (lib/kolkata.ts),
-// so a visitor knows when a reply is likely. Renders nothing until mounted:
-// the server's hour is not the visitor's, and a mismatched first paint would
-// flash.
+// so a visitor knows when a reply is likely. (The hero is drawn only in the
+// browser, so the hour is the visitor's from the first paint.)
 const KolkataStatus = () => {
-  const [now, setNow] = useState<Date | null>(null)
+  const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
-    setNow(new Date())
     const id = setInterval(() => setNow(new Date()), 30000)
     return () => clearInterval(id)
   }, [])
-
-  if (!now) return null
 
   const { time, mood: status } = kolkataNow(now)
 
@@ -174,10 +170,6 @@ const Hero = () => {
   const tiltYSpring = useSpring(tiltY, { stiffness: 150, damping: 20 })
   const hologramRotateX = useTransform(tiltYSpring, [-0.5, 0.5], ["5deg", "-5deg"])
   const hologramRotateY = useTransform(tiltXSpring, [-0.5, 0.5], ["-5deg", "5deg"])
-  // (no tilt under reduced motion; read after mount so the first render matches the server)
-  const [tiltOff, setTiltOff] = useState(false)
-  useEffect(() => setTiltOff(!!shouldReduceMotion), [shouldReduceMotion])
-
   const handleHologramMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!hologramRef.current) return
     const rect = hologramRef.current.getBoundingClientRect()
@@ -290,7 +282,7 @@ const Hero = () => {
                 onClick={handleAvatarClick}
                 whileTap={{ scale: 0.97 }}
                 // (no tilt under reduced motion)
-                style={tiltOff ? { transformStyle: "preserve-3d" } : { rotateX: hologramRotateX, rotateY: hologramRotateY, transformStyle: "preserve-3d" }}
+                style={shouldReduceMotion ? { transformStyle: "preserve-3d" } : { rotateX: hologramRotateX, rotateY: hologramRotateY, transformStyle: "preserve-3d" }}
                 // select-none: repeated clicks for quotes selected the image and
                 // drew the browser's blue selection box around it
                 className={cn(
@@ -493,8 +485,7 @@ const Hero = () => {
             <div className="flex items-center gap-2 text-xs text-neutral-500 font-mono">
               <span>Navigate</span>
               <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-xs font-medium text-neutral-400 opacity-100">
-                {typeof window !== "undefined" &&
-                  /Mac|iPhone|iPod|iPad/.test(navigator.platform) ? (
+                {/Mac|iPhone|iPod|iPad/.test(navigator.platform) ? (
                   <>
                     <span className="text-xs">⌘ + </span>K
                   </>
