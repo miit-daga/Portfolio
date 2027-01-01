@@ -4741,7 +4741,7 @@
                 if (!boards[i].length) { await typeRaw('  <span class="highlight-dim">nobody yet</span>'); continue; }
                 for (const [k, r] of boards[i].slice(0, 5).entries()) {
                     const place = k === 0 ? '1st' : k === 1 ? '2nd' : k === 2 ? '3rd' : `${k + 1}th`;
-                    await typeRaw(`  <span class="highlight-dim">${place.padStart(4)}</span>  <span class="highlight-name">${escapeHtml(r.name).padEnd(18)}</span><span class="highlight-value">${escapeHtml(b.fmt(r.score))}</span>`);
+                    await typeRaw(`  <span class="highlight-dim">${place.padStart(4)}</span>  <span class="highlight-name">${escapeHtml(r.name.padEnd(18))}</span><span class="highlight-value">${escapeHtml(b.fmt(r.score))}</span>`);
                 }
             }
             await typeRaw(`<span class="highlight-dim">Play them at <a class="nav-link" href="/arcade" target="_blank" rel="noopener">miitdaga.in/arcade</a>; sign your run there with three initials.</span>`);
@@ -4814,7 +4814,7 @@
         function lbRow(medal, r, mine) {
             lbBuffer.push(
                 `  <span class="highlight-dim">${medal.padStart(4)}</span>  ` +
-                `<span class="${mine ? 'highlight-value' : 'highlight-name'}">${escapeHtml(r.name).padEnd(18)}</span>` +
+                `<span class="${mine ? 'highlight-value' : 'highlight-name'}">${escapeHtml(r.name.padEnd(18))}</span>` +
                 `<span class="highlight-value">${r.score}</span>` +
                 (mine ? ' <span class="highlight-dim">(you)</span>' : '')
             );
