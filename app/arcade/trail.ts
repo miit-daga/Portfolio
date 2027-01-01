@@ -5,8 +5,9 @@ import * as THREE from "three";
 // it, so there the ribbon is carried back with the field (`shift`).
 
 const POINTS = 26;
+const GAP = 0.03; // between a ribbon's points
 
-export function makeTrail(colour: number, gap = 0.045, width = 0.05) {
+export function makeTrail(colour: number, width: number) {
     const group = new THREE.Group();
     const c = new THREE.Color(colour);
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -39,8 +40,8 @@ export function makeTrail(colour: number, gap = 0.045, width = 0.05) {
         },
         update(dt: number, tips: [THREE.Vector3, THREE.Vector3], across: THREE.Vector3, shift = 0) {
             since += dt;
-            const push = since >= gap;
-            if (push) since %= gap;
+            const push = since >= GAP;
+            if (push) since %= GAP;
             sides.forEach((s, k) => {
                 if (fresh) s.at.forEach((p) => p.copy(tips[k]));
                 if (shift) for (let i = 1; i < POINTS; i++) s.at[i].z += shift;

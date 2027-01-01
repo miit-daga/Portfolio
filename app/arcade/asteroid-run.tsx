@@ -284,7 +284,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const paint = paintNow();
         const { ship, blink, flame, flameMat, engineGlow } = buildShip(paint);
         scene.add(ship);
-        const trail = makeTrail(paint.trail, 0.03, 0.02);
+        const trail = makeTrail(paint.trail, 0.02);
         trail.group.visible = false;
         scene.add(trail.group);
         const tips: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];

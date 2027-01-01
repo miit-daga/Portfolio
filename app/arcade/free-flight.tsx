@@ -181,7 +181,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         // inside it only banks into turns, for the look of it
         const paint = paintNow();
         const { ship, blink, flame, flameMat, engineGlow } = buildShip(paint);
-        const trail = makeTrail(paint.trail, 0.03, 0.025);
+        const trail = makeTrail(paint.trail, 0.025);
         scene.add(trail.group);
         const tips: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
         // your ghost: the same ship as a pale blue light
