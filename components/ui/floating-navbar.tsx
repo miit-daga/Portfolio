@@ -63,14 +63,14 @@ const rgba = (rgb: [number, number, number], a: number) => `rgba(${rgb[0]},${rgb
 
 export const FloatingNav = ({
   navItems,
-  isImploding = false, // Added Prop
+  isImploding = false,
 }: {
   navItems: {
     name: string;
     link: string;
     icon?: React.ReactElement;
   }[];
-  isImploding?: boolean; // Added Type
+  isImploding?: boolean;
 }) => {
   const { scrollY } = useScroll();
 
@@ -82,7 +82,6 @@ export const FloatingNav = ({
   // Auto-hide on scroll is a laptop-only behaviour; on phones the nav/menu stay put.
   const [isDesktop, setIsDesktop] = useState(false);
 
-  // Refs for logic
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   // How far through the active section the reader is, 0 to 1
@@ -116,7 +115,6 @@ export const FloatingNav = ({
     update();
     mq.addEventListener("change", update);
     return () => {
-      // Cleanup timer on unmount
       if (timerRef.current) clearTimeout(timerRef.current);
       mq.removeEventListener("change", update);
     };
@@ -146,7 +144,6 @@ export const FloatingNav = ({
     return () => window.removeEventListener("keydown", onKey);
   }, [isMenuOpen]);
 
-  // --- SCROLL LOGIC (Pixels + Auto-Hide Timer) ---
   useMotionValueEvent(scrollY, "change", (current) => {
     if (typeof current === "number") {
       // 50px threshold for "Very Top"
@@ -158,7 +155,6 @@ export const FloatingNav = ({
       const previous = scrollY.getPrevious() ?? 0;
       const direction = current - previous;
 
-      // Always clear existing timer on any scroll event
       if (timerRef.current) {
         clearTimeout(timerRef.current);
       }
@@ -171,17 +167,14 @@ export const FloatingNav = ({
         setIsAtVeryTop(false);
 
         if (direction < 0) {
-          // Scrolling UP -> Show Immediately
           setVisible(true);
 
-          // Start Auto-Hide Timer (5s)
           timerRef.current = setTimeout(() => {
             setVisible(false);
             setIsMenuOpen(false);
           }, 5000);
 
         } else if (direction > 0) {
-          // Scrolling DOWN -> Hide Immediately
           setVisible(false);
           setIsMenuOpen(false);
         }
@@ -300,7 +293,6 @@ export const FloatingNav = ({
     scrollToSection(link);
   };
 
-  // COMBINED LOGIC: Show if scrolled up AND not currently imploding
   const shouldShow = visible && !isImploding;
   // Desktop: the full bar, or the collapsed pill where it used to hide
   const expanded = (visible || hovered) && !isImploding;
@@ -554,7 +546,6 @@ export const FloatingNav = ({
           "relative flex items-center justify-center space-x-1 rounded-full py-2 pl-4 pr-2 text-white min-[1400px]:space-x-2 min-[1400px]:pl-6",
           expanded ? "pointer-events-auto" : "pointer-events-none"
         )}
-        // Pause auto-hide on hover
         onMouseEnter={() => {
           if (timerRef.current) clearTimeout(timerRef.current);
           openBar();
@@ -562,7 +553,6 @@ export const FloatingNav = ({
         onMouseLeave={() => {
           setPreview(null);
           closeBarSoon();
-          // Restart timer on leave if not at top
           if (!isAtVeryTop && visible) {
             timerRef.current = setTimeout(() => {
               setVisible(false);
