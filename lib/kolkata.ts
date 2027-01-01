@@ -36,7 +36,7 @@ function previewHour(): number | null {
   return Number.isInteger(h) && h >= 0 && h <= 23 ? h : null;
 }
 
-export function kolkataNow(date: Date = new Date()): { time: string; mood: KolkataMood } {
+export function kolkataNow(date: Date = new Date()): { time: string; hour: number; mood: KolkataMood } {
   const preview = previewHour();
   const hour = preview ?? Number(
     new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(date),
@@ -48,5 +48,5 @@ export function kolkataNow(date: Date = new Date()): { time: string; mood: Kolka
   const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", weekday: "short" }).format(date);
   const weekend = (weekday === "Sat" || weekday === "Sun") && hour >= 10 && hour < 20;
   const mood = weekend ? WEEKEND : HOURS.find((h) => hour < h.until) ?? HOURS[0];
-  return { time, mood };
+  return { time, hour, mood };
 }
