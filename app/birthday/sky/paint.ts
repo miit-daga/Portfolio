@@ -1,4 +1,4 @@
-import { starMap } from "@/app/eclipse/gl";
+import { link, starMap } from "@/app/eclipse/gl";
 import type { Basis, Turn } from "@/lib/telescope";
 
 // The sky itself, on a canvas (sky.tsx): the Milky Way from NASA's star map, the 7,000
@@ -38,22 +38,6 @@ const DOT = `#version 300 es
 precision highp float; in vec4 light; out vec4 o;
 void main() { vec2 q = gl_PointCoord - .5; float a = exp(-dot(q, q) * 26.); o = vec4(light.rgb * light.a * a, 1.); }`;
 
-function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
-    const p = gl.createProgram()!;
-    for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-        const s = gl.createShader(kind)!;
-        gl.shaderSource(s, text);
-        gl.compileShader(s);
-        gl.attachShader(p, s);
-    }
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-        console.error("the sky's shader:", gl.getProgramInfoLog(p));
-        return null;
-    }
-    return p;
-}
-
 /** Gives a program its numbers, a few to each vertex. */
 function feed(gl: WebGL2RenderingContext, p: WebGLProgram, name: string, size: number, data: Float32Array) {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -84,7 +68,7 @@ export type Seen = { basis: Basis; turn: Turn; slope: number; seconds: number };
 export function makeSky(canvas: HTMLCanvasElement, ready: () => void) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
     if (!gl) return null;
-    const [sky, points] = [program(gl, PASS, SKY), program(gl, POINT, DOT)];
+    const [sky, points] = [link(gl, PASS, SKY, "the sky's shader"), link(gl, POINT, DOT, "the sky's shader")];
     if (!sky || !points) return null;
     const [whole, all] = [gl.createVertexArray(), gl.createVertexArray()];
     gl.bindVertexArray(whole);

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { link, triangle } from "@/app/eclipse/gl"
 import { resolveSkyHour, skyPalette, type Rgb01, type SkyPalette } from "@/lib/sky"
 
 // WebGL nebula behind the hero: domain-warped fbm noise clouds in deep
@@ -102,35 +103,12 @@ const renderFrames = (palette: SkyPalette): Promise<[string, string]> | null => 
     })
     if (!gl) return null
 
-    const compile = (type: number, src: string) => {
-      const sh = gl.createShader(type)
-      if (!sh) return null
-      gl.shaderSource(sh, src)
-      gl.compileShader(sh)
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        gl.deleteShader(sh)
-        return null
-      }
-      return sh
-    }
-    const vs = compile(gl.VERTEX_SHADER, VERT)
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG)
-    if (!vs || !fs) return null
-    const prog = gl.createProgram()
+    const prog = link(gl, VERT, FRAG, "the nebula's shader")
     if (!prog) return null
-    gl.attachShader(prog, vs)
-    gl.attachShader(prog, fs)
-    gl.linkProgram(prog)
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null
     gl.useProgram(prog)
 
     // One oversized triangle covers the buffer without a second draw
-    const buf = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    const aPos = gl.getAttribLocation(prog, "a_pos")
-    gl.enableVertexAttribArray(aPos)
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0)
+    triangle(gl, gl.getAttribLocation(prog, "a_pos"))
 
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.uniform2f(gl.getUniformLocation(prog, "u_res"), canvas.width, canvas.height)
