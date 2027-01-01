@@ -65,6 +65,11 @@ const nextConfig = {
       { source: "/quick-seed/:file(engine\\.js|sqlite\\.wasm)", has: [{ type: "query", key: "v" }], headers: [{ key: "Cache-Control", value: "public, max-age=31536000" }] },
     ];
   },
+  // A challenge link to the arcade is made at each visit, for its own title and
+  // picture (app/arcade/linked); /arcade itself is made once, with the site
+  async rewrites() {
+    return { beforeFiles: [{ source: "/arcade", has: [{ type: "query", key: "c" }], destination: "/arcade/linked" }] };
+  },
   // Pages that gave way to others
   async redirects() {
     return [
