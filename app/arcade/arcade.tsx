@@ -16,7 +16,7 @@ import { BadgeToast, Logbook } from "./logbook-panel";
 // file, which is gone, and the page would fail. Then it reloads, once, into
 // the new version (and forgets it did, once a game loads)
 const RELOADED = "arcade-reloaded-for-new-version";
-function freshOnFail<T>(game: "run" | "stack" | "assist" | "flight", load: () => Promise<T>) {
+function freshOnFail<T>(game: Game, load: () => Promise<T>) {
     return () =>
         load().then(
             (m) => {
