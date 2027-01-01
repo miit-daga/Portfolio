@@ -6386,7 +6386,7 @@
         document.head.appendChild(duckStyle);
         function duckAsk() {
             return new Promise((resolve) => {
-                const prompt = promptRow && promptRow.querySelector('.prompt');
+                const prompt = promptRow.querySelector('.prompt');
                 if (prompt) prompt.classList.add('duck-prompt');
                 inputLine.value = '';
                 ghostInput.value = '';
@@ -6435,10 +6435,10 @@
         async function deskSelfie() {
             await typeRaw('<span class="highlight-dim">Turning on the camera on top of the display. Your browser asks first; the picture never leaves it.</span>');
             const ready = await askDesk('selfie-open', 30000);
-            if (!ready || ready.error) {
+            if (ready.error) {
                 deskReply = null;
                 SoundFX.error();
-                const why = ready && ready.error === 'denied' ? 'camera permission was not given' : ready && ready.error === 'none' ? 'no camera found' : 'the camera did not answer';
+                const why = ready.error === 'denied' ? 'camera permission was not given' : ready.error === 'none' ? 'no camera found' : 'the camera did not answer';
                 await typeRaw(`<span class="error-text">selfie: ${why}.</span>`);
                 return;
             }
@@ -6453,7 +6453,7 @@
             }
             const shot = await askDesk('selfie-snap', 10000);
             deskReply = null;
-            if (!shot || !shot.art) {
+            if (!shot.art) {
                 SoundFX.error();
                 await typeRaw('<span class="error-text">selfie: the camera did not answer.</span>');
                 return;
@@ -6642,7 +6642,7 @@
             if (e.target === inputLine) return;
             if (!(e.ctrlKey && !e.metaKey && e.key === 'c')) return;
             if (!isTyping) return;
-            if (window.getSelection && String(window.getSelection())) return; // let copy through
+            if (String(window.getSelection())) return; // let copy through
             e.preventDefault();
             cancelRequested = true;
         });
@@ -6660,7 +6660,7 @@
             // Ctrl+C: ask the running command to stop at its next boundary. With
             // nothing running it just clears the line, as a real shell does.
             if (e.ctrlKey && !e.metaKey && e.key === 'c') {
-                if (window.getSelection && String(window.getSelection())) return; // let copy through
+                if (String(window.getSelection())) return; // let copy through
                 e.preventDefault();
                 if (isTyping) {
                     cancelRequested = true;
