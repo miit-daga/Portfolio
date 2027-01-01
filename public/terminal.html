@@ -935,9 +935,12 @@
                 function tick() {
                     dir = nextDir;
                     const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-                    if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID || snake.some(s => s.x === head.x && s.y === head.y)) { gameOver(); return; }
+                    const eats = head.x === food.x && head.y === food.y;
+                    // Unless it eats, the tail moves away this step, so its cell is free
+                    const body = eats ? snake : snake.slice(0, -1);
+                    if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID || body.some(s => s.x === head.x && s.y === head.y)) { gameOver(); return; }
                     snake.unshift(head);
-                    if (head.x === food.x && head.y === food.y) {
+                    if (eats) {
                         score++;
                         if (typeof SoundFX !== 'undefined') SoundFX.successChime();
                         placeFood();
