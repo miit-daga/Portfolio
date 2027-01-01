@@ -746,7 +746,7 @@ export const SignalGlobe = () => {
         return { x: CX - R * v.zoom * p[0], y: CY - R * v.zoom * p[1] };
     };
 
-    const describe = (lat: number, lon: number): Hover | null => {
+    const describe = (lat: number, lon: number): Hover => {
         const cities = citiesRef.current;
         let best: City | null = null;
         let bestKm = Infinity;
@@ -824,7 +824,7 @@ export const SignalGlobe = () => {
         }
         hoverRef.current = p.geo;
         const info = describe(p.geo.lat, p.geo.lon);
-        setHover(info && { ...info, x: p.sx, y: p.sy });
+        setHover({ ...info, x: p.sx, y: p.sy });
         redraw.current();
     };
 
