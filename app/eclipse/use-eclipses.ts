@@ -26,7 +26,8 @@ export function useEclipses() {
     const wantDark = useRef(false);
     const same = useRef<number | null>(null);
     useEffect(() => {
-        void guessPlace().then((p) => p.theirs && setPlace({ lat: p.lat, lon: p.lon, name: p.name, zone: here(), theirs: true }));
+        // (a place chosen in the meantime stays)
+        void guessPlace().then((p) => p.theirs && setPlace((was) => (was === HOME ? { lat: p.lat, lon: p.lon, name: p.name, zone: here(), theirs: true } : was)));
     }, []);
     useEffect(() => {
         let on = true;
