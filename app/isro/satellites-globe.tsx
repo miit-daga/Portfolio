@@ -7,6 +7,7 @@ import type { Omm } from "@/app/api/isro/satellites/route";
 import { sayGlobeIn } from "./headed-for";
 import { keepsPace, R_KM, RAD, whereAt, type Live } from "./orbits";
 import { buildSatellites, INSET, type Wish } from "./satellites-scene";
+import { visitorPlace } from "@/lib/guess-place";
 
 // India's active satellites, live, on a globe (for app/isro). Their orbits
 // come from app/api/isro/satellites; where each one is, this moment, is
@@ -93,10 +94,7 @@ export function SatellitesGlobe() {
                 setLive(out);
             })
             .catch(() => setFailed(true));
-        fetch("/api/visitor-location")
-            .then((r) => r.json())
-            .then((d: { lat: number | null; lon: number | null; city: string | null }) => d.lat !== null && d.lon !== null && setMe({ lat: d.lat, lon: d.lon, city: d.city }))
-            .catch(() => {});
+        void visitorPlace().then((p) => p && setMe(p));
     }, []);
 
     // the scene

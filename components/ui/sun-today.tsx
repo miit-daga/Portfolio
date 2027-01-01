@@ -6,6 +6,7 @@ import { VIEWS } from "@/lib/sun-views";
 import { ago } from "@/lib/ago";
 import { KOLKATA } from "@/lib/kolkata";
 import { AU_KM, LIGHT_KM_S } from "@/lib/light-mail";
+import { visitorPlace } from "@/lib/guess-place";
 
 // The Sun, today, a tab of the contact section's live panel (live-from-space.tsx):
 // - its latest picture from NASA's Solar Dynamics Observatory, in three
@@ -51,11 +52,9 @@ export function SunToday() {
             .then(setSun)
             .catch(() => {});
         // where you are, for the eclipse (Kolkata if it can't tell)
-        fetch("/api/visitor-location")
-            .then((r) => r.json())
-            .catch(() => ({}))
-            .then((d: { lat?: number | null; lon?: number | null; city?: string | null }) => {
-                const where = typeof d?.lat === "number" && typeof d?.lon === "number" ? { lat: d.lat, lon: d.lon, city: d.city ?? null, guessed: false } : { ...KOLKATA, city: "Kolkata", guessed: true };
+        void visitorPlace()
+            .then((d) => {
+                const where = d ? { ...d, guessed: false } : { ...KOLKATA, city: "Kolkata", guessed: true };
                 const obs = new A.Observer(where.lat, where.lon, 0);
                 let e = A.SearchLocalSolarEclipse(new Date(), obs);
                 // (skip grazing ones: under 1% covered, or the Sun below the horizon at its greatest)

@@ -10,6 +10,7 @@ import { issNow, subscribeIss } from "@/lib/iss";
 import { onBeat } from "@/lib/calm";
 import { buildGlobeEarth } from "./globe-earth";
 import { KOLKATA } from "@/lib/kolkata";
+import { visitorPlace } from "@/lib/guess-place";
 
 // The Earth as it is right now (globe-earth.ts), slowly swaying, with a glowing signal arc from the
 // visitor's location (IP-geolocated by Vercel's edge headers, with a
@@ -264,13 +265,11 @@ export const SignalGlobe = () => {
         };
 
         let cancelled = false;
-        fetch("/api/visitor-location")
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null)
+        void visitorPlace()
             .then((d) => {
                 if (cancelled) return;
-                if (d && Number.isFinite(d.lat) && Number.isFinite(d.lon)) {
-                    setOrigin({ lat: d.lat, lon: d.lon, city: (d.city as string) || fromTimezone().city });
+                if (d) {
+                    setOrigin({ lat: d.lat, lon: d.lon, city: d.city || fromTimezone().city });
                 } else {
                     setOrigin(fromTimezone());
                 }

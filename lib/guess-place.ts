@@ -9,3 +9,9 @@ export async function guessPlace(): Promise<Guess> {
     const p = r?.ok ? ((await r.json().catch(() => null)) as { lat: number; lon: number; city: string | null } | null) : null;
     return p ? { lat: p.lat, lon: p.lon, name: p.city ?? "your town", theirs: true } : KOLKATA;
 }
+
+/** Where the host places the visitor (app/api/visitor-location); null where it can't say. */
+export async function visitorPlace(): Promise<{ lat: number; lon: number; city: string | null } | null> {
+    const d = await fetch("/api/visitor-location").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    return d && Number.isFinite(d.lat) && Number.isFinite(d.lon) ? { lat: d.lat, lon: d.lon, city: d.city || null } : null;
+}

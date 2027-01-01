@@ -3,6 +3,7 @@ import { onBeat } from "@/lib/calm";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { nextFact } from "@/lib/space-facts";
+import { visitorPlace } from "@/lib/guess-place";
 
 // The Moon, in the hero's top-right corner, only while the real Moon is above
 // the visitor's horizon: worked out from where they are (Vercel's city-level
@@ -51,14 +52,8 @@ type Place = { lat: number; lon: number };
 
 // Where the visitor is: Vercel's city-level location (no third party), or a
 // rough guess from the timezone's offset when that is missing (localhost)
-async function visitorPlace(): Promise<Place> {
-    try {
-        const d = await fetch("/api/visitor-location").then((r) => (r.ok ? r.json() : null));
-        if (d && Number.isFinite(d.lat) && Number.isFinite(d.lon)) return { lat: d.lat, lon: d.lon };
-    } catch {
-        /* fall through */
-    }
-    return { lat: 20, lon: -new Date().getTimezoneOffset() / 4 };
+async function placeOrGuess(): Promise<Place> {
+    return (await visitorPlace()) ?? { lat: 20, lon: -new Date().getTimezoneOffset() / 4 };
 }
 
 // A preview with ?moon=1, or alongside the sky's own ?sky= preview
@@ -173,7 +168,7 @@ export function HeroMoon({ className = "" }: { className?: string }) {
         let alive = true;
         let id = 0;
         setPreview(forced());
-        Promise.all([afterPortrait().then(() => import("astronomy-engine")), visitorPlace()])
+        Promise.all([afterPortrait().then(() => import("astronomy-engine")), placeOrGuess()])
             .then(([A, place]) => {
                 if (!alive) return;
                 setSouth(place.lat < 0);
