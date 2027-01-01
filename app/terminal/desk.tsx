@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import { kolkataNow } from "@/lib/kolkata";
 import { Display, HardDrive, Keyboard, Mouse, Mug, Phone, Plant, SCREEN, StickArt, Tower, WaterGlass, isChaiTime, useChaiTime, type Note, type SendItem, type Stick } from "./props";
 import { Arrival } from "./arrival";
+import { BIG } from "./arriving";
 import { DeskHeader } from "./desk-header";
 import { Cupola } from "./cupola";
 import { DeskPool, Halo } from "./screen-light";
@@ -58,7 +59,6 @@ import {
 
 const W = 1440;
 const H = 900;
-const BIG = "(min-width: 1024px) and (min-height: 620px) and (pointer: fine)";
 
 type TermWindow = Window & {
     runCommandFromClick?: (c: string) => void;
