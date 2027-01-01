@@ -271,7 +271,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     return (
         <>
         {readView.open && <ReadView reading={reading} ready={ready} mark={marks.matchMark} find={readView.open === "find"} download={download} onClose={readView.close} />}
-        <motion.div
+        <div
             ref={adrift}
             data-arrive="floats"
             className="relative mx-auto flex w-full max-w-[920px] flex-col items-center"
@@ -608,7 +608,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                 <DiskShelf inserted={floppy} name={floppyLabel} onInsert={insertDisk} driveRef={driveRefSmall} layout="row" />
             </div>
 
-        </motion.div>
+        </div>
         </>
     );
 }
