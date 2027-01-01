@@ -10,6 +10,7 @@ import {
 import type React from "react"
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { LitRocket } from "./rocket"
+import { useMedia } from "@/lib/use-media"
 
 interface TimelineEntry {
   title: string
@@ -55,14 +56,7 @@ export const Timeline = ({
   // Touch-first devices (phones AND tablets) get the lite timeline: their GPUs
   // can't repaint the animated full-height SVG every scroll frame. Small
   // laptops keep the full version (their primary pointer is fine).
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    const mq = window.matchMedia("(pointer: coarse), (max-width: 767px)")
-    const update = () => setIsMobile(mq.matches)
-    update()
-    mq.addEventListener("change", update)
-    return () => mq.removeEventListener("change", update)
-  }, [])
+  const isMobile = useMedia("(pointer: coarse), (max-width: 767px)")
 
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
 

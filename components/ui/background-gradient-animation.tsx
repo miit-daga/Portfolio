@@ -3,24 +3,7 @@ import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { HeroBlobs } from "./hero-blobs";
-
-const useIsMobile = (breakpoint = 768) => {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const mediaQuery = window.matchMedia(`(max-width: ${breakpoint}px)`);
-
-    const handleResize = () => setIsMobile(mediaQuery.matches);
-    handleResize();
-
-    mediaQuery.addEventListener("change", handleResize);
-    return () => mediaQuery.removeEventListener("change", handleResize);
-  }, [breakpoint]);
-
-  return isMobile;
-};
+import { useMedia } from "@/lib/use-media";
 
 // (on the box itself, which alone uses them: on <body>, every element of the page
 // inherited them, and all of it was restyled as the hero appeared)
@@ -47,7 +30,7 @@ export const BackgroundGradientAnimation = ({ children }: { children?: React.Rea
   // moves exactly as it did through state, without re-rendering on every move
   const cur = useRef({ x: 0, y: 0 });
 
-  const isMobile = useIsMobile();
+  const isMobile = useMedia("(max-width: 768px)");
   const isInteractive = !isMobile;
   const baseSpeed = isMobile ? SPEED * 2 : SPEED;
 
