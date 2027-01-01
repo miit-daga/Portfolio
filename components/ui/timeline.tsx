@@ -105,8 +105,14 @@ export const Timeline = ({
       if (ref.current) setHeight(ref.current.getBoundingClientRect().height)
     }
     measure()
+    // (a job card opening grows the rows with no resize of the window)
+    const ro = new ResizeObserver(measure)
+    if (ref.current) ro.observe(ref.current)
     window.addEventListener("resize", measure)
-    return () => window.removeEventListener("resize", measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener("resize", measure)
+    }
   }, [data])
 
   // Measure the path length once it's drawn, and cache sampled points so the
