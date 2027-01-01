@@ -35,13 +35,19 @@ function Picture({ of, now, off }: { of: Of; now: Frame | null; off: number }) {
     const latest = useRef({ of, now, off });
     latest.current = { of, now, off };
     useEffect(() => {
-        const sun = canvas.current && makeSun(canvas.current);
+        const cv = canvas.current;
+        const sun = cv && makeSun(cv);
         if (!sun) return;
         let busy = true; // (at every frame while something in it changes)
-        return onBeat(() => {
+        const stop = onBeat(() => {
             const { of: which, now: at, off: whole } = latest.current;
             busy = sun.paint({ of: which, soft: at?.p ?? 4.7, tilt: at?.tilt ?? 0, x: at?.x ?? 9, y: at?.y ?? 9, m: at?.m ?? 1, whole });
         }, () => busy);
+        return () => {
+            stop();
+            // (given back once it's off the page; React may only be running this twice over)
+            if (!cv.isConnected) sun.dispose();
+        };
     }, []);
     return <canvas ref={canvas} role="img" aria-label={of === "moon" ? "The Moon, and the Earth's shadow on it" : "The Sun, and the Moon in front of it"} className="absolute inset-0 h-full w-full" />;
 }
