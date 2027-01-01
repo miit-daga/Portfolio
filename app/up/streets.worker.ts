@@ -30,16 +30,30 @@ type Asked = { lat: number; lon: number };
 type Drawn = ImageBitmap;
 const thread = self as unknown as { onmessage: ((e: MessageEvent<Asked>) => void) | null; postMessage: (d: Drawn, give: Transferable[]) => void };
 
+/** One that answers in time, and well. */
+async function ask(url: string) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return r;
+}
+
 thread.onmessage = async ({ data }) => {
     const { x0, y0 } = streetsRound(data);
-    const address = ((await (await fetch(SOURCE)).json()) as { tiles: string[] }).tiles[0];
     const cv = new OffscreenCanvas(DOTS, DOTS);
     const g = cv.getContext("2d");
     if (!g) return;
     g.lineJoin = g.lineCap = "round";
     const side = DOTS / TILES;
     const spots = [[0, 0], [1, 0], [0, 1], [1, 1]];
-    const all = await Promise.all(spots.map(async ([x, y]) => readTile(new Uint8Array(await (await fetch(address.replace("{z}", String(FINEST)).replace("{x}", String(x0 + x)).replace("{y}", String(y0 + y)))).arrayBuffer()))));
+    const load = async () => {
+        const address = ((await (await ask(SOURCE)).json()) as { tiles: string[] }).tiles[0];
+        return Promise.all(spots.map(async ([x, y]) => readTile(new Uint8Array(await (await ask(address.replace("{z}", String(FINEST)).replace("{x}", String(x0 + x)).replace("{y}", String(y0 + y)))).arrayBuffer()))));
+    };
+    // (once more a little later if it fails; then the picture stays without its streets, and never with a piece missing)
+    const all = await load()
+        .catch(() => new Promise((r) => setTimeout(r, 3000)).then(load))
+        .catch(() => null);
+    if (!all) return;
     for (const s of STYLES) {
         all.forEach((layers, k) => {
             const shapes = (layers[s.layer]?.features ?? []).filter((f) => f.type !== 1 && (s.has?.(f) ?? true));
