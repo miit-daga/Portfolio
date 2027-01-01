@@ -66,7 +66,6 @@ export function Paper({ month, pen, onPen, onLift, picked, onPick, hand }: Props
         <div
             ref={box}
             {...said}
-            data-paper
             onPointerDown={(e) => pick(e, true)}
             onPointerMove={(e) => e.pointerType === "mouse" && pick(e)}
             onPointerLeave={() => looking && picked && pressed.current !== picked.id && onPick(null)}
