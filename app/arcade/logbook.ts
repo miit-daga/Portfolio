@@ -5,6 +5,23 @@
 // terminal's `logbook` command (public/terminal.html) lists the same badges and
 // ranks: a new one here goes there too.
 
+/** A number remembered on this device (0 if there's none, or it can't be read). */
+export function readNumber(key: string) {
+    try {
+        return Number(localStorage.getItem(key)) || 0;
+    } catch {
+        return 0;
+    }
+}
+/** Remember a value on this device, where that's allowed. */
+export function writeValue(key: string, value: string | number) {
+    try {
+        localStorage.setItem(key, String(value));
+    } catch {
+        /* ignore */
+    }
+}
+
 export type GameId = "assist" | "run" | "flight" | "stack";
 export type Badge = { id: string; game: GameId | "all"; name: string; how: string };
 

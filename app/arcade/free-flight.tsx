@@ -16,7 +16,7 @@ import type { RunNeo } from "./run-sim";
 // server to score a posted flight (the board doesn't take the browser's word)
 import { COURSES, DT, FIELD, INPUT_EVERY, MAX_SAMPLES, RING_R, ROCKS, SHIELDS, TAPE_DELTA, TAPE_WIDTH, flightScore, medalFor, newFlight, sample, stepFlight, type Body, type Flight, type FlightEvent, type PlaceKind } from "./flight-sim";
 import { PLACE_SAYS, buildPlace, type Built } from "./places";
-import { award, logPlay, paintNow } from "./logbook";
+import { award, logPlay, paintNow, readNumber, writeValue } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
 import { makeTrail } from "./trail";
 import { keepGhost, loadGhost } from "./ghost";
@@ -97,12 +97,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
         const el = mount.current;
         if (!el) return;
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let best = 0;
-        try {
-            best = Number(localStorage.getItem(BEST_KEY)) || 0;
-        } catch {
-            /* ignore */
-        }
+        let best = readNumber(BEST_KEY);
 
         // ---- the scene -------------------------------------------------------
         const stage = gameStage(el, "flight", window.devicePixelRatio < 2, (renderer, manager) => {
@@ -418,11 +413,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             if (s > best) {
                 best = s;
                 newBest = true;
-                try {
-                    localStorage.setItem(BEST_KEY, String(s));
-                } catch {
-                    /* ignore */
-                }
+                writeValue(BEST_KEY, s);
             }
             setRecord({ seed, day: runDay, tape: encodeTape(tape, TAPE_DELTA), neos: sim.neos, token: runToken });
             sfxOver();

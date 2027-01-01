@@ -13,7 +13,7 @@ import { encodeTape } from "./tape";
 import { buildEarth } from "./earth";
 import { buildStop, type Stop } from "./worlds";
 import { buildShip } from "./ship";
-import { award, logPlay, paintNow } from "./logbook";
+import { award, logPlay, paintNow, readNumber, writeValue } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
 import { makeTrail } from "./trail";
 import { keepGhost, loadGhost } from "./ghost";
@@ -113,14 +113,8 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         const el = mount.current;
         if (!el) return;
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let best = 0;
-        let bestStyle = 0;
-        try {
-            bestStyle = Number(localStorage.getItem(STYLE_KEY)) || 0;
-            best = Number(localStorage.getItem(BEST_KEY)) || 0;
-        } catch {
-            /* ignore */
-        }
+        let best = readNumber(BEST_KEY);
+        let bestStyle = readNumber(STYLE_KEY);
 
         // ---- the scene -------------------------------------------------------
         // (no 3D graphics in this browser: say so, rather than crash)
@@ -800,11 +794,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
                 const style = runStyle(sim);
                 if (style > bestStyle) {
                     bestStyle = style;
-                    try {
-                        localStorage.setItem(STYLE_KEY, String(style));
-                    } catch {
-                        /* ignore */
-                    }
+                    writeValue(STYLE_KEY, style);
                 }
                 if (runDay) {
                     beatGhost = !!ghost && s > ghost.score;
@@ -817,11 +807,7 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
             if (s > best) {
                 best = s;
                 newBest = true;
-                try {
-                    localStorage.setItem(BEST_KEY, String(s));
-                } catch {
-                    /* ignore */
-                }
+                writeValue(BEST_KEY, s);
             }
             if (sim) setRecord({ seed, day: runDay, tape: encodeTape(tape, TAPE_DELTA), neos: sim.neos, token: runToken });
             aura.visible = false;

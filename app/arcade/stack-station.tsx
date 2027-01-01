@@ -12,7 +12,7 @@ import { fbm, glowTexture, loadTexture, normalMap, perlin, sharpen, spaceEnviron
 import { airFrag, earthFrag, earthVert } from "./earth";
 import { subscribeIss } from "@/lib/iss";
 import { BASE, H, drop as dropModule, movingAt, newStack, roundTime, specialAt, type Special, type Stack } from "./stack-sim";
-import { award, logPlay } from "./logbook";
+import { award, logPlay, readNumber, writeValue } from "./logbook";
 import { makePause, PauseButton, PauseScreen, RUNNING, type Pause, type PauseControl } from "./pause";
 import { Odometer } from "@/components/ui/odometer";
 
@@ -293,12 +293,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
     useEffect(() => {
         const el = mount.current;
         if (!el) return;
-        let best = 0;
-        try {
-            best = Number(localStorage.getItem(BEST_KEY)) || 0;
-        } catch {
-            /* ignore */
-        }
+        let best = readNumber(BEST_KEY);
 
         // ---- the scene -------------------------------------------------------
         // (no 3D graphics in this browser: say so, rather than crash)
@@ -901,11 +896,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             if (s > best) {
                 best = s;
                 newBest = true;
-                try {
-                    localStorage.setItem(BEST_KEY, String(s));
-                } catch {
-                    /* ignore */
-                }
+                writeValue(BEST_KEY, s);
             }
             sfxOver();
             pushHud();
