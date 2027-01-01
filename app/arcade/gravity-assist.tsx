@@ -746,7 +746,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             if (p.state === "arrived" && levelIndex === DAILY) {
                 // today's sky: a time, not stars
                 const cs = Math.max(1, Math.round(p.flight * 100));
-                const day = dayKey();
+                const day = today; // (the day flown, even if it's now past midnight)
                 const had = dailyBest(day);
                 if (had === null || cs < had) {
                     try {
