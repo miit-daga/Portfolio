@@ -105,7 +105,7 @@ const ExperienceCard = ({
             <h3 className="font-display text-xl md:text-2xl font-bold text-white group-hover:text-[color:var(--workex-light)] transition-colors">
               {company}
             </h3>
-            <p className="text-md md:text-lg font-medium text-neutral-400">
+            <p className="md:text-lg font-medium text-neutral-400">
               {role}
             </p>
             <p className="text-sm font-mono text-neutral-400 mt-1">{place}</p>
