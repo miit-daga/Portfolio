@@ -118,8 +118,11 @@ export const IdleAlien = () => {
         const isNight = () => kolkataNow().mood.label === "probably asleep";
         const beginVisit = async () => {
             const dark = isNight();
-            if (coming || !(await ((coming = true), loadAlien(dark)))) return void (coming = false);
+            if (coming) return;
+            coming = true;
+            const here = await loadAlien(dark);
             coming = false;
+            if (!here) return;
             // (gone back to work while his pictures were on their way)
             if (phaseRef.current !== "hidden" || (!summoned.current && Date.now() - lastActivity.current < IDLE_MS)) return;
             setNight(dark);
