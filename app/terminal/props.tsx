@@ -378,7 +378,7 @@ const APPS: { id: App; icon: string; label: string; bg: string }[] = [
 ];
 
 // The phone on its stand: the lock screen shows the time in Kolkata and the
-// desk's notifications. Its dock opens four apps; opening one picks the phone
+// desk's notifications. Its dock opens its apps; opening one picks the phone
 // up off the stand, bigger, so it can be used
 export const Phone = forwardRef<
     HTMLDivElement,
