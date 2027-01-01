@@ -75,8 +75,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
     const signalMark = useRef<HTMLDivElement>(null);
     const signalFar = useRef<HTMLSpanElement>(null);
     const [found, setFound] = useState<{ kind: PlaceKind; at: number } | null>(null);
-    const [bests, setBests] = useState<(number | null)[]>(() => COURSES.map(() => null));
-    useEffect(() => setBests(raceBests()), []);
+    const [bests, setBests] = useState<(number | null)[]>(raceBests);
     useEffect(() => {
         if (!found) return;
         const id = window.setTimeout(() => setFound(null), 9000);
