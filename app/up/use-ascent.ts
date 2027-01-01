@@ -17,6 +17,7 @@ export function useAscent(last: number, onWrongWay: () => void) {
     const ride = useRef<gsap.core.Tween | null>(null);
     const wrong = useRef(onWrongWay);
     wrong.current = onWrongWay;
+    const held = useRef(0); // how far up the page it was last scrolled, 0 to 1
     useLayoutEffect(() => {
         const was = history.scrollRestoration;
         history.scrollRestoration = "manual";
@@ -29,18 +30,27 @@ export function useAscent(last: number, onWrongWay: () => void) {
         };
     }, []);
     useEffect(() => {
+        const page = document.querySelector<HTMLElement>("[data-way]");
+        let tall = page?.offsetHeight;
         const scrolled = () => {
+            held.current = Math.max(0, Math.min(1, 1 - window.scrollY / room()));
             if (ride.current) return;
-            const u = Math.max(0, Math.min(1, 1 - window.scrollY / room())) * last;
+            const u = held.current * last;
             gsap.to(at, { u, duration: isCalm() ? 0 : 0.7, ease: "power3.out", overwrite: true });
+        };
+        // (the page's length goes by the window's height: when that changes, stay as high up)
+        const resized = () => {
+            if (page?.offsetHeight === tall) return scrolled();
+            tall = page?.offsetHeight;
+            if (!ride.current) window.scrollTo({ top: (1 - held.current) * room(), behavior: AT_ONCE });
         };
         const wheel = (e: WheelEvent) => e.deltaY > 0 && window.scrollY >= room() - 2 && wrong.current();
         window.addEventListener("scroll", scrolled, { passive: true });
-        window.addEventListener("resize", scrolled);
+        window.addEventListener("resize", resized);
         window.addEventListener("wheel", wheel, { passive: true });
         return () => {
             window.removeEventListener("scroll", scrolled);
-            window.removeEventListener("resize", scrolled);
+            window.removeEventListener("resize", resized);
             window.removeEventListener("wheel", wheel);
             gsap.killTweensOf(at);
         };
