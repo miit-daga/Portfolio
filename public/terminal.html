@@ -868,8 +868,7 @@
             outputContainer.appendChild(div);
         }
 
-        // Hand the prompt back to the visitor. Every command path ends with a
-        // call to this, exactly as each one used to inline these four lines.
+        // Hand the prompt back to the visitor, once the whole line has run.
         // During a pipeline the source command runs in capture mode, where the
         // input must stay disabled until the whole chain has rendered, so this
         // no-ops. Safe to call more than once.
@@ -5244,12 +5243,6 @@
                 // Reuse the real dispatch, so the tour can never drift from what
                 // the commands actually do.
                 await executeCommand(stop.cmd);
-                // Each stop ends its own turn, which hands the prompt back and
-                // clears isTyping. Take it back, or Ctrl+C would see an idle
-                // shell and the tour would carry on regardless.
-                isTyping = true;
-                inputLine.disabled = true;
-                setPromptVisible(false);
             }
 
             throwIfCancelled();
@@ -5320,9 +5313,8 @@
                 }
             } finally {
                 cancelRequested = false;
-                // Safety net only: every path through executeCommand and
-                // runPipeline already calls endTurn(). This guarantees a thrown
-                // error can never leave the prompt dead.
+                // Only here: a command inside a chain or the tour must not hand
+                // the prompt back early. A thrown error cannot leave it dead.
                 endTurn();
                 deskSay('busy', { on: false });
                 // The screensaver's idle clock starts when the output stops, not
@@ -5334,8 +5326,7 @@
 
         // The dispatch itself. Split out from runCommand only so a pipeline can
         // run a command as a stage without also re-echoing the prompt line and
-        // pushing a second history entry. Each command still ends itself with
-        // endTurn(), exactly as before.
+        // pushing a second history entry.
         async function executeCommand(command) {
             command = command.trim();
             const cmd = command.toLowerCase();
@@ -5358,7 +5349,6 @@
                     `Try <span class="nav-link" onclick="runCommandFromClick('experience | grep aws')">experience | grep aws</span>` +
                     ` or <span class="nav-link" onclick="runCommandFromClick('man ${bareStage}')">man ${bareStage}</span>.`
                 );
-                endTurn();
                 return;
             }
 
@@ -5371,118 +5361,100 @@
             // screensaver
             if (cmd === 'screensaver' || cmd.startsWith('screensaver ')) {
                 await screensaver(command.substring(11));
-                endTurn();
                 return;
             }
 
             // leaderboard / submit
             if (cmd === 'leaderboard' || cmd.startsWith('leaderboard ')) {
                 await showLeaderboard(command.substring(11));
-                endTurn();
                 return;
             }
             if (cmd === 'submit' || cmd.startsWith('submit ')) {
                 await submitScore(command.substring(6));
-                endTurn();
                 return;
             }
 
             // open: frame a page inside the terminal
             if (cmd === 'open' || cmd.startsWith('open ')) {
                 await runOpen(command.substring(4));
-                endTurn();
                 return;
             }
 
             // scp / telnet
             if (cmd === 'scp' || cmd.startsWith('scp ')) {
                 await runScp(command.substring(3));
-                endTurn();
                 return;
             }
             if (cmd === 'telnet' || cmd.startsWith('telnet ')) {
                 await runTelnet(command.substring(6));
-                endTurn();
                 return;
             }
 
             // login / logout: the visitor picks the name on the prompt
             if (cmd === 'login' || cmd.startsWith('login ')) {
                 await login(command.substring(5));
-                endTurn();
                 return;
             }
             if (cmd === 'logout') {
                 await logout();
-                endTurn();
                 return;
             }
 
             // curl: real HTTP, same-origin direct and allowlisted hosts proxied
             if (cmd === 'curl' || cmd.startsWith('curl ')) {
                 await runCurl(command.substring(4));
-                endTurn();
                 return;
             }
 
             // find: search every section at once
             if (cmd === 'find' || cmd.startsWith('find ')) {
                 await findAcross(command.substring(4));
-                endTurn();
                 return;
             }
 
             // abstract: a paper's published abstract, in full
             if (cmd === 'abstract' || cmd.startsWith('abstract ')) {
                 await showAbstract(command.substring(8).trim());
-                endTurn();
                 return;
             }
 
             // demo: replay a featured project's run, same scripts as the site's cards
             if (cmd === 'demo' || cmd.startsWith('demo ')) {
                 await playDemo(command.substring(4).trim());
-                endTurn();
                 return;
             }
 
             // which: a command's path, or where a skill was used
             if (cmd === 'which' || cmd.startsWith('which ')) {
                 await runWhich(command.substring(5).trim());
-                endTurn();
                 return;
             }
 
             // The site's live features (see LIVE COMMANDS)
             if (LIVE_COMMANDS.includes(cmd.split(/\s+/)[0])) {
                 await runLive(command);
-                endTurn();
                 return;
             }
 
             // Everyday Unix commands (see UNIX COMMANDS)
             if (UNIX_COMMANDS.includes(cmd.split(/\s+/)[0])) {
                 await runUnix(command);
-                endTurn();
                 return;
             }
 
             // ping: simulated, nothing leaves the browser
             if (cmd === 'ping' || cmd.startsWith('ping ')) {
                 await pingHost(command.substring(4));
-                endTurn();
                 return;
             }
 
             // alias / unalias
             if (cmd === 'alias' || cmd.startsWith('alias ')) {
                 await manageAlias(command.substring(5).trim());
-                endTurn();
                 return;
             }
             if (cmd === 'unalias' || cmd.startsWith('unalias ')) {
                 await removeAlias(command.substring(7).trim());
-                endTurn();
                 return;
             }
 
@@ -5490,35 +5462,30 @@
             // below and still opens the PDF.
             if (cmd === 'resume --plain' || cmd === 'resume -p') {
                 await plainResume();
-                endTurn();
                 return;
             }
 
             // Handle man before the switch (takes an argument)
             if (cmd === 'man' || cmd.startsWith('man ')) {
                 await showManual(command.substring(3).trim().toLowerCase());
-                endTurn();
                 return;
             }
 
             // Handle ssh before the switch (takes an argument)
             if (cmd === 'ssh' || cmd.startsWith('ssh ')) {
                 await runSsh(command.substring(3).trim());
-                endTurn();
                 return;
             }
 
             // Handle jettison before the switch (guestbook moderation)
             if (cmd === 'jettison' || cmd.startsWith('jettison ')) {
                 await jettison(command.substring(8).trim());
-                endTurn();
                 return;
             }
 
             // Handle sign before the switch (takes the rest of the line verbatim)
             if (cmd === 'sign' || cmd.startsWith('sign ')) {
                 await signGuestbook(command.substring(4).trim());
-                endTurn();
                 return;
             }
 
@@ -5555,7 +5522,6 @@
                         await typeLine("Psst... did you mean 'cat' without args? That one actually meows. 🐱", 5);
                     }
                 }
-                endTurn();
                 return;
             }
 
@@ -5592,7 +5558,6 @@
                     await typeRaw(`<span class="error-text">cd: ${escapeHtml(target)}: No such file or directory</span>`);
                     await typeRaw(`<span class="error-text">You're stuck here. Might as well type 'help'. 😏</span>`);
                 }
-                endTurn();
                 return;
             }
 
@@ -5671,7 +5636,6 @@
                         await typeRaw(`<span class="error-text">${randomTaunt(isDir)}</span>`);
                     }
                 }
-                endTurn();
                 return;
             }
 
@@ -5689,7 +5653,6 @@
                     await typeRaw(`<span class="error-text">mkdir: cannot create directory '${escapeHtml(dirname)}': Read-only file system</span>`);
                     await typeRaw(`<span class="error-text">This terminal is a museum, not a workshop. Look, don't touch. 🏛️</span>`);
                 }
-                endTurn();
                 return;
             }
 
@@ -5701,7 +5664,6 @@
                     const sudoCmd = command.substring(5).trim();
                     await typeRaw(`<span class="error-text">Nice try running '${escapeHtml(sudoCmd)}' with elevated privileges.</span>`);
                 }
-                endTurn();
                 return;
             }
 
@@ -5724,7 +5686,6 @@
                     SoundFX.error();
                     await typeRaw(`<span class="error-text">ls: cannot access '${escapeHtml(lsTarget)}': No such file or directory</span>`);
                 }
-                endTurn();
                 return;
             }
 
@@ -5736,7 +5697,6 @@
                 await new Promise(r => setTimeout(r, 1000));
                 SoundFX.funny();
                 await typeLine("Just kidding. I don't want you to get stuck here forever. 😵‍💫", 10);
-                endTurn();
                 return;
             }
 
@@ -5757,7 +5717,6 @@
                     SoundFX.error();
                     await typeRaw(`<span class="error-text">theme: '${escapeHtml(arg)}' isn't a valid colour. Try a preset (${names.join(', ')}) or any CSS colour like 'tomato' or '#ff6600'.</span>`);
                 }
-                endTurn();
                 return;
             }
 
@@ -5852,7 +5811,6 @@
                     SoundFX.error();
                     await typeRaw(`<span class="error-text">play: '${escapeHtml(arg)}' is not an available game. Try: ${Object.keys(games).join(', ')}.</span>`);
                 }
-                endTurn();
                 return;
             }
 
@@ -6206,7 +6164,6 @@
                         }
                     }
             }
-            endTurn();
         }
 
         window.runCommandFromClick = (command) => runCommand(command);
@@ -6251,28 +6208,23 @@
             if (!DESK) {
                 SoundFX.error();
                 await typeRaw('<span class="highlight-dim">No desk here. Open the terminal on a bigger screen and you will find one, with USB drives.</span>');
-                endTurn();
                 return;
             }
             if (cmd === 'fullscreen') {
                 deskSay('fullscreen');
                 await typeRaw('<span class="highlight-dim">Toggling full screen. Run fullscreen again, or press the button in the corner, to go back.</span>');
-                endTurn();
                 return;
             }
             if (cmd === 'duck' || cmd === 'quack') {
                 await rubberDuck();
-                endTurn();
                 return;
             }
             if (['selfie', 'camera', 'webcam', 'photo', 'cheese'].includes(cmd)) {
                 await deskSelfie();
-                endTurn();
                 return;
             }
             if (cmd === 'desk') {
                 await deskHelp();
-                endTurn();
                 return;
             }
             if (cmd === 'refill') {
@@ -6283,13 +6235,11 @@
                 await typeRaw('<span class="highlight-dim">pouring...</span>');
                 await pause(2000);
                 await typeLine('Poured. A fresh cup on the desk, and careful, it is hot.', 14);
-                endTurn();
                 return;
             }
             if (cmd === 'airdrop' || cmd.startsWith('airdrop ')) {
-                // Things sent from the phone; most open with the terminal's own
-                // commands, which end the turn themselves
-                if (await deskAirdrop(cmd.replace(/^airdrop\s*/, '').trim())) endTurn();
+                // Things sent from the phone; most open with the terminal's own commands
+                await deskAirdrop(cmd.replace(/^airdrop\s*/, '').trim());
                 return;
             }
             if (cmd.startsWith('eject')) {
@@ -6312,12 +6262,10 @@
                         }
                     }
                 }
-                endTurn();
                 return;
             }
             if (/^(ls|cd)\s+\/volumes\/?$/.test(cmd)) {
                 await typeRaw(mounted.size ? [...mounted].map((l) => `<span style="color:var(--term-accent);font-weight:700">${escapeHtml(l)}</span>`).join('  ') : '<span class="highlight-dim">/Volumes is empty. Plug in a drive from the stand on the desk.</span>');
-                endTurn();
                 return;
             }
             // mount LABEL, or ls/cd /Volumes/LABEL
@@ -6331,25 +6279,21 @@
                     SoundFX.error();
                     await typeRaw(`<span class="error-text">${verb}: /Volumes/${escapeHtml(label)}: No such file or directory</span>`);
                 }
-                endTurn();
                 return;
             }
             if (!label) {
                 SoundFX.error();
                 await typeRaw('<span class="error-text">mount: which drive?</span> Usage: mount &lt;drive&gt;, once it is plugged in on the desk.');
-                endTurn();
                 return;
             }
             if (!vol || !connected.has(label)) {
                 SoundFX.error();
                 await typeRaw(`<span class="error-text">mount: no drive named ${escapeHtml(label)} is plugged in.</span>`);
                 await typeRaw('<span class="highlight-dim">Plug one in from the stand on the desk (or connect the Time Capsule), and it mounts itself.</span>');
-                endTurn();
                 return;
             }
             if (mounted.has(label)) {
                 await typeRaw(`<span class="highlight-dim">${escapeHtml(label)} is already mounted at /Volumes/${escapeHtml(label)}.</span>`);
-                endTurn();
                 return;
             }
             SoundFX.dataBurst();
@@ -6359,7 +6303,6 @@
             await typeRaw(vol.files.map((f) => `  ${escapeHtml(f)}`).join('\n'));
             if (label === 'SIGNME') {
                 await typeRaw('This drive is for you. Sign the guestbook with <span class="highlight-value">sign &lt;your name&gt;: &lt;message&gt;</span>, and it joins the signals over the ground station on the main page.');
-                endTurn();
                 inputLine.value = 'sign ';
                 return;
             }
@@ -6371,7 +6314,6 @@
                 await typeRaw(`  <span class="highlight-date">${'next'.padEnd(9)}</span> <span class="highlight-dim">░░░░░░░░ writing...</span>`);
                 await typeRaw('<span style="color:var(--term-accent)">cat coffee.log</span>');
                 await typeRaw('  cups since 2022 ......... not enough disk space to count');
-                endTurn();
                 return;
             }
             if (label === 'ALIEN') {
@@ -6392,7 +6334,6 @@
                     'FIND ALL FIVE, THEN TRY ↑ ↑ ↓ ↓ ← → ← → B A.',
                     'DO NOT TELL THE MOTHERSHIP.',
                 ]) await typeLine(line, 18);
-                endTurn();
                 return;
             }
             await executeCommand(vol.open);
@@ -6505,8 +6446,7 @@
             await typeRaw('<span class="highlight-dim">Only on this screen, and gone when you run clear. Run selfie again for another.</span>');
         }
 
-        // AirDrop, from the phone on the desk to this screen. Returns true when
-        // the caller should end the turn; false when a command it ran has
+        // AirDrop, from the phone on the desk to this screen
         const AIRDROP = {
             postcard: 'howrah-bridge.txt',
             wallpaper: 'wallpaper.theme',
@@ -6518,7 +6458,7 @@
             const file = AIRDROP[what];
             if (!file) {
                 await typeRaw('<span class="highlight-dim">AirDrop lives on the phone: open its AirDrop app and tap something to send it here.</span>');
-                return true;
+                return;
             }
             SoundFX.successChime();
             await typeRaw(`<span style="color:#38bdf8">📥 AirDrop from Miit's iPhone</span> <span class="highlight-value">${escapeHtml(file)}</span> <span class="highlight-dim">· accepted</span>`);
@@ -6535,7 +6475,7 @@
                 await typeRaw(`<pre style="margin:4px 0;color:var(--term-primary)">${escapeHtml(art)}</pre>`);
                 const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }).format(new Date());
                 await typeLine(`Greetings from Kolkata, where it is ${time}. Wish you were here. · Miit`, 14);
-                return true;
+                return;
             }
             if (what === 'wallpaper') {
                 // the next of the terminal's themes after the one it has now
@@ -6543,23 +6483,19 @@
                 const names = Object.keys(THEMES);
                 const at = names.findIndex((n) => THEMES[n].primary.toLowerCase() === now);
                 await executeCommand(`theme ${names[(at + 1) % names.length]}`);
-                return false;
+                return;
             }
             if (what === 'note') {
                 const notes = ['Drink some water.', 'Commit your work.', 'Stretch. You have been sitting a while.', 'Reply to that email.', 'It is probably a caching issue.'];
                 await executeCommand(`cowsay ${notes[Math.floor(Math.random() * notes.length)]}`);
-                return false;
+                return;
             }
             if (what === 'memo') {
                 await typeRaw('<span class="highlight-dim">🎙️ Voice memo · 0:04 · playing</span>');
                 await typeLine('Transcript: "hmm hmm hmmm, hm hmmm..." (no one\'s voice: your browser synthesised this tune just now)', 18);
-                return true;
+                return;
             }
-            if (what === 'snake') {
-                await executeCommand('play snake');
-                return false;
-            }
-            return true;
+            if (what === 'snake') await executeCommand('play snake');
         }
 
         // What the desk adds, since help lists the terminal's own commands
