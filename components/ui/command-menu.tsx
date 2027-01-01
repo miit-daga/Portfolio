@@ -119,9 +119,9 @@ function jumpThen(hash: string, selector: string, then?: (el: HTMLElement) => vo
     }, 900);
 }
 
-export function CommandMenu({ defaultOpen = false }: { defaultOpen?: boolean }) {
-    // defaultOpen: the lazy loader mounts this on the first Cmd+K, already open
-    const [open, setOpen] = React.useState(defaultOpen);
+export function CommandMenu() {
+    // (the lazy loader mounts this on the first Cmd+K, already open)
+    const [open, setOpen] = React.useState(true);
     const [query, setQuery] = React.useState("");
     const [selectedRow, setSelectedRow] = React.useState("");
     const reduceMotion = useReducedMotion();

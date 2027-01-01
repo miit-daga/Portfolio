@@ -1,32 +1,33 @@
 "use client";
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useState, type ComponentType } from "react";
 
 // The command palette (cmdk + Radix dialog, ~64 KB) is only ever opened with
 // Cmd/Ctrl+K, so it stays out of the first download. Its chunk is fetched a few
 // seconds after the page has loaded (or as soon as Cmd or Ctrl goes down), and
 // the first Cmd+K mounts it already open; from then on it listens for the
 // shortcut itself. Phones and tablets, with no such keys, don't fetch it ahead.
-const CommandMenu = dynamic(() => import("./command-menu").then((m) => m.CommandMenu), { ssr: false });
-const warm = () => void import("./command-menu").catch(() => {});
+// A fetch that fails (offline, say) leaves the page as it is: not next/dynamic,
+// which would throw it at the whole page.
+const load = () => import("./command-menu").then((m) => m.CommandMenu);
+const warm = () => void load().catch(() => {});
 const WARM_AFTER = 3000;
 
 export function CommandMenuLoader() {
-    const [mounted, setMounted] = useState(false);
+    const [Menu, setMenu] = useState<ComponentType | null>(null);
 
     useEffect(() => {
-        if (mounted) return;
+        if (Menu) return;
         const onKey = (e: KeyboardEvent) => {
             // (the modifier comes down just before the K: a head start)
             if (e.key === "Meta" || e.key === "Control") warm();
             if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
-                setMounted(true);
+                load().then((m) => setMenu(() => m)).catch(() => {});
             }
         };
         document.addEventListener("keydown", onKey);
         return () => document.removeEventListener("keydown", onKey);
-    }, [mounted]);
+    }, [Menu]);
 
     // Warm the chunk so the first Cmd+K opens without a wait
     useEffect(() => {
@@ -44,5 +45,5 @@ export function CommandMenuLoader() {
         };
     }, []);
 
-    return mounted ? <CommandMenu defaultOpen /> : null;
+    return Menu ? <Menu /> : null;
 }
