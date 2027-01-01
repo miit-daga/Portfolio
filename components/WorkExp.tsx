@@ -91,7 +91,14 @@ const ExperienceCard = ({
     <motion.div
       ref={ref}
       role="button"
+      tabIndex={0}
+      aria-expanded={isOpen}
       onClick={() => setIsOpen(!isOpen)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault(); // (Space would scroll the page)
+        setIsOpen(!isOpen);
+      }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
