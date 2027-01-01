@@ -132,7 +132,7 @@ export function InsideADot() {
                                 <h2 data-name className={NAME}>{s.name}</h2>
                                 <p className={SAYS}>{s.says}</p>
                                 {i === 0 ? <Mixer colour={colour} onMix={mix} /> : s.name !== "Nothing" && <p className="mt-3 max-w-md text-[15px] leading-snug text-sky-100">If the dot were as wide as India, this would be {asIndia(s.wide, dot)} across.</p>}
-                                {i === stops.length - 2 && <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className={MAIN}>Back out</button>}
+                                {i === stops.length - 2 && <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: isCalm() ? "auto" : "smooth" })} className={MAIN}>Back out</button>}
                             </Card>
                         ))}
                     </ol>
