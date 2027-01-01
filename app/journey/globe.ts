@@ -99,7 +99,6 @@ export function makeGlobe(box: HTMLElement) {
         return s;
     };
     return {
-        ready: () => earth.ready() && stars,
         mark(s: Spot, colour: number) {
             spark(colour, 0.055).position.copy(at(onGlobe(s, 0.004)));
             change();
