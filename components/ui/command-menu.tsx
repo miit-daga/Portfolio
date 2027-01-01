@@ -407,7 +407,8 @@ export function CommandMenu() {
                                             <Command.Separator className="my-2 h-px bg-white/10" />
 
                                             <Command.Group heading="Easter eggs">
-                                                {home && (
+                                                {/* (he doesn't come with motion turned down, or with data saving on) */}
+                                                {home && !reduceMotion && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData && (
                                                     <Item value="summon the alien visitor" icon={<IconAlien />} hint="catch him and he pays you a shard" onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent("alien-summon")))}>
                                                         Summon the alien
                                                     </Item>
