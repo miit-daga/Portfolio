@@ -3,9 +3,9 @@ import { decoded } from '@/lib/visitor-place';
 
 // Visitor geolocation for the Contact signal globe, read from the headers
 // Vercel attaches to every request after IP-geolocating it at the edge. No
-// third-party service involved and only coordinates reach the client. The
-// headers don't exist on localhost, so the globe falls back to its
-// timezone-based estimate there.
+// third-party service involved, and only the coordinates and the city's name
+// reach the client. The headers don't exist on localhost, so the globe falls
+// back to its timezone-based estimate there.
 export const dynamic = 'force-dynamic';
 
 // Several parts of the page ask, so the visitor's own browser keeps the answer
