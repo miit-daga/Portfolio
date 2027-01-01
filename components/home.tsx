@@ -105,7 +105,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   // The page content is far taller than the screen, so the implosion must pivot
   // around the CURRENT viewport centre, not the element's geometric centre.
   const [implodeOrigin, setImplodeOrigin] = useState("50% 50%");
-  // Mirror for the konami listener (registered once) to check the live value
+  // Mirror for the konami listener, which must not see a stale value
   const showEnterScreenRef = useRef(showEnterScreen);
   showEnterScreenRef.current = showEnterScreen;
 
