@@ -83,6 +83,7 @@ export function DiskArt({ disk, name, size }: { disk: DiskDef; name?: string | n
 
 export function Drive({
     inserted,
+    name,
     insertKey,
     busy,
     onEject,
@@ -91,6 +92,8 @@ export function Drive({
     embedded = false,
 }: {
     inserted: DiskDef | null;
+    /** What the visitor wrote on the blank one */
+    name: string | null;
     insertKey: number;
     busy: boolean;
     onEject: () => void;
@@ -112,7 +115,7 @@ export function Drive({
                         animate={{ y: 62 }}
                         transition={{ duration: 0.28, ease: "easeIn" }}
                     >
-                        <DiskArt disk={inserted} size={50} />
+                        <DiskArt disk={inserted} name={name} size={50} />
                     </motion.div>
                 )}
             </div>

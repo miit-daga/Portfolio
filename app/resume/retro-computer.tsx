@@ -506,7 +506,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                 <div className="mt-2.5 flex items-center gap-3 sm:mt-4 sm:gap-5">
                     {/* Wide screens: drive A:, built into the front */}
                     <div className="hidden lg:block">
-                        <Drive inserted={DISKS.find((d) => d.id === floppy) ?? null} insertKey={insertKey} busy={floppyBusy} onEject={ejectDisk} driveRef={driveRef} embedded />
+                        <Drive inserted={DISKS.find((d) => d.id === floppy) ?? null} name={floppyLabel} insertKey={insertKey} busy={floppyBusy} onEject={ejectDisk} driveRef={driveRef} embedded />
                     </div>
                     <div
                         aria-hidden
@@ -604,7 +604,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
 
             {/* Narrower screens: the drive and a row of disks under the monitor */}
             <div className="mt-3 flex w-full items-end gap-3 lg:hidden">
-                <Drive inserted={DISKS.find((d) => d.id === floppy) ?? null} insertKey={insertKey} busy={floppyBusy} onEject={ejectDisk} driveRef={driveRefSmall} compact />
+                <Drive inserted={DISKS.find((d) => d.id === floppy) ?? null} name={floppyLabel} insertKey={insertKey} busy={floppyBusy} onEject={ejectDisk} driveRef={driveRefSmall} compact />
                 <DiskShelf inserted={floppy} name={floppyLabel} onInsert={insertDisk} driveRef={driveRefSmall} layout="row" />
             </div>
 

@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import type { Phosphor } from "./pdf-screen";
 import { playModem, playPostBeep } from "./crt-sound";
 import { trackEvent } from "@/lib/track";
+import { LABEL_KEY } from "./floppy";
+import { store } from "./storage";
 
 // The resume computer's operating system: MIIT-DOS (retro-computer.tsx).
 //   DosBoot    power-on self test, memory count, drives, then C:\> RESUME.EXE
@@ -353,7 +355,7 @@ export function DosPrompt({
                     blank: ["SIGN     EXE       9,216"],
                     alien: ["?????    EXE      66,666", "MOTHERSH IP  [ACCESS DENIED]"],
                 };
-                say(` Volume in drive A is ${floppy === "alien" ? "UNKNOWN" : floppy === "blank" ? "SIGN ME" : floppy.toUpperCase()}`, " Directory of A:\\", "", ...(files[floppy] ?? []), "", "Type A: to run it.");
+                say(` Volume in drive A is ${floppy === "alien" ? "UNKNOWN" : floppy === "blank" ? (store.get(LABEL_KEY)?.toUpperCase().slice(0, 11) ?? "SIGN ME") : floppy.toUpperCase()}`, " Directory of A:\\", "", ...(files[floppy] ?? []), "", "Type A: to run it.");
             }
         } else if (cmd === "a:") {
             if (!floppy) out.push({ text: "Not ready reading drive A", kind: "err" }, { text: "(Drag a disk from the box into the drive.)" });
