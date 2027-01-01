@@ -138,7 +138,7 @@ function buildLines(root: THREE.Group) {
         all.push(t);
         return t;
     };
-    const ring = (r: number, colour: number): P3[] | void => {
+    const ring = (r: number, colour: number) => {
         const t = line("earth", Array.from({ length: 181 }, (_, i): P3 => [Math.cos((i / 90) * Math.PI) * r, Math.sin((i / 90) * Math.PI) * r, 0]), { colour, width: 1 });
         t.show(0, 0, 1, 0.3);
     };
