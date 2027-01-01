@@ -4373,11 +4373,10 @@
 
         // A Drive /view link opens the viewer. The download endpoint sends
         // Content-Disposition: attachment, so the browser saves the file and
-        // never leaves the page. Returns null if the link is not a Drive file,
-        // in which case the caller falls back to opening a tab.
+        // never leaves the page. The link has to be a Drive file's.
         function driveDownloadUrl(url) {
-            const m = /\/file\/d\/([A-Za-z0-9_-]+)/.exec(url || '');
-            return m ? `https://drive.usercontent.google.com/download?id=${m[1]}&export=download` : null;
+            const [, id] = /\/file\/d\/([A-Za-z0-9_-]+)/.exec(url);
+            return `https://drive.usercontent.google.com/download?id=${id}&export=download`;
         }
 
         // Anchor click, not window.open: the response carries
@@ -4416,17 +4415,12 @@
                 await scpProgress('resume.pdf', 157); // real size of the PDF Drive serves
                 SoundFX.successChime();
                 const direct = driveDownloadUrl(MOCK_DATA.resumeUrl);
-                if (direct) {
-                    triggerDownload(direct, 'miit-daga-resume.pdf');
-                    await typeLine('Transfer complete. Saved as Resume-Miit_Daga.pdf.', 10);
-                } else {
-                    window.open(MOCK_DATA.resumeUrl, '_blank', 'noopener');
-                    await typeLine('Transfer complete. Opening resume.pdf...', 10);
-                }
+                triggerDownload(direct, 'miit-daga-resume.pdf');
+                await typeLine('Transfer complete. Saved as Resume-Miit_Daga.pdf.', 10);
                 // A programmatic download can still be refused by the browser.
                 await typeRaw(
                     `<span class="highlight-dim">Nothing saved? ` +
-                    `<a href="${direct || MOCK_DATA.resumeUrl}" download="miit-daga-resume.pdf" class="nav-link">Download</a>` +
+                    `<a href="${direct}" download="miit-daga-resume.pdf" class="nav-link">Download</a>` +
                     ` &nbsp;&middot;&nbsp; ` +
                     `<a href="${MOCK_DATA.resumeUrl}" target="_blank" rel="noopener noreferrer" class="nav-link">View in browser</a></span>`
                 );
