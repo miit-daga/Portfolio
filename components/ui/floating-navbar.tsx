@@ -587,6 +587,8 @@ export const FloatingNav = ({
         <MagneticWrapper strength={0.2}>
           <Link
             href={RESUME_PAGE}
+            // (it opens in a new tab, which loads the page itself: nothing fetched here is used)
+            prefetch={false}
             target="_blank"
             rel="noopener noreferrer"
             onMouseEnter={() => setPreview("resume")}
@@ -750,6 +752,7 @@ export const FloatingNav = ({
                 >
                   <Link
                     href={RESUME_PAGE}
+                    prefetch={false}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={toggleMenu}
