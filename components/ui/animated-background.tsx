@@ -473,10 +473,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
     }
     window.addEventListener("scroll", handleHeroScroll, { passive: true })
 
-    ctx.imageSmoothingEnabled = true
-    bgCtx.imageSmoothingEnabled = true
-    sCtx.imageSmoothingEnabled = true
-
     // --- Configuration ---
     const MAX_ACTIVE_TWINKLERS = 15
     const TWINKLE_INTERVAL = 250
@@ -892,8 +888,6 @@ export const AnimatedBackground = ({ children, className, isImploding = false }:
       const centerX = canvas.width / 2
       const centerY = canvas.height / 2
       ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.globalCompositeOperation = "source-over"
-      ctx.globalAlpha = 1
 
       // 3. Twinkling (Only in Normal Mode)
       if (!isImploding) {
