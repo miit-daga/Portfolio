@@ -41,7 +41,7 @@ NOTES (each line starts with its section tag):
 ${KNOWLEDGE}`;
 
 type Turn = { q: string; a: string };
-type Reply = { answer: string; sections: { id: SectionId; label: string; href: string }[]; via: string; cached?: boolean };
+type Reply = { answer: string; sections: { id: SectionId; label: string; href: string }[]; via: string };
 
 const clean = (s: unknown, n: number) =>
     typeof s === "string"
@@ -179,7 +179,7 @@ export async function POST(req: Request) {
     if (cacheKey) {
         try {
             const [hit] = await getMany([cacheKey]);
-            if (hit) return NextResponse.json({ ...(JSON.parse(hit) as Reply), cached: true });
+            if (hit) return NextResponse.json(JSON.parse(hit) as Reply);
         } catch {
             /* ignore */
         }
