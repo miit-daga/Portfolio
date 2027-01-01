@@ -5,6 +5,7 @@ import { arrivingScript } from "@/lib/arriving";
 import { CloseButton } from "../resume/close-button";
 import { MusicButton } from "./music-button";
 import { Arcade } from "./arcade";
+import { starField } from "@/lib/seeded";
 
 // (made once, with the site: a challenge link, ?c=, is sent to linked/page.tsx instead,
 // which names the friend's course, by a rewrite in next.config.mjs)
@@ -28,14 +29,7 @@ export const metadata: Metadata = {
 };
 
 // A fixed sky, the same on the server and in the browser
-const STARS = (() => {
-    let seed = 20260924;
-    const rand = () => {
-        seed = (seed * 1664525 + 1013904223) % 4294967296;
-        return seed / 4294967296;
-    };
-    return Array.from({ length: 90 }, () => ({ x: rand() * 100, y: rand() * 100, s: rand() < 0.12 ? 2 : 1, o: 0.25 + rand() * 0.6 }));
-})();
+const STARS = starField(20260924, 90, 0.12, 0.25);
 
 export default function ArcadePage() {
     return (

@@ -29,6 +29,7 @@ import {
     wakeAudio,
     stopMusic,
 } from "./desk-sound";
+import { starField } from "@/lib/seeded";
 
 // The terminal on a desk in orbit, for large screens (terminal.html sends them
 // here). The terminal itself is public/terminal.html, untouched in how it
@@ -94,11 +95,7 @@ const STICKS: Stick[] = [
 
 
 // Stars behind, the same on the server and in the browser
-const STARS = (() => {
-    let seed = 1440900;
-    const r = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
-    return Array.from({ length: 140 }, () => ({ x: r() * 100, y: r() * 100, s: r() < 0.1 ? 2 : 1, o: 0.2 + r() * 0.6 }));
-})();
+const STARS = starField(1440900, 140, 0.1, 0.2);
 
 export function Desk() {
     const [big, setBig] = useState<boolean | null>(null);
