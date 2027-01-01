@@ -577,7 +577,9 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
       // in the solar system view, its real map, turning (faded in over the drawn one as it arrives)
       // (painted at its size in the view, or finer when zoomed in, in steps, so not at every size)
       const base = sunCentre(c.canvas.width, c.canvas.height).r
-      if (skyE > 0) solar.drawSun(c, x, y, r, performance.now(), skyE, skyE >= 1 && r > base * 1.05 ? Math.min(360, Math.ceil(r / 40) * 40) : base)
+      const mapped = skyE > 0 && solar.drawSun(c, x, y, r, performance.now(), skyE, skyE >= 1 && r > base * 1.05 ? Math.min(360, Math.ceil(r / 40) * 40) : base)
+      // (the drawn one stays until there is a map)
+      if (skyE >= 1 && !mapped) c.drawImage(sunDisc, x - r, y - r, r * 2, r * 2)
       // and a bright rim of light just inside the limb, where it glows
       c.globalCompositeOperation = "lighter"
       c.globalAlpha = 1
