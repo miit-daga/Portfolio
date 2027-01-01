@@ -1,12 +1,10 @@
+import { program } from "@/app/eclipse/gl";
 import { THROUGH, below, conditions, kmAt, type Stop } from "@/lib/dig";
 
 // The shaft, looking down it (WebGL): walls of real rock, photographed (Poly Haven, CC0),
 // lit by a lamp from above and, where it's hot enough, by their own glow, the colour rock
 // or iron of that heat gives off; then liquid iron, solid iron, and all of it again. What's
 // at every depth is written on a strip (`strip`), which the shader reads down the shaft.
-
-const VERTEX = `#version 300 es
-in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 
 const FRAGMENT = `#version 300 es
 precision highp float;
@@ -203,29 +201,6 @@ function writeStrip(stops: Stop[], sea: boolean) {
 
 const PHOTOS: [name: string, file: string, grey: number][] = [["soil", "soil", 90], ["strata", "strata", 90], ["stone", "stone", 70], ["mantle", "mantle", 40], ["high", "heights-a", 128], ["high2", "heights-b", 128]];
 
-function program(gl: WebGL2RenderingContext) {
-    const p = gl.createProgram() as WebGLProgram | null;
-    if (!p) return null;
-    for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-        const s = gl.createShader(kind);
-        if (!s) return null;
-        gl.shaderSource(s, text);
-        gl.compileShader(s);
-        gl.attachShader(p, s);
-    }
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-        console.error("the shaft's shader:", gl.getProgramInfoLog(p));
-        return null;
-    }
-    gl.useProgram(p);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(gl.getAttribLocation(p, "p"), 2, gl.FLOAT, false, 0, 0);
-    return p;
-}
-
 /** A photo on a texture, plain grey till it's in. */
 function photo(gl: WebGL2RenderingContext, unit: number, file: string, grey: number, onCome: () => void) {
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -252,7 +227,7 @@ export type Seen = { u: number; seconds: number; /** where the lamp is held, in 
 /** Null where the browser can't draw it. */
 export function makeShaft(canvas: HTMLCanvasElement, onCome: () => void) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
-    const p = gl && program(gl);
+    const p = gl && program(gl, FRAGMENT, "the shaft's shader");
     if (!gl || !p) return null;
     PHOTOS.forEach(([name, file, grey], i) => {
         photo(gl, i + 1, file, grey, onCome);
