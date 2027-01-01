@@ -215,7 +215,10 @@ function Machine({ head }: { head: ReactNode }) {
                     <div className="h-[116vw] max-h-[560px] min-h-0 lg:h-auto lg:max-h-none lg:flex-1">
                         <Stage b={b} visitors={visitors} seen={state} onFlip={flip} />
                     </div>
-                    {shift.state === "off" ? <HandsOn b={b} visitors={visitors} usual={busy} onTurn={look} onCall={shift.start} /> : <ShiftPanel shift={shift} button={PLAIN} />}
+                    {shift.state === "off" ? <HandsOn b={b} visitors={visitors} usual={busy} onTurn={() => {
+                        setTried("");
+                        look();
+                    }} onCall={shift.start} /> : <ShiftPanel shift={shift} button={PLAIN} />}
                     <Minute b={b} />
                 </div>
                 <div data-enter className="mt-6">
@@ -224,7 +227,13 @@ function Machine({ head }: { head: ReactNode }) {
                         {lines.length ? lines.map((l, i) => <LineOf key={l.id} line={l} first={!i} />) : <li className="border-l-2 border-teal-300/70 pl-3 text-[15px] leading-snug text-neutral-300">Everything&apos;s on, and everyone&apos;s being answered.</li>}
                     </ul>
                 </div>
-                <Controls off={shift.state === "on"} busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p]) && !state.slow} tried={tried} onTry={attempt} onCome={come} onGuard={guard} />
+                <Controls off={shift.state === "on"} busy={busy} safety={safety} whole={PARTS.every((p) => state.up[p]) && !state.slow} tried={tried} onTry={attempt} onCome={(n) => {
+                    setTried("");
+                    come(n);
+                }} onGuard={(s) => {
+                    setTried("");
+                    guard(s);
+                }} />
             </div>
         </div>
     );
