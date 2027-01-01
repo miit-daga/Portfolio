@@ -1,22 +1,6 @@
-import { FaGithub, FaLinkedin, FaEnvelope } from 'react-icons/fa';
+import { FaGithub, FaLinkedin } from 'react-icons/fa';
 import { BsFileEarmarkPerson } from 'react-icons/bs';
 import type { IconType } from 'react-icons';
-
-export const navlinks = [
-    {
-        name: 'Home',
-        url: '/'
-    },
-    {
-        name: 'Projects',
-        url: '/projects'
-    },
-    {
-        name: 'Publications',
-        url: '/publications'
-    },
-
-]
 
 export const socials: {
     name: string;
