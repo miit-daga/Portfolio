@@ -18,7 +18,7 @@ export const lengthOf = (v: Visit) => `${v.long} ${v.long === 1 ? "minute" : "mi
 
 // ---- the vinyl -----------------------------------------------------------------------
 
-export const LABEL = 0.34; // the label's radius, as a share of the disc's
+const LABEL = 0.34; // the label's radius, as a share of the disc's
 const GROOVES = [0.965, LABEL + 0.055];
 
 export function drawDisc(g: G, size: number, v: Visit, f: Fonts) {
