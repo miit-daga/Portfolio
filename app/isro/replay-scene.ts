@@ -6,7 +6,7 @@ import { renderSunDisc } from "@/lib/sun-disc";
 import { freeKit, materials, pointOfLight } from "./craft-parts";
 import { buildAditya, buildMangalyaan, buildModule } from "./crafts";
 import { buildLanding, buildSun } from "./landing-scene";
-import { MOON_DIST, RADIUS, type Mission, type Scene } from "./missions";
+import { MOON_DIST, RADIUS, type Mission, type Scene, type Step } from "./missions";
 import { buildMoon } from "./moon";
 import { CROSSING, earlier, EARTH_OUT, MARS_OUT, middleOf, tallness, wayOf, type Now, type P3, type Way } from "./replay-ways";
 import { buildTrail, type Trail } from "./trail";
@@ -247,6 +247,9 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
         draw();
     };
     const lights = [halo, flare, craft, carrier];
+    // the module's way round is worked out once, not at every frame
+    const ways = new WeakMap<Step, Way>();
+    const wayRound = (s: Step) => ways.get(s) ?? ways.set(s, wayOf(s)!).get(s)!;
 
     const drawMap = (v: View, now: Now, r: Rect) => {
         const stands = STANDS.includes(v.scene);
@@ -273,7 +276,7 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
         const parted = v.mission.steps.findIndex((s) => s.kind === "separate");
         carrier.visible = parted >= 0 && v.si >= parted && v.scene === "moon";
         if (carrier.visible) {
-            const w = wayOf(v.mission.steps[parted])!;
+            const w = wayRound(v.mission.steps[parted]);
             carrier.position.copy(root.localToWorld(V(onto(v.scene, w.now(v.si === parted ? v.t + Math.min(0.35, v.t * 0.08) : v.t + 4).at))));
         }
         renderer.toneMappingExposure = v.scene === "moon" ? 0.85 : 1;
