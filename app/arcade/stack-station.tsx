@@ -959,6 +959,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
             if (!moving || pause.held()) return;
             // when, to the millisecond (the same rounding the server replays with)
             const t = roundTime(clock() - moving.since);
+            if (t < 0.05) return; // (a bounced click or a second finger: the server refuses one)
             drops.push(t);
             station.remove(moving.group);
             disposeGroup(moving.group);
