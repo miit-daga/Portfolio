@@ -1623,7 +1623,8 @@ function HomeCard({
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
                                     key={`${date}-${t.x}-${t.y}`}
-                                    src={`${GIBS}/${date}/GoogleMapsCompatible_Level9/${TILE_Z}/${t.y}/${t.x}.jpg`}
+                                    // (x goes round the world: past 180° it starts again)
+                                    src={`${GIBS}/${date}/GoogleMapsCompatible_Level9/${TILE_Z}/${t.y}/${(t.x + 2 ** TILE_Z) % 2 ** TILE_Z}.jpg`}
                                     alt=""
                                     // A pixel of overlap hides the seams scaling leaves between tiles
                                     width={257}
