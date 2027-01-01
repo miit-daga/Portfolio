@@ -85,12 +85,15 @@ export function Starfield({ phosphor }: { phosphor: Phosphor }) {
 // it, line by line, for `seconds`, then calls onDone
 export function Printer({ printing, seconds, onDone }: { printing: number; seconds: number; onDone: () => void }) {
     const [active, setActive] = useState(false);
+    const putAway = useRef(0);
     useEffect(() => {
         if (!printing) return;
+        // (the last sheet's timer must not hide this one)
+        window.clearTimeout(putAway.current);
         setActive(true);
         const id = window.setTimeout(() => {
             onDone();
-            window.setTimeout(() => setActive(false), 900);
+            putAway.current = window.setTimeout(() => setActive(false), 900);
         }, seconds * 1000);
         return () => window.clearTimeout(id);
         // eslint-disable-next-line react-hooks/exhaustive-deps
