@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { isMonth, pack, thin, type Line, type Point, type Sheet } from "@/lib/drawing";
+import { isMonth, monthOf, pack, thin, type Line, type Point, type Sheet } from "@/lib/drawing";
 import { newId } from "@/lib/light-mail";
 
 // The sheet as the server has it (app/api/drawing), adding a line to it, and the one
@@ -60,9 +60,11 @@ export function useDrawing() {
         if (!line) return error ?? "It couldn't be added.";
         keepMine(line);
         setMine(line);
-        setSheet((s) => s && { ...s, lines: [...s.lines.filter((l) => l.id !== line.id), line] });
+        // (drawn as the month turned, it's on the new sheet)
+        if (sheet && monthOf(line.at) !== sheet.month) await load();
+        else setSheet((s) => s && { ...s, lines: [...s.lines.filter((l) => l.id !== line.id), line] });
         return null;
-    }, []);
+    }, [sheet, load]);
     const takeOut = useCallback(async (id: string, key: string) => {
         const { error } = await ask("DELETE", { id, key, month: sheet?.month });
         if (!error) setSheet((s) => s && { ...s, lines: s.lines.filter((l) => l.id !== id) });
