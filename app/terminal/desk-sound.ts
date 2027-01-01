@@ -13,6 +13,13 @@ function audio(): AudioContext | null {
     return ctx.state === "running" ? ctx : null;
 }
 
+/** At the first press or key: make the audio, so it is running by the time a
+ * sound is asked for. Making it takes a tenth of a second on a slow computer,
+ * which is why the page doesn't while it loads */
+export function wakeAudio() {
+    audio();
+}
+
 // For a sound asked for before audio is running (a command typed in the
 // display, before any click on the desk itself): wait for it, then play
 function whenAudio(play: (a: AudioContext) => void) {
@@ -117,6 +124,9 @@ let fan: { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode } | 
 
 /** Fan hum, 0 (off) to 1 (flat out). Quiet enough to be felt more than heard. */
 export function setFan(level: number) {
+    // (nothing made yet: silence needs no audio, and before a click or key it couldn't play)
+    const pressed = typeof navigator === "undefined" ? undefined : (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive;
+    if (!ctx && (level === 0 || pressed === false)) return;
     // (the click that brings the fans in is only just starting the audio)
     whenAudio((a) => {
         if (!fan) {
