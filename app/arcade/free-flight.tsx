@@ -60,7 +60,7 @@ type Hud = { score: number; best: number; shields: number; speed: number; rings:
 const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
 
-export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; onRunner?: () => void }) {
+export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; onRunner: () => void }) {
     const mount = useRef<HTMLDivElement>(null);
     const radar = useRef<HTMLCanvasElement>(null);
     const reticle = useRef<HTMLDivElement>(null);
@@ -1173,11 +1173,9 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
                                 })}
                             </div>
                         </div>
-                        {onRunner && (
-                            <button type="button" onClick={onRunner} className="pointer-events-auto mt-3 text-xs text-neutral-400 underline-offset-4 hover:text-neutral-200 hover:underline">
-                                ← Back to Asteroid Run
-                            </button>
-                        )}
+                        <button type="button" onClick={onRunner} className="pointer-events-auto mt-3 text-xs text-neutral-400 underline-offset-4 hover:text-neutral-200 hover:underline">
+                            ← Back to Asteroid Run
+                        </button>
                         {hud.phase !== "over" && !!neos?.length && (
                             <p className="mt-3 text-xs leading-snug text-sky-200/80">
                                 Today&apos;s field brings the {neos.length} real asteroids passing Earth today, from NASA, across your way.
