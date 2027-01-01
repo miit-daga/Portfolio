@@ -57,7 +57,7 @@ export function useMailCourier(href: string) {
         [href],
     );
 
-    const node = run && typeof document !== "undefined" ? createPortal(<Message {...run} />, document.body) : null;
+    const node = run ? createPortal(<Message {...run} />, document.body) : null;
     return { launch, node };
 }
 
