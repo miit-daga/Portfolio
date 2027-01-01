@@ -35,7 +35,9 @@ type ContactType = "email" | "phone" | null;
 
 const CONTACT = getSection("contact");
 
-const MAILTO = "mailto:miitcodes27@gmail.com?subject=Hello%20from%20miitdaga.in";
+const EMAIL = "miitcodes27@gmail.com";
+const PHONE = "+917003816564";
+const MAILTO = `mailto:${EMAIL}?subject=Hello%20from%20miitdaga.in`;
 
 export function Contact() {
     // "Send a message" goes out from the ground station's dish (mail-courier.tsx)
@@ -99,7 +101,7 @@ export function Contact() {
 
     const copyEmail = async () => {
         try {
-            await navigator.clipboard.writeText("miitcodes27@gmail.com");
+            await navigator.clipboard.writeText(EMAIL);
         } catch {
             return; // (refused, or no clipboard here: nothing to claim)
         }
@@ -123,7 +125,7 @@ export function Contact() {
 
     const copyPhone = async () => {
         try {
-            await navigator.clipboard.writeText("+917003816564");
+            await navigator.clipboard.writeText(PHONE);
         } catch {
             return;
         }
@@ -143,9 +145,9 @@ export function Contact() {
 
     const handleModalPrimaryAction = () => {
         if (modalType === "email") {
-            window.location.href = "mailto:miitcodes27@gmail.com";
+            window.location.href = `mailto:${EMAIL}`;
         } else if (modalType === "phone") {
-            window.location.href = "tel:+917003816564";
+            window.location.href = `tel:${PHONE}`;
         }
         setShowModal(false);
     };
@@ -193,7 +195,7 @@ export function Contact() {
                         {/* Email */}
                         <div className="group relative w-fit">
                             <a
-                                href="mailto:miitcodes27@gmail.com"
+                                href={`mailto:${EMAIL}`}
                                 onClick={handleEmailClick}
                                 onContextMenu={handleEmailContextMenu}
                                 className={cn(
@@ -201,7 +203,7 @@ export function Contact() {
                                     emailCopied ? "text-green-400" : "text-neutral-200"
                                 )}
                             >
-                                <CopiedSwap copied={emailCopied} icon={<IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />} text="miitcodes27@gmail.com" copiedText="Email copied" />
+                                <CopiedSwap copied={emailCopied} icon={<IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />} text={EMAIL} copiedText="Email copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{emailCopied ? "Email copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
@@ -212,14 +214,14 @@ export function Contact() {
                         {/* Phone */}
                         <div className="group relative w-fit">
                             <a
-                                href="tel:+917003816564"
+                                href={`tel:${PHONE}`}
                                 onClick={handlePhoneClick}
                                 className={cn(
                                     "flex items-center gap-4 text-xl font-semibold transition-all duration-300 p-4 rounded-xl bg-white/5 hover:bg-white/10 pulse-border",
                                     phoneCopied ? "text-green-400" : "text-neutral-200"
                                 )}
                             >
-                                <CopiedSwap copied={phoneCopied} icon={<IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />} text="+91 7003816564" copiedText="Number copied" />
+                                <CopiedSwap copied={phoneCopied} icon={<IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />} text={`+91 ${PHONE.slice(3)}`} copiedText="Number copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{phoneCopied ? "Number copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
