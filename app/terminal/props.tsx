@@ -49,7 +49,8 @@ export const TOWER = { x: 1196, y: 236, w: 176, h: 424 };
 // strip at inset 12, padding 8, two 16px ports 6 apart, ending at the strip's right
 const PORT = { x: TOWER.w - 12 - 8 - 16 - 6 - 8, y: 34 + 10 + 10 };
 
-export type Stick = { id: string; label: string; color: string; alien?: boolean };
+/** `term`: what the terminal calls it */
+export type Stick = { id: string; label: string; color: string; term: string; alien?: boolean };
 
 export const Tower = forwardRef<HTMLDivElement, {
     level: number;
@@ -64,8 +65,7 @@ export const Tower = forwardRef<HTMLDivElement, {
     hdd: boolean;
 }>(function Tower({ level, tint, on, asleep, plugged, unmounted, onPower, onPull, hdd }, portRef) {
     const reduce = useReducedMotion();
-    // The sticks' terminal labels are their ids upper-cased, bar the two named otherwise
-    const isIdle = (stick: Stick) => unmounted.has(stick.alien ? "ALIEN" : stick.id === "sign" ? "SIGNME" : stick.id.toUpperCase());
+    const isIdle = (stick: Stick) => unmounted.has(stick.term);
     return (
         <div className="absolute" style={{ left: TOWER.x, top: TOWER.y - 34, width: TOWER.w, height: TOWER.h + 34 }}>
             {/* the handle frame, rising above the body: a polished steel tube */}

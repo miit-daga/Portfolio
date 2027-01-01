@@ -86,7 +86,7 @@ const PLANT_KEY = "desk-plant";
 const CHAI_KEY = "desk-chai";
 const FRAGMENT_KEY = "desk-fragment";
 
-const STICKS: (Stick & { term: string })[] = [
+const STICKS: Stick[] = [
     { id: "projects", label: "PROJECTS", color: "#3b82f6", term: "PROJECTS" },
     { id: "papers", label: "PAPERS", color: "#ef4444", term: "PAPERS" },
     { id: "contact", label: "CONTACT", color: "#22c55e", term: "CONTACT" },
@@ -116,7 +116,7 @@ export function Desk() {
     const [busy, setBusy] = useState(false);
     const [game, setGame] = useState(false);
     // Up to two sticks, one per port, oldest first; and the hard drive, on its cable
-    const [plugged, setPlugged] = useState<{ stick: (typeof STICKS)[number]; port: 0 | 1 }[]>([]);
+    const [plugged, setPlugged] = useState<{ stick: Stick; port: 0 | 1 }[]>([]);
     const pluggedRef = useRef(plugged);
     pluggedRef.current = plugged;
     const [hdd, setHdd] = useState(false);
@@ -535,7 +535,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
     };
 
     // ---- USB drives -------------------------------------------------------------
-    const plug = (stick: (typeof STICKS)[number]) => {
+    const plug = (stick: Stick) => {
         const now = pluggedRef.current;
         if (now.some((p) => p.stick.id === stick.id)) return;
         // Both ports taken: the older drive comes out to make room
@@ -556,7 +556,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         });
     };
     const pull = (stick: Stick) => whenReady(() => {
-        term()?.deskEject?.((stick as (typeof STICKS)[number]).term);
+        term()?.deskEject?.(stick.term);
         refocus();
     });
     // The hard drive: on its cable already, so a click connects or disconnects it
@@ -601,7 +601,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", up);
     };
-    const dragStart = (e: React.PointerEvent, stick: (typeof STICKS)[number]) => {
+    const dragStart = (e: React.PointerEvent, stick: Stick) => {
         if (pluggedRef.current.some((p) => p.stick.id === stick.id)) return;
         track(
             e,
