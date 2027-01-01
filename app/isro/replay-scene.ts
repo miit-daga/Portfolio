@@ -204,6 +204,7 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
     const map = new THREE.PerspectiveCamera(24, 1, 0.01, 400);
     const chase = new THREE.PerspectiveCamera(32, 1, 0.001, 400);
     let landing: ReturnType<typeof buildLanding> | null = null;
+    let turnedAt = performance.now();
 
     /** Where the worlds are and how big, \`true\` to their size or enlarged to be seen. */
     const place = (v: View, now: Now, real: boolean) => {
@@ -370,7 +371,10 @@ export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
             const { drawn: now, real } = both;
             const st = v.mission.steps[v.si];
             const px = fit(v, far_, small);
-            worlds.turn.rotation.y += 0.0009;
+            // (by the clock, not the frame: a screen that draws more often turns it no faster)
+            const drawnAt = performance.now();
+            worlds.turn.rotation.y += 0.054 * Math.min(0.1, (drawnAt - turnedAt) / 1000);
+            turnedAt = drawnAt;
             const views: [Rect, () => void][] = [
                 [far_, () => drawMap(v, now, far_)],
                 [
