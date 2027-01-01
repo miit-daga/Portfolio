@@ -77,7 +77,6 @@ export const HoverEffect = ({
   );
 };
 
-// --- New Tilt Card Wrapper ---
 const TiltCard = ({
   item,
   idx,
@@ -347,7 +346,6 @@ export const Card = ({
                   style={{ background: "linear-gradient(270deg, rgba(var(--accent-rgb, 45, 212, 191), 0.4), transparent)" }}
                 />
               </div>
-              {/* Frequency rows */}
               <div className="flex flex-col gap-1.5">
                 {langEntries.slice(0, 4).map(([lang, bytes], i) => {
                   const pct = (bytes / totalBytes) * 100;
@@ -363,7 +361,6 @@ export const Card = ({
                           background: "repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 4px)",
                         }}
                       >
-                        {/* Filled signal bar */}
                         <motion.div
                           className="h-full rounded-sm relative"
                           initial={{ width: 0 }}
