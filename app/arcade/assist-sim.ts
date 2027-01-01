@@ -47,7 +47,9 @@ const flybyRadius = (r: number) => r * 3.2 + 1.5;
 const captureRadius = (r: number) => r * 1.8 + 2;
 export const passRadius = (b: Body) => b.pass ?? flybyRadius(b.r);
 // Saturn's rings are solid: a probe that crosses them is lost
-export const ringsOf = (b: Body) => (b.kind === "saturn" ? { inner: b.r * 1.24, outer: b.r * 2.3 } : null);
+/** How far out Saturn's rings reach, in its radius. */
+export const RING_OUTER = 2.3;
+export const ringsOf = (b: Body) => (b.kind === "saturn" ? { inner: b.r * 1.24, outer: b.r * RING_OUTER } : null);
 /** How close to the target counts as arriving (for Saturn, reaching its rings' edge). */
 export const arriveRadius = (level: Level, b: Body) => level.capture ?? (ringsOf(b) ? ringsOf(b)!.outer + 1.5 : captureRadius(b.r));
 /** Units of speed in km/s, as the game shows them. */

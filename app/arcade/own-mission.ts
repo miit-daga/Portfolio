@@ -1,4 +1,4 @@
-import { fly, type Body, type Kind, type Level, type Probe } from "./assist-sim";
+import { RING_OUTER, fly, type Body, type Kind, type Level, type Probe } from "./assist-sim";
 
 // Gravity Assist's own missions: laid out by a player, flown by the same
 // physics as the rest, and sent to a friend as a link. The link holds the
@@ -32,7 +32,7 @@ export const canBeTarget = (k: Kind) => k === "mars" || k === "neptune" || k ===
 export const canBeFlyby = (k: Kind) => canBeTarget(k) || k === "sun" || k === "blackhole";
 export const pieceRadius = (k: Kind) => LOOK[k]!.r;
 /** The room it takes: for Saturn, out to its rings' edge (they're solid). */
-export const pieceRoom = (k: Kind) => LOOK[k]!.r * (k === "saturn" ? 2.3 : 1);
+export const pieceRoom = (k: Kind) => LOOK[k]!.r * (k === "saturn" ? RING_OUTER : 1);
 
 const FIRST_DRAFT: Piece[] = [
     { kind: "earth", x: -40, y: -10 },

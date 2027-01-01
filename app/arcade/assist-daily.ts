@@ -16,7 +16,7 @@
 // The server lays it out (app/api/assist-daily) and the game fetches it, so
 // every browser plays the very same mission.
 
-import { fly, type Body, type Level } from "./assist-sim";
+import { KMS, RING_OUTER, fly, type Body, type Level } from "./assist-sim";
 import { PLANETS, distanceKm, longitude, moonLongitude, type Planet } from "./ephemeris";
 
 /** Today's key, e.g. "2026-09-24", in UTC. */
@@ -84,7 +84,7 @@ function layout(key: string, date: Date, target: Planet, ask: Ask): Level {
     const bodies = [earth, ...planets.filter((b) => b !== earth), moon, sun];
     const km = distanceKm("earth", target, date);
     const via = viaJupiter ? ", flying past Jupiter on the way" : "";
-    const slow = under ? ` Arrive under ${(under * 2.2).toFixed(1)} km/s against it, to be caught into orbit.` : "";
+    const slow = under ? ` Arrive under ${(under * KMS).toFixed(1)} km/s against it, to be caught into orbit.` : "";
     return {
         name: "Today's sky",
         brief: `The planets where they really are on ${key}, each in its true direction from the Sun (distances squeezed to fit). Reach ${NAME[target]}${via}.${slow}`,
@@ -96,7 +96,7 @@ function layout(key: string, date: Date, target: Planet, ask: Ask): Level {
         par: viaJupiter ? 5 : 4,
         // (asked to arrive right by it)
         // (for Saturn, its rings' edge: its rings are solid)
-        capture: tight ? (target === "saturn" ? LOOK.saturn.r * 2.3 + 0.8 : LOOK[target].r + 1.4) : undefined,
+        capture: tight ? (target === "saturn" ? LOOK.saturn.r * RING_OUTER + 0.8 : LOOK[target].r + 1.4) : undefined,
         arrive: under ? { under, as: "orbit", craft: "The probe" } : undefined,
         guides: PLANETS.map((p) => ({ around: [0, 0] as [number, number], R: RING[p] })),
     };
