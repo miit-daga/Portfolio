@@ -155,7 +155,7 @@ function buildWorlds(renderer: THREE.WebGLRenderer, scene: THREE.Scene, changed:
     const earth = buildEarth(renderer, 1, earthSun, true);
     earth.earth.rotation.y = (PAD_DEG - PAD.lon) * RAD;
     earth.update(0);
-    const air = (earth.group.children[1] as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>);
+    const air = earth.air;
     air.renderOrder = 4;
     const thick = air.material.uniforms.uH.value as number;
     const moon = buildMoon(renderer, R_MOON, moonSun, true, changed);

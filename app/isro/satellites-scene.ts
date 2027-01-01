@@ -42,7 +42,7 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
     // the Earth, lit by the real Sun (its direction, Earth-fixed)
     const sunDir = new THREE.Vector3(1, 0, 0);
     const earth = buildEarth(renderer, 1, sunDir, true);
-    const air = (earth.group.children[1] as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>).material.uniforms;
+    const air = earth.air.material.uniforms;
     const t0 = wish.current.simT;
     const lights = buildLights(live);
     const tails = buildTails(live, t0);

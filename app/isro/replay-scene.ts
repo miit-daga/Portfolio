@@ -33,7 +33,7 @@ function buildWorlds(renderer: THREE.WebGLRenderer, root: THREE.Group, sharp: bo
     const lit = { earth: new THREE.Vector3(), moon: new THREE.Vector3(), mars: new THREE.Vector3() };
     const earth = buildEarth(renderer, RADIUS.earth / 1000, lit.earth, true);
     const tilt = new THREE.Group().add(earth.group);
-    const air = (earth.group.children[1] as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>).material.uniforms;
+    const air = earth.air.material.uniforms;
     // India to the front, the poles leaning as they do
     earth.earth.rotation.y = -2.9;
     earth.earth.rotation.z = 0.2;
