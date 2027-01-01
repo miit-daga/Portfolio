@@ -1,4 +1,4 @@
-import { THROUGH, below, CORE_KM, INNER_CORE_KM, inSea } from "@/lib/dig";
+import { CORE_KM, INNER_CORE_KM, below, inSea } from "@/lib/dig";
 
 // What it might sound like down there: nobody has ever heard it. Under everything a deep
 // rush, duller in rock and duller still in iron; over it some air, for small speakers that
