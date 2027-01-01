@@ -8,7 +8,7 @@ import { trackEvent } from "@/lib/track";
 // goes there without a link, the command menu for one, calls trackEvent itself.)
 
 /** Which page, in a word: "home", "brief", "resume"... */
-export const pageName = () => window.location.pathname.split("/")[1] || "home";
+const pageName = () => window.location.pathname.split("/")[1] || "home";
 
 const word = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
 
