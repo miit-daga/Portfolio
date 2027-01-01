@@ -71,7 +71,6 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   // The entry to start on: the Big Bang after a Big Crunch, otherwise the
   // porthole; the visitor can switch either way before entering
   const [entry, setEntry] = useState<Entry | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
   // Building the page takes a moment, which used to land on the click and freeze the
   // entry. So it's built behind the entry screen, a part at a time while the browser is
   // idle: the sky, then each section, all asleep (lib/calm.ts), with the hero's slow
@@ -126,7 +125,6 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
       /* storage refused: the usual entry */
     }
     if (hasEntered || embedded) setShowEnterScreen(false);
-    setIsLoaded(true);
 
     const konamiCode = ["arrowup", "arrowup", "arrowdown", "arrowdown", "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a"];
     const keyHistory: string[] = [];
@@ -250,11 +248,11 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   };
 
   // Honour a #hash once the sections actually exist. The browser tries on load,
-  // but the sections only render once the page has started (isLoaded), so
+  // but the sections only render once the page has started, so
   // there is nothing to scroll to at that moment and it gives up. Affects any deep link to the
   // site, not only the terminal's framed preview.
   useEffect(() => {
-    if (!isLoaded || showEnterScreen) return;
+    if (showEnterScreen) return;
     const id = window.location.hash.slice(1);
     if (!id) return;
     // scrollToSection re-reads the target's live position each frame, which
@@ -272,7 +270,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
       window.clearTimeout(t);
       leave?.();
     };
-  }, [isLoaded, showEnterScreen]);
+  }, [showEnterScreen]);
 
   const handleEnterComplete = () => {
     entering.current = false;
