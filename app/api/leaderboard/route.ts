@@ -254,23 +254,25 @@ export async function POST(request: Request) {
 
   // The daily boards take today's (or yesterday's, for a late evening)
   let day: string | undefined;
-  if (DAILY.has(game) && game !== "assist-daily") {
+  if (DAILY.has(game)) {
     if (rawDay !== today() && rawDay !== yesterday()) {
-      return NextResponse.json({ error: "That day's board has closed." }, { status: 400 });
+      return NextResponse.json({ error: game === "assist-daily" ? "That mission of the day has closed." : "That day's board has closed." }, { status: 400 });
     }
     day = rawDay;
   }
-  // A Gravity Assist mission: fly the shot again, from when it was launched, and time it here
-  if (game === "assist-mission") {
+  // Gravity Assist, a mission or the mission of the day: fly the shot again
+  // (a mission's from when it was launched), and time it here
+  if (game === "assist-mission" || game === "assist-daily") {
+    const daily = game === "assist-daily";
     const m = String(rawMission ?? "");
     const a = Number(angle);
     const pw = Number(power);
-    const t = Number(rawT ?? 0);
-    if (!isMission(m) || !Number.isFinite(a) || !Number.isFinite(pw) || pw < 0.1 || pw > 1 || !Number.isFinite(t) || t < 0 || t > 600) {
-      return NextResponse.json({ error: "Send the winning shot: the mission, its angle, power and launch time." }, { status: 400 });
+    const t = daily ? 0 : Number(rawT ?? 0);
+    if ((!daily && !isMission(m)) || !Number.isFinite(a) || !Number.isFinite(pw) || pw < 0.1 || pw > 1 || !Number.isFinite(t) || t < 0 || t > 600) {
+      return NextResponse.json({ error: daily ? "Send the winning shot: its angle and power." : "Send the winning shot: the mission, its angle, power and launch time." }, { status: 400 });
     }
-    day = m;
-    const flight = fly(LEVELS[Number(m)], a, pw, t);
+    if (!daily) day = m;
+    const flight = fly(daily ? dailyMission(day!) : LEVELS[Number(m)], a, pw, t);
     if (flight.state !== "arrived") {
       return NextResponse.json({ error: "That shot doesn't arrive when flown again here." }, { status: 400 });
     }
@@ -324,23 +326,6 @@ export async function POST(request: Request) {
     if (scored === null) return NextResponse.json({ error: "That flight doesn't end where it says when it's replayed here." }, { status: 400 });
     if (scored <= 0) return NextResponse.json({ error: "That flight scored nothing." }, { status: 400 });
     rawScore = scored;
-  }
-  // The mission of the day: fly the shot again, and time it here
-  if (game === "assist-daily") {
-    if (rawDay !== today() && rawDay !== yesterday()) {
-      return NextResponse.json({ error: "That mission of the day has closed." }, { status: 400 });
-    }
-    day = rawDay;
-    const a = Number(angle);
-    const pw = Number(power);
-    if (!Number.isFinite(a) || !Number.isFinite(pw) || pw < 0.1 || pw > 1) {
-      return NextResponse.json({ error: "Send the winning shot: its angle and power." }, { status: 400 });
-    }
-    const flight = fly(dailyMission(day), a, pw, 0);
-    if (flight.state !== "arrived") {
-      return NextResponse.json({ error: "That shot doesn't arrive when flown again here." }, { status: 400 });
-    }
-    rawScore = Math.max(1, Math.round(flight.flight * 100));
   }
 
   const score = typeof rawScore === "number" ? rawScore : Number(rawScore);
