@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import type { Phosphor } from "./pdf-screen";
 import { dosColours } from "./dos";
 import { DiskScreen } from "./disk-screen";
-import type { DiskId } from "./floppy";
-import { LABEL_KEY } from "./floppy";
+import { LABEL_KEY, type DiskId } from "./floppy";
 import { Publications } from "@/components/Publications";
+import type { CuratedRepo } from "@/constants/projects";
 import { saveContact } from "@/components/ui/contact-actions";
 import { playAlienChirps } from "./crt-sound";
 import { Snake } from "./snake";
 import { store } from "./storage";
+import { useSelection } from "./selection";
 import { SwapText } from "@/components/ui/copied-swap";
 import { MatchDisk } from "./match-disk";
 import type { Match } from "./match";
@@ -25,7 +26,10 @@ import type { Reading } from "./reading";
 //   blank     sign the guestbook (the ground station on the main page) by writing to it
 //   alien     the alien's disk: a message, and a clue for the fragment hunt
 
-type Props = { disk: DiskId; phosphor: Phosphor; onDisk: (busy: boolean) => void; onLabel: (name: string) => void; resume: Reading | null; onShow: (m: Match) => void };
+type Props = { disk: DiskId; phosphor: Phosphor; onDisk: (busy: boolean) => void; onLabel: (name: string) => void; resume: Reading | null; onShow: (m: Match) => void; covered: boolean; ready: boolean };
+
+// Enter on a focused button or link is that one's own, but for the disk just put in
+const theirs = (control: Element) => !control.hasAttribute("data-in");
 
 const PROGRAMS: Record<DiskId, React.ComponentType<Props>> = {
     match: MatchDisk,
@@ -42,48 +46,22 @@ export function DiskProgram(props: Props) {
     const [loading, setLoading] = useState(true);
     // Every disk takes a moment to read
     useEffect(() => {
-        setLoading(true);
         const id = window.setTimeout(() => setLoading(false), 1300);
         return () => window.clearTimeout(id);
-    }, [props.disk]);
+    }, []);
 
     return (
         <DiskScreen disk={props.disk} phosphor={props.phosphor}>
-            {!loading && <Program {...props} />}
+            {loading ? null : <Program {...props} />}
         </DiskScreen>
     );
 }
 
-// A row you can pick with the arrows and Enter, or tap
-function useSelection(count: number, onPick: (i: number) => void) {
-    const [sel, setSel] = useState(0);
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => {
-            if (!count) return;
-            if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setSel((i) => (i + 1) % count);
-            } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setSel((i) => (i - 1 + count) % count);
-            } else if (e.key === "Enter") {
-                e.preventDefault();
-                onPick(sel);
-            }
-        };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [count, sel, onPick]);
-    return [sel, setSel] as const;
-}
-
 // ---- PROJECTS ---------------------------------------------------------------
 
-type Repo = { name: string; description: string | null; html_url: string; homepage: string | null; languages: Record<string, number> };
-
-function Projects({ phosphor }: Props) {
+function Projects({ phosphor, covered }: Props) {
     const c = dosColours(phosphor);
-    const [repos, setRepos] = useState<Repo[] | null | "failed">(null);
+    const [repos, setRepos] = useState<CuratedRepo[] | null | "failed">(null);
     useEffect(() => {
         fetch("/api/github-repos")
             .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -91,7 +69,7 @@ function Projects({ phosphor }: Props) {
             .catch(() => setRepos("failed"));
     }, []);
     const list = Array.isArray(repos) ? repos : [];
-    const [sel, setSel] = useSelection(list.length, (i) => list[i] && window.open(list[i].html_url, "_blank", "noopener"));
+    const [sel, setSel] = useSelection(list.length, (i) => list[i] && window.open(list[i].html_url, "_blank", "noopener"), theirs, covered);
 
     if (repos === null) return <p>Fetching from github.com/miit-daga ...</p>;
     if (repos === "failed") return <p>General failure reading GitHub. Abort, Retry, Fail?</p>;
@@ -125,18 +103,20 @@ function Projects({ phosphor }: Props) {
 
 // ---- PAPERS -----------------------------------------------------------------
 
-function Papers({ phosphor }: Props) {
+function Papers({ phosphor, covered }: Props) {
     const c = dosColours(phosphor);
     const [copied, setCopied] = useState<string | null>(null);
     const [sel, setSel] = useSelection(Publications.length, (i) => {
         const p = Publications[i];
         if (p.link) window.open(p.link, "_blank", "noopener");
-    });
+    }, theirs, covered);
+    const uncopy = useRef(0);
     const copy = async (text: string, what: string) => {
         try {
             await navigator.clipboard.writeText(text);
             setCopied(what);
-            window.setTimeout(() => setCopied(null), 1600);
+            window.clearTimeout(uncopy.current);
+            uncopy.current = window.setTimeout(() => setCopied(null), 1600);
         } catch {
             /* ignore */
         }
@@ -159,10 +139,10 @@ function Papers({ phosphor }: Props) {
                             )}
                             {cite && (
                                 <>
-                                    <button type="button" className="underline decoration-dotted" onClick={() => copy(cite.bibtex, `bib${i}`)}>
+                                    <button type="button" onClick={() => copy(cite.bibtex, `bib${i}`)}>
                                         <SwapText id={copied === `bib${i}` ? "copied" : "label"} className="inline-block underline decoration-dotted">{copied === `bib${i}` ? "[copied]" : "[BibTeX]"}</SwapText>
                                     </button>
-                                    <button type="button" className="underline decoration-dotted" onClick={() => copy(cite.apa, `apa${i}`)}>
+                                    <button type="button" onClick={() => copy(cite.apa, `apa${i}`)}>
                                         <SwapText id={copied === `apa${i}` ? "copied" : "label"} className="inline-block underline decoration-dotted">{copied === `apa${i}` ? "[copied]" : "[APA]"}</SwapText>
                                     </button>
                                 </>
@@ -260,6 +240,7 @@ function Sign({ phosphor, onDisk, onLabel }: Props) {
             onLabel(data.entry.name);
             setStatus({ kind: "done" });
             setAgain(false);
+            setMessage("");
         } catch (e) {
             setStatus({ kind: "error", text: e instanceof Error ? e.message : "Write fault writing drive A" });
         } finally {

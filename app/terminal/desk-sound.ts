@@ -24,15 +24,20 @@ function whenAudio(play: (a: AudioContext) => void) {
         .catch(() => {});
 }
 
+/** A gain that swells from nothing at `from` to `level` by `peak`, and has faded out by `end`. */
+function swell(a: AudioContext, from: number, peak: number, level: number, end: number) {
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, from);
+    g.gain.exponentialRampToValueAtTime(level, peak);
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    return g;
+}
+
 function tone(a: AudioContext, f: number, t: number, dur: number, level: number, type: OscillatorType = "sine") {
     const o = a.createOscillator();
     o.type = type;
     o.frequency.value = f;
-    const g = a.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(level, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(a.destination);
+    o.connect(swell(a, t, t + 0.01, level, t + dur)).connect(a.destination);
     o.start(t);
     o.stop(t + dur + 0.02);
 }
@@ -76,22 +81,14 @@ export function playAirDrop() {
     bp.Q.value = 1.2;
     bp.frequency.setValueAtTime(400, t);
     bp.frequency.exponentialRampToValueAtTime(3200, t + 0.45);
-    const g = a.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.09, t + 0.2);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
-    n.connect(bp).connect(g).connect(a.destination);
+    n.connect(bp).connect(swell(a, t, t + 0.2, 0.09, t + 0.55)).connect(a.destination);
     n.start(t);
     n.stop(t + 0.6);
     // the bloop: a sine that swoops up
     const o = a.createOscillator();
     o.frequency.setValueAtTime(520, t + 0.62);
     o.frequency.exponentialRampToValueAtTime(1180, t + 0.72);
-    const og = a.createGain();
-    og.gain.setValueAtTime(0.0001, t + 0.62);
-    og.gain.exponentialRampToValueAtTime(0.12, t + 0.64);
-    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-    o.connect(og).connect(a.destination);
+    o.connect(swell(a, t + 0.62, t + 0.64, 0.12, t + 0.9)).connect(a.destination);
     o.start(t + 0.62);
     o.stop(t + 0.95);
 }
@@ -120,24 +117,25 @@ let fan: { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode } | 
 
 /** Fan hum, 0 (off) to 1 (flat out). Quiet enough to be felt more than heard. */
 export function setFan(level: number) {
-    const a = audio();
-    if (!a) return;
-    if (!fan) {
-        const src = noise(a, 2);
-        src.loop = true;
-        const lp = a.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.value = 300;
-        const gain = a.createGain();
-        gain.gain.value = 0;
-        src.connect(lp).connect(gain).connect(a.destination);
-        src.start();
-        fan = { src, gain, lp };
-    }
-    const t = a.currentTime;
-    fan.gain.gain.cancelScheduledValues(t);
-    fan.gain.gain.setTargetAtTime(level * 0.03, t, 0.6);
-    fan.lp.frequency.setTargetAtTime(220 + level * 700, t, 0.6);
+    // (the click that brings the fans in is only just starting the audio)
+    whenAudio((a) => {
+        if (!fan) {
+            const src = noise(a, 2);
+            src.loop = true;
+            const lp = a.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = 300;
+            const gain = a.createGain();
+            gain.gain.value = 0;
+            src.connect(lp).connect(gain).connect(a.destination);
+            src.start();
+            fan = { src, gain, lp };
+        }
+        const t = a.currentTime;
+        fan.gain.gain.cancelScheduledValues(t);
+        fan.gain.gain.setTargetAtTime(level * 0.03, t, 0.6);
+        fan.lp.frequency.setTargetAtTime(220 + level * 700, t, 0.6);
+    });
 }
 
 // ---- The desk's small things ---------------------------------------------
@@ -155,11 +153,7 @@ export function playQuack() {
             bp.type = "bandpass";
             bp.frequency.value = 1300;
             bp.Q.value = 3;
-            const g = a.createGain();
-            g.gain.setValueAtTime(0.0001, t + d);
-            g.gain.exponentialRampToValueAtTime(0.16, t + d + 0.015);
-            g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.12);
-            o.connect(bp).connect(g).connect(a.destination);
+            o.connect(bp).connect(swell(a, t + d, t + d + 0.015, 0.16, t + d + 0.12)).connect(a.destination);
             o.start(t + d);
             o.stop(t + d + 0.14);
         });
@@ -173,11 +167,7 @@ function whoosh(a: AudioContext, t: number, dur: number, from: number, to: numbe
     bp.Q.value = q;
     bp.frequency.setValueAtTime(from, t);
     bp.frequency.exponentialRampToValueAtTime(to, t + dur);
-    const g = a.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(level, t + dur * 0.3);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    n.connect(bp).connect(g).connect(a.destination);
+    n.connect(bp).connect(swell(a, t, t + dur * 0.3, level, t + dur)).connect(a.destination);
     n.start(t);
     n.stop(t + dur);
 }
@@ -230,10 +220,10 @@ export function playShutter() {
     });
 }
 
-/** The selfie's countdown: a beep for each number, and a higher one for the picture. */
-export function playCountBeep(last: boolean) {
+/** The selfie's countdown: a beep for each number. */
+export function playCountBeep() {
     whenAudio((a) => {
-        tone(a, last ? 1760 : 880, a.currentTime + 0.01, last ? 0.2 : 0.12, 0.09);
+        tone(a, 880, a.currentTime + 0.01, 0.12, 0.09);
     });
 }
 
@@ -299,10 +289,7 @@ export function playMusic(): boolean {
         const f = SCALE[Math.floor(Math.random() * SCALE.length)];
         const o = a.createOscillator();
         o.frequency.value = f;
-        const g = a.createGain();
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.05, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+        const g = swell(a, t, t + 0.02, 0.05, t + 2.4);
         o.connect(g);
         g.connect(out);
         g.connect(delay);
@@ -407,11 +394,7 @@ export function playRefill() {
         const lp = a.createBiquadFilter();
         lp.type = "lowpass";
         lp.frequency.value = 700;
-        const g2 = a.createGain();
-        g2.gain.setValueAtTime(0.0001, t);
-        g2.gain.exponentialRampToValueAtTime(0.05, t + 0.15);
-        g2.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        s2.connect(lp).connect(g2).connect(a.destination);
+        s2.connect(lp).connect(swell(a, t, t + 0.15, 0.05, t + dur)).connect(a.destination);
         s2.start(t);
         s2.stop(t + dur);
         // bubbles, higher as the level rises
@@ -421,11 +404,7 @@ export function playRefill() {
             const o = a.createOscillator();
             o.frequency.setValueAtTime(f, at);
             o.frequency.exponentialRampToValueAtTime(f * 1.5, at + 0.03);
-            const bg = a.createGain();
-            bg.gain.setValueAtTime(0.0001, at);
-            bg.gain.exponentialRampToValueAtTime(0.035, at + 0.005);
-            bg.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
-            o.connect(bg).connect(a.destination);
+            o.connect(swell(a, at, at + 0.005, 0.035, at + 0.04)).connect(a.destination);
             o.start(at);
             o.stop(at + 0.05);
         }

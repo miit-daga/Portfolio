@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 // The resume computer's floppies (retro-computer.tsx): a box of 3.5" disks
 // and an external drive. Drag a disk into the drive or tap it; its program
@@ -29,7 +29,7 @@ export const LABEL_KEY = "floppy-label";
 
 // ---- A disk ---------------------------------------------------------------
 
-export function DiskArt({ disk, name, size = 56 }: { disk: DiskDef; name?: string | null; size?: number }) {
+export function DiskArt({ disk, name, size }: { disk: DiskDef; name?: string | null; size: number }) {
     const label = disk.id === "blank" ? name || "" : disk.label;
     return (
         <svg viewBox="0 0 60 62" width={size} height={(size * 62) / 60} aria-hidden className="block drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]">
@@ -83,6 +83,7 @@ export function DiskArt({ disk, name, size = 56 }: { disk: DiskDef; name?: strin
 
 export function Drive({
     inserted,
+    name,
     insertKey,
     busy,
     onEject,
@@ -91,6 +92,8 @@ export function Drive({
     embedded = false,
 }: {
     inserted: DiskDef | null;
+    /** What the visitor wrote on the blank one */
+    name: string | null;
     insertKey: number;
     busy: boolean;
     onEject: () => void;
@@ -104,19 +107,17 @@ export function Drive({
         <div ref={driveRef} className={`relative shrink-0 ${compact ? "h-[40px] w-[118px]" : "h-[46px] w-[134px]"}`}>
             {/* the disk sliding in, above the slot */}
             <div className="pointer-events-none absolute bottom-[26px] left-1/2 h-[60px] w-[60px] -translate-x-1/2 overflow-hidden">
-                <AnimatePresence>
-                    {inserted && !reduce && (
-                        <motion.div
-                            key={insertKey}
-                            className="absolute inset-x-0 top-0 flex justify-center"
-                            initial={{ y: -2 }}
-                            animate={{ y: 62 }}
-                            transition={{ duration: 0.28, ease: "easeIn" }}
-                        >
-                            <DiskArt disk={inserted} size={50} />
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                {inserted && !reduce && (
+                    <motion.div
+                        key={insertKey}
+                        className="absolute inset-x-0 top-0 flex justify-center"
+                        initial={{ y: -2 }}
+                        animate={{ y: 62 }}
+                        transition={{ duration: 0.28, ease: "easeIn" }}
+                    >
+                        <DiskArt disk={inserted} name={name} size={50} />
+                    </motion.div>
+                )}
             </div>
             <div
                 className="absolute inset-0 rounded-[7px]"
@@ -203,6 +204,7 @@ export function DiskShelf({
                         key={d.id}
                         type="button"
                         data-arrive="disk"
+                        data-in={out || undefined}
                         title={title}
                         aria-label={`${title}. ${out ? "In the drive" : "Put it in the drive"}`}
                         className={`relative shrink-0 cursor-grab touch-manipulation focus-visible:outline-none active:cursor-grabbing ${look.disk}`}

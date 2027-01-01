@@ -12,16 +12,16 @@ export type Block =
     | { kind: "entry"; runs: Run[]; right?: string; first: boolean }
     | { kind: "bullet"; runs: Run[] }
     | { kind: "pair"; label: string; runs: Run[] };
-export type Reading = { name: string; contact: Run[]; blocks: Block[]; lines: Line[] };
+export type Reading = { name: string; contact: Run[]; blocks: Block[] };
 
 /** A piece of text as pdf.js gives it: `transform` ends with where it is, across and up. */
 export type Item = { str: string; width: number; height: number; fontName: string; transform: number[] };
 /** A link on the page: `rect` is left, foot, right and top. */
 export type PageLink = { url: string; rect: number[] };
 
-/** Where a pattern is found in some text (never an empty match). */
+/** Where a pattern is found in some text. */
 export function spotsOf(text: string, pattern: RegExp) {
-    return [...text.matchAll(pattern)].map((m) => ({ text: m[0], from: m.index ?? 0, to: (m.index ?? 0) + m[0].length })).filter((s) => s.text);
+    return [...text.matchAll(pattern)].map((m) => ({ text: m[0], from: m.index ?? 0, to: (m.index ?? 0) + m[0].length }));
 }
 
 /** A section heading: a whole line in capitals, words and "&" only. */
@@ -143,14 +143,14 @@ export function readingOf(lines: Line[], pageWidth: number): Reading {
         .map((s) => ({ text: s.str, url: s.url }));
     // (its bold is whatever its section headings are set in)
     const bold = lines[first].spans[0].font;
-    return { name: lines[title].text, contact, blocks: blocksOf(lines.slice(first), bold, pageWidth), lines };
+    return { name: lines[title].text, contact, blocks: blocksOf(lines.slice(first), bold, pageWidth) };
 }
 
-/** Where a pattern falls on the lines: which line, and from where to where along it (0 to 1 of each span it touches). */
-type Hit = { line: number; page: number; y: number; h: number; x: number; w: number };
+type Hit = { page: number; y: number; h: number; x: number; w: number };
+/** Where a pattern falls on the lines: which page, how far up, and from where to where across it (the PDF's own units). */
 export function hitsOf(lines: Line[], mark: RegExp, measure: (s: string) => number): Hit[] {
     const out: Hit[] = [];
-    lines.forEach((l, line) => {
+    lines.forEach((l) => {
         for (const { from, to } of spotsOf(l.text, mark)) {
             for (const s of l.spans) {
                 const a = Math.max(from, s.from);
@@ -160,7 +160,7 @@ export function hitsOf(lines: Line[], mark: RegExp, measure: (s: string) => numb
                 const all = measure(s.str) || 1;
                 const x0 = measure(s.str.slice(0, a - s.from)) / all;
                 const x1 = measure(s.str.slice(0, b - s.from)) / all;
-                out.push({ line, page: l.page, y: l.y, h: s.h, x: s.x + x0 * s.w, w: (x1 - x0) * s.w });
+                out.push({ page: l.page, y: l.y, h: s.h, x: s.x + x0 * s.w, w: (x1 - x0) * s.w });
             }
         }
     });

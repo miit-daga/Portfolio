@@ -8,26 +8,27 @@ import type { Reading } from "./reading";
 // name, and other ways it's written (as patterns; the name itself is one too,
 // but where it says "only": React is not React Native, and "go" is a word)
 const SKILLS: [string, string?, "only"?][] = [
-    ["JavaScript", "java ?script|(?<!\\.)\\bjs\\b|es6"], ["TypeScript", "\\bts\\b"], ["Python"], ["Java", "\\bjava\\b(?! ?script)", "only"], ["C++", "c\\+\\+"], ["C#", "c#|c sharp"], ["C", "\\bC\\b(?![+#'’])", "only"], ["Go", "\\bGolang\\b|\\bGo\\b(?=[,/;)]| (?:or|and|developer|engineer|services?|code|experience)\\b)", "only"], ["Rust"], ["Ruby"], ["PHP"], ["Kotlin"], ["Swift"], ["Scala"], ["SQL"], ["HTML", "html ?5?"], ["CSS", "css ?3?"], ["Bash", "bash|shell script(?:s|ing)?"],
+    ["JavaScript", "java ?script|(?<!\\.)\\bjs\\b|es6"], ["TypeScript", "\\bts\\b"], ["Python"], ["Java", "\\bjava\\b(?! ?script)", "only"], ["C++", "c\\+\\+"], ["C#", "c#|c sharp"], ["C", "(?<![Ss]eries )\\bC\\b(?![+#'’])", "only"], ["Go", "\\bGolang\\b|\\bGo\\b(?=[,/;)]| (?:or|and|developer|engineer|services?|code|experience)\\b)", "only"], ["Rust"], ["Ruby"], ["PHP"], ["Kotlin"], ["Swift", "Swift|SWIFT", "only"], ["Scala"], ["SQL"], ["HTML", "html ?5?"], ["CSS", "css ?3?"], ["Bash", "shell script(?:s|ing)?"],
     ["React", "react(?:\\.?js)?\\b(?! native)", "only"], ["React Native"], ["Next.js", "next\\.?js"], ["Vue", "vue(?:\\.?js)?"], ["Angular"], ["Svelte"], ["Redux"], ["Tailwind CSS", "tailwind(?: ?css)?"], ["Bootstrap"], ["Chakra UI"], ["GraphQL"],
-    ["Node.js", "node(?:\\.?js)?"], ["Express", "express(?:\\.?js)?"], ["NestJS", "nest\\.?js"], ["FastAPI", "fast ?api"], ["Django"], ["Flask"], ["Spring Boot", "spring(?: ?boot)?"], ["Ruby on Rails", "rails"], [".NET", "\\.net\\b"], ["APIs", "(?:rest(?:ful)?[ -]?)?apis?"], ["gRPC"], ["WebSockets", "web ?sockets?"], ["Microservices", "micro-?services?"],
-    ["PostgreSQL", "postgres(?:ql)?|psql"], ["MySQL"], ["SQLite"], ["MongoDB", "mongo(?: ?db)?"], ["Redis"], ["DynamoDB", "dynamo ?db"], ["BigQuery", "big ?query"], ["Firebase", "firebase|firestore"], ["Elasticsearch", "elastic ?search"], ["Snowflake"], ["Cassandra"], ["Prisma"], ["Drizzle"], ["Databases", "databases?"],
-    ["AWS", "aws|amazon web services"], ["EC2"], ["AWS Lambda", "lambda"], ["S3"], ["Amazon Bedrock", "bedrock"], ["GCP", "gcp|google cloud"], ["Azure"], ["Docker"], ["Kubernetes", "kubernetes|k8s"], ["Terraform"], ["Nginx"], ["Vercel"], ["Netlify"], ["Linux"], ["CI/CD", "ci ?/ ?cd|continuous integration"], ["GitHub Actions"], ["Jenkins"], ["Serverless"], ["Monitoring", "monitoring|observability"], ["Kafka"], ["RabbitMQ"], ["Airflow"], ["Spark"],
-    ["Git", "\\bgit\\b"], ["GitHub"], ["npm"], ["Postman"], ["Playwright"], ["Jest"], ["Vitest"], ["Cypress"], ["Testing", "unit tests?|integration tests?|automated test(?:s|ing)|test[- ]driven"], ["OAuth", "oauth ?2?(?:\\.0)?"], ["Figma"], ["Jira"], ["Agile", "agile|scrum"],
-    ["Machine learning", "machine[- ]learning|\\bml\\b"], ["Deep learning", "deep[- ]learning"], ["AI", "\\bai\\b|artificial intelligence"], ["LLMs", "llms?|large language models?"], ["AI agents", "ai agents?|agentic"], ["RAG", "\\brag\\b|retrieval[- ]augmented"], ["LangChain"], ["PyTorch"], ["TensorFlow"], ["scikit-learn", "scikit[- ]learn|sklearn"], ["Pandas"], ["NumPy"], ["SciPy"], ["NLP", "nlp|natural language processing"], ["Computer vision"], ["Image processing"], ["Data pipelines", "data pipelines?|pipelines?|etl"],
-    ["Full stack", "full[- ]?stack"], ["Backend", "back[- ]?end"], ["Frontend", "front[- ]?end"], ["Architecture", "architectur(?:e|al)"], ["System design"], ["Code review", "code reviews?|review(?:ing)? code|peer reviews?"], ["Leading a team", "lead(?:ing)? (?:a |the |small )?(?:team|engineers|developers)|team lead(?:er)?|tech(?:nical)? lead(?:er)?|team leadership"], ["Mentoring", "mentor(?:s|ing|ship)?"], ["Real-time systems", "real[- ]time"], ["Performance", "performance"], ["Scheduling", "schedulers?|cron"], ["Production support", "production issues|debug(?:ging)? production|on[- ]call"], ["Remote work", "\\bremote(?:ly)?\\b"], ["Research", "research|publications?"], ["Open source", "open[- ]source"], ["Product specs", "\\bspecs?\\b|specifications?"],
+    ["Node.js", "node(?:\\.?js)?"], ["Express", "Express(?:\\.?[Jj][Ss])?|EXPRESS|express\\.?js", "only"], ["NestJS", "nest\\.?js"], ["FastAPI", "fast ?api"], ["Django"], ["Flask"], ["Spring Boot", "Spring(?: ?[Bb]oot)?(?! 20\\d\\d)|SPRING ?BOOT|spring ?boot", "only"], ["Ruby on Rails", "rails"], [".NET", "(?:asp)?\\.net\\b"], ["APIs", "(?:rest(?:ful)?[ -]?)?apis?"], ["gRPC"], ["WebSockets", "web ?sockets?"], ["Microservices", "micro-?services?"],
+    ["PostgreSQL", "postgres(?:ql)?|psql"], ["MySQL"], ["SQLite"], ["MongoDB", "mongo(?: ?db)?"], ["Redis"], ["DynamoDB", "dynamo ?db"], ["BigQuery", "big ?query"], ["Firebase", "firestore"], ["Elasticsearch", "elastic ?search"], ["Snowflake"], ["Cassandra"], ["Prisma"], ["Drizzle"], ["Databases", "databases?"],
+    ["AWS", "amazon web services"], ["EC2"], ["AWS Lambda", "lambda"], ["S3"], ["Amazon Bedrock", "bedrock"], ["GCP", "google cloud"], ["Azure"], ["Docker"], ["Kubernetes", "k8s"], ["Terraform"], ["Nginx"], ["Vercel"], ["Netlify"], ["Linux"], ["CI/CD", "ci ?/ ?cd|continuous integration"], ["GitHub Actions"], ["Jenkins"], ["Serverless"], ["Monitoring", "observability"], ["Kafka"], ["RabbitMQ"], ["Airflow"], ["Spark", "Spark|SPARK", "only"],
+    ["Git", "\\bgit\\b"], ["GitHub"], ["npm"], ["Postman"], ["Playwright"], ["Jest"], ["Vitest"], ["Cypress"], ["Testing", "unit tests?|integration tests?|automated test(?:s|ing)|test[- ]driven"], ["OAuth", "oauth ?2?(?:\\.0)?"], ["Figma"], ["Jira"], ["Agile", "scrum"],
+    ["Machine learning", "machine[- ]learning|\\bml\\b"], ["Deep learning", "deep[- ]learning"], ["AI", "\\bai\\b|artificial intelligence"], ["LLMs", "llms?|large language models?"], ["AI agents", "ai agents?|agentic"], ["RAG", "\\brag\\b|retrieval[- ]augmented"], ["LangChain"], ["PyTorch"], ["TensorFlow"], ["scikit-learn", "scikit[- ]learn|sklearn"], ["Pandas"], ["NumPy"], ["SciPy"], ["NLP", "natural language processing"], ["Computer vision"], ["Image processing"], ["Data pipelines", "data pipelines?|(?<!(?:CI/CD|CI|build|deployment) )pipelines?|etl"],
+    ["Full stack", "full[- ]?stack"], ["Backend", "back[- ]?end"], ["Frontend", "front[- ]?end"], ["Architecture", "architectur(?:e|al)"], ["System design"], ["Code review", "code reviews?|review(?:ing)? code|peer reviews?"], ["Leading a team", "lead(?:ing)? (?:a |the |small )?(?:team|engineers|developers)|team lead(?:er)?|tech(?:nical)? lead(?:er)?|team leadership"], ["Mentoring", "mentor(?:s|ing|ship)?"], ["Real-time systems", "real[- ]time"], ["Performance"], ["Scheduling", "schedulers?|cron"], ["Production support", "production issues|debug(?:ging)? production|on[- ]call"], ["Remote work", "\\bremote(?:ly)?\\b"], ["Research", "publications?"], ["Open source", "open[- ]source"], ["Product specs", "\\bspecs?\\b|specifications?"],
 ];
 
 type Skill = { name: string; pattern: string };
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-// (single capitals and "Go" mean something only as written; the rest in any case)
-const strict = (s: { name: string }) => s.name === "C" || s.name === "Go";
+// (these are ordinary words or letters too, so they count only as written; the rest in any case)
+const AS_WRITTEN = new Set(["C", "Go", "Swift", "Express", "Spring Boot", "Spark"]);
+const strict = (s: { name: string }) => AS_WRITTEN.has(s.name);
 const patternFor = (name: string, more?: string, only?: "only") => {
     if (!more) return esc(name);
     return only ? `(?:${more})` : `(?:${more}|${esc(name)})`;
 };
 const ALL: Skill[] = SKILLS.map(([name, more, only]) => ({ name, pattern: patternFor(name, more, only) }));
-const whole = (s: Skill, flags: string) => new RegExp(`(?<![A-Za-z0-9])${s.pattern}(?![A-Za-z0-9])`, strict(s) ? flags.replace("i", "") : flags);
+const whole = (s: Skill) => new RegExp(`(?<![A-Za-z0-9])${s.pattern}(?![A-Za-z0-9])`, strict(s) ? "" : "i");
 
 export const SKILL_COUNT = ALL.length;
 
@@ -65,8 +66,8 @@ function markFor(skills: Skill[]): RegExp | null {
 /** Which skills a job description names, and which of them the resume does too, with where. */
 export function matchJob(job: string, resume: Reading): Match {
     const places = placesOf(resume);
-    const asked = ALL.filter((s) => whole(s, "i").test(job)).map((skill) => {
-        const at = places.filter((p) => whole(skill, "i").test(p.text)).map((p) => p.at);
+    const asked = ALL.filter((s) => whole(s).test(job)).map((skill) => {
+        const at = places.filter((p) => whole(skill).test(p.text)).map((p) => p.at);
         return { skill, where: [...new Set(at)] };
     });
     const named = asked.filter((a) => a.where.length);

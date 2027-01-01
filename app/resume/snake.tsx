@@ -21,14 +21,15 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
     const game = useRef<{ snake: P[]; food: P }>({ snake: [], food: { x: 0, y: 0 } });
 
     const turn = (d: P) => {
+        if (state !== "play") return start(d);
         if (d.x === -dir.current.x && d.y === -dir.current.y) return;
         next.current = d;
-        if (state !== "play") start();
     };
-    const start = () => {
+    // (it starts off the way of the arrow that started it, unless that is back into itself)
+    const start = (d?: P) => {
         game.current.snake = [{ x: 8, y: 7 }, { x: 7, y: 7 }, { x: 6, y: 7 }];
         dir.current = { x: 1, y: 0 };
-        next.current = { x: 1, y: 0 };
+        next.current = d && d.x !== -1 ? d : { x: 1, y: 0 };
         place();
         setScore(0);
         setState("play");
@@ -44,6 +45,8 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
     // Keys: the arrows or WASD; Space starts
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
+            // (the browser's own shortcuts)
+            if (e.metaKey || e.ctrlKey || e.altKey) return;
             const k = e.key.toLowerCase();
             const m: Record<string, P> = { arrowup: { x: 0, y: -1 }, w: { x: 0, y: -1 }, arrowdown: { x: 0, y: 1 }, s: { x: 0, y: 1 }, arrowleft: { x: -1, y: 0 }, a: { x: -1, y: 0 }, arrowright: { x: 1, y: 0 }, d: { x: 1, y: 0 } };
             if (m[k]) {
@@ -124,7 +127,7 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
                 {state === "ready" ? "Arrows or WASD to steer. Space, or an arrow, to start." : state === "over" ? "GAME OVER. Space, or an arrow, to play again." : "\u00a0"}
             </p>
             {/* on a touch screen, a pad of arrows */}
-            <div className="mt-2 grid w-max grid-cols-3 gap-1 sm:hidden" style={{ borderColor: c.dim }}>
+            <div className="mt-2 grid w-max grid-cols-3 gap-1 sm:hidden">
                 <span />
                 <button type="button" className={pad} style={{ borderColor: c.dim }} onClick={() => turn({ x: 0, y: -1 })} aria-label="Up">↑</button>
                 <span />

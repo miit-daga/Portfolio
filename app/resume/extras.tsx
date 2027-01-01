@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import type { Phosphor } from "./pdf-screen";
-import type { Section } from "./pdf-screen";
-import { dosColours } from "./dos";
+import type { Phosphor, Section } from "./pdf-screen";
+import { DosDialog, dosColours } from "./dos";
+import { useSelection } from "./selection";
 
 // More of the resume computer (retro-computer.tsx):
-//   Starfield  the screensaver: flying through stars, after a minute idle
+//   Starfield  the screensaver: flying through stars, after 30 seconds idle
 //   Printer    a dot-matrix printer beside the stand; downloads print first
 //   JumpMenu   a DOS menu of the resume's sections
 
@@ -85,12 +85,15 @@ export function Starfield({ phosphor }: { phosphor: Phosphor }) {
 // it, line by line, for `seconds`, then calls onDone
 export function Printer({ printing, seconds, onDone }: { printing: number; seconds: number; onDone: () => void }) {
     const [active, setActive] = useState(false);
+    const putAway = useRef(0);
     useEffect(() => {
         if (!printing) return;
+        // (the last sheet's timer must not hide this one)
+        window.clearTimeout(putAway.current);
         setActive(true);
         const id = window.setTimeout(() => {
             onDone();
-            window.setTimeout(() => setActive(false), 900);
+            putAway.current = window.setTimeout(() => setActive(false), 900);
         }, seconds * 1000);
         return () => window.clearTimeout(id);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,58 +162,41 @@ export function Printer({ printing, seconds, onDone }: { printing: number; secon
 
 export function JumpMenu({ sections, phosphor, onPick, onClose }: { sections: Section[]; phosphor: Phosphor; onPick: (s: Section) => void; onClose: () => void }) {
     const c = dosColours(phosphor);
-    const [sel, setSel] = useState(0);
+    // (only the menu's own buttons keep Enter: the key that opened it may still have the focus)
+    const menu = useRef<HTMLDivElement>(null);
+    const theirs = useCallback((control: Element) => !!menu.current?.contains(control), []);
+    const [sel, setSel] = useSelection(Math.max(1, sections.length), (i) => sections[i] && onPick(sections[i]), theirs);
     const paper = phosphor === "paper";
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setSel((i) => (i + 1) % Math.max(1, sections.length));
-            } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setSel((i) => (i - 1 + sections.length) % Math.max(1, sections.length));
-            } else if (e.key === "Enter" && sections[sel]) {
-                e.preventDefault();
-                onPick(sections[sel]);
-            } else if (e.key === "Escape") onClose();
+            if (e.key === "Escape") onClose();
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [sections, sel, onPick, onClose]);
+    }, [onClose]);
 
-    const nice = (l: string) => l.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase()).replace(/ & /g, " & ");
+    const nice = (l: string) => l.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
     return (
-        <motion.div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-            <div
-                className="w-full max-w-xs p-1 font-mono text-[11px] sm:text-xs"
-                style={{ background: paper ? "#0000aa" : c.bg, color: paper ? "#ffffff" : c.text, boxShadow: "6px 6px 0 rgba(0,0,0,0.6)" }}
-                onClick={(e) => e.stopPropagation()}
-            >
-                <div className="border-[3px] border-double px-2 pb-2 pt-1" style={{ borderColor: paper ? "#ffffff" : c.text }}>
-                    <p className="-mt-3 mb-2 text-center">
-                        <span className="px-2" style={{ background: paper ? "#0000aa" : c.bg }}>
-                            JUMP TO
-                        </span>
-                    </p>
-                    {sections.length === 0 && <p className="px-1">No sections found.</p>}
-                    {sections.map((s, i) => (
-                        <button
-                            key={s.label}
-                            type="button"
-                            onMouseEnter={() => setSel(i)}
-                            onClick={() => onPick(s)}
-                            className="block w-full px-2 py-0.5 text-left"
-                            style={i === sel ? { background: paper ? "#00aaaa" : c.text, color: paper ? "#000" : c.bg } : undefined}
-                        >
-                            {nice(s.label)}
-                        </button>
-                    ))}
-                    <p className="mt-2 px-1 text-[10px]" style={{ color: paper ? "#aaaaaa" : c.dim }}>
-                        ↑↓ to choose · Enter to go · Esc to close
-                    </p>
-                </div>
+        <DosDialog title="JUMP TO" phosphor={phosphor} width="max-w-xs" padding="px-2 pb-2" onClose={onClose}>
+            <div ref={menu}>
+                {sections.length === 0 && <p className="px-1">No sections found.</p>}
+                {sections.map((s, i) => (
+                    <button
+                        key={s.label}
+                        type="button"
+                        onMouseEnter={() => setSel(i)}
+                        onClick={() => onPick(s)}
+                        className="block w-full px-2 py-0.5 text-left"
+                        style={i === sel ? { background: paper ? "#00aaaa" : c.text, color: paper ? "#000" : c.bg } : undefined}
+                    >
+                        {nice(s.label)}
+                    </button>
+                ))}
             </div>
-        </motion.div>
+            <p className="mt-2 px-1 text-[10px]" style={{ color: paper ? "#aaaaaa" : c.dim }}>
+                ↑↓ to choose · Enter to go · Esc to close
+            </p>
+        </DosDialog>
     );
 }

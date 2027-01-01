@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import { kolkataNow } from "@/lib/kolkata";
 import { Display, HardDrive, Keyboard, Mouse, Mug, Phone, Plant, SCREEN, StickArt, Tower, WaterGlass, isChaiTime, useChaiTime, type Note, type SendItem, type Stick } from "./props";
 import { Arrival } from "./arrival";
+import { BIG } from "./arriving";
 import { DeskHeader } from "./desk-header";
 import { Cupola } from "./cupola";
 import { DeskPool, Halo } from "./screen-light";
@@ -58,13 +59,12 @@ import {
 
 const W = 1440;
 const H = 900;
-const BIG = "(min-width: 1024px) and (min-height: 620px) and (pointer: fine)";
 
 type TermWindow = Window & {
     runCommandFromClick?: (c: string) => void;
     deskMount?: (label: string) => void;
     deskEject?: (label: string) => void;
-    deskSelfie?: (result: { art: string } | { error: string }) => void;
+    deskSelfie?: (result: { art: string } | { error: string } | { ready: true }) => void;
     deskAirdrop?: (what: string) => void;
 };
 
@@ -78,15 +78,11 @@ const MUG = { x: 352, y: 692 };
 const GLASS = { x: 326, y: 618 };
 const PLANT = { x: 1282, y: 616 };
 const POUR = { x: 1262, y: 636 };
-// Downloads the terminal asks to name, as they are actually saved: the resume
-// comes from Google Drive, which names the file itself, so the browser
-// ignores the name asked for. The phone shows what lands in Downloads
-const SAVED_AS: Record<string, string> = { "miit-daga-resume.pdf": "Resume-Miit_Daga.pdf" };
 const PLANT_KEY = "desk-plant";
 const CHAI_KEY = "desk-chai";
 const FRAGMENT_KEY = "desk-fragment";
 
-const STICKS: (Stick & { term: string })[] = [
+const STICKS: Stick[] = [
     { id: "projects", label: "PROJECTS", color: "#3b82f6", term: "PROJECTS" },
     { id: "papers", label: "PAPERS", color: "#ef4444", term: "PAPERS" },
     { id: "contact", label: "CONTACT", color: "#22c55e", term: "CONTACT" },
@@ -116,7 +112,7 @@ export function Desk() {
     const [busy, setBusy] = useState(false);
     const [game, setGame] = useState(false);
     // Up to two sticks, one per port, oldest first; and the hard drive, on its cable
-    const [plugged, setPlugged] = useState<{ stick: (typeof STICKS)[number]; port: 0 | 1 }[]>([]);
+    const [plugged, setPlugged] = useState<{ stick: Stick; port: 0 | 1 }[]>([]);
     const pluggedRef = useRef(plugged);
     pluggedRef.current = plugged;
     const [hdd, setHdd] = useState(false);
@@ -124,7 +120,7 @@ export function Desk() {
     const [unmounted, setUnmounted] = useState<Set<string>>(new Set());
     const [notes, setNotes] = useState<Note[]>([]);
     const [music, setMusic] = useState(false);
-    // Chai: sips left of 4; the mug, dragged or pouring
+    // Chai: sips left of 4; the mug, dragged
     const chaiTime = useChaiTime();
     // A cup brewed with the terminal's refill stays hot a while, chai-time or not
     const [freshUntil, setFreshUntil] = useState(0);
@@ -160,6 +156,7 @@ export function Desk() {
     const [camLive, setCamLive] = useState(false);
     const cam = useRef<Camera | null>(null);
     const camTimer = useRef(0);
+    const camAsk = useRef(0); // the newest asking for the camera
     const [flash, setFlash] = useState(0);
     // A file in flight: the resume to the phone, or something from the phone to the screen
     const [flight, setFlight] = useState<{ n: number; from: { x: number; y: number }; to: { x: number; y: number }; name: string; icon?: string } | null>(null);
@@ -224,21 +221,18 @@ export function Desk() {
     const input = () => doc()?.getElementById("input-line") as HTMLInputElement | null;
     const isStarted = () => (doc()?.getElementById("start-overlay") as HTMLElement | null)?.style.display === "none";
     const refocus = useCallback(() => {
-        try {
-            frameRef.current?.contentWindow?.focus();
-            input()?.focus({ preventScroll: true });
-        } catch {
-            /* ignore */
-        }
+        frameRef.current?.contentWindow?.focus();
+        input()?.focus({ preventScroll: true });
     }, []);
     // Start the terminal if it is not yet, then run fn once its prompt is ready
-    const whenReady = useCallback((fn: () => void) => {
+    // `wait`: for a drive or a file already shown as there, which has to arrive however long a game lasts
+    const whenReady = useCallback((fn: () => void, wait = false) => {
         if (!isStarted()) (doc()?.getElementById("start-overlay") as HTMLElement | null)?.click();
         const t0 = Date.now();
         const poll = () => {
             const i = input();
             if (isStarted() && i && !i.disabled) fn();
-            else if (Date.now() - t0 < 25000) window.setTimeout(poll, 200);
+            else if (Date.now() - t0 < 25000 || (wait && isStarted())) window.setTimeout(poll, 200);
         };
         poll();
     }, []);
@@ -297,7 +291,7 @@ export function Desk() {
                 whenReady(() => {
                     term()?.deskAirdrop?.(item.id);
                     refocus();
-                });
+                }, true);
             }, 900);
         },
         [screenRect, whenReady, refocus],
@@ -305,12 +299,21 @@ export function Desk() {
 
     // Messages from the terminal
     useEffect(() => {
+        const markUnmounted = (label: string, yes: boolean) =>
+            setUnmounted((u) => {
+                const n = new Set(u);
+                if (yes) n.add(label);
+                else n.delete(label);
+                return n;
+            });
         const onMsg = (e: MessageEvent) => {
             if (e.origin !== window.location.origin || e.data?.source !== "mdos") return;
-            const d = e.data as { type: string; on?: boolean; filename?: string; app?: string; text?: string };
+            const d = e.data as { type: string; on?: boolean; filename?: string; app?: string; text?: string; label?: string };
             if (d.type === "busy") setBusy(!!d.on);
             else if (d.type === "game") setGame(!!d.on);
-            else if (d.type === "download") airDrop(SAVED_AS[d.filename || ""] || d.filename || "Resume-Miit_Daga.pdf");
+            // The phone shows what lands in Downloads, not the name the terminal asks for:
+            // the resume comes from Google Drive, which names the file itself
+            else if (d.type === "download") airDrop("Resume-Miit_Daga.pdf");
             else if (d.type === "notify") pushNote(d.app || "Terminal", d.text || "", "✍️");
             else if (d.type === "fullscreen") setFull((f) => !f);
             else if (d.type === "refill") {
@@ -319,18 +322,12 @@ export function Desk() {
                 setFreshUntil(Date.now() + 20 * 60000);
                 pushNote("Chai", "Fresh cup poured from the terminal. Careful, it is hot", "☕");
             }
-            else if (d.type === "selfie-count") playCountBeep(false);
+            else if (d.type === "selfie-count") playCountBeep();
             else if (d.type === "quack") {
                 playQuack();
                 setQuack((q) => q + 1);
             } else if (d.type === "selfie-open" || d.type === "selfie-snap") {
-                const reply = (r: { art: string } | { error: string } | { ready: true }) => {
-                    try {
-                        (frameRef.current?.contentWindow as TermWindow | null)?.deskSelfie?.(r as { art: string });
-                    } catch {
-                        /* ignore */
-                    }
-                };
+                const reply = (r: Parameters<NonNullable<TermWindow["deskSelfie"]>>[0]) => term()?.deskSelfie?.(r);
                 const off = () => {
                     window.clearTimeout(camTimer.current);
                     closeCamera(cam.current);
@@ -339,7 +336,11 @@ export function Desk() {
                 };
                 if (d.type === "selfie-open") {
                     off();
+                    const ask = ++camAsk.current;
+                    const asked = Date.now();
                     openCamera().then((c) => {
+                        // allowed too late (the terminal waits 30 s), or asked again since: close it
+                        if (ask !== camAsk.current || Date.now() - asked > 30000) return "error" in c ? undefined : closeCamera(c);
                         if ("error" in c) return reply({ error: c.error });
                         cam.current = c;
                         setCamLive(true);
@@ -358,21 +359,12 @@ export function Desk() {
                 }
             }
             else if (d.type === "unmount" || d.type === "mounted") {
-                const label = (d as { label?: string }).label || "";
-                setUnmounted((u) => {
-                    const n = new Set(u);
-                    if (d.type === "unmount") n.add(label);
-                    else n.delete(label);
-                    return n;
-                });
+                const label = d.label || "";
+                markUnmounted(label, d.type === "unmount");
                 if (d.type === "unmount") pushNote(label === "TIMECAPSULE" ? "Time Capsule" : "USB drive", `${label === "ALIEN" ? "?????" : label} unmounted · safe to remove`, "⏏️");
             } else if (d.type === "eject") {
-                const label = (d as { label?: string }).label;
-                setUnmounted((u) => {
-                    const n = new Set(u);
-                    n.delete(label || "");
-                    return n;
-                });
+                const label = d.label;
+                markUnmounted(label || "", false);
                 playUsbOut();
                 if (label === "TIMECAPSULE") {
                     setHdd(false);
@@ -416,6 +408,8 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
             if (v) setTint(v);
         };
         readTint();
+        // `theme` writes the colour on the page's root, however it was asked for
+        new MutationObserver(readTint).observe(d.documentElement, { attributes: true, attributeFilter: ["style"] });
         w.addEventListener("keydown", (e) => {
             setPressed((s) => new Set(s).add(e.code));
             // Esc leaves full screen, unless the terminal wants it itself: a
@@ -425,7 +419,6 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                 const i = d.getElementById("input-line") as HTMLInputElement | null;
                 if (!gameUp && i && !i.disabled) setFull(false);
             }
-            if (e.key === "Enter") window.setTimeout(readTint, 300);
         });
         w.addEventListener("keyup", (e) =>
             setPressed((s) => {
@@ -480,6 +473,8 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
             // typing into the phone's Messages stays there
             const t = e.target as HTMLElement | null;
             if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+            // and a focused button or link keeps the keys that work it, or move on from it
+            if (["Enter", " ", "Tab", "Shift"].includes(e.key) && t?.closest("a[href], button, [role=button]")) return;
             const i = input();
             if (!i || i.disabled) return;
             refocus();
@@ -517,11 +512,9 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
     // The tower's lattice light and its fans
     const level = !on || asleep ? 0 : game ? 1 : busy ? 0.6 : 0.18;
     useEffect(() => {
-        setFan(!on || asleep ? 0 : game ? 1 : busy ? 0.55 : 0.12);
-    }, [on, asleep, busy, game]);
-    useEffect(() => {
-        // Sound needs a first click or key; bring the fans in then
         const kick = () => setFan(!on || asleep ? 0 : game ? 1 : busy ? 0.55 : 0.12);
+        kick();
+        // Sound needs a first click or key; bring the fans in then
         window.addEventListener("pointerdown", kick, { once: true });
         return () => window.removeEventListener("pointerdown", kick);
     }, [on, asleep, busy, game]);
@@ -535,7 +528,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
     };
 
     // ---- USB drives -------------------------------------------------------------
-    const plug = (stick: (typeof STICKS)[number]) => {
+    const plug = (stick: Stick) => {
         const now = pluggedRef.current;
         if (now.some((p) => p.stick.id === stick.id)) return;
         // Both ports taken: the older drive comes out to make room
@@ -553,19 +546,19 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         whenReady(() => {
             term()?.deskMount?.(stick.term);
             refocus();
-        });
+        }, true);
     };
     const pull = (stick: Stick) => whenReady(() => {
-        term()?.deskEject?.((stick as (typeof STICKS)[number]).term);
+        term()?.deskEject?.(stick.term);
         refocus();
-    });
+    }, true);
     // The hard drive: on its cable already, so a click connects or disconnects it
     const toggleHdd = () => {
         if (hdd) {
             whenReady(() => {
                 term()?.deskEject?.("TIMECAPSULE");
                 refocus();
-            });
+            }, true);
             return;
         }
         playUsbIn();
@@ -575,14 +568,17 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         whenReady(() => {
             term()?.deskMount?.("TIMECAPSULE");
             refocus();
-        });
+        }, true);
     };
     const overPort = (x: number, y: number) => {
         const r = portRef.current?.getBoundingClientRect();
         return !!r && x > r.left - 60 && x < r.right + 60 && y > r.top - 70 && y < r.bottom + 50;
     };
-    const dragStart = (e: React.PointerEvent, stick: (typeof STICKS)[number]) => {
-        if (pluggedRef.current.some((p) => p.stick.id === stick.id)) return;
+    // A drag of a drive, the mug or the glass: how far it has come (design units),
+    // and whether it has moved enough to be a drag rather than a tap
+    const track = (e: React.PointerEvent, onMove: (dx: number, dy: number, moved: boolean, ev: PointerEvent) => void, onEnd: (ev: PointerEvent, moved: boolean) => void) => {
+        // (a right click has no release to wait for: its menu keeps it)
+        if (e.button !== 0) return;
         const x0 = e.clientX;
         const y0 = e.clientY;
         let moved = false;
@@ -590,16 +586,26 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
             const dx = (ev.clientX - x0) / view.s;
             const dy = (ev.clientY - y0) / view.s;
             if (Math.hypot(dx, dy) > 5) moved = true;
-            setDrag({ id: stick.id, dx, dy });
+            onMove(dx, dy, moved, ev);
         };
         const up = (ev: PointerEvent) => {
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", up);
-            setDrag(null);
-            if (!moved || overPort(ev.clientX, ev.clientY)) plug(stick);
+            onEnd(ev, moved);
         };
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", up);
+    };
+    const dragStart = (e: React.PointerEvent, stick: Stick) => {
+        if (pluggedRef.current.some((p) => p.stick.id === stick.id)) return;
+        track(
+            e,
+            (dx, dy) => setDrag({ id: stick.id, dx, dy }),
+            (ev, moved) => {
+                setDrag(null);
+                if (!moved || overPort(ev.clientX, ev.clientY)) plug(stick);
+            },
+        );
     };
 
 
@@ -702,59 +708,43 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         return !!r && x > r.left - 30 && x < r.right + 30 && y > r.top - 30 && y < r.bottom + 20;
     };
     const mugDown = (e: React.PointerEvent) => {
-        const x0 = e.clientX;
-        const y0 = e.clientY;
-        let moved = false;
-        const move = (ev: PointerEvent) => {
-            const dx = (ev.clientX - x0) / view.s;
-            const dy = (ev.clientY - y0) / view.s;
-            if (Math.hypot(dx, dy) > 5) moved = true;
-            if (moved) {
+        track(
+            e,
+            (dx, dy, moved, ev) => {
+                if (!moved) return;
                 setMugDrag({ dx, dy });
                 setOverPlant(overThePlant(ev.clientX, ev.clientY));
-            }
-        };
-        const up = (ev: PointerEvent) => {
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", up);
-            setMugDrag(null);
-            setOverPlant(false);
-            if (!moved) return sip();
-            if (overThePlant(ev.clientX, ev.clientY)) {
-                setRustle((r) => r + 1);
-                plantSay("Chai?! I'm a plant 😭 Water, please: the glass behind the mug");
-            }
-        };
-        window.addEventListener("pointermove", move);
-        window.addEventListener("pointerup", up);
+            },
+            (ev, moved) => {
+                setMugDrag(null);
+                setOverPlant(false);
+                if (!moved) return sip();
+                if (overThePlant(ev.clientX, ev.clientY)) {
+                    setRustle((r) => r + 1);
+                    plantSay("Chai?! I'm a plant 😭 Water, please: the glass behind the mug");
+                }
+            },
+        );
     };
     const glassDown = (e: React.PointerEvent) => {
         if (pouring) return;
-        const x0 = e.clientX;
-        const y0 = e.clientY;
-        let moved = false;
-        const move = (ev: PointerEvent) => {
-            const dx = (ev.clientX - x0) / view.s;
-            const dy = (ev.clientY - y0) / view.s;
-            if (Math.hypot(dx, dy) > 5) moved = true;
-            if (moved) {
+        track(
+            e,
+            (dx, dy, moved, ev) => {
+                if (!moved) return;
                 setGlassDrag({ dx, dy });
                 setOverPlant(overThePlant(ev.clientX, ev.clientY));
-            }
-        };
-        const up = (ev: PointerEvent) => {
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", up);
-            setGlassDrag(null);
-            setOverPlant(false);
-            if (!moved) return plantSay(glassFull ? "Water! Drag the glass over to me 💧" : "Being refilled. Back in a moment");
-            if (overThePlant(ev.clientX, ev.clientY)) {
-                if (glassFull) water();
-                else plantSay("That glass is empty… it is being refilled");
-            }
-        };
-        window.addEventListener("pointermove", move);
-        window.addEventListener("pointerup", up);
+            },
+            (ev, moved) => {
+                setGlassDrag(null);
+                setOverPlant(false);
+                if (!moved) return plantSay(glassFull ? "Water! Drag the glass over to me 💧" : "Being refilled. Back in a moment");
+                if (overThePlant(ev.clientX, ev.clientY)) {
+                    if (glassFull) water();
+                    else plantSay("That glass is empty… it is being refilled");
+                }
+            },
+        );
     };
     const toggleMusic = (want: boolean) => {
         if (want) setMusic(playMusic());
@@ -809,7 +799,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
     }
 
     const light = { tint, on: on && !asleep, busy: busy || game };
-    const glow = game ? tint : busy ? `${tint}99` : "transparent";
+    const glow = game ? tint : busy ? `color-mix(in srgb, ${tint} 60%, transparent)` : "transparent";
 
     return (
         <main className="fixed inset-0 select-none overflow-hidden bg-[#03040a] text-white">
@@ -860,7 +850,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                 />
 
                 <Halo {...light} />
-                <Display asleep={asleep} glow={glow} />
+                <Display glow={glow} />
                 <Webcam live={camLive} onClick={selfie} />
                 <Tower ref={portRef} level={level} tint={tint} on={on} asleep={asleep} plugged={plugged} unmounted={unmounted} onPower={power} onPull={pull} hdd={hdd} />
                 <Duck quack={quack} onClick={askDuck} />
@@ -879,7 +869,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                     }}
                     onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && plantSay("Drag the glass of water onto me 💧")}
                 >
-                    {/* lit up as a drop target while the mug is being carried */}
+                    {/* lit up as a drop target while the glass is being carried */}
                     <AnimatePresence>
                         {glassDrag && (
                             <motion.span
@@ -921,6 +911,8 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                                 key={st.id}
                                 type="button"
                                 onPointerDown={(e) => dragStart(e, st)}
+                                // (a click with no pointer behind it: Enter, Space or a screen reader)
+                                onClick={(e) => e.detail === 0 && plug(st)}
                                 aria-label={`${st.alien ? "An unlabelled drive with an alien sticker" : `${st.label} drive`}. Plug it into the tower`}
                                 title={st.alien ? "An unlabelled drive" : `${st.label}: drag it to the tower, or tap`}
                                 className="absolute cursor-grab touch-none active:cursor-grabbing"
@@ -933,7 +925,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                                     zIndex: d ? 50 : 1,
                                 }}
                             >
-                                <StickArt stick={st} upright />
+                                <StickArt stick={st} />
                             </button>
                         );
                     })}
@@ -985,7 +977,7 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
                     animate={mugDrag ? { x: mugDrag.dx, y: mugDrag.dy } : { x: 0, y: 0 }}
                     transition={mugDrag ? { duration: 0 } : { type: "spring", stiffness: 220, damping: 24 }}
                 >
-                    <Mug level={chai} hot={hot} pouring={false} />
+                    <Mug level={chai} hot={hot} />
                 </motion.div>
 
                 <Drawer

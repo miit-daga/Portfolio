@@ -20,7 +20,7 @@ const BEZEL = 14;
 /** Where the terminal shows, in design units */
 export const SCREEN = { x: DISPLAY.x + RIM + BEZEL, y: DISPLAY.y + RIM + BEZEL, w: DISPLAY.w - 2 * (RIM + BEZEL), h: DISPLAY.h - 2 * (RIM + BEZEL) };
 
-export function Display({ asleep, glow }: { asleep: boolean; glow: string }) {
+export function Display({ glow }: { glow: string }) {
     return (
         <>
             {/* the stand: an aluminium arm, and its foot */}
@@ -33,8 +33,7 @@ export function Display({ asleep, glow }: { asleep: boolean; glow: string }) {
             >
                 <div className="h-full w-full rounded-[12px] bg-[#0a0a0b]" style={{ padding: BEZEL }}>
                     <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-black">
-                        {/* the terminal is laid over this hole (desk.tsx); asleep, the panel goes dark */}
-                        {asleep && <div className="absolute inset-0 bg-black" />}
+                        {/* the terminal is laid over this hole (desk.tsx) */}
                     </div>
                 </div>
             </div>
@@ -44,12 +43,13 @@ export function Display({ asleep, glow }: { asleep: boolean; glow: string }) {
 
 // ---- Tower -----------------------------------------------------------------
 
-export const TOWER = { x: 1196, y: 236, w: 176, h: 424 };
+const TOWER = { x: 1196, y: 236, w: 176, h: 424 };
 // The left port's centre, in the tower's own box (its top edge is 34 above the body):
 // strip at inset 12, padding 8, two 16px ports 6 apart, ending at the strip's right
 const PORT = { x: TOWER.w - 12 - 8 - 16 - 6 - 8, y: 34 + 10 + 10 };
 
-export type Stick = { id: string; label: string; color: string; alien?: boolean };
+/** `term`: what the terminal calls it */
+export type Stick = { id: string; label: string; color: string; term: string; alien?: boolean };
 
 export const Tower = forwardRef<HTMLDivElement, {
     level: number;
@@ -64,8 +64,7 @@ export const Tower = forwardRef<HTMLDivElement, {
     hdd: boolean;
 }>(function Tower({ level, tint, on, asleep, plugged, unmounted, onPower, onPull, hdd }, portRef) {
     const reduce = useReducedMotion();
-    // The sticks' terminal labels are their ids upper-cased, bar the two named otherwise
-    const isIdle = (stick: Stick) => unmounted.has(stick.alien ? "ALIEN" : stick.id === "sign" ? "SIGNME" : stick.id.toUpperCase());
+    const isIdle = (stick: Stick) => unmounted.has(stick.term);
     return (
         <div className="absolute" style={{ left: TOWER.x, top: TOWER.y - 34, width: TOWER.w, height: TOWER.h + 34 }}>
             {/* the handle frame, rising above the body: a polished steel tube */}
@@ -99,7 +98,7 @@ export const Tower = forwardRef<HTMLDivElement, {
                         exit={{ y: -60, opacity: 0, transition: { duration: 0.25 } }}
                         transition={{ type: "spring", stiffness: 420, damping: 22 }}
                     >
-                        <StickArt stick={stick} upright />
+                        <StickArt stick={stick} />
                     </motion.button>
                 ))}
             </AnimatePresence>
@@ -203,17 +202,10 @@ export const Tower = forwardRef<HTMLDivElement, {
 
 // ---- USB sticks -----------------------------------------------------------
 
-export function StickArt({ stick, upright = false }: { stick: Stick; upright?: boolean }) {
-    // Drawn standing, plug down; upright, as it stands in the block or in a port, without the plug
+export function StickArt({ stick }: { stick: Stick }) {
+    // Drawn standing, as in the block or in a port, where its plug doesn't show
     return (
-        <svg viewBox={upright ? "0 0 30 70" : "0 0 30 78"} width={upright ? 24 : 30} height={upright ? 56 : 78} aria-hidden className="block drop-shadow-[0_3px_4px_rgba(0,0,0,0.5)]">
-            {/* the plug, which is inside the port when it is plugged in */}
-            {!upright && (
-                <>
-                    <rect x="9" y="66" width="12" height="11" rx="3" fill="#c7cbd1" />
-                    <rect x="11" y="68" width="8" height="3" rx="1.5" fill="#6b7280" />
-                </>
-            )}
+        <svg viewBox="0 0 30 70" width={24} height={56} aria-hidden className="block drop-shadow-[0_3px_4px_rgba(0,0,0,0.5)]">
             {/* the body, aluminium */}
             <rect x="3" y="4" width="24" height="64" rx="6" fill="url(#stickAlu)" />
             <defs>
@@ -373,8 +365,8 @@ export function HardDrive({ on, idle, busy, onClick }: { on: boolean; idle: bool
 
 // ---- Phone ------------------------------------------------------------------
 
-export const PHONE = { x: 92, y: 410, w: 112, h: 226 };
-export type Note = { id: number; app: string; text: string; icon: string; at?: number };
+const PHONE = { x: 92, y: 410, w: 112, h: 226 };
+export type Note = { id: number; app: string; text: string; icon: string; at: number };
 type App = "messages" | "weather" | "music" | "airdrop" | "qr" | "note";
 
 const APPS: { id: App; icon: string; label: string; bg: string }[] = [
@@ -386,7 +378,7 @@ const APPS: { id: App; icon: string; label: string; bg: string }[] = [
 ];
 
 // The phone on its stand: the lock screen shows the time in Kolkata and the
-// desk's notifications. Its dock opens four apps; opening one picks the phone
+// desk's notifications. Its dock opens its apps; opening one picks the phone
 // up off the stand, bigger, so it can be used
 export const Phone = forwardRef<
     HTMLDivElement,
@@ -416,11 +408,15 @@ export const Phone = forwardRef<
         const onDown = (e: PointerEvent) => {
             if (phoneRef.current && !phoneRef.current.contains(e.target as Node)) setApp(null);
         };
+        // (a click into the terminal's frame reaches here only as the page losing the focus)
+        const onBlur = () => document.activeElement?.tagName === "IFRAME" && setApp(null);
         window.addEventListener("keydown", onKey);
         window.addEventListener("pointerdown", onDown);
+        window.addEventListener("blur", onBlur);
         return () => {
             window.removeEventListener("keydown", onKey);
             window.removeEventListener("pointerdown", onDown);
+            window.removeEventListener("blur", onBlur);
         };
     }, [app]);
     return (
@@ -587,8 +583,7 @@ function NoteCard({ note, onDismiss, onOpen }: { note: Note; onDismiss: (id: num
 }
 
 // A notification, opened: the whole of it, and when it came
-const ago = (at?: number) => {
-    if (!at) return "";
+const ago = (at: number) => {
     const m = Math.floor((Date.now() - at) / 60000);
     return m < 1 ? "now" : m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`;
 };
@@ -638,6 +633,13 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
                 setState("error");
                 return;
             }
+            // It shows in amber over the station, as a signature made from the main page does
+            try {
+                const mine = JSON.parse(localStorage.getItem("guestbook-mine") || "[]");
+                localStorage.setItem("guestbook-mine", JSON.stringify([...mine, data?.entry?.id].filter(Boolean).slice(-20)));
+            } catch {
+                /* ignore */
+            }
             setSent((s) => [...s, message]);
             setText("");
             setState("sent");
@@ -675,7 +677,8 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
                     <input
                         value={text}
                         onChange={(e) => setText(e.target.value.slice(0, 200))}
-                        onKeyDown={(e) => e.key === "Enter" && send()}
+                        // (not the Enter that only confirms what an input method is composing)
+                        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && send()}
                         placeholder="Message"
                         aria-label="Message"
                         className="min-w-0 flex-1 rounded-full bg-white/10 px-1.5 py-[2px] text-[6.5px] text-white outline-none placeholder:text-neutral-500 focus:bg-white/15"
@@ -814,14 +817,17 @@ function MusicApp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 
 // ---- Desk touches -----------------------------------------------------------
 
-// Morning and evening in Kolkata (lib/kolkata.ts): 6 to 10 am, and 5 to 6 pm
-const CHAI_TIME = ["waking up slowly", "morning coffee", "evening chai"];
-export const isChaiTime = () => CHAI_TIME.includes(kolkataNow().mood.label);
+// Morning and evening in Kolkata, by the hour: 6 to 10 am, and 5 to 6 pm (at
+// weekends too, when lib/kolkata.ts names the whole day "weekend mode")
+export const isChaiTime = () => {
+    const { hour } = kolkataNow();
+    return (hour >= 6 && hour < 10) || hour === 17;
+};
 /** Is it chai-time in Kolkata? Checked every minute. */
 export function useChaiTime() {
     const [hot, setHot] = useState(true);
     useEffect(() => {
-        const check = () => setHot(CHAI_TIME.includes(kolkataNow().mood.label));
+        const check = () => setHot(isChaiTime());
         check();
         const id = window.setInterval(check, 60000);
         return () => window.clearInterval(id);
@@ -830,7 +836,7 @@ export function useChaiTime() {
 }
 
 /** Chai, seen from the chair: the front of the mug, and the chai inside, `level` sips of 4 left. */
-export function Mug({ level, hot, pouring }: { level: number; hot: boolean; pouring: boolean }) {
+export function Mug({ level, hot }: { level: number; hot: boolean }) {
     const reduce = useReducedMotion();
     // (the steam comes once the page is running: the server can't know who has asked for less motion)
     const [running, setRunning] = useState(false);
@@ -873,7 +879,6 @@ export function Mug({ level, hot, pouring }: { level: number; hot: boolean; pour
                 level > 0 &&
                 running &&
                 !reduce &&
-                !pouring &&
                 [0, 1, 2].map((i) => (
                     <motion.span
                         key={i}
@@ -895,7 +900,7 @@ export function Plant({ stage, droop, watered }: { stage: number; droop: boolean
     const grow = 0.55 + Math.min(9, stage) * 0.075;
     // Fanned out from the middle; tall in the middle, shorter to the sides
     const leaves = Array.from({ length: n }, (_, i) => {
-        const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
+        const t = (i / (n - 1)) * 2 - 1;
         const len = (78 - Math.abs(t) * 26 + ((i * 13) % 9)) * grow;
         const angle = t * (droop ? 58 : 26);
         return { t, len, angle, w: 7 + ((i * 5) % 3) };

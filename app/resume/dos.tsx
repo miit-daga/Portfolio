@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import type { Phosphor } from "./pdf-screen";
 import { playModem, playPostBeep } from "./crt-sound";
 import { trackEvent } from "@/lib/track";
+import { LABEL_KEY } from "./floppy";
+import { store } from "./storage";
 
 // The resume computer's operating system: MIIT-DOS (retro-computer.tsx).
 //   DosBoot    power-on self test, memory count, drives, then C:\> RESUME.EXE
@@ -112,7 +114,7 @@ export function FKeyBar({ keys, phosphor }: { keys: FKey[]; phosphor: Phosphor }
                     key={k.n}
                     type="button"
                     onClick={k.run}
-                    title={`${k.label} (${k.key})`}
+                    title={k.key ? `${k.label} (${k.key})` : k.label}
                     className="flex min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap text-left transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-1"
                 >
                     {/* The numbers are keys to press, so phones, with none to press, go without */}
@@ -131,11 +133,13 @@ export function FKeyBar({ keys, phosphor }: { keys: FKey[]; phosphor: Phosphor }
 
 // ---- F1 help --------------------------------------------------------------
 
-export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; onClose: () => void; atPrompt: boolean }) {
+export function HelpBox({ phosphor, onClose, atPrompt, onDisk }: { phosphor: Phosphor; onClose: () => void; atPrompt: boolean; onDisk: boolean }) {
     const c = dosColours(phosphor);
     // A phone has no number or function keys to press
     const [touch, setTouch] = useState(false);
     useEffect(() => setTouch(window.matchMedia("(hover: none) and (pointer: coarse)").matches), []);
+    // (away from the resume, 0 leads back to it; a disk's program has nothing to zoom)
+    const away = atPrompt || onDisk;
     const rows = [
         ["1", "this help"],
         ["2", "print it, then download the PDF"],
@@ -143,9 +147,42 @@ export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; o
         ["4", "tube: off, soft, full"],
         ["5", "jump to a section"],
         ["6 /", "find a word on it"],
-        ["+ -", "zoom in and out"],
-        ["0", atPrompt ? "back to the resume" : "quit to the C:\\> prompt"],
+        ...(onDisk ? [] : [["+ -", "zoom in and out"]]),
+        ["0", away ? "back to the resume" : "quit to the C:\\> prompt"],
     ];
+    return (
+        <DosDialog title="HELP" phosphor={phosphor} width="max-w-sm" padding="px-3 pb-3" onClose={onClose}>
+        {(touch ? rows.filter(([k]) => k !== "+ -") : rows).map(([k, d]) => (
+            <p key={k} className="flex gap-3">
+                <span className={`${touch ? "w-12" : "w-9"} shrink-0`} style={{ color: phosphor === "paper" ? "#ffff55" : c.text }}>
+                    {touch ? ({ "1": "Help", "2": "Print", "3": "Phos", "4": "Tube", "5": "Jump", "6 /": "Find", "0": away ? "Back" : "Quit" } as Record<string, string>)[k] ?? k : k}
+                </span>
+                <span>{d}</span>
+            </p>
+        ))}
+        <p className="mt-2" style={{ color: phosphor === "paper" ? "#aaaaaa" : c.dim }}>
+            {touch
+                ? atPrompt
+                    ? "Tap the keys on the bar at the bottom, or type RESUME to go back. Tap the screen to bring up the keyboard."
+                    : onDisk
+                                  ? "Tap the keys on the bar at the bottom. The dials, degauss and the yellow button work too."
+                                  : "Tap the keys on the bar at the bottom. Zoom with the - + in the corner; the dials, degauss and the yellow button work too."
+                : atPrompt
+                  ? "At the prompt the number keys type, so click the bar, or use F1 to F10 (on a Mac, hold fn). RESUME goes back too."
+                  : "Press the number keys, click the bar, or use F1 to F10 (on a Mac, hold fn). The dials and the yellow button on the monitor work too."}
+        </p>
+        <p className="mt-3 text-center">
+            <button type="button" onClick={onClose} className="px-3" style={{ background: phosphor === "paper" ? "#aaaaaa" : c.text, color: phosphor === "paper" ? "#000" : c.bg }}>
+                OK
+            </button>
+        </p>
+        </DosDialog>
+    );
+}
+
+/** The box a DOS program asks or tells things in: the title set into its double border. */
+export function DosDialog({ title, phosphor, width, padding, onClose, children }: { title: string; phosphor: Phosphor; width: string; padding: string; onClose: () => void; children: React.ReactNode }) {
+    const c = dosColours(phosphor);
     return (
         <motion.div
             className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 p-4"
@@ -155,39 +192,18 @@ export function HelpBox({ phosphor, onClose, atPrompt }: { phosphor: Phosphor; o
             onClick={onClose}
         >
             <div
-                className="w-full max-w-sm p-1 font-mono text-[11px] sm:text-xs"
+                className={`w-full ${width} p-1 font-mono text-[11px] sm:text-xs`}
                 style={{ background: phosphor === "paper" ? "#0000aa" : c.bg, color: phosphor === "paper" ? "#ffffff" : c.text, boxShadow: "6px 6px 0 rgba(0,0,0,0.6)" }}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* the double-line border of a DOS dialog */}
-                <div className="border-[3px] border-double px-3 pb-3 pt-1" style={{ borderColor: phosphor === "paper" ? "#ffffff" : c.text }}>
+                <div className={`border-[3px] border-double ${padding} pt-1`} style={{ borderColor: phosphor === "paper" ? "#ffffff" : c.text }}>
                     <p className="-mt-3 mb-2 text-center">
                         <span className="px-2" style={{ background: phosphor === "paper" ? "#0000aa" : c.bg }}>
-                            HELP
+                            {title}
                         </span>
                     </p>
-                    {(touch ? rows.filter(([k]) => k !== "+ -") : rows).map(([k, d]) => (
-                        <p key={k} className="flex gap-3">
-                            <span className={`${touch ? "w-12" : "w-9"} shrink-0`} style={{ color: phosphor === "paper" ? "#ffff55" : c.text }}>
-                                {touch ? ({ "1": "Help", "2": "Print", "3": "Phos", "4": "Tube", "5": "Jump", "6 /": "Find", "0": atPrompt ? "Back" : "Quit" } as Record<string, string>)[k] ?? k : k}
-                            </span>
-                            <span>{d}</span>
-                        </p>
-                    ))}
-                    <p className="mt-2" style={{ color: phosphor === "paper" ? "#aaaaaa" : c.dim }}>
-                        {touch
-                            ? atPrompt
-                                ? "Tap the keys on the bar at the bottom, or type RESUME to go back. Tap the screen to bring up the keyboard."
-                                : "Tap the keys on the bar at the bottom. Zoom with the - + in the corner; the dials, degauss and the yellow button work too."
-                            : atPrompt
-                              ? "At the prompt the number keys type, so click the bar, or use F1 to F10 (on a Mac, hold fn). RESUME goes back too."
-                              : "Press the number keys, click the bar, or use F1 to F10 (on a Mac, hold fn). The dials and the yellow button on the monitor work too."}
-                    </p>
-                    <p className="mt-3 text-center">
-                        <button type="button" onClick={onClose} className="px-3" style={{ background: phosphor === "paper" ? "#aaaaaa" : c.text, color: phosphor === "paper" ? "#000" : c.bg }}>
-                            OK
-                        </button>
-                    </p>
+                    {children}
                 </div>
             </div>
         </motion.div>
@@ -339,7 +355,7 @@ export function DosPrompt({
                     blank: ["SIGN     EXE       9,216"],
                     alien: ["?????    EXE      66,666", "MOTHERSH IP  [ACCESS DENIED]"],
                 };
-                say(` Volume in drive A is ${floppy === "alien" ? "UNKNOWN" : floppy === "blank" ? "SIGN ME" : floppy.toUpperCase()}`, " Directory of A:\\", "", ...(files[floppy] ?? []), "", "Type A: to run it.");
+                say(` Volume in drive A is ${floppy === "alien" ? "UNKNOWN" : floppy === "blank" ? (store.get(LABEL_KEY)?.toUpperCase().slice(0, 11) ?? "SIGN ME") : floppy.toUpperCase()}`, " Directory of A:\\", "", ...(files[floppy] ?? []), "", "Type A: to run it.");
             }
         } else if (cmd === "a:") {
             if (!floppy) out.push({ text: "Not ready reading drive A", kind: "err" }, { text: "(Drag a disk from the box into the drive.)" });
@@ -439,9 +455,6 @@ export function DosPrompt({
             later(1400, "RINGING");
             later(2600, "CONNECT 2400");
             later(3900, "", "Welcome to KOLKATA STATION.", "  Email   miitcodes27@gmail.com", "  Phone   +91 7003816564", "  Link    linkedin.com/in/miit-daga", "", "NO CARRIER", "");
-            out.push({ text: "" });
-            setLines((l) => [...l, ...out].slice(-200));
-            return;
         } else if (cmd === "degauss") {
             onDegauss();
             say("*thwum*");
@@ -453,7 +466,6 @@ export function DosPrompt({
             say("Opening the full terminal in a new tab ...");
         } else if (cmd === "cls" || cmd === "clear") {
             setLines([]);
-            setInput("");
             return;
         } else if (cmd === "ver") {
             say("MIIT-DOS Version 3.30");

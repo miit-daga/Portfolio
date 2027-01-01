@@ -1,14 +1,12 @@
 "use client";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { PdfScreen, type Phosphor, type Tube } from "./pdf-screen";
+import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from "framer-motion";
+import { PdfScreen, type Phosphor, type Section, type Tube } from "./pdf-screen";
 import { DosBoot, DosPrompt, FKeyBar, HelpBox, dosColours, type FKey } from "./dos";
-import { playDegauss, playDiskTick, playPowerOff, playPowerOn, playPrinter } from "./crt-sound";
+import { playDegauss, playDiskTick, playFloppyEject, playFloppyInsert, playFloppyRead, playPowerOff, playPowerOn, playPrinter } from "./crt-sound";
 import { JumpMenu, Printer, Starfield } from "./extras";
 import { DISKS, DiskShelf, Drive, LABEL_KEY, type DiskId } from "./floppy";
 import { DiskScreen } from "./disk-screen";
-import { playFloppyEject, playFloppyInsert, playFloppyRead } from "./crt-sound";
-import type { Section } from "./pdf-screen";
 import { ReadView, useReadView } from "./read-view";
 import { MarkBar, useMarks } from "./marks";
 import type { Reading } from "./reading";
@@ -16,7 +14,7 @@ import type { Match } from "./match";
 import { ANGLE, Dial } from "./dial";
 import { Bezel, Halo } from "./screen-glow";
 import { MissionSticker } from "./sticker";
-import { useSession } from "./storage";
+import { store, useSession } from "./storage";
 import { CalmLoop, useCalmLoop } from "@/components/ui/calm-loop";
 import { trackEvent } from "@/lib/track";
 
@@ -76,11 +74,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     const driveRef = useRef<HTMLDivElement>(null);
     const driveRefSmall = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        try {
-            setFloppyLabel(localStorage.getItem(LABEL_KEY));
-        } catch {
-            /* ignore */
-        }
+        setFloppyLabel(store.get(LABEL_KEY));
     }, []);
     const [help, setHelp] = useState(false);
     // The drive light, busy while the machine reads from its disk
@@ -92,6 +86,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         setBooted(!!reduce);
         setMode("resume");
         setHelp(false);
+        setDisk(false);
     }, [power, boot, reduce]);
 
     const powerKey = () => {
@@ -112,11 +107,11 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
 
     // The drive light ticks as it reads
     useEffect(() => {
-        if (!disk) return;
+        if (!disk || !power) return;
         playDiskTick();
         const id = window.setInterval(playDiskTick, 140);
         return () => window.clearInterval(id);
-    }, [disk]);
+    }, [disk, power]);
 
     const tubeIdx = TUBES.indexOf(tube);
     const phIdx = PHOSPHORS.indexOf(phosphor);
@@ -151,7 +146,11 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
 
     // Downloads print first, on screens wide enough to show the printer
     const PRINT_SECONDS = 2.6;
-    const printStart = useRef(0);
+    const printStart = useRef(-Infinity);
+
+    // The drive's read, still to start or stop: a swap or an eject calls it off
+    const driveTimers = useRef<number[]>([]);
+    const stopReading = () => driveTimers.current.forEach((id) => window.clearTimeout(id));
 
     // A disk goes in: the latch, the drive reading, then its program on screen
     const insertDisk = (id: DiskId) => {
@@ -160,16 +159,21 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         setInsertKey((k) => k + 1);
         setHelp(false);
         setJumpOpen(false);
-        window.setTimeout(() => {
-            playFloppyRead(1.3);
-            setFloppyBusy(true);
-        }, 250);
-        window.setTimeout(() => setFloppyBusy(false), 1600);
+        stopReading();
+        setFloppyBusy(false);
+        driveTimers.current = [
+            window.setTimeout(() => {
+                playFloppyRead(1.3);
+                setFloppyBusy(true);
+            }, 250),
+            window.setTimeout(() => setFloppyBusy(false), 1600),
+        ];
         if (power && booted) setMode("disk");
     };
     const ejectDisk = () => {
         if (!floppy) return;
         playFloppyEject();
+        stopReading();
         setFloppy(null);
         setFloppyBusy(false);
         setMode((m) => (m === "disk" ? "resume" : m));
@@ -191,6 +195,19 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         setHelp(false);
         setJumpOpen(true);
     };
+    // The shake is played on what is already there: remounting it would load the resume again
+    const shake = useAnimationControls();
+    useEffect(() => {
+        if (!degauss || reduce) return;
+        shake.start(
+            {
+                skewX: [0, 3, -2.5, 1.6, -0.8, 0],
+                scale: [1, 1.025, 0.99, 1.012, 1],
+                filter: ["hue-rotate(0deg) saturate(1)", "hue-rotate(110deg) saturate(2.2)", "hue-rotate(-70deg) saturate(1.8)", "hue-rotate(35deg) saturate(1.3)", "hue-rotate(0deg) saturate(1)"],
+            },
+            { duration: 1.1, ease: "easeOut" },
+        );
+    }, [degauss, reduce, shake]);
     const doDegauss = () => {
         playDegauss();
         setDegauss((n) => n + 1);
@@ -200,7 +217,6 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     const lastActive = useRef(Date.now());
     const saverGrace = useRef(0);
     useEffect(() => {
-        if (reduce) return;
         const wake = () => {
             if (performance.now() < saverGrace.current) return;
             lastActive.current = Date.now();
@@ -208,9 +224,12 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
         };
         const events = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] as const;
         events.forEach((e) => window.addEventListener(e, wake, { passive: true }));
-        const id = window.setInterval(() => {
-            if (Date.now() - lastActive.current > 30000) setSaver(true);
-        }, 3000);
+        // (with reduced motion it never starts by itself, only when asked for, and still has to wake)
+        const id = reduce
+            ? 0
+            : window.setInterval(() => {
+                  if (Date.now() - lastActive.current > 30000) setSaver(true);
+              }, 3000);
         return () => {
             events.forEach((e) => window.removeEventListener(e, wake));
             window.clearInterval(id);
@@ -277,7 +296,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
     return (
         <>
         {readView.open && <ReadView reading={reading} ready={ready} mark={marks.matchMark} find={readView.open === "find"} download={download} onClose={readView.close} />}
-        <motion.div
+        <div
             ref={adrift}
             data-arrive="floats"
             className="relative mx-auto flex w-full max-w-[920px] flex-col items-center"
@@ -305,20 +324,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                             }}
                         >
                             {/* Everything on the tube, which a degauss shakes and tints */}
-                            <motion.div
-                                key={degauss}
-                                className="absolute inset-0"
-                                animate={
-                                    degauss && !reduce
-                                        ? {
-                                              skewX: [0, 3, -2.5, 1.6, -0.8, 0],
-                                              scale: [1, 1.025, 0.99, 1.012, 1],
-                                              filter: ["hue-rotate(0deg) saturate(1)", "hue-rotate(110deg) saturate(2.2)", "hue-rotate(-70deg) saturate(1.8)", "hue-rotate(35deg) saturate(1.3)", "hue-rotate(0deg) saturate(1)"],
-                                          }
-                                        : undefined
-                                }
-                                transition={{ duration: 1.1, ease: "easeOut" }}
-                            >
+                            <motion.div className="absolute inset-0" animate={shake}>
                             {/* The resume, above the function-key bar */}
                             {power && (
                                 <div className="absolute inset-x-0 top-0 bottom-[26px]" style={{ visibility: mode === "resume" ? "visible" : "hidden" }}>
@@ -338,7 +344,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                                     />
                                     {booted && (
                                         <>
-                                            <MarkBar marks={marks} onMatch={() => floppy === "match" && setMode("disk")} />
+                                            <MarkBar marks={marks} onMatch={() => (floppy === "match" ? setMode("disk") : insertDisk("match"))} />
                                             {/* zoom */}
                                             <div className="absolute right-3 top-3 z-10 flex items-center overflow-hidden rounded-full border border-white/15 bg-black/70 font-mono text-[10px] text-neutral-300 opacity-60 backdrop-blur-sm transition-opacity hover:opacity-100">
                                                 <button type="button" onClick={() => zoomBy(-1)} disabled={zoom === ZOOMS[0]} aria-label="Zoom out" className="px-2.5 py-1 hover:bg-white/10 disabled:opacity-30">
@@ -373,12 +379,12 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                             {power && booted && mode === "disk" && floppy && (
                                 <div className="absolute inset-x-0 top-0 bottom-[26px]">
                                     <Suspense fallback={<DiskScreen disk={floppy} phosphor={phosphor} />}>
-                                        <DiskProgram key={`${floppy}-${insertKey}`} disk={floppy} phosphor={phosphor} onDisk={setFloppyBusy} onLabel={setFloppyLabel} resume={reading} onShow={showMatch} />
+                                        <DiskProgram key={`${floppy}-${insertKey}`} disk={floppy} phosphor={phosphor} onDisk={setFloppyBusy} onLabel={setFloppyLabel} resume={reading} onShow={showMatch} covered={help || saver} ready={ready} />
                                     </Suspense>
                                 </div>
                             )}
                             {power && booted && <FKeyBar keys={fkeys} phosphor={phosphor} />}
-                            <AnimatePresence>{power && booted && help && <HelpBox phosphor={phosphor} atPrompt={mode === "prompt"} onClose={() => setHelp(false)} />}</AnimatePresence>
+                            <AnimatePresence>{power && booted && help && <HelpBox phosphor={phosphor} atPrompt={mode === "prompt"} onDisk={mode === "disk"} onClose={() => setHelp(false)} />}</AnimatePresence>
                             <AnimatePresence>
                                 {power && booted && jumpOpen && (
                                     <JumpMenu
@@ -512,7 +518,7 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                 <div className="mt-2.5 flex items-center gap-3 sm:mt-4 sm:gap-5">
                     {/* Wide screens: drive A:, built into the front */}
                     <div className="hidden lg:block">
-                        <Drive inserted={DISKS.find((d) => d.id === floppy) ?? null} insertKey={insertKey} busy={floppyBusy} onEject={ejectDisk} driveRef={driveRef} embedded />
+                        <Drive inserted={DISKS.find((d) => d.id === floppy) ?? null} name={floppyLabel} insertKey={insertKey} busy={floppyBusy} onEject={ejectDisk} driveRef={driveRef} embedded />
                     </div>
                     <div
                         aria-hidden
@@ -526,9 +532,9 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
                     />
                     <MissionSticker />
                     {/* On a phone the controls share the whole width; the sticker and grille make room */}
-                    <div className="flex w-full items-center justify-between gap-1 sm:ml-0 sm:w-auto sm:justify-start sm:gap-5">
-                        <Dial label="tube" value={tube} angle={ANGLE[tubeIdx]} onTurn={() => setTube(TUBES[(tubeIdx + 1) % 3])} />
-                        <Dial label="phosphor" value={phosphor} angle={ANGLE[phIdx]} onTurn={() => setPhosphor(PHOSPHORS[(phIdx + 1) % 3])} />
+                    <div className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-start sm:gap-5">
+                        <Dial label="tube" value={tube} angle={ANGLE[tubeIdx]} onTurn={nextTube} />
+                        <Dial label="phosphor" value={phosphor} angle={ANGLE[phIdx]} onTurn={nextPhosphor} />
                         {/* degauss: a small grey push-button, as on the real thing */}
                         <button type="button" onClick={doDegauss} disabled={!power} aria-label="Degauss the tube" className="group flex flex-col items-center gap-1 focus-visible:outline-none disabled:opacity-50">
                             <span
@@ -610,11 +616,11 @@ export function RetroComputer({ pdf, fallback, download }: { pdf: string; fallba
 
             {/* Narrower screens: the drive and a row of disks under the monitor */}
             <div className="mt-3 flex w-full items-end gap-3 lg:hidden">
-                <Drive inserted={DISKS.find((d) => d.id === floppy) ?? null} insertKey={insertKey} busy={floppyBusy} onEject={ejectDisk} driveRef={driveRefSmall} compact />
+                <Drive inserted={DISKS.find((d) => d.id === floppy) ?? null} name={floppyLabel} insertKey={insertKey} busy={floppyBusy} onEject={ejectDisk} driveRef={driveRefSmall} compact />
                 <DiskShelf inserted={floppy} name={floppyLabel} onInsert={insertDisk} driveRef={driveRefSmall} layout="row" />
             </div>
 
-        </motion.div>
+        </div>
         </>
     );
 }

@@ -13,7 +13,8 @@ type Show = (m: Match) => void;
 // (kept while the page is open, so going to look at the resume doesn't lose it)
 let lastJob = "";
 
-export function MatchDisk({ phosphor, resume, onShow }: { phosphor: Phosphor; resume: Reading | null; onShow: Show }) {
+/** `ready`: the computer has finished with the PDF, so if there's no `resume` by then it couldn't be read. */
+export function MatchDisk({ phosphor, resume, ready, onShow }: { phosphor: Phosphor; resume: Reading | null; ready: boolean; onShow: Show }) {
     const c = dosColours(phosphor);
     const compare = (text: string) => (resume && text.trim() ? matchJob(text, resume) : null);
     const [job, setJob] = useState(lastJob);
@@ -55,7 +56,7 @@ export function MatchDisk({ phosphor, resume, onShow }: { phosphor: Phosphor; re
                     </Key>
                 )}
             </p>
-            {!resume && <p className="mt-2">The resume couldn&apos;t be read here, so there&apos;s nothing to match against.</p>}
+            {!resume && <p className="mt-2">{ready ? "The resume couldn't be read here, so there's nothing to match against." : "Opening the resume…"}</p>}
             <div ref={out} aria-live="polite">
                 {found && <Findings c={c} found={found} onShow={onShow} />}
             </div>

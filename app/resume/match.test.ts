@@ -18,7 +18,7 @@ const BLOCKS: Block[] = [
     { kind: "pair", label: "Languages", runs: runs("TypeScript, C, C++") },
     { kind: "pair", label: "Frameworks", runs: runs("ReactJS, NodeJS") },
 ];
-const RESUME: Reading = { name: "Ada", contact: [], lines: [], blocks: BLOCKS };
+const RESUME: Reading = { name: "Ada", contact: [], blocks: BLOCKS };
 const match = (job: string) => matchJob(job, RESUME);
 const names = (job: string) => ({ both: match(job).both.map((b) => b.name), missing: match(job).missing });
 
@@ -61,6 +61,14 @@ describe("matchJob", () => {
         const { mark } = match("postgres, C, code reviews");
         assert.ok(mark);
         assert.deepEqual("POSTGRES c C C++ Review code recoded".match(mark), ["POSTGRES", "C", "Review code"]);
+    });
+    test("knows .NET inside ASP.NET", () => {
+        assert.deepEqual(names("ASP.NET Core").missing, [".NET"]);
+    });
+    test("doesn't take ordinary words for skills", () => {
+        const job = "Series C startup, express your ideas clearly with swift replies, spring 2027 or Spring 2027 start, spark joy, maintain CI/CD pipelines";
+        assert.deepEqual(names(job).missing, ["CI/CD"]);
+        assert.deepEqual(names("C, Swift, Express.js, spring boot, Spark, data pipelines").missing, ["Swift", "Express", "Spring Boot", "Spark", "Data pipelines"]);
     });
     test("finds nothing in nothing", () => {
         assert.deepEqual(match("hello there"), { both: [], missing: [], mark: null });

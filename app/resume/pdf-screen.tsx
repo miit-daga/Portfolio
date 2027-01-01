@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MarkLayer, useHits } from "./marks";
 import { isHeading, linesOf, readingOf, type Item, type Line, type PageLink, type Reading } from "./reading";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 
 // The resume, drawn by pdf.js onto canvases, so nothing of Drive's viewer
 // (its pop-out button, its page bar) sits on top of it. Its links stay live
@@ -16,7 +16,7 @@ export type Tube = "off" | "soft" | "full";
 // How the page is dyed on each phosphor: the white page turns black and the
 // ink glows, as on an old monochrome monitor. Plain paper keeps it as printed
 const PHOSPHOR_FILTER: Record<Phosphor, string> = {
-    paper: "none",
+    paper: "",
     green: "invert(1) sepia(1) saturate(5) hue-rotate(75deg) brightness(1.05) contrast(1.1)",
     amber: "invert(1) sepia(1) saturate(4.5) hue-rotate(-12deg) brightness(1.05) contrast(1.1)",
 };
@@ -36,6 +36,8 @@ export type Section = { label: string; top: number };
 /** Every line of the document, and how wide its pages are (in its own units). */
 async function readLines(doc: PDFDocumentProxy) {
     const lines: Line[] = [];
+    // (each page's links, for the drawing to place)
+    const linked: PageLink[][] = [];
     let width = 595;
     for (let n = 1; n <= doc.numPages; n++) {
         const page = await doc.getPage(n);
@@ -44,8 +46,9 @@ async function readLines(doc: PDFDocumentProxy) {
         const words = content.items.filter((i): i is typeof i & Item => "str" in i);
         const links: PageLink[] = notes.filter((a: { subtype: string; url?: string }) => a.subtype === "Link" && a.url);
         lines.push(...linesOf(n - 1, words, links));
+        linked.push(links);
     }
-    return { lines, width };
+    return { lines, width, linked };
 }
 
 export function PdfScreen({
@@ -53,12 +56,12 @@ export function PdfScreen({
     fallback,
     phosphor,
     tube,
-    zoom = 1,
+    zoom,
     jump,
     onReady,
     onSections,
-    mark = null,
-    at = 0,
+    mark,
+    at,
     onMarks,
     onReading,
 }: {
@@ -67,16 +70,16 @@ export function PdfScreen({
     phosphor: Phosphor;
     tube: Tube;
     /** 1 fits the page to the screen's width */
-    zoom?: number;
+    zoom: number;
     /** Scroll to this section; `n` changes for each request */
-    jump?: { label: string; n: number } | null;
+    jump: { label: string; n: number } | null;
     onReady: () => void;
-    onSections?: (s: Section[]) => void;
+    onSections: (s: Section[]) => void;
     /** Words to mark on it, and which of them (in reading order) is the one being looked at */
-    mark?: RegExp | null;
-    at?: number;
-    onMarks?: (count: number) => void;
-    onReading?: (r: Reading) => void;
+    mark: RegExp | null;
+    at: number;
+    onMarks: (count: number) => void;
+    onReading: (r: Reading) => void;
 }) {
     const wrapRef = useRef<HTMLDivElement>(null);
     const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -85,6 +88,7 @@ export function PdfScreen({
     const [failed, setFailed] = useState(false);
     const [width, setWidth] = useState(0);
     const docRef = useRef<PDFDocumentProxy | null>(null);
+    const linksRef = useRef<PageLink[][]>([]);
     const [lines, setLines] = useState<Line[]>([]);
 
     // Track the screen's width, so the page always fits it
@@ -100,20 +104,25 @@ export function PdfScreen({
     // Load the document once
     useEffect(() => {
         let cancelled = false;
+        // (destroyed with the screen, or its worker and the parsed PDF stay for good)
+        let loading: PDFDocumentLoadingTask | null = null;
         (async () => {
             try {
                 const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
                 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
-                const doc = await pdfjs.getDocument({ url: src }).promise;
+                if (cancelled) return;
+                loading = pdfjs.getDocument({ url: src });
+                const doc = await loading.promise;
                 if (cancelled) return;
                 docRef.current = doc;
                 // The text, for screen readers and find-in-page tools
-                const { lines, width } = await readLines(doc);
+                const { lines, width, linked } = await readLines(doc);
                 if (cancelled) return;
+                linksRef.current = linked;
                 setText(lines.map((l) => l.text).join("\n"));
                 setLines(lines);
                 try {
-                    onReading?.(readingOf(lines, width));
+                    onReading(readingOf(lines, width));
                 } catch {
                     /* laid out some other way: it can still be seen, and searched */
                 }
@@ -124,6 +133,7 @@ export function PdfScreen({
         })();
         return () => {
             cancelled = true;
+            loading?.destroy().catch(() => {});
         };
     }, [src, onReading]);
 
@@ -154,10 +164,8 @@ export function PdfScreen({
                     const task = page.render({ canvas, viewport: page.getViewport({ scale: scale * dpr }) });
                     drawing = task;
                     await task.promise;
-                    const annots = await page.getAnnotations({ intent: "display" });
-                    const links: Link[] = annots
-                        .filter((a: { subtype: string; url?: string }) => a.subtype === "Link" && a.url)
-                        .map((a: { rect: number[]; url: string }) => {
+                    const links: Link[] = linksRef.current[n - 1]
+                        .map((a) => {
                             // PDF space to the page on screen, by the viewport's transform
                             const [ta, tb, tc, td, te, tf] = vp.transform as number[];
                             const at = (x: number, y: number) => [ta * x + tc * y + te, tb * x + td * y + tf];
@@ -174,7 +182,7 @@ export function PdfScreen({
                 if (!cancelled) {
                     setPages(next);
                     sectionsRef.current = found.sort((a, b) => a.top - b.top);
-                    onSections?.(sectionsRef.current);
+                    onSections(sectionsRef.current);
                     onReady();
                 }
             } catch {
@@ -207,7 +215,7 @@ export function PdfScreen({
         return <iframe src={fallback} title="Miit Daga resume" className="absolute inset-0 block h-full w-full bg-white" onLoad={onReady} />;
     }
 
-    const filter = PHOSPHOR_FILTER[phosphor] === "none" && tube !== "full" ? "none" : `${PHOSPHOR_FILTER[phosphor] === "none" ? "" : PHOSPHOR_FILTER[phosphor]}${tube === "full" ? BLOOM[phosphor] + FRINGE : ""}`.trim();
+    const filter = `${PHOSPHOR_FILTER[phosphor]}${tube === "full" ? BLOOM[phosphor] + FRINGE : ""}`.trim() || "none";
 
     return (
         <div ref={wrapRef} className={`resume-scroll absolute inset-0 overflow-y-auto overscroll-contain ${zoom > 1 ? "overflow-x-auto" : "overflow-x-hidden"}`}>
@@ -230,7 +238,7 @@ export function PdfScreen({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={l.url}
-                                className="absolute rounded-sm outline-none ring-emerald-300/0 transition hover:bg-emerald-300/10 focus-visible:ring-2 focus-visible:ring-emerald-300/80"
+                                className="absolute rounded-sm outline-none transition hover:bg-emerald-300/10 focus-visible:ring-2 focus-visible:ring-emerald-300/80"
                                 style={{ left: l.left, top: l.top, width: l.width, height: l.height }}
                             />
                         ))}

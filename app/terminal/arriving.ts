@@ -4,5 +4,8 @@
 
 export const SEEN = "desk-arrived";
 
+/** The screens the desk is laid out for (also in public/terminal.html, which cannot import it). */
+export const BIG = "(min-width: 1024px) and (min-height: 620px) and (pointer: fine)";
+
 /** In the page before the desk: marks the page as arriving, for a computer's first visit this session. */
-export const ARRIVING = `try{if(!location.search&&!sessionStorage.getItem("${SEEN}")&&matchMedia("(min-width: 1024px) and (min-height: 620px) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches)document.documentElement.setAttribute("data-desk-arriving","")}catch(e){}`;
+export const ARRIVING = `try{if(!location.search&&!sessionStorage.getItem("${SEEN}")&&matchMedia("${BIG} and (prefers-reduced-motion: no-preference)").matches)document.documentElement.setAttribute("data-desk-arriving","")}catch(e){}`;
