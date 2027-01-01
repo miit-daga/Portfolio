@@ -32,7 +32,7 @@ export function doorstep(p: LatLon, { names, streets }: { names: Name[]; streets
     const [m, many] = [onMap(p), 2 ** DEEPEST];
     const spot: [number, number] = [(((m.x * many) % 1) + 1) % 1 * 4096, ((m.y * many) % 1) * 4096];
     const metres = (ROUND_M * Math.cos((p.lat * Math.PI) / 180)) / many / 4096;
-    const street = nearestOf(streets, (s) => offLine(spot, s.line) * metres);
+    const street = nearestOf(streets, (s) => Math.min(...s.lines.map((l) => offLine(spot, l))) * metres);
     if (street.it && street.far <= BY_M) return `${street.far <= ON_M ? "on" : "beside"} ${street.it.text}`;
     const place = nearestOf(names, (n) => Math.hypot(n.x - spot[0], n.y - spot[1]) * metres);
     return place.it && place.far <= PLACE_M ? `near ${place.it.text}` : null;

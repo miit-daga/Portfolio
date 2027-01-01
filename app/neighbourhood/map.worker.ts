@@ -56,8 +56,8 @@ function waysOf(layers: Record<string, Layer>): Ways {
 }
 function namesOf(layers: Record<string, Layer>) {
     const names = (layers.place?.features ?? []).map((f): Name => ({ text: called(f), x: f.lines[0]?.[0] ?? 0, y: f.lines[0]?.[1] ?? 0, rank: RANKS.indexOf(String(f.props.class)) }));
-    const streets = (layers.transportation_name?.features ?? []).map((f): Street => ({ text: called(f), line: f.lines[0] ?? [] }));
-    return { names: names.filter((n) => n.text && n.rank >= 0).sort((a, b) => a.rank - b.rank), streets: streets.filter((s) => s.text && s.line.length > 3) };
+    const streets = (layers.transportation_name?.features ?? []).map((f): Street => ({ text: called(f), lines: f.lines.filter((l) => l.length > 3) }));
+    return { names: names.filter((n) => n.text && n.rank >= 0).sort((a, b) => a.rank - b.rank), streets: streets.filter((s) => s.text && s.lines.length) };
 }
 
 const data = new Map<string, Ways>();

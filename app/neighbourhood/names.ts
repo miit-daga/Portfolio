@@ -40,19 +40,25 @@ function places(g: G, family: string, { t, tile, ground }: On, z: number, free: 
     });
 }
 
-/** Along the longest straight of each street that's long enough for its name. */
+/** The longest straight of a line: where in it it starts, and how long it is on the screen. */
+function straightest(line: number[], k: number) {
+    let [best, long] = [-1, 0];
+    for (let i = 0; i + 3 < line.length; i += 2) {
+        const l = Math.hypot(line[i + 2] - line[i], line[i + 3] - line[i + 1]) * k;
+        if (l > long) [best, long] = [i, l];
+    }
+    return { line, best, long };
+}
+/** Along the longest straight of each street that's long enough for its name: in the first of its pieces that has one. */
 function streets(g: G, family: string, { t, tile, ground }: On, free: Free): Put[] {
     const k = t.side / 4096;
     const font = `400 11px ${family}`;
     g.font = font;
-    return tile.streets.flatMap(({ text, line }) => {
-        let [best, long] = [-1, 0];
-        for (let i = 0; i + 3 < line.length; i += 2) {
-            const l = Math.hypot(line[i + 2] - line[i], line[i + 3] - line[i + 1]) * k;
-            if (l > long) [best, long] = [i, l];
-        }
+    return tile.streets.flatMap(({ text, lines }) => {
         const wide = g.measureText(text).width;
-        if (best < 0 || long < wide * 0.9) return [];
+        const fits = lines.map((l) => straightest(l, k)).find((s) => s.best >= 0 && s.long >= wide * 0.9);
+        if (!fits) return [];
+        const { line, best } = fits;
         const [x, y] = [t.x + ((line[best] + line[best + 2]) / 2) * k, t.y + ((line[best + 1] + line[best + 3]) / 2) * k];
         if (!free(x, y, wide * 0.8, 14)) return [];
         const a = Math.atan2(line[best + 3] - line[best + 1], line[best + 2] - line[best]);
