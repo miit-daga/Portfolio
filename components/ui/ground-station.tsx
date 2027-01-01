@@ -256,15 +256,24 @@ export function GroundStation() {
         if (ready && !hearing) station.current?.aim({ az, el });
     }, [ready, hearing, az, el]);
 
+    // Which listening is the current one: a signal arriving for an earlier one isn't read out
+    const turn = useRef(0);
     const hear = (s: Placed) => {
+        const ours = ++turn.current;
+        const read = () => ours === turn.current && setOpen(s.id);
         setHearing(readMine().includes(s.id) ? "you" : s.name);
         const it = station.current;
-        if (!it) return setOpen(s.id);
+        if (!it) {
+            read();
+            return ours;
+        }
         setOpen(null);
         const { at, aim } = it.spot(s.x, s.y);
-        it.aim(aim, () => it.signal(at, () => setOpen(s.id)));
+        it.aim(aim, () => it.signal(at, read));
+        return ours;
     };
     const quiet = useCallback(() => {
+        turn.current++;
         setOpen(null);
         setHearing(null);
     }, []);
@@ -275,12 +284,14 @@ export function GroundStation() {
         const s = fresh && signals.find((x) => x.id === fresh);
         if (!s) return;
         let gone = false;
+        let ours = ++turn.current;
         const it = station.current;
         if (it && home) {
             setHearing(home.city);
-            it.aim(home.aim, () => it.signal(home.aim, () => !gone && hear(s)));
-        } else hear(s);
-        const id = window.setTimeout(quiet, 14_000);
+            it.aim(home.aim, () => it.signal(home.aim, () => !gone && ours === turn.current && (ours = hear(s))));
+        } else ours = hear(s);
+        // (unless the visitor has picked another meanwhile)
+        const id = window.setTimeout(() => ours === turn.current && quiet(), 14_000);
         return () => {
             gone = true;
             window.clearTimeout(id);
