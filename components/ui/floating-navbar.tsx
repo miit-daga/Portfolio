@@ -68,7 +68,8 @@ export const FloatingNav = ({
   navItems: {
     name: string;
     link: string;
-    icon?: React.ReactElement;
+    icon?: React.ReactElement<{ className?: string; style?: React.CSSProperties }>;
+    isDesktopOnly?: boolean;
   }[];
   isImploding?: boolean;
 }) => {
@@ -704,7 +705,7 @@ export const FloatingNav = ({
 
                 <nav className="mt-6 flex flex-col gap-1.5 px-3">
                   {navItems.map((item, idx) => {
-                    if ((item as any).isDesktopOnly) return null;
+                    if (item.isDesktopOnly) return null;
                     const isActive = activeSection === item.link;
                     const acc = accentOf(item.link);
                     return (
@@ -733,7 +734,7 @@ export const FloatingNav = ({
                             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                             style={{ background: rgba(acc.rgb, isActive ? 0.18 : 0.08), boxShadow: isActive ? `0 0 14px ${rgba(acc.rgb, 0.3)}` : undefined }}
                           >
-                            {React.cloneElement(item.icon as any, { className: "h-[18px] w-[18px]", style: { color: acc.light } })}
+                            {React.cloneElement(item.icon!, { className: "h-[18px] w-[18px]", style: { color: acc.light } })}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[15px] font-semibold leading-snug" style={{ color: isActive ? acc.light : "#f5f5f5" }}>
