@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useEffect, useRef } from "react"
-import { m, AnimatePresence, useReducedMotion } from "framer-motion"
+import { m, useReducedMotion } from "framer-motion"
 import { Porthole } from "./ui/porthole"
 import { useLean } from "./entry/lean"
 import { makeSky, whenSteady, type Entry, type Sky } from "./entry/sky"
@@ -246,19 +246,16 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
           </div>
 
             {/* The singularity: everything in one bright point, pulsing, then the bang */}
-            <AnimatePresence>
-                {going && !porthole && (
-                    <m.div
-                        key="point"
-                        aria-hidden
-                        className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 rounded-full"
-                        style={{ x: "-50%", y: "-50%", background: "radial-gradient(circle, #ffffff 0%, #ffffff 7%, #ccfbf1 14%, rgba(45,212,191,0.6) 30%, rgba(99,102,241,0.18) 50%, transparent 70%)" }}
-                        initial={{ scale: 0, opacity: 0 }}
-                        animate={banged ? { scale: [1, 4], opacity: [1, 0] } : { scale: [0, 0.3, 0.6, 0.42, 0.9], opacity: [0, 0.7, 1, 0.85, 1] }}
-                        transition={banged ? { duration: 0.6, ease: "easeOut" } : { duration: BANG_AT / 1000, times: [0, 0.55, 0.72, 0.86, 1] }}
-                    />
-                )}
-            </AnimatePresence>
+            {going && !porthole && (
+                <m.div
+                    aria-hidden
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 rounded-full"
+                    style={{ x: "-50%", y: "-50%", background: "radial-gradient(circle, #ffffff 0%, #ffffff 7%, #ccfbf1 14%, rgba(45,212,191,0.6) 30%, rgba(99,102,241,0.18) 50%, transparent 70%)" }}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={banged ? { scale: [1, 4], opacity: [1, 0] } : { scale: [0, 0.3, 0.6, 0.42, 0.9], opacity: [0, 0.7, 1, 0.85, 1] }}
+                    transition={banged ? { duration: 0.6, ease: "easeOut" } : { duration: BANG_AT / 1000, times: [0, 0.55, 0.72, 0.86, 1] }}
+                />
+            )}
         </m.div>
     )
 }
