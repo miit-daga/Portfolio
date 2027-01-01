@@ -1070,7 +1070,7 @@
                     if (keys['arrowright'] || keys['d']) player.x += PSPEED;
                     player.x = Math.max(4, Math.min(W - PW - 4, player.x));
                     const now = Date.now();
-                    if ((keys[' '] || keys['spacebar']) && now - lastShot > 300) { bullets.push({ x: player.x + PW / 2, y: player.y - 6 }); lastShot = now; SoundFX.playTone(880, 'square', 0.05, 0.03); }
+                    if (keys[' '] && now - lastShot > 300) { bullets.push({ x: player.x + PW / 2, y: player.y - 6 }); lastShot = now; SoundFX.playTone(880, 'square', 0.05, 0.03); }
                     for (const b of bullets) b.y -= BSPEED;
                     bullets = bullets.filter(b => b.y > -10);
                     const aa = alive();
@@ -1101,7 +1101,7 @@
                     if (over) endText(ctx, W, H, primary, score, high);
                 }
                 function gameOver() { over = true; clearInterval(loop); SoundFX.powerDown(); if (score > high) { high = score; try { localStorage.setItem('invaders-highscore', String(high)); } catch (e) {} } hint.innerHTML = "R to restart &nbsp;&middot;&nbsp; Q to quit"; updateBar(); draw(); }
-                function onKey(e) { const k = (e.key || '').toLowerCase(); if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', ' ', 'spacebar'].indexOf(k) !== -1) e.preventDefault(); if (k === 'q' || k === 'escape') { e.preventDefault(); cleanup(); return; } if (k === 'r' && over) { e.preventDefault(); reset(); return; } keys[k] = true; }
+                function onKey(e) { const k = (e.key || '').toLowerCase(); if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'a', 'd', ' '].indexOf(k) !== -1) e.preventDefault(); if (k === 'q' || k === 'escape') { e.preventDefault(); cleanup(); return; } if (k === 'r' && over) { e.preventDefault(); reset(); return; } keys[k] = true; }
                 function onKeyUp(e) { keys[(e.key || '').toLowerCase()] = false; }
                 function cleanup() { clearInterval(loop); document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKeyUp, true); overlay.remove(); resolve(); }
                 document.addEventListener('keydown', onKey, true); document.addEventListener('keyup', onKeyUp, true);
@@ -1268,7 +1268,7 @@
                 }
                 function onKey(e) {
                     const k = (e.key || '').toLowerCase();
-                    if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'spacebar'].indexOf(k) !== -1) e.preventDefault();
+                    if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].indexOf(k) !== -1) e.preventDefault();
                     if (k === 'q' || k === 'escape') { e.preventDefault(); cleanup(); return; }
                     if (k === 'r' && over) { e.preventDefault(); reset(); return; }
                     if (over) return;
@@ -1277,7 +1277,7 @@
                     else if (k === 'arrowdown' || k === 's') softDrop();
                     else if (k === 'arrowup' || k === 'w' || k === 'x') rotate(1);
                     else if (k === 'z') rotate(-1);
-                    else if (k === ' ' || k === 'spacebar') hardDrop();
+                    else if (k === ' ') hardDrop();
                     else if (k === 'c') hold();
                 }
                 function cleanup() { clearInterval(loop); document.removeEventListener('keydown', onKey, true); overlay.remove(); resolve(); }
@@ -1496,7 +1496,7 @@
                 }
                 function onKey(e) {
                     const k = (e.key || '').toLowerCase();
-                    if ([' ', 'spacebar', 'arrowup', 'w'].indexOf(k) !== -1) { e.preventDefault(); flap(); return; }
+                    if ([' ', 'arrowup', 'w'].indexOf(k) !== -1) { e.preventDefault(); flap(); return; }
                     if (k === 'q' || k === 'escape') { e.preventDefault(); cleanup(); return; }
                     if (k === 'r' && over) { e.preventDefault(); reset(); }
                 }
