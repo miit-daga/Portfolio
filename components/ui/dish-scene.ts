@@ -150,7 +150,12 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean, onFirst?
         }
     };
     const showSignals = (t: number) => {
-        signals = signals.filter((s) => (t - s.at) / 1000 / CROSSING < 1.7);
+        signals = signals.filter((s) => {
+            const over = (t - s.at) / 1000 / CROSSING >= 1.7;
+            // (still read out, if no frame was drawn while it arrived)
+            if (over) s.done?.();
+            return !over;
+        });
         const s = signals[0];
         spark.visible = heard.visible = beam.visible = false;
         if (!s) return;
