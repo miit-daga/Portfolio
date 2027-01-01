@@ -103,12 +103,12 @@ export function useThrough(e: Eclipse | null, /** the same one from somewhere el
         if (playing) return stop();
         if (at.current.share > 0.985) at.current.share = 0;
         const [from, to] = e.whole ? [shareOf(e, e.whole.from), shareOf(e, e.whole.to)] : [0.5, 0.5];
+        const now = at.current.share; // (read first: the timeline's fromTo puts it back to the start at once)
         const line = gsap.timeline({ onUpdate: show, onComplete: stop });
         // (what it is at every moment stays true: only how fast the time goes changes)
         line.fromTo(at.current, { share: 0 }, { share: from, duration: SIDE_S, ease: e.whole ? "power1.out" : "none" });
         if (e.whole) line.to(at.current, { share: to, duration: DARK_S, ease: "none" });
         line.to(at.current, { share: 1, duration: SIDE_S, ease: e.whole ? "power1.in" : "none" });
-        const now = at.current.share;
         // (picked up where it is: each stretch's easing undone; with no dark, time runs evenly)
         const when = !e.whole ? line.duration() * now
             : now <= from ? (1 - Math.sqrt(1 - now / Math.max(from, 1e-6))) * SIDE_S
