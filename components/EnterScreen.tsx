@@ -67,7 +67,7 @@ export const EnterScreen = ({ onAnimationComplete, onReveal, variant }: EnterScr
     const [going, setGoing] = useState(false) // and off
     const [banged, setBanged] = useState(false)
     const reduce = useReducedMotion()
-    const lean = useLean(!reduce, isTransitioning)
+    const lean = useLean(0.3, !reduce, isTransitioning)
 
     const canvasRef = useRef<HTMLCanvasElement>(null)
     const sky = useRef<Sky | null>(null)
