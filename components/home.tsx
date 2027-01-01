@@ -61,6 +61,61 @@ const SmoothScroll = dynamic(() => import("@/components/ui/smooth-scroll").then(
 const LowPower = dynamic(() => import("@/components/ui/low-power").then((m) => m.LowPower), { ssr: false });
 const MissionControl = dynamic(() => import("@/components/ui/mission-control").then((m) => m.MissionControl), { ssr: false });
 
+// (outside Home: the navbar re-measures the page whenever this list is a new one)
+const NAV_ITEMS = [
+  {
+    name: "About Me",
+    link: "#about-me",
+    icon: <IconHome className="h-4 w-4 text-neutral-500 dark:text-white" />,
+  },
+  {
+    name: "Work Experience",
+    link: "#workex",
+    icon: <IconBriefcase className="h-4 w-4 text-neutral-500 dark:text-white" />,
+  },
+  {
+    name: "Education",
+    link: "#education",
+    icon: <IconSchool className="h-4 w-4 text-neutral-500 dark:text-white" />,
+  },
+  {
+    name: "Skills & Achievements",
+    link: "#skills-achievements",
+    icon: <IconAward className="h-4 w-4 text-neutral-500 dark:text-white" />,
+  },
+  {
+    name: "Projects",
+    link: "#projects",
+    icon: <IconCode className="h-4 w-4 text-neutral-500 dark:text-white" />,
+  },
+  {
+    name: "Publications & Patents",
+    link: "#publications",
+    icon: <IconBook className="h-4 w-4 text-neutral-500 dark:text-white" />,
+  },
+  {
+    name: "Contact",
+    link: "#contact",
+    icon: <IconMail className="h-4 w-4 text-neutral-500 dark:text-white" />,
+  },
+  {
+    name: "Terminal",
+    link: "/terminal.html",
+    icon: <IconTerminal className="h-4 w-4 text-neutral-500 dark:text-white" />,
+    isDesktopOnly: true,
+  },
+  {
+    name: "Arcade",
+    link: "/arcade",
+    icon: <IconDeviceGamepad2 className="h-4 w-4 text-neutral-500 dark:text-white" />,
+  },
+  {
+    name: "ISRO",
+    link: "/isro",
+    icon: <IconSatellite className="h-4 w-4 text-neutral-500 dark:text-white" />,
+  },
+];
+
 const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
   // Shown in the page as sent, so it paints at once; hidden before the first
   // paint for anyone who has entered this session (app/layout.tsx), and taken
@@ -283,60 +338,6 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
     document.documentElement.setAttribute("data-entered", "");
   };
 
-  const navItems = [
-    {
-      name: "About Me",
-      link: "#about-me",
-      icon: <IconHome className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Work Experience",
-      link: "#workex",
-      icon: <IconBriefcase className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Education",
-      link: "#education",
-      icon: <IconSchool className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Skills & Achievements",
-      link: "#skills-achievements",
-      icon: <IconAward className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Projects",
-      link: "#projects",
-      icon: <IconCode className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Publications & Patents",
-      link: "#publications",
-      icon: <IconBook className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Contact",
-      link: "#contact",
-      icon: <IconMail className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "Terminal",
-      link: "/terminal.html",
-      icon: <IconTerminal className="h-4 w-4 text-neutral-500 dark:text-white" />,
-      isDesktopOnly: true,
-    },
-    {
-      name: "Arcade",
-      link: "/arcade",
-      icon: <IconDeviceGamepad2 className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-    {
-      name: "ISRO",
-      link: "/isro",
-      icon: <IconSatellite className="h-4 w-4 text-neutral-500 dark:text-white" />,
-    },
-  ];
-
   return (
     // Framer's slim core for the first screen: the entry screen, the fragments and
     // the black hole animate with m components and only the features they use
@@ -458,7 +459,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
               style={{ transformOrigin: implodeOrigin }}
             >
               {/* FIXED: Passing isImploding prop */}
-              {awake && <FloatingNav navItems={navItems} isImploding={isImploding} />}
+              {awake && <FloatingNav navItems={NAV_ITEMS} isImploding={isImploding} />}
 
               <main id="content">
               <div>{awake ? <Hero /> : <div className="h-dvh" />}</div>
