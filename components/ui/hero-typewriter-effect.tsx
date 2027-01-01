@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { cubicBezier } from "framer-motion"
-import { cn } from "@/utils/cn"
+import { cn } from "@/lib/utils"
 import { onBeat } from "@/lib/calm"
 
 // The hero's line, typed out, held, taken back, and typed again. It moves on the

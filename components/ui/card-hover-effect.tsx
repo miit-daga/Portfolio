@@ -1,5 +1,5 @@
 "use client";
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useMotionTemplate, useTransform, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useState, useEffect } from "react";

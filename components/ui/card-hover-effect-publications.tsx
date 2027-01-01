@@ -1,5 +1,5 @@
 "use client";
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useMotionTemplate, useTransform, useReducedMotion } from "framer-motion";
 import { useTilt } from "@/lib/use-tilt";
 import { IconArrowUpRight } from "@tabler/icons-react";

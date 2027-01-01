@@ -10,7 +10,7 @@ import {
   useMotionValueEvent,
   useSpring,
 } from "framer-motion";
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { RESUME_PAGE } from "@/lib/resume";
 import { IconMenu2, IconX, IconBrandGithub, IconBrandLinkedin, IconMail, IconFileText } from "@tabler/icons-react";
