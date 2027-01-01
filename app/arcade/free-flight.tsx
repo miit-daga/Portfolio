@@ -840,7 +840,7 @@ export default function FreeFlight({ onExit, onRunner }: { onExit: () => void; o
             // (far behind, after a stall: the lost time goes, rather than racing to catch up)
             if (n >= 24) acc = 0;
             const playing = flying();
-            if (playing) setEngine(0.05, sim.speed / 46);
+            if (playing && !pause.held()) setEngine(0.05, sim.speed / 46);
             syncShip();
 
             craft.position.copy(pos);
