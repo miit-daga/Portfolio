@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconDatabase, IconDownload, IconPlayerPlayFilled } from "@tabler/icons-react";
 import { trackEvent } from "@/lib/track";
 import { cn } from "@/lib/utils";
@@ -137,7 +137,7 @@ export function Playground() {
         setTab(i);
         setMark(null);
     };
-    const follow = (ref: Ref, value: Cell) => {
+    const follow = useCallback((ref: Ref, value: Cell) => {
         const i = run?.result.tables.findIndex((t) => t.name === ref.table) ?? -1;
         if (i < 0 || !run) return;
         const t = run.result.tables[i];
@@ -145,7 +145,8 @@ export function Playground() {
         touched.current = true;
         setTab(i);
         setMark({ table: ref.table, row });
-    };
+    }, [run]);
+    const names = useMemo(() => (run ? namesOf(run.result.tables, run.refs) : null), [run]);
     useEffect(() => {
         if (mark) document.getElementById(`row-${mark.table}-${mark.row}`)?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
     }, [mark, tab, reduce]);
@@ -259,31 +260,9 @@ export function Playground() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {table.rows.slice(0, visible).map((r, i) => {
-                                        const marked = mark?.table === table.name && mark.row === i;
-                                        return (
-                                            <tr key={`${run.id}-${table.name}-${i}`} id={`row-${table.name}-${i}`} className={cn("border-b border-white/[0.06] transition-colors duration-500", marked ? "bg-teal-300/20" : "hover:bg-white/[0.04]")}>
-                                                {r.map((value, k) => {
-                                                    const ref = run.refs[table.name]?.[table.columns[k]];
-                                                    const name = ref && nameOf(run.result.tables, ref, value);
-                                                    return (
-                                                        <td key={k} className="max-w-[17rem] truncate px-3 py-2 text-neutral-200" title={value === null ? "null" : String(value)}>
-                                                            {ref ? (
-                                                                <button type="button" onClick={() => follow(ref, value)} aria-label={`${ref.table} ${value}${name ? `, ${name}` : ""}: show it`} className="rounded-sm text-teal-200 underline decoration-teal-300/40 underline-offset-4 hover:decoration-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300">
-                                                                    {String(value)}
-                                                                    {name && <span className="ml-1.5 text-neutral-400">{name}</span>}
-                                                                </button>
-                                                            ) : value === null ? (
-                                                                <span className="text-neutral-500">null</span>
-                                                            ) : (
-                                                                String(value)
-                                                            )}
-                                                        </td>
-                                                    );
-                                                })}
-                                            </tr>
-                                        );
-                                    })}
+                                    {table.rows.slice(0, visible).map((r, i) => (
+                                        <Row key={`${run.id}-${table.name}-${i}`} table={table} cells={r} at={i} marked={mark?.table === table.name && mark.row === i} refs={run.refs[table.name]} names={names!} follow={follow} />
+                                    ))}
                                 </tbody>
                             </table>
                         </div>
@@ -304,10 +283,47 @@ export function Playground() {
     );
 }
 
-/** A referenced row in words: its first text column (a name, a title). */
-function nameOf(tables: Table[], ref: Ref, value: Cell) {
-    const t = tables.find((x) => x.name === ref.table);
-    const row = t?.rows.find((r) => r[t.columns.indexOf(ref.column)] === value);
-    const label = row?.find((v, i) => typeof v === "string" && t!.columns[i] !== ref.column);
-    return typeof label === "string" ? (label.length > 26 ? `${label.slice(0, 25).trimEnd()}…` : label) : null;
+type RowProps = { table: Table; cells: Cell[]; at: number; marked: boolean; refs: Record<string, Ref> | undefined; names: Names; follow: (ref: Ref, value: Cell) => void };
+/** One row. (Memoised: as rows stream in, those already there needn't be gone over again.) */
+const Row = memo(function Row({ table, cells, at, marked, refs, names, follow }: RowProps) {
+    return (
+        <tr id={`row-${table.name}-${at}`} className={cn("border-b border-white/[0.06] transition-colors duration-500", marked ? "bg-teal-300/20" : "hover:bg-white/[0.04]")}>
+            {cells.map((value, k) => {
+                const ref = refs?.[table.columns[k]];
+                const name = ref && names.get(ref)?.get(value);
+                return (
+                    <td key={k} className="max-w-[17rem] truncate px-3 py-2 text-neutral-200" title={value === null ? "null" : String(value)}>
+                        {ref ? (
+                            <button type="button" onClick={() => follow(ref, value)} aria-label={`${ref.table} ${value}${name ? `, ${name}` : ""}: show it`} className="rounded-sm text-teal-200 underline decoration-teal-300/40 underline-offset-4 hover:decoration-teal-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300">
+                                {String(value)}
+                                {name && <span className="ml-1.5 text-neutral-400">{name}</span>}
+                            </button>
+                        ) : value === null ? (
+                            <span className="text-neutral-500">null</span>
+                        ) : (
+                            String(value)
+                        )}
+                    </td>
+                );
+            })}
+        </tr>
+    );
+});
+
+type Names = Map<Ref, Map<Cell, string | null>>;
+/** Each referenced row in words: its first text column (a name, a title). Looked up once for each link, not at every cell. */
+function namesOf(tables: Table[], refs: ReturnType<typeof refsOf>): Names {
+    const all: Names = new Map();
+    for (const ref of Object.values(refs).flatMap((of) => Object.values(of))) {
+        const t = tables.find((x) => x.name === ref.table);
+        const by = new Map<Cell, string | null>();
+        const key = t?.columns.indexOf(ref.column) ?? -1;
+        for (const row of t?.rows ?? []) {
+            if (by.has(row[key])) continue; // (the first with it, as a search would find)
+            const label = row.find((v, i) => typeof v === "string" && t!.columns[i] !== ref.column);
+            by.set(row[key], typeof label === "string" ? (label.length > 26 ? `${label.slice(0, 25).trimEnd()}…` : label) : null);
+        }
+        all.set(ref, by);
+    }
+    return all;
 }
