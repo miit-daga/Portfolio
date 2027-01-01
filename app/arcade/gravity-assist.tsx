@@ -154,7 +154,7 @@ const sunFrag = /* glsl */ `
 export default function GravityAssist({ onExit }: { onExit: () => void }) {
     const mount = useRef<HTMLDivElement>(null);
     // the power, shown by the finger (or pointer) while dragging back, set
-    // straight on the element so dragging never re-renders the page
+    // straight on the element and moved without waiting for a re-render
     const pullRef = useRef<HTMLDivElement>(null);
     const [hud, setHud] = useState<Hud>({ phase: "menu", level: 0, launches: 0, power: 0, speed: 0, against: 0, result: null, stars: LEVELS.map(() => 0), passed: [], warn: 0, hint: "idle", challenge: null });
     // a challenge link that no longer flies true (the mission has changed), or has closed
