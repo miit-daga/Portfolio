@@ -29,7 +29,7 @@ export const LABEL_KEY = "floppy-label";
 
 // ---- A disk ---------------------------------------------------------------
 
-export function DiskArt({ disk, name, size = 56 }: { disk: DiskDef; name?: string | null; size?: number }) {
+export function DiskArt({ disk, name, size }: { disk: DiskDef; name?: string | null; size: number }) {
     const label = disk.id === "blank" ? name || "" : disk.label;
     return (
         <svg viewBox="0 0 60 62" width={size} height={(size * 62) / 60} aria-hidden className="block drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]">
