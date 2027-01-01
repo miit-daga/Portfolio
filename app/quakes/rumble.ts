@@ -30,7 +30,7 @@ let ctx: AudioContext | null = null;
 /** From a press: browsers let nothing sound before one. */
 export function soundOf(mag: number) {
     ctx ??= new AudioContext();
-    const [now, long] = [ctx.currentTime, lastsOf(mag)];
+    const [now, long] = [ctx.currentTime, Math.max(0.1, lastsOf(mag))]; // (the smallest are below nothing)
     const n = Math.ceil(ctx.sampleRate * long);
     const buffer = ctx.createBuffer(1, n, ctx.sampleRate);
     const all = buffer.getChannelData(0);
@@ -44,7 +44,7 @@ export function soundOf(mag: number) {
     from.buffer = buffer;
     dull.type = "lowpass";
     dull.frequency.value = 620 - mag * 45;
-    const most = Math.min(0.95, 0.05 + mag * 0.1);
+    const most = Math.max(0.001, Math.min(0.95, 0.05 + mag * 0.1));
     loud.gain.setValueAtTime(0.0001, now);
     loud.gain.exponentialRampToValueAtTime(most * 0.35, now + 0.06);
     loud.gain.exponentialRampToValueAtTime(most, now + long * 0.35);
