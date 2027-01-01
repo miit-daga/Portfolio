@@ -3,8 +3,7 @@ import { useEffect, useRef } from "react";
 import { SECTIONS } from "@/constants/sections";
 import { resolveSkyHour, rgbCss, skyPalette, type Rgb01, type Rgb255 } from "@/lib/sky";
 
-// The Enter ring on the entry screen used to be an empty circle around a word.
-// This paints a live glimpse of the site behind the glass: the nebula in the
+// A live glimpse of the site behind the glass of the entry's Enter ring: the nebula in the
 // visitor's hour (same table as the hero, lib/sky.ts), a slow starfield, and
 // one small world drifting across the lower half, each pass in the colour of
 // the next section down the page. One tiny canvas, no shadows or filters, so
