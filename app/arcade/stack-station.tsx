@@ -607,6 +607,13 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
         const glass = new THREE.MeshPhysicalMaterial({ color: 0xffe2b0, emissive: 0xffb968, emissiveIntensity: 0.9, roughness: 0.08, metalness: 0, clearcoat: 1, envMapIntensity: 2 });
         const sharedMats: THREE.Material[] = [...Object.values(skins), metal, rail, box, array, backing, ...Object.values(bands), glass];
 
+        // a solar panel, its cells keeping their size
+        const cellsPanel = (w: number, h: number) => {
+            const p = new THREE.PlaneGeometry(w, h);
+            const uv = p.getAttribute("uv") as THREE.BufferAttribute;
+            for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h);
+            return p;
+        };
         // A module, merged into a few meshes: its skin (blankets, bare plates
         // or gold foil), metal rings at its ends, handrails and boxes on its
         // sides, and on every fifth, a pair of solar wings on a mast
@@ -678,10 +685,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                     [-1, 1].forEach((side) => {
                         const root = side * (d / 2);
                         put(metal, new THREE.BoxGeometry(0.06, 0.06, 1), 0, 0, root + side * 0.5);
-                        const wing = new THREE.PlaneGeometry(1.5, 3.4);
-                        wing.rotateX(-Math.PI / 2);
-                        const uv = wing.getAttribute("uv") as THREE.BufferAttribute;
-                        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.5, uv.getY(i) * 3.4);
+                        const wing = cellsPanel(1.5, 3.4).rotateX(-Math.PI / 2);
                         put(array, wing, 0, 0.012, root + side * 2.7);
                         const back = new THREE.PlaneGeometry(1.5, 3.4);
                         back.rotateX(Math.PI / 2);
@@ -707,10 +711,7 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                     const root = side * (w / 2);
                     put(metal, new THREE.BoxGeometry(1.1, 0.06, 0.06), root + side * 0.55, 0, 0);
                     // the wing: cells on top, the tan backing below, and a frame
-                    const wing = new THREE.PlaneGeometry(2.6, 1.1);
-                    wing.rotateX(-Math.PI / 2);
-                    const uv = wing.getAttribute("uv") as THREE.BufferAttribute;
-                    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.6, uv.getY(i) * 1.1);
+                    const wing = cellsPanel(2.6, 1.1).rotateX(-Math.PI / 2);
                     put(array, wing, root + side * 2.4, 0.012, 0);
                     const back = new THREE.PlaneGeometry(2.6, 1.1);
                     back.rotateX(Math.PI / 2);
@@ -1072,12 +1073,6 @@ export default function StackStation({ onExit }: { onExit: () => void }) {
                 g.add(mesh);
             }
             return g;
-        };
-        const cellsPanel = (w: number, h: number) => {
-            const p = new THREE.PlaneGeometry(w, h);
-            const uv = p.getAttribute("uv") as THREE.BufferAttribute;
-            for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h);
-            return p;
         };
         // (each points its nose along +y)
         const dragon = () =>
