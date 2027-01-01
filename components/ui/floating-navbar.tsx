@@ -13,8 +13,7 @@ import {
 import { cn } from "@/utils/cn";
 import Link from "next/link";
 import { RESUME_PAGE } from "@/lib/resume";
-import { IconMenu2, IconX, IconBrandGithub, IconBrandLinkedin, IconMail } from "@tabler/icons-react";
-import { IconFileText } from "@tabler/icons-react";
+import { IconMenu2, IconX, IconBrandGithub, IconBrandLinkedin, IconMail, IconFileText } from "@tabler/icons-react";
 import { kolkataNow } from "@/lib/kolkata";
 import { scrollToSection } from "@/lib/scroll-to-section";
 import { MagneticWrapper } from "./magnetic-wrapper";
