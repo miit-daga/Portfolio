@@ -568,6 +568,8 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
     // A drag of a drive, the mug or the glass: how far it has come (design units),
     // and whether it has moved enough to be a drag rather than a tap
     const track = (e: React.PointerEvent, onMove: (dx: number, dy: number, moved: boolean, ev: PointerEvent) => void, onEnd: (ev: PointerEvent, moved: boolean) => void) => {
+        // (a right click has no release to wait for: its menu keeps it)
+        if (e.button !== 0) return;
         const x0 = e.clientX;
         const y0 = e.clientY;
         let moved = false;
