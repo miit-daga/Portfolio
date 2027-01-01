@@ -10,7 +10,6 @@ import {
   IconAward,
   IconMail,
   IconSchool,
-  IconTerminal,
   IconDeviceGamepad2,
   IconSatellite,
 } from "@tabler/icons-react";
@@ -101,7 +100,6 @@ const NAV_ITEMS = [
   {
     name: "Terminal",
     link: "/terminal.html",
-    icon: <IconTerminal className="h-4 w-4 text-neutral-500 dark:text-white" />,
     isDesktopOnly: true,
   },
   {
