@@ -89,7 +89,7 @@ function tokenize(para: string): { words: WordToken[]; groups: Group[] } {
   const pushPlain = (text: string) => {
     // Leading punctuation belongs to the word before it
     const lead = text.match(/^[^\s]+/);
-    if (lead && words.length && !/^\s/.test(text)) {
+    if (lead && words.length) {
       words[words.length - 1].tail += lead[0];
       text = text.slice(lead[0].length);
     }
