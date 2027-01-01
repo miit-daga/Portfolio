@@ -141,7 +141,7 @@ function search(question: string): Reply {
         .map((t, i) => ({ i, t, n: want.filter((w) => new Set(words(t)).has(w)).length }))
         .sort((a, b) => b.n - a.n || a.i - b.i);
     const pick = (ranked[0].n ? ranked.slice(0, 2) : ranked.slice(0, 1)).sort((a, b) => a.i - b.i);
-    if (!pick.some((p) => p.i === 0) && ranked[0].n) pick.unshift({ i: 0, t: sentences[0], n: 0 });
+    if (!pick.some((p) => p.i === 0)) pick.unshift({ i: 0, t: sentences[0], n: 0 });
     const text = pick
         .map((p) => p.t)
         .join(" ")
