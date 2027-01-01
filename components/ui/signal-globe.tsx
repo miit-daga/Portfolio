@@ -367,7 +367,7 @@ export const SignalGlobe = () => {
         const vFrom = toVec(origin.lat, origin.lon);
         const vTo = toVec(BASE.lat, BASE.lon);
         // (next door, there's no arc to draw)
-        const far = haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon) > 60;
+        const far = Math.round(haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon)) > 60;
         // Face the midpoint of the arc, then sway gently around it
         const mid = slerp(vFrom, vTo, 0.5);
         const thetaBase = Math.atan2(mid[2], mid[0]) - Math.PI / 2;
@@ -849,7 +849,7 @@ export const SignalGlobe = () => {
     function goHome(on: boolean, where: "kolkata" | "you" = station) {
         // Your own sky needs to know where you are, and a visitor in Kolkata
         // already has Kolkata's
-        const at = where === "you" && origin && haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon) > 60 ? "you" : "kolkata";
+        const at = where === "you" && origin && Math.round(haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon)) > 60 ? "you" : "kolkata";
         homeAt.current = at === "you" && origin ? origin : BASE;
         setStation(at);
         homeRef.current = on;
