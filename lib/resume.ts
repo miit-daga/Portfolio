@@ -1,6 +1,7 @@
-// The resume lives in Google Drive; the site shows it at /resume in an
-// embedded Drive preview. Every "Resume" link on the site points to /resume,
-// so the Drive file can be swapped here without touching them.
+// The resume lives in Google Drive; the site draws it at /resume from the file
+// itself (with Drive's own preview where that fails). Every "Resume" link on the
+// site points to /resume, so the Drive file can be swapped here without touching
+// them.
 
 // NEXT_PUBLIC_RESUME_LINK is a Drive "view" link; the id is taken from it,
 // with the current file as the fallback

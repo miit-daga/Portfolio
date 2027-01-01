@@ -27,11 +27,10 @@ export const metadata: Metadata = {
     },
 };
 
-// The resume on the site itself: the Drive file in an embedded preview, with
-// download and Drive links, instead of sending visitors off to Drive. It is
-// shown on a beige 1980s computer aboard Space Shuttle Atlantis (retro-computer.tsx, cabin.tsx),
-// drawn from the Drive file itself (/api/resume-pdf), so updating the file in
-// Drive updates the page.
+// The resume on the site itself, with download and Drive links, instead of
+// sending visitors off to Drive. It is shown on a beige 1980s computer aboard
+// Space Shuttle Atlantis (retro-computer.tsx, cabin.tsx), drawn from the Drive
+// file itself (/api/resume-pdf), so updating the file in Drive updates the page.
 
 export default function ResumePage() {
     return (
