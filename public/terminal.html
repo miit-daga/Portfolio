@@ -672,6 +672,7 @@
 
         // Argument autocomplete targets for commands that take one
         const ARG_TARGETS = {
+            __proto__: null,
             git: ['log', 'log --oneline', 'show typescript-eslint', 'show mongoose', 'show django', 'show nestjs', 'show scipy', 'show haystack', 'show mingo', 'status'],
             cat: ['secret_plans.txt'],
             cd: ['documents', 'downloads', 'music', 'pictures', 'videos'],
@@ -3005,6 +3006,7 @@
 
         // --- MANUAL ------------------------------------------------------
         const MANUAL = {
+            __proto__: null,
             help:         { syn: 'help',                    sum: 'List every command, grouped by category.' },
             tour:         { syn: 'tour',                     sum: 'Five commands driven for you, with a line of context each. For anyone who opened this and did not know where to start. Ctrl+C stops it.' },
             brief:        { syn: 'brief',                   sum: 'One-screen summary: role, stack, highlights, contact.' },
@@ -4304,6 +4306,7 @@
         // Exactly one file here is genuinely transferable, so that one really
         // does arrive. Everything else gets talked out of it.
         const SCP_KNOWN = {
+            __proto__: null,
             'secret_plans.txt': 'Permission denied. The Council of Cats has placed this file under eternal protection. 🐱',
             'definitely_not_malware.sh': "I am not transferring a file called 'definitely_not_malware.sh'. I have standards.",
             'lofi_beats_to_debug_to.mp3': 'That playlist is load-bearing. It stays where it is.',
@@ -4479,6 +4482,7 @@
         // cross-origin frame whether it rendered or not. So we do not pretend
         // to detect it. We always frame, always offer a tab, and say so.
         const OPEN_SECTIONS = {
+            __proto__: null,
             home: '/', site: '/', portfolio: '/',
             about: '/#about-me',
             work: '/#workex', experience: '/#workex',
@@ -4673,6 +4677,7 @@
         // obviously impossible. `submit` uses your login name, so the board and
         // the prompt agree about who you are.
         const LB_GAMES = {
+            __proto__: null,
             snake: 'Snake', invaders: 'Invaders', dodge: 'Meteor Dodge',
             tetris: 'Tetris', typing: 'Typing', flappy: 'Flappy Rocket',
             defense: 'Defense Mode',
@@ -5513,6 +5518,7 @@
             if (cmd === 'cd' || cmd.startsWith('cd ')) {
                 const target = command.substring(2).trim();
                 const dirResponses = {
+                    __proto__: null,
                     'documents': "📄 Nothing but unfinished to-do lists in there. Trust me.",
                     'downloads': "📦 Just 47 copies of the same file named 'final_FINAL_v3(2).zip'.",
                     'music': "🎵 It's just lo-fi beats on repeat. You're not missing much.",
@@ -6432,6 +6438,7 @@
 
         // AirDrop, from the phone on the desk to this screen
         const AIRDROP = {
+            __proto__: null,
             postcard: 'howrah-bridge.txt',
             wallpaper: 'wallpaper.theme',
             note: 'note-to-self.txt',
