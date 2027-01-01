@@ -110,11 +110,13 @@ function Papers({ phosphor, covered }: Props) {
         const p = Publications[i];
         if (p.link) window.open(p.link, "_blank", "noopener");
     }, theirs, covered);
+    const uncopy = useRef(0);
     const copy = async (text: string, what: string) => {
         try {
             await navigator.clipboard.writeText(text);
             setCopied(what);
-            window.setTimeout(() => setCopied(null), 1600);
+            window.clearTimeout(uncopy.current);
+            uncopy.current = window.setTimeout(() => setCopied(null), 1600);
         } catch {
             /* ignore */
         }
