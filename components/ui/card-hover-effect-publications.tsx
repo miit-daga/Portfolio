@@ -191,7 +191,7 @@ const TiltCard = ({
   hoveredIndex: number | null;
   setHoveredIndex: (idx: number | null) => void;
 }) => {
-  const hasValidLink = item?.link && item.link.trim() !== "";
+  const hasValidLink = item.link.trim() !== "";
   const isPatent = item.type === "patent";
   // With a visual abstract the prose collapses to a teaser behind a toggle
   const [expanded, setExpanded] = useState(false);

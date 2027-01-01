@@ -63,7 +63,7 @@ export const HoverEffect = ({
     <div className={flexContainerClasses}>
       {items.map((item, idx) => (
         <TiltCard
-          key={item?.link}
+          key={item.link}
           item={item}
           idx={idx}
           hoveredIndex={hoveredIndex}
@@ -164,7 +164,7 @@ const TiltCard = ({
               lets clicks through to it, so a card can hold a second link (tryIt) */}
           <div style={{ transform: "translateZ(20px)" }} className="pointer-events-none relative h-full">
             <Link
-              href={item?.link}
+              href={item.link}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${item.title} on GitHub`}
