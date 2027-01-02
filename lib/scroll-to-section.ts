@@ -20,8 +20,22 @@ export function scrollToSection(link: string, landed?: () => void) {
     // (looked up each time: while the page is still being built, the element can be swapped for a new one)
     const getTop = () => (id ? topOf(document.getElementById(id) ?? el!) : 0);
 
-    // Reduced motion: no glide and no warp, just go there
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // Hyperspace streak only when skipping several sections (and none with reduced motion)
+    if (!isCalm()) warpForJump(link, 850);
+    glideWindow(getTop, landed);
+}
+
+const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const A_PUSH = 60; // px of wheel that mean it
+
+let gliding = 0;
+/** Whether the page is on its way somewhere: the wheel's own glide (smooth-scroll.tsx) then leaves it alone. */
+export const isGliding = () => gliding > 0;
+
+/** Glides the window to where `getTop` says, asked at every frame. */
+export function glideWindow(getTop: () => number, landed?: () => void) {
+    // Reduced motion: just go there
+    if (isCalm()) {
         window.scrollTo({ top: getTop(), behavior: "instant" as ScrollBehavior });
         landed?.();
         return;
@@ -37,8 +51,10 @@ export function scrollToSection(link: string, landed?: () => void) {
     // Scrolling by hand (wheel, touch, scroll keys) takes over from the glide
     let cancelled = false;
     const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+    gliding++;
     const stopListening = () => {
-        window.removeEventListener("wheel", cancel);
+        gliding--;
+        window.removeEventListener("wheel", onWheel);
         window.removeEventListener("touchstart", cancel);
         window.removeEventListener("keydown", onKey);
     };
@@ -47,15 +63,22 @@ export function scrollToSection(link: string, landed?: () => void) {
         document.body.style.pointerEvents = "";
         stopListening();
     }
+    // (not for a touch of the trackpad, or what's left of an earlier swipe, which only gets
+    // weaker: either used to strand the page half way)
+    let [pushed, before] = [0, Infinity];
+    function onWheel(e: WheelEvent) {
+        const by = Math.abs(e.deltaY) * (e.deltaMode ? 30 : 1);
+        if (by >= before) pushed += by;
+        before = by;
+        if (pushed > A_PUSH) cancel();
+    }
     function onKey(e: KeyboardEvent) {
         if (SCROLL_KEYS.has(e.key)) cancel();
     }
-    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("touchstart", cancel, { passive: true });
     window.addEventListener("keydown", onKey);
 
-    // Hyperspace streak only when skipping several sections
-    warpForJump(link, 850);
     const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
     let startTime: number | null = null;
 

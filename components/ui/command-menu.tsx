@@ -47,7 +47,7 @@ import {
     IconWorld,
 } from "@tabler/icons-react";
 import { Item, Kbd, SelectedRow } from "@/components/ui/command-row";
-import { warpForJump } from "@/components/ui/warp-overlay";
+import { glideWindow, scrollToSection } from "@/lib/scroll-to-section";
 import { RESUME_PAGE, RESUME_DOWNLOAD_URL } from "@/lib/resume";
 import { SECTIONS } from "@/constants/sections";
 import { saveContact } from "@/components/ui/contact-actions";
@@ -94,10 +94,11 @@ function fragmentsFound(): string[] {
 // The sections, and most of what the rows set off, are on the home page only
 const onHome = () => window.location.pathname === "/";
 
-// In-page jumps get a hyperspace streak only when skipping several sections
+// The same glide as the top bar's (the browser's own stopped half way at a touch of the trackpad)
 function navTo(hash: string) {
-    warpForJump(hash, 800);
-    window.location.href = onHome() ? hash : `/${hash}`;
+    if (!onHome()) return void (window.location.href = `/${hash}`);
+    window.history.pushState(null, "", hash);
+    scrollToSection(hash);
 }
 
 // The contact globe loads only once Contact comes near, so wait for it to
@@ -499,7 +500,7 @@ export function CommandMenu() {
                                                         </Item>
                                                     </>
                                                 )}
-                                                <Item value="fly to the edge of the page end bottom finale" icon={<IconArrowBarToDown />} hint="something happens at the very end" onSelect={() => runCommand(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }))}>
+                                                <Item value="fly to the edge of the page end bottom finale" icon={<IconArrowBarToDown />} hint="something happens at the very end" onSelect={() => runCommand(() => glideWindow(() => document.documentElement.scrollHeight - window.innerHeight))}>
                                                     Fly to the edge of the page
                                                 </Item>
                                                 <Item value="get lost in space black hole 404" icon={<IconMeteor />} hint="where a page that isn't there goes" onSelect={() => runCommand(() => (window.location.href = "/lost-in-space"))}>

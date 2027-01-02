@@ -1,3 +1,5 @@
+import { glideWindow } from "@/lib/scroll-to-section";
+
 // Smooth-scroll an element to the middle of the screen, then pulse a teal
 // outline round it so the eye lands on it. Used by the command palette's
 // search and the About paragraph's keywords.
@@ -6,9 +8,10 @@
 const pulsing = new WeakMap<Element, () => void>();
 
 export function glideTo(el: Element, then?: () => void) {
-    const r = el.getBoundingClientRect();
-    const top = window.scrollY + r.top - window.innerHeight / 2 + r.height / 2;
-    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    glideWindow(() => {
+        const r = el.getBoundingClientRect();
+        return Math.max(0, window.scrollY + r.top - window.innerHeight / 2 + r.height / 2);
+    });
     window.setTimeout(() => {
         const h = el as HTMLElement;
         // (or the first pulse's styles would be read as its own, and left on it)
