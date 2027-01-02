@@ -76,6 +76,7 @@ function build(canvas: HTMLCanvasElement) {
     let [w, h, W, H] = [0, 0, 0, 0];
     return {
         resize(cssW: number, cssH: number) {
+            if (cssW === w && cssH === h) return; // (already this size: nothing to make again)
             [w, h] = [cssW, cssH];
             canvas.width = Math.max(1, Math.round(w / SMALL));
             canvas.height = Math.max(1, Math.round(h / SMALL));
@@ -147,11 +148,21 @@ export function HeroBlobs({ pace, cursor, goo, still, onFail }: Props) {
     const ref = useRef<HTMLCanvasElement>(null);
     const failed = useRef(onFail);
     failed.current = onFail;
+    // Set up once: on a phone the settings below change just after the start (useMedia
+    // is false until then), and setting it all up again compiled the shaders twice
+    const made = useRef<ReturnType<typeof build>>(null);
+    useEffect(
+        () => () => {
+            made.current?.dispose();
+            made.current = null;
+        },
+        [],
+    );
     useEffect(() => {
         const canvas = ref.current;
         const box = canvas?.parentElement;
         if (!canvas || !box) return;
-        const it = build(canvas);
+        const it = (made.current ??= build(canvas));
         if (!it) return failed.current();
         const start = performance.now();
         const draw = (now: number) => it.draw(Math.max(0, now - start) / 1000, pace, cursor?.current ?? null, still, goo);
@@ -184,7 +195,6 @@ export function HeroBlobs({ pace, cursor, goo, still, onFail }: Props) {
             ro.disconnect();
             io.disconnect();
             rest?.();
-            it.dispose();
         };
     }, [pace, cursor, goo, still]);
     return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />;
