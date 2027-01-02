@@ -7,6 +7,8 @@ interface RocketIconProps extends SVGMotionProps<SVGSVGElement> {
     isIgnited?: boolean
     /** Burn on the page's shared rhythm (lib/calm.ts): for one that's small, and always on the screen. */
     calm?: boolean
+    /** Burn by the browser's own keyframes, at every frame: for one that burns for as long as it's seen. */
+    steady?: boolean
 }
 
 // The plume, from the engine's mouth: a wide soft sheath, a brighter body and a
@@ -26,21 +28,26 @@ const CalmFlame = ({ d, fill, ...loop }: FlameProps) => {
 const Flame = ({ d, fill, frames, duration, delay }: FlameProps) => (
     <motion.path d={d} fill={fill} animate={frames} transition={{ duration, delay, repeat: Infinity, repeatType: "reverse" }} style={FROM_THE_ENGINE} />
 )
+// The same flicker as the browser's own keyframes (app/globals.css), which it runs by
+// itself: from here, each step had it go through the whole page again
+const SteadyFlame = ({ d, fill, duration, delay, frames }: FlameProps) => (
+    <path d={d} fill={fill} style={{ ...FROM_THE_ENGINE, opacity: frames.opacity[0], animation: `plume-${fill.slice(5, fill.indexOf("-"))} ${duration}s cubic-bezier(0.42, 0, 0.58, 1) ${delay}s infinite alternate` }} />
+)
 
 /** A rocket whose engine burns only while it's on the screen. */
-export const LitRocket = (props: Omit<RocketIconProps, "isIgnited" | "calm" | "ref">) => {
+export const LitRocket = (props: Omit<RocketIconProps, "isIgnited" | "calm" | "steady" | "ref">) => {
     const ref = useRef<SVGSVGElement>(null)
     // (16px ahead, for its glow: any further and the divider's rocket burnt on unseen above Contact)
     const seen = useInView(ref, { margin: "16px" })
-    return <RocketIcon ref={ref} isIgnited={seen} {...props} />
+    return <RocketIcon ref={ref} isIgnited={seen} steady {...props} />
 }
 
 // Each rocket names its own gradients: with shared ids every rocket on the page
 // painted from the first one's, and when that one was hidden (display: none,
 // like the top progress bar's on desktop) the rest lost their colour
-export const RocketIcon = ({ isIgnited = false, calm = false, ...props }: RocketIconProps) => {
+export const RocketIcon = ({ isIgnited = false, calm = false, steady = false, ...props }: RocketIconProps) => {
     const uid = useId().replace(/:/g, "")
-    const Fire = calm ? CalmFlame : Flame
+    const Fire = steady ? SteadyFlame : calm ? CalmFlame : Flame
     return (
         <motion.svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" fill="none" {...props}>
             {isIgnited && (

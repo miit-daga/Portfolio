@@ -272,6 +272,24 @@ html {
   }
 }
 
+/* A rocket's three flames (components/ui/rocket.tsx, whose FLAMES these repeat) */
+@keyframes plume-sheath {
+  0%, 100% { transform: scale(1, 1); opacity: 0.75; }
+  25% { transform: scale(1.06, 1.1); opacity: 0.9; }
+  50% { transform: scale(0.95, 0.92); opacity: 0.65; }
+  75% { transform: scale(1.03, 1.06); opacity: 0.85; }
+}
+@keyframes plume-flame {
+  0%, 100% { transform: scale(1, 1); opacity: 0.95; }
+  33.3333% { transform: scale(1.05, 0.92); opacity: 0.85; }
+  66.6667% { transform: scale(0.96, 1.1); opacity: 1; }
+}
+@keyframes plume-core {
+  0%, 100% { transform: scale(1, 1); opacity: 1; }
+  33.3333% { transform: scale(0.96, 1.14); opacity: 0.9; }
+  66.6667% { transform: scale(1.05, 0.88); opacity: 1; }
+}
+
 /* The cursor in the project cards' terminals (terminal-reel.tsx) */
 @keyframes caret { 50% { visibility: hidden; } }
 @media (prefers-reduced-motion: no-preference) {
