@@ -2,7 +2,7 @@
 import { useRef, type ReactNode } from "react";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import { gsap, riseWords, useMotion } from "@/lib/motion";
-import { useScrollIn } from "@/lib/scroll-in";
+import { playWhenReached, useScrollIn } from "@/lib/scroll-in";
 
 // What the benches share: the story, the switch between before and after, and the
 // lines of code that made the difference.
@@ -43,7 +43,7 @@ export function Bench({ fix, fixed, onFix, mine = "fix", children }: BenchProps)
     const box = useRef<HTMLElement>(null);
     const title = useRef<HTMLHeadingElement>(null);
     useScrollIn(box, "[data-up]");
-    useMotion(title, (el) => void gsap.timeline({ scrollTrigger: { trigger: el, start: "top 85%", once: true } }).add(riseWords(el, { each: 0.05 })));
+    useMotion(title, (el) => playWhenReached(el, 0.85, gsap.timeline({ paused: true }).add(riseWords(el, { each: 0.05 }))));
     return (
         <section ref={box} id={fix.id ?? fix.project.toLowerCase()} style={{ ["--c" as string]: fix.rgb }} className="scroll-mt-6 border-t border-white/10 py-14 lg:grid lg:min-h-[86dvh] lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:py-20">
             <div>
