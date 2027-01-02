@@ -8,6 +8,7 @@ import { store } from "@/lib/storage";
 
 const COLS = 24;
 const ROWS = 14;
+const SMALLEST = 11; // px a square, on a screen with next to no room
 type P = { x: number; y: number };
 
 export function Snake({ phosphor }: { phosphor: Phosphor }) {
@@ -66,13 +67,21 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
         const cv = canvasRef.current;
         const ctx = cv?.getContext("2d");
         if (!cv || !ctx) return;
+        // as large as the screen has room for, with the lines over and under it in sight too
+        let cell = 0;
+        const fit = () => {
+            const wide = cv.parentElement!.clientWidth / COLS;
+            const box = cv.closest<HTMLElement>(".resume-scroll");
+            const rest = box ? cv.parentElement!.offsetTop + cv.parentElement!.offsetHeight - cv.offsetHeight + 12 : 0;
+            const tall = box ? (box.clientHeight - rest) / ROWS : wide;
+            cell = Math.floor(Math.min(wide, Math.max(tall, SMALLEST)));
+            cv.style.width = `${cell * COLS}px`;
+            cv.style.height = `${cell * ROWS}px`;
+        };
         const draw = () => {
-            const w = cv.clientWidth;
-            const cell = Math.floor(w / COLS);
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             cv.width = cell * COLS * dpr;
             cv.height = cell * ROWS * dpr;
-            cv.style.height = `${cell * ROWS}px`;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.fillStyle = c.bg;
             ctx.fillRect(0, 0, cell * COLS, cell * ROWS);
@@ -86,8 +95,14 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
             if (g.snake.length) ctx.fillRect(g.food.x * cell + cell / 4, g.food.y * cell + cell / 4, cell / 2, cell / 2);
             ctx.shadowBlur = 0;
         };
-        draw();
-        if (state !== "play") return;
+        const refit = () => {
+            fit();
+            draw();
+        };
+        refit();
+        window.addEventListener("resize", refit);
+        const undo = () => window.removeEventListener("resize", refit);
+        if (state !== "play") return undo;
         const id = window.setInterval(() => {
             const g = game.current;
             dir.current = next.current;
@@ -110,7 +125,10 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
             } else g.snake.pop();
             draw();
         }, 120);
-        return () => window.clearInterval(id);
+        return () => {
+            undo();
+            window.clearInterval(id);
+        };
     }, [state, c.bg, c.dim, c.text]);
 
     const pad = "flex h-9 w-9 items-center justify-center border text-sm";
@@ -122,7 +140,7 @@ export function Snake({ phosphor }: { phosphor: Phosphor }) {
                     SCORE {score} · BEST {best}
                 </span>
             </p>
-            <canvas ref={canvasRef} className="block w-full touch-none" aria-label="Snake" />
+            <canvas ref={canvasRef} className="mx-auto block touch-none" aria-label="Snake" />
             <p className="mt-2">
                 {state === "ready" ? "Arrows or WASD to steer. Space, or an arrow, to start." : state === "over" ? "GAME OVER. Space, or an arrow, to play again." : "\u00a0"}
             </p>
