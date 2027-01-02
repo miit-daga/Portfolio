@@ -8,12 +8,15 @@ function audio(): AudioContext | null {
     if (typeof window === "undefined") return null;
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
+    const made = !ctx;
     ctx ??= new AC();
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    return ctx.state === "running" ? ctx : null;
+    // (one made just now counts as not running yet: a sound that is the first
+    // thing ever asked of it stays silent, as it did when it was made at load)
+    return !made && ctx.state === "running" ? ctx : null;
 }
 
-/** At the first press or key: make the audio, so it is running by the time a
+/** At the first press: make the audio, so it is running by the time a
  * sound is asked for. Making it takes a tenth of a second on a slow computer,
  * which is why the page doesn't while it loads */
 export function wakeAudio() {

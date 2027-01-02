@@ -516,14 +516,13 @@ body > div[style*="9000"] canvas { max-height: calc(100vh - 130px) !important; m
         setFan(!on || asleep ? 0 : game ? 1 : busy ? 0.55 : 0.12);
     }, [on, asleep, busy, game]);
     useEffect(() => {
-        // Sound needs a first click or key; bring the fans in then
+        // Sound needs a first click; bring the fans in then
         const kick = () => {
             wakeAudio();
             setFan(!on || asleep ? 0 : game ? 1 : busy ? 0.55 : 0.12);
         };
-        const events = ["pointerdown", "keydown"] as const;
-        events.forEach((e) => window.addEventListener(e, kick, { once: true, capture: true }));
-        return () => events.forEach((e) => window.removeEventListener(e, kick, { capture: true }));
+        window.addEventListener("pointerdown", kick, { once: true });
+        return () => window.removeEventListener("pointerdown", kick);
     }, [on, asleep, busy, game]);
     useEffect(() => () => setFan(0), []);
 
