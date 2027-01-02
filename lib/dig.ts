@@ -11,7 +11,7 @@ export type { Wave };
 
 export const RADIUS = 6371;
 export const THROUGH = RADIUS * 2;
-export const SEA_KM = 3.7; // how deep the sea is, on average
+const SEA_KM = 3.7; // how deep the sea is, on average
 const G = 6.6743e-11;
 
 /** So many grams to the cubic centimetre, by how far it is from the middle. */
@@ -50,7 +50,10 @@ function readOff(points: [at: number, value: number][], at: number) {
     const [[a0, v0], [a1, v1]] = [points[i - 1], points[i]];
     return v0 + (v1 - v0) * Math.max(0, Math.min(1, (at - a0) / (a1 - a0)));
 }
-const HEAT: [km: number, celsius: number][] = [[0, 15], [4, 66], [12.26, 180], [40, 600], [150, 1350], [410, 1500], [660, 1620], [2600, 2500], [2891, 3700], [5150, 5200], [RADIUS, 5400]];
+/** Where the rock ends and the iron begins, and where the iron is solid again. */
+export const CORE_KM = 2891;
+export const INNER_CORE_KM = 5150;
+const HEAT: [km: number, celsius: number][] = [[0, 15], [4, 66], [12.26, 180], [40, 600], [150, 1350], [410, 1500], [660, 1620], [2600, 2500], [CORE_KM, 3700], [INNER_CORE_KM, 5200], [RADIUS, 5400]];
 
 /** How far below the nearest ground, so far along the way through. */
 export const below = (km: number) => Math.min(km, THROUGH - km);
@@ -172,11 +175,11 @@ const DOWN: Stop[] = [
     { km: 40, name: "The end of the crust", says: "Everything anyone ever dug, built or buried is in the part you've just come through. If the Earth were an apple, that was its skin." },
     { km: 150, name: "Where diamonds come from", says: "Most of them grew about here, more than a billion years ago, and were carried up by volcanoes. Hold your lamp to the rock, and you'll see some." },
     { km: 700, name: "The last earthquakes", says: "They start as deep as 700 km, and no deeper. Farther down, rock doesn't snap: it creeps, a few centimetres a year." },
-    { km: 2891, name: "Rock ends, iron begins", says: `Under you is a ball of liquid iron a little bigger than Mars. Its stirring makes the Earth's magnetic field. The pull is at its strongest here: you'd weigh ${weight(2891) - 100}% more than at home.` },
-    { km: 5150, name: "Solid again", says: "It's about as hot as the face of the Sun, and still the iron is solid. The weight of everything above won't let it melt." },
+    { km: CORE_KM, name: "Rock ends, iron begins", says: `Under you is a ball of liquid iron a little bigger than Mars. Its stirring makes the Earth's magnetic field. The pull is at its strongest here: you'd weigh ${weight(CORE_KM) - 100}% more than at home.` },
+    { km: INNER_CORE_KM, name: "Solid again", says: "It's about as hot as the face of the Sun, and still the iron is solid. The weight of everything above won't let it melt." },
     { km: RADIUS, name: "The middle of the Earth", says: "There's as much of the Earth on every side of you, all pulling, and it cancels out. You weigh nothing. Every way from here is up." },
-    { km: THROUGH - 5150, name: "Falling up", says: `If you'd jumped in, you'd have gone through the middle at ${whole.format(MIDDLE_KMH)} km an hour. From here on, the Earth is slowing you down.` },
-    { km: THROUGH - 2891, name: "Rock again", says: "Out of the iron and into the mantle, with everything you passed on the way down still to come, the other way round." },
+    { km: THROUGH - INNER_CORE_KM, name: "Falling up", says: `If you'd jumped in, you'd have gone through the middle at ${whole.format(MIDDLE_KMH)} km an hour. From here on, the Earth is slowing you down.` },
+    { km: THROUGH - CORE_KM, name: "Rock again", says: "Out of the iron and into the mantle, with everything you passed on the way down still to come, the other way round." },
 ];
 /** All there is to pass: from the ground, down through the middle, and out under the sea, or land. */
 export const stopsFor = (sea: boolean): Stop[] => [

@@ -9,7 +9,7 @@ import { isMuted, setEngine, setMuted, sfxBoost, sfxCollect, sfxHit, sfxOver, sf
 import { fieldSupplies, pointerLock, type Neo } from "./field";
 import { Flashes, Fuelling, PassingCaption, Shields, usePassing } from "./hud";
 import { ArcadeButton, FullscreenButton, MuteButton } from "./fullscreen";
-import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky, disposeScene } from "./space";
+import { alignStars, glowTexture, loadTexture, rockGeometry, rockMaterial, spaceEnvironment, startSharpening, todayKey, warm, gameStage, spaceSky } from "./space";
 import { encodeTape } from "./tape";
 import { buildEarth } from "./earth";
 import { buildStop, type Stop } from "./worlds";
@@ -22,6 +22,7 @@ import { GOALS, goalsDone, goalsNow, markGoal, nothingYet, type Did } from "./go
 // The run's rules: a seeded simulation, stepped here and replayed by the server
 // to score a posted run (the leaderboard doesn't take the browser's word for it)
 import { BOOST, BOUNDS, NEOS, NEO_FIRST, ROCK_R, STYLE, CHAIN_TIME, COMET_R, COMET_TIME, DT, FAR, FRAGS, GAP_R, INPUT_EVERY, MAX_SAMPLES, POWER_TIME, ROCKS, SHIELDS, STORM_TIME, TAPE_DELTA, TAPE_WIDTH, TOUR, TOUR_FIRST, TOUR_GAP, TOUR_IN, TOUR_OUT, WALL, neoScale, newRun, runScore, runStyle, sample, stepRun, type Power, type Run, type RunEvent, type RunNeo, type Thing, type TourStage } from "./run-sim";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // Asteroid Run: fly a small ship forward through an asteroid field, dodging
 // rocks and picking up glowing fragments. It gets faster the longer you last.
@@ -1028,7 +1029,6 @@ export default function AsteroidRun({ onExit, onFlight }: { onExit: () => void; 
         let last = performance.now();
         let hudTimer = 0;
         let heldFrames = 0;
-        const tmp = new THREE.Vector3();
         const loop = (now: number) => {
             raf = requestAnimationFrame(loop);
             const frameMs = now - last;

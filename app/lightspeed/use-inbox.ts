@@ -72,7 +72,7 @@ export function useInbox(linked: string | null) {
             trying.current = { words: "", id: "" };
             const all = [sent, ...readMine().filter((m) => m.id !== sent.id)].slice(0, MOST);
             setMine(all);
-            setBox((b) => b && { ...b, travelling: [sent, ...b.travelling.filter((m) => m.id !== sent.id)], sent: b.sent + 1 });
+            setBox((b) => b && { ...b, travelling: [sent, ...b.travelling.filter((m) => m.id !== sent.id)] });
             try {
                 localStorage.setItem(MINE, JSON.stringify(all));
             } catch {

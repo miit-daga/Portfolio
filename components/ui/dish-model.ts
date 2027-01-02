@@ -37,8 +37,8 @@ const box = (size: P, at: P, mat: THREE.Material) => {
     m.castShadow = m.receiveShadow = true;
     return m;
 };
-const drum = (top: number, bottom: number, high: number, at: P, mat: THREE.Material, open = false) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, high, 56, 1, open), mat);
+const drum = (top: number, bottom: number, high: number, at: P, mat: THREE.Material) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, high, 56, 1), mat);
     m.position.set(...at);
     m.castShadow = m.receiveShadow = true;
     return m;

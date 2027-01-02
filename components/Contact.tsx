@@ -30,20 +30,20 @@ const ExplorersLine = dynamic(() => import("./ui/explorers").then((m) => m.Explo
 const LiveFromSpace = dynamic(() => import("./ui/live-from-space").then((m) => m.LiveFromSpace), { ssr: false });
 const GuestbookSignal = dynamic(() => import("./ui/station-guestbook").then((m) => m.GuestbookSignal), { ssr: false });
 import { accentVars, getSection } from "@/constants/sections";
+import { useCopied } from "@/lib/use-copied";
+import { EMAIL, PHONE, PHONE_SAID } from "@/lib/contact";
 
 type ContactType = "email" | "phone" | null;
 
 const CONTACT = getSection("contact");
 
-const EMAIL = "miitcodes27@gmail.com";
-const PHONE = "+917003816564";
 const MAILTO = `mailto:${EMAIL}?subject=Hello%20from%20miitdaga.in`;
 
 export function Contact() {
     // "Send a message" goes out from the ground station's dish (mail-courier.tsx)
     const courier = useMailCourier(MAILTO);
-    const [emailCopied, setEmailCopied] = useState(false);
-    const [phoneCopied, setPhoneCopied] = useState(false);
+    const [emailCopied, saidEmail] = useCopied();
+    const [phoneCopied, saidPhone] = useCopied();
     const [showModal, setShowModal] = useState(false);
     const [modalType, setModalType] = useState<ContactType>(null);
     // The phone pop-up behaves as a dialog: focus moves in, Escape closes it,
@@ -105,8 +105,7 @@ export function Contact() {
         } catch {
             return; // (refused, or no clipboard here: nothing to claim)
         }
-        setEmailCopied(true);
-        setTimeout(() => setEmailCopied(false), 2000);
+        saidEmail(true);
     };
 
     const handleEmailClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -129,8 +128,7 @@ export function Contact() {
         } catch {
             return;
         }
-        setPhoneCopied(true);
-        setTimeout(() => setPhoneCopied(false), 2000);
+        saidPhone(true);
     };
 
     const handlePhoneClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -202,7 +200,7 @@ export function Contact() {
                                     emailCopied ? "text-green-400" : "text-neutral-200"
                                 )}
                             >
-                                <CopiedSwap copied={emailCopied} icon={<IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />} text={EMAIL} copiedText="Email copied" />
+                                <CopiedSwap copied={!!emailCopied} icon={<IconMail className="h-6 w-6" style={{ color: CONTACT.hex }} />} text={EMAIL} copiedText="Email copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{emailCopied ? "Email copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">
@@ -219,7 +217,7 @@ export function Contact() {
                                     phoneCopied ? "text-green-400" : "text-neutral-200"
                                 )}
                             >
-                                <CopiedSwap copied={phoneCopied} icon={<IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />} text={`+91 ${PHONE.slice(3)}`} copiedText="Number copied" />
+                                <CopiedSwap copied={!!phoneCopied} icon={<IconPhone className="h-6 w-6" style={{ color: CONTACT.hex }} />} text={PHONE_SAID} copiedText="Number copied" />
                             </a>
                             <span className="sr-only" aria-live="polite">{phoneCopied ? "Number copied" : ""}</span>
                             <span className="absolute -bottom-6 left-0 right-0 text-center text-[11px] uppercase tracking-wider text-neutral-500 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden md:block">

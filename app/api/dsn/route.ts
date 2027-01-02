@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { kept } from "@/lib/kept";
+import { LIGHT_KM_S } from "@/lib/light-mail";
 
 // NASA's Deep Space Network, right now: which of its dishes (at Goldstone,
 // Madrid and Canberra) is talking to which spacecraft, how far away it is,
@@ -13,12 +14,9 @@ export const dynamic = "force-dynamic";
 
 const FEED = "https://eyes.nasa.gov/dsn/data/dsn.xml";
 const CONFIG = "https://eyes.nasa.gov/dsn/config.xml";
-const C_KM_S = 299_792.458;
 
 export type DsnLink = {
     station: string;
-    place: string;
-    dish: string;
     /** the dish's diameter, metres */
     size: number;
     spacecraft: string;
@@ -33,7 +31,6 @@ export type DsnLink = {
 };
 export type Dsn = { at: number; links: DsnLink[] };
 
-const PLACES: Record<string, string> = { Goldstone: "California", Madrid: "Spain", Canberra: "Australia" };
 // the three 70 m dishes; the rest are 34 m
 const BIG = new Set(["DSS14", "DSS43", "DSS63"]);
 
@@ -86,13 +83,11 @@ function parse(xml: string, map: Map<string, string>): Dsn {
             const km = range > 0 ? range : null;
             links.push({
                 station,
-                place: PLACES[station] ?? "",
-                dish,
                 size: BIG.has(dish) ? 70 : 34,
                 spacecraft: map.get(code.toLowerCase()) ?? code,
                 code,
                 km,
-                light: rtlt > 0 ? rtlt / 2 : km ? km / C_KM_S : null,
+                light: rtlt > 0 ? rtlt / 2 : km ? km / LIGHT_KM_S : null,
                 down: down ? Number(attr(down, "dataRate")) || 0 : null,
                 up,
             });

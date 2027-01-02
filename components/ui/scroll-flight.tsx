@@ -1,9 +1,9 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
+import { FITS } from "@/lib/arriving";
 
 // What the two flights by scroll have in common (app/isro, app/time-machine): where
 // they're shown, keeping their place on a page that grows, and the way past them.
 
-const FITS = "(min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
 /** Whether this screen gets the flight. */
 export function useFits() {

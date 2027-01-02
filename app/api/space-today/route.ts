@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { Partly, kept } from "@/lib/kept";
 import { hasKv, kv } from "@/lib/store";
+import { dayKey } from "@/lib/utils";
+import type { Neo as Passing } from "@/app/arcade/field";
 
 // What's really happening in space today, for the arcade's daily games:
 // - the asteroids passing Earth today, from NASA's Near Earth Object web
@@ -18,7 +20,7 @@ import { hasKv, kv } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-type Asteroid = { name: string; d: number; v: number; ld: number; hazardous: boolean; at: string };
+type Asteroid = Passing & { at: string };
 type Today = { day: string; asteroids: Asteroid[] | null; kp: number | null; people: number | null; fetched: string };
 
 async function getJson<T>(url: string): Promise<T | null> {
@@ -74,7 +76,7 @@ export async function GET() {
     let out: Today;
     let s = 1800;
     try {
-        out = await spaceOn(new Date().toISOString().slice(0, 10));
+        out = await spaceOn(dayKey());
     } catch (error) {
         if (!(error instanceof Partly)) throw error;
         out = error.value as Today;

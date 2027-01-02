@@ -1,5 +1,5 @@
 "use client";
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useMotionTemplate, useTransform, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useState, useEffect } from "react";
@@ -9,7 +9,7 @@ import { useTilt } from "@/lib/use-tilt";
 import { CardTitle, CardDescription, HoverBackground } from "./card-hover-effect-publications";
 import type { Reel } from "@/constants/project-reels";
 
-export type ProjectItem = {
+type ProjectItem = {
   title: string;
   description: string;
   link: string;

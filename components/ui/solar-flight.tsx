@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { setAsleep } from "@/lib/calm";
+import { FITS } from "@/lib/arriving";
 
 // The way into the solar system view (animated-background.tsx): from Kolkata at
 // night the camera pulls back past the Moon and the planets, Mars to Neptune, to Pluto, and opens
@@ -13,7 +14,6 @@ import { setAsleep } from "@/lib/calm";
 const SEEN = "solar-flight-seen";
 const SECONDS = 19;
 const WAIT_MS = 2500;
-const FITS = "(min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
 // (`at`: from where to where along the path each one is named)
 const STOPS: { at: [number, number]; name: string; line: string }[] = [

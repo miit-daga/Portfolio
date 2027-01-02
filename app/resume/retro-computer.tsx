@@ -14,7 +14,8 @@ import type { Match } from "./match";
 import { ANGLE, Dial } from "./dial";
 import { Bezel, Halo } from "./screen-glow";
 import { MissionSticker } from "./sticker";
-import { store, useSession } from "./storage";
+import { useSession } from "./storage";
+import { store } from "@/lib/storage";
 import { CalmLoop, useCalmLoop } from "@/components/ui/calm-loop";
 import { trackEvent } from "@/lib/track";
 

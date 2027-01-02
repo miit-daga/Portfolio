@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { brake, readJson, refuseUnlessAdmin } from "@/lib/guard";
-import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/store";
+import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile, LOCAL_MEMORY, pairs } from "@/lib/store";
+import { dayKey } from "@/lib/utils";
+import { EXPERIMENTS, PAGES, READING } from "@/constants/experiments";
 
 // A tally of the site's analytics events, kept by the site itself, for
 // hosting plans where Vercel doesn't keep custom events. lib/track.ts sends
@@ -42,26 +44,8 @@ const EVENTS: Record<string, { split?: string[] }> = {
     project_link: { split: ["project"] },
     paper_link: { split: ["paper"] },
     brief_link: { split: ["from"] },
-    lightspeed_link: { split: ["from"] },
-    record_link: { split: ["from"] },
-    star_link: { split: ["from"] },
-    dot_link: { split: ["from"] },
-    future_link: { split: ["from"] },
-    eclipse_link: { split: ["from"] },
-    dig_link: { split: ["from"] },
-    drawing_link: { split: ["from"] },
-    neighbourhood_link: { split: ["from"] },
-    journey_link: { split: ["from"] },
-    birthday_link: { split: ["from"] },
-    break_link: { split: ["from"] },
-    up_link: { split: ["from"] },
-    quakes_link: { split: ["from"] },
-    password_link: { split: ["from"] },
-    bugs_link: { split: ["from"] },
-    isro_link: { split: ["from"] },
-    time_machine_link: { split: ["from"] },
-    log_link: { split: ["from"] },
-    status_link: { split: ["from"] },
+    // the site's other pages, as they're listed above the footer
+    ...Object.fromEntries([...EXPERIMENTS, ...PAGES, ...READING].map((p) => [p.event, { split: ["from"] }])),
     upstream_pick: { split: ["project"] },
     mission_control_fly: { split: ["to"] },
     // things to try
@@ -69,7 +53,6 @@ const EVENTS: Record<string, { split?: string[] }> = {
     mission_control_ask: {},
     low_power: { split: ["why"] },
     // the arcade
-    arcade_link: { split: ["from"] },
     arcade_game_open: { split: ["game"] },
     asteroid_run_over: {},
     free_flight_over: {},
@@ -84,22 +67,19 @@ const VALUE = /^[a-z0-9-]{1,24}$/i;
 
 type Tally = { days: Record<string, Record<string, number>> };
 
-const MEMORY = process.env.NODE_ENV !== "production" && process.env.LEADERBOARD_MEMORY === "1";
 let memory: Tally = { days: {} };
 
-const dayKey = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+const daysAgo = (n: number) => dayKey(Date.now() - n * 86_400_000);
 
 async function read(back = KEEP_DAYS): Promise<Tally> {
-    if (MEMORY) return structuredClone(memory);
+    if (LOCAL_MEMORY) return structuredClone(memory);
     if (hasKv()) {
-        const days = Array.from({ length: back }, (_, i) => dayKey(i));
+        const days = Array.from({ length: back }, (_, i) => daysAgo(i));
         const rows = await kvPipeline<string[]>(days.map((d) => ["HGETALL", `tally:${d}`]));
         const out: Tally = { days: {} };
         rows.forEach((flat, i) => {
             if (!flat?.length) return;
-            const counts: Record<string, number> = {};
-            for (let k = 0; k < flat.length; k += 2) counts[flat[k]] = Number(flat[k + 1]);
-            out.days[days[i]] = counts;
+            out.days[days[i]] = Object.fromEntries(pairs(flat).map(([k, n]) => [k, Number(n)]));
         });
         return out;
     }
@@ -113,7 +93,7 @@ async function read(back = KEEP_DAYS): Promise<Tally> {
     }
 }
 async function write(t: Tally) {
-    if (MEMORY) {
+    if (LOCAL_MEMORY) {
         memory = structuredClone(t);
         return;
     }
@@ -123,7 +103,7 @@ async function write(t: Tally) {
 // Counts waiting to be saved, by day, and when this instance last saved
 const pending: Record<string, Record<string, number>> = {};
 let lastSave = 0;
-const SAVE_EVERY_MS = MEMORY || hasKv() ? 0 : 5 * 60_000;
+const SAVE_EVERY_MS = LOCAL_MEMORY || hasKv() ? 0 : 5 * 60_000;
 // One save at a time: two overlapping would send the same waiting counts twice
 let saving: Promise<void> = Promise.resolve();
 
@@ -138,7 +118,7 @@ function settle(sent: typeof pending) {
 
 async function save() {
     if (!Object.keys(pending).length) return;
-    if (hasKv() && !MEMORY) {
+    if (hasKv() && !LOCAL_MEMORY) {
         const cmds: (string | number)[][] = [];
         for (const [day, counts] of Object.entries(pending)) {
             // (a day has room for so many different counts: past it only the events themselves, not how they split)
@@ -156,20 +136,20 @@ async function save() {
         const into = (t.days[day] ??= {});
         for (const [k, n] of Object.entries(counts)) into[k] = (into[k] ?? 0) + n;
     }
-    const cutoff = new Date(Date.now() - KEEP_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const cutoff = daysAgo(KEEP_DAYS);
     for (const d of Object.keys(t.days)) if (d < cutoff) delete t.days[d];
     await write(t);
     for (const d of Object.keys(pending)) delete pending[d];
 }
 
 export async function POST(request: Request) {
-    if (!MEMORY && !storeReady()) return NextResponse.json({ ok: false }, { status: 503 });
+    if (!LOCAL_MEMORY && !storeReady()) return NextResponse.json({ ok: false }, { status: 503 });
     if (brake(request, "tally", 120, 3600)) return NextResponse.json({ ok: false }, { status: 429 });
     const body = await readJson(request, 64_000);
     if (body === undefined) return NextResponse.json({ ok: false }, { status: 400 });
     const b = (body ?? {}) as { event?: unknown; props?: Record<string, unknown>; events?: unknown };
     const list = (Array.isArray(b.events) ? b.events : [b]).slice(0, 200) as { event?: unknown; props?: Record<string, unknown> }[];
-    const day = new Date().toISOString().slice(0, 10);
+    const day = dayKey();
     const today = (pending[day] ??= {});
     let counted = 0;
     for (const { event, props } of list) {
@@ -185,7 +165,7 @@ export async function POST(request: Request) {
     }
     if (!counted) return NextResponse.json({ ok: false }, { status: 400 });
     // (local development shares the live site's Redis: its clicks aren't the site's)
-    if (process.env.NODE_ENV !== "production" && !MEMORY) return NextResponse.json({ ok: true });
+    if (process.env.NODE_ENV !== "production" && !LOCAL_MEMORY) return NextResponse.json({ ok: true });
     if (Date.now() - lastSave < SAVE_EVERY_MS) return NextResponse.json({ ok: true, held: true });
     lastSave = Date.now();
     try {
@@ -203,7 +183,7 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
     const refused = await refuseUnlessAdmin(request, request.headers.get("x-admin-key"));
     if (refused) return refused;
-    if (!MEMORY && !storeReady()) return NextResponse.json({ error: "Nowhere to keep the tally." }, { status: 503 });
+    if (!LOCAL_MEMORY && !storeReady()) return NextResponse.json({ error: "Nowhere to keep the tally." }, { status: 503 });
     try {
         const days = Number(new URL(request.url).searchParams.get("days"));
         return NextResponse.json(await read(Number.isInteger(days) && days > 0 && days < KEEP_DAYS ? days : KEEP_DAYS), { headers: { "Cache-Control": "no-store" } });

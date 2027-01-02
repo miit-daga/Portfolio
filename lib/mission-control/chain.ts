@@ -18,7 +18,7 @@
 // until the quota resets for a day's limit), and each route's attempts today
 // are counted, so it stops short of its cap rather than finding out from a 429.
 
-import { hasKv, kv, kvPipeline } from "@/lib/store";
+import { hasKv, kv, kvPipeline, LOCAL_MEMORY } from "@/lib/store";
 
 type Provider = "gemini" | "groq" | "nvidia";
 type Route = {
@@ -62,7 +62,7 @@ const maxOut = (r: Route) => (r.extra?.thinking_level === "low" || r.extra?.thin
 
 // For trying it locally without touching the site's Redis (LEADERBOARD_MEMORY=1,
 // as for the leaderboards), and for anywhere without Redis at all
-const MEMORY = !hasKv() || (process.env.NODE_ENV !== "production" && process.env.LEADERBOARD_MEMORY === "1");
+const MEMORY = !hasKv() || LOCAL_MEMORY;
 const mem = new Map<string, { v: string; until: number }>();
 const memGet = (k: string) => {
     const e = mem.get(k);

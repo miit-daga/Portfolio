@@ -5,6 +5,7 @@ import { trackEvent } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { ENGINE_VERSION } from "./engine-version";
 import { EXAMPLES } from "./examples";
+import { downloadBlob } from "@/lib/download";
 
 // Edit a schema, press Seed, watch the tables fill. The engine (Quick Seed and
 // SQLite, public/quick-seed, built by scripts/build-quick-seed.mjs) is fetched
@@ -183,11 +184,7 @@ export function Playground() {
 
     const download = () => {
         if (!run) return;
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([run.result.file as BlobPart], { type: "application/vnd.sqlite3" }));
-        a.download = "seeded.db";
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        downloadBlob(new Blob([run.result.file as BlobPart], { type: "application/vnd.sqlite3" }), "seeded.db");
     };
 
     const table = run?.result.tables[tab];

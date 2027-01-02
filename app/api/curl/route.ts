@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { clientIp } from "@/lib/guard";
+import { brake } from "@/lib/guard";
 
 // Narrow read-only proxy, so the terminal's `curl` can reach the handful of
 // public endpoints this site already talks to. Browsers block cross-origin
@@ -32,22 +32,7 @@ const ALLOWED_HOSTS = new Set([
 
 const MAX_BYTES = 64 * 1024;
 const TIMEOUT_MS = 5000;
-const RATE_LIMIT = 20; // requests per window, per IP
-const RATE_WINDOW_MS = 60_000;
-
-// Best effort only: serverless instances do not share memory, so this throttles
-// a casual hammering rather than a distributed one. The allowlist is what
-// actually bounds the blast radius.
-const hits = new Map<string, number[]>();
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 500) hits.clear(); // crude ceiling on memory growth
-  return recent.length > RATE_LIMIT;
-}
+const RATE_LIMIT = 20; // requests a minute, per IP
 
 // Headers worth showing; everything else is noise or fingerprinting.
 const SHOWN_HEADERS = [
@@ -62,8 +47,10 @@ const SHOWN_HEADERS = [
 ];
 
 export async function GET(request: Request) {
-  const ip = clientIp(request);
-  if (rateLimited(ip)) {
+  // Best effort only: serverless instances do not share memory, so this throttles
+  // a casual hammering rather than a distributed one. The allowlist is what
+  // actually bounds the blast radius.
+  if (brake(request, "curl", RATE_LIMIT, 60)) {
     return NextResponse.json(
       { error: "Too many proxied requests. Wait a minute." },
       { status: 429 },
@@ -120,7 +107,6 @@ export async function GET(request: Request) {
       : { text: `[${type || "binary"} response, not shown]`, more: false };
 
     return NextResponse.json({
-      ok: true,
       status: upstream.status,
       statusText: upstream.statusText,
       headers: pickHeaders(upstream.headers),

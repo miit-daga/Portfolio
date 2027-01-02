@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { IconSend, IconX } from "@tabler/icons-react";
 import { Odometer } from "./odometer";
+import { savedCallsign, signGuestbook, type Signature } from "@/lib/guestbook";
 
 // The guestbook, on the main site: every signature is a signal in the sky over the
 // ground station (ground-station.tsx), which turns its dish to hear the one you pick.
@@ -10,9 +11,7 @@ import { Odometer } from "./odometer";
 // guestbook as the terminal's `guestbook` and `sign` commands (app/api/guestbook), so
 // both see the same entries.
 
-export type Signature = { id: string; name: string; message: string; at: string };
-
-const MINE_KEY = "guestbook-mine";
+export type { Signature };
 
 // ---- A small shared store, so the blips and the field agree -------------
 
@@ -46,14 +45,6 @@ export function useGuestbook() {
     useEffect(load, []);
     return s;
 }
-
-export const readMine = (): string[] => {
-    try {
-        return JSON.parse(localStorage.getItem(MINE_KEY) || "[]");
-    } catch {
-        return [];
-    }
-};
 
 export function ago(iso: string): string {
     const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
@@ -89,11 +80,7 @@ export const GuestbookSignal = () => {
     }, []);
 
     useEffect(() => {
-        try {
-            setCallsign(sessionStorage.getItem("visitor-callsign") ?? "");
-        } catch {
-            /* ignore */
-        }
+        setCallsign(savedCallsign());
     }, [editing]);
 
     if (s.status !== "ready") return null;
@@ -103,21 +90,10 @@ export const GuestbookSignal = () => {
         if (!text || status?.kind === "sending") return;
         setStatus({ kind: "sending", text: "Sending…" });
         try {
-            const res = await fetch("/api/guestbook", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: name.trim() || callsign || "anonymous", message: text }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.entry) {
-                setStatus({ kind: "error", text: data.error || "The signal did not get through. Try again?" });
+            const { ok, entry, error } = await signGuestbook(name.trim() || callsign || "anonymous", text);
+            if (!ok || !entry) {
+                setStatus({ kind: "error", text: error || "The signal did not get through. Try again?" });
                 return;
-            }
-            const entry = data.entry as Signature;
-            try {
-                localStorage.setItem(MINE_KEY, JSON.stringify([...readMine(), entry.id].slice(-20)));
-            } catch {
-                /* ignore */
             }
             set({ entries: [entry, ...state.entries].slice(0, 30), total: state.total + 1, fresh: entry.id });
             setMessage("");

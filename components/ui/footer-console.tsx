@@ -5,6 +5,8 @@ import { IconDownload, IconRefresh, IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { SECTIONS } from "@/constants/sections";
 import { FRAGMENT_IDS, FRAGMENTS_STORAGE_KEY } from "./collectibles";
+import { store, visit } from "@/lib/storage";
+import { readMine } from "@/lib/guestbook";
 
 // The footer's console (Contact.tsx):
 //   Clocks        the visitor's time beside Miit's, and how far apart they are
@@ -17,23 +19,6 @@ import { FRAGMENT_IDS, FRAGMENTS_STORAGE_KEY } from "./collectibles";
 const CALLSIGNS = ["NOVA", "ORION", "VEGA", "LYRA", "QUASAR", "PULSAR", "ANDROMEDA", "CYGNUS", "DRACO", "PHOENIX"];
 const newCallsign = () => `${CALLSIGNS[Math.floor(Math.random() * CALLSIGNS.length)]}-${10 + Math.floor(Math.random() * 90)}`;
 const KOLKATA_OFFSET_MIN = 330;
-
-const store = {
-    get(area: "session" | "local", key: string) {
-        try {
-            return (area === "session" ? sessionStorage : localStorage).getItem(key);
-        } catch {
-            return null;
-        }
-    },
-    set(area: "session" | "local", key: string, value: string) {
-        try {
-            (area === "session" ? sessionStorage : localStorage).setItem(key, value);
-        } catch {
-            /* ignore */
-        }
-    },
-};
 
 // ---- Clocks and callsign ---------------------------------------------------
 
@@ -51,10 +36,10 @@ export function MissionStatus({ accent }: { accent: string }) {
     const [explain, setExplain] = useState(false);
 
     useEffect(() => {
-        let cs = store.get("session", "visitor-callsign");
+        let cs = visit.get("visitor-callsign");
         if (!cs) {
             cs = newCallsign();
-            store.set("session", "visitor-callsign", cs);
+            visit.set("visitor-callsign", cs);
         }
         setCallsign(cs);
         setNow(new Date());
@@ -71,7 +56,7 @@ export function MissionStatus({ accent }: { accent: string }) {
 
     const reroll = () => {
         const cs = newCallsign();
-        store.set("session", "visitor-callsign", cs);
+        visit.set("visitor-callsign", cs);
         setCallsign(cs);
     };
 
@@ -132,7 +117,7 @@ type Log = {
 };
 
 function readLog(): Log {
-    const since = Number(store.get("session", ABOARD_KEY)) || Date.now();
+    const since = Number(visit.get(ABOARD_KEY)) || Date.now();
     const parse = <T,>(raw: string | null, fallback: T): T => {
         try {
             return raw ? (JSON.parse(raw) as T) : fallback;
@@ -142,12 +127,12 @@ function readLog(): Log {
     };
     return {
         minutes: Math.max(0, Math.floor((Date.now() - since) / 60000)),
-        visited: parse<string[]>(store.get("session", VISITED_KEY), []),
-        fragments: parse<string[]>(store.get("session", FRAGMENTS_STORAGE_KEY), []).length,
-        alienCaught: (Number(store.get("local", "alien-caught")) || 0) > 0,
-        alienSeen: Number(store.get("local", "alien-sightings")) || 0,
-        signed: parse<string[]>(store.get("local", "guestbook-mine"), []).length > 0,
-        callsign: store.get("session", "visitor-callsign") ?? "VISITOR",
+        visited: parse<string[]>(visit.get(VISITED_KEY), []),
+        fragments: parse<string[]>(visit.get(FRAGMENTS_STORAGE_KEY), []).length,
+        alienCaught: (Number(store.get("alien-caught")) || 0) > 0,
+        alienSeen: Number(store.get("alien-sightings")) || 0,
+        signed: readMine().length > 0,
+        callsign: visit.get("visitor-callsign") ?? "VISITOR",
     };
 }
 
@@ -213,7 +198,7 @@ export function VisitLog() {
 
     // Start the clock on the visit, and note each section as it crosses the middle of the screen
     useEffect(() => {
-        if (!store.get("session", ABOARD_KEY)) store.set("session", ABOARD_KEY, String(Date.now()));
+        if (!visit.get(ABOARD_KEY)) visit.set(ABOARD_KEY, String(Date.now()));
         const seen = new Set<string>(readLog().visited);
         const io = new IntersectionObserver(
             (entries) => {
@@ -225,7 +210,7 @@ export function VisitLog() {
                     }
                 }
                 if (changed) {
-                    store.set("session", VISITED_KEY, JSON.stringify([...seen]));
+                    visit.set(VISITED_KEY, JSON.stringify([...seen]));
                     setLog(readLog());
                 }
             },

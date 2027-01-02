@@ -1,10 +1,10 @@
-import { onMap, type LatLon } from "@/lib/neighbourhood";
+import { onMap, type LatLon, ROUND_M } from "@/lib/neighbourhood";
 import { DEEPEST, type Name, type Street } from "./tiles";
+import { awayFrom } from "@/lib/drawing";
 
 // Where in town something would stand: the street it's on, or the nearest, or failing
 // that the nearest place with a name.
 
-const ROUND_M = 40_075_016.686;
 const ON_M = 14;
 const BY_M = 130;
 const PLACE_M = 2500;
@@ -18,11 +18,7 @@ export function tileOf(p: LatLon) {
 /** How far a spot is from a line, both in a tile's own units. */
 function offLine([px, py]: [number, number], line: number[]) {
     let near = Infinity;
-    for (let i = 0; i + 3 < line.length; i += 2) {
-        const [ax, ay, dx, dy] = [line[i], line[i + 1], line[i + 2] - line[i], line[i + 3] - line[i + 1]];
-        const along = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
-        near = Math.min(near, Math.hypot(px - ax - along * dx, py - ay - along * dy));
-    }
+    for (let i = 0; i + 3 < line.length; i += 2) near = Math.min(near, awayFrom([px, py], [line[i], line[i + 1]], [line[i + 2], line[i + 3]]));
     return near;
 }
 const nearestOf = <T>(all: T[], off: (t: T) => number) => all.reduce<{ it: T | null; far: number }>((best, it) => (off(it) < best.far ? { it, far: off(it) } : best), { it: null, far: Infinity });

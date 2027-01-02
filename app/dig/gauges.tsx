@@ -1,6 +1,6 @@
 "use client";
 import { useImperativeHandle, useRef, type Ref } from "react";
-import { RADIUS, THROUGH, conditions, secondsAt, speedAt } from "@/lib/dig";
+import { RADIUS, THROUGH, conditions, secondsAt, speedAt, CORE_KM, INNER_CORE_KM } from "@/lib/dig";
 import { gsap } from "@/lib/motion";
 
 // What it's like at this depth: written straight to the page as it changes, sixty times a
@@ -75,7 +75,7 @@ export function Gauges({ ref }: { ref: Ref<GaugesHand> }) {
     return (
         <div ref={box} className="flex items-start gap-5 lg:w-[17rem] lg:flex-col lg:gap-6">
             <svg aria-hidden viewBox={`0 0 ${WIDE} ${WIDE}`} className="h-20 w-20 shrink-0 lg:h-32 lg:w-32">
-                {([[0, "#5b4a3a"], [40, "#7c3a1c"], [2891, "#e08a2e"], [5150, "#ffe2a3"]] as const).map(([deep, fill]) => <circle key={deep} cx={WIDE / 2} cy={WIDE / 2} r={ring(deep)} fill={fill} />)}
+                {([[0, "#5b4a3a"], [40, "#7c3a1c"], [CORE_KM, "#e08a2e"], [INNER_CORE_KM, "#ffe2a3"]] as const).map(([deep, fill]) => <circle key={deep} cx={WIDE / 2} cy={WIDE / 2} r={ring(deep)} fill={fill} />)}
                 <line data-dug x1={WIDE / 2} x2={WIDE / 2} y1={dot(0)} y2={dot(0)} stroke="#0b0806" strokeWidth="2.4" />
                 <g data-waves className="invisible" strokeWidth="3.4" strokeLinecap="round">
                     <line data-wave="push" x1={WIDE / 2 - 5} x2={WIDE / 2 - 5} y1={dot(0)} y2={dot(0)} stroke="#fff" />

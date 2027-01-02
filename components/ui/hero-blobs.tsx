@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { cubicBezier } from "framer-motion";
 import { onBeat } from "@/lib/calm";
+import { link, triangle } from "@/app/eclipse/gl";
 
 // The hero's drifting colours (background-gradient-animation.tsx), worked out in a
 // picture an eighth of the size and laid over the hero. As five large boxes under a
@@ -64,27 +65,11 @@ void main() {
 function build(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
     if (!gl) return null;
-    const program = (frag: string) => {
-        const p = gl.createProgram()!;
-        for (const [kind, code] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
-            const s = gl.createShader(kind)!;
-            gl.shaderSource(s, code);
-            gl.compileShader(s);
-            gl.attachShader(p, s);
-            gl.deleteShader(s); // (goes when its program does)
-        }
-        gl.bindAttribLocation(p, 0, "at");
-        gl.linkProgram(p);
-        return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
-    };
+    const program = (frag: string) => link(gl, VERT, frag, "the blobs' shader", "at");
     const colours = program(COLOURS);
     const blur = program(BLUR);
     if (!colours || !blur) return null;
-    const corners = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const corners = triangle(gl, 0);
     const steps = [0, 1].map(() => ({ map: gl.createTexture()!, into: gl.createFramebuffer()! }));
     const u = (p: WebGLProgram, name: string) => gl.getUniformLocation(p, name);
     const at = { size: u(colours, "size"), edge: u(colours, "edge"), turn: u(colours, "turn"), slide: u(colours, "slide"), cursor: u(colours, "cursor"), goo: u(colours, "goo"), pointer: u(colours, "pointer"), step1: u(blur, "step1"), part: u(blur, "part") };

@@ -104,9 +104,9 @@ export function subscribeIss(every: number, onFix: (fix: IssFix) => void): () =>
     };
 }
 
-/** The position now: the shared fix if it is at most `maxAge` ms old, otherwise a fresh one. */
-export function issNow(maxAge = 10000): Promise<IssFix | null> {
-    if (last && Date.now() - last.at < maxAge) return Promise.resolve(last.fix);
+/** The position now: the shared fix if it is under ten seconds old, otherwise a fresh one. */
+export function issNow(): Promise<IssFix | null> {
+    if (last && Date.now() - last.at < 10_000) return Promise.resolve(last.fix);
     if (failures && !inflight && Date.now() - failedAt < HOVER_WAIT) return Promise.resolve(null);
     return fetchFix();
 }

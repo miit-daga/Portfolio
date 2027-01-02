@@ -3,7 +3,7 @@
 // estimates; the farther ones are good to a factor of a few.
 
 /** `left`: what's left of the site by then, a picture of its own for each (app/future/scene.tsx). */
-export type Moment = { years: number; what: string; site: string; left: Left };
+type Moment = { years: number; what: string; site: string; left: Left };
 export type Left = "online" | "arrived" | "expired" | "screenshot" | "print" | "torn" | "mud" | "under" | "clay" | "fossil" | "cliff" | "split" | "worn" | "sand" | "lava" | "gas" | "cloud" | "grain" | "dark";
 export const MOMENTS: Moment[] = [
     { years: 0, what: "The Sun is 4.6 billion years old, about halfway through its life. The Earth is the only place known to have anyone on it.", site: "Online. You're reading it.", left: "online" },

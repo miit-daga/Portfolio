@@ -4,6 +4,8 @@
 // round its edge. Its own few lines of WebGL, so the contact section needn't fetch
 // three.js for it.
 
+import { link, triangle } from "@/app/eclipse/gl";
+
 const PICTURES = ["/arcade/isro/earth-day-2k.webp", "/globe/night.webp", "/globe/clouds.webp"];
 
 const vertex = `#version 300 es
@@ -76,26 +78,15 @@ void main() {
     colour = mix(sky, vec4(col, 1.0), inside) * uIn;
 }`;
 
-export type Pose = { theta: number; phi: number; radius: number; x: number; y: number; sun: readonly [number, number, number] };
+type Pose = { theta: number; phi: number; radius: number; x: number; y: number; sun: readonly [number, number, number] };
 
 /** Null where there's no WebGL 2. `changed` is called when its pictures are in. */
 export function buildGlobeEarth(canvas: HTMLCanvasElement, changed: () => void) {
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
-    const program = gl?.createProgram();
+    const program = gl && link(gl, vertex, fragment, "the globe's shader");
     if (!gl || !program) return null;
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-        const shader = gl.createShader(type)!;
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
     gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(gl.getAttribLocation(program, "at"));
-    gl.vertexAttribPointer(gl.getAttribLocation(program, "at"), 2, gl.FLOAT, false, 0, 0);
+    triangle(gl, gl.getAttribLocation(program, "at"));
     const where = (name: string) => gl.getUniformLocation(program, name);
     const at = { middle: where("uMiddle"), radius: where("uRadius"), turn: where("uTurn"), sun: where("uSun"), drift: where("uDrift"), in: where("uIn") };
     ["uDay", "uNight", "uClouds"].forEach((name, i) => gl.uniform1i(where(name), i));

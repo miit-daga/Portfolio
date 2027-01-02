@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { onBeat } from "@/lib/calm";
 import { AXIS_UP, buildDish, buildYard } from "./dish-model";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // The ground station's picture (ground-station.tsx): the dish under its floodlights,
 // on a clear canvas so the page's own night is behind it. It turns to whatever it's
@@ -271,11 +272,7 @@ export function buildStation(canvas: HTMLCanvasElement, still: boolean, onFirst?
             yard.dispose();
             dot.dispose();
             floods.forEach((f) => f.dispose());
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                for (const mat of [m.material ?? []].flat()) mat.dispose();
-            });
+            disposeScene(scene, { maps: false });
             renderer.dispose();
             renderer.forceContextLoss();
         },

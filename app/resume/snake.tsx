@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { playPostBeep } from "./crt-sound";
 import { dosColours } from "./dos";
 import type { Phosphor } from "./pdf-screen";
-import { store } from "./storage";
+import { store } from "@/lib/storage";
 
 // The GAMES disk: Snake, in the phosphor's colour.
 

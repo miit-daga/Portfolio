@@ -1,4 +1,4 @@
-import { degreesLat, degreesLong, ecfToLookAngles, eciToEcf, gstime, propagate, twoline2satrec } from "satellite.js";
+import { ecfToLookAngles, eciToEcf, gstime, propagate, twoline2satrec } from "satellite.js";
 import { windOf } from "@/lib/telescope";
 
 // When the ISS will next be visible from a place (app/api/iss-pass). It's
@@ -43,7 +43,7 @@ export function sun(date: Date) {
 }
 
 /** How high the Sun is (degrees) where someone stands. */
-function sunElevation(latR: number, lonR: number, date: Date) {
+export function sunElevation(latR: number, lonR: number, date: Date) {
     const s = sun(date);
     const h = lonR - s.lon;
     return Math.asin(Math.sin(latR) * Math.sin(s.dec) + Math.cos(latR) * Math.cos(s.dec) * Math.cos(h)) / RAD;
@@ -74,7 +74,7 @@ export function visiblePasses(tle: [string, string], lat: number, lon: number, f
         let visible = false;
         let el = 0;
         let az = 0;
-        if (pos && typeof pos !== "boolean") {
+        if (pos) {
             const look = ecfToLookAngles(observer, eciToEcf(pos, gstime(date)));
             el = look.elevation / RAD;
             az = look.azimuth;
@@ -105,18 +105,4 @@ export function visiblePasses(tle: [string, string], lat: number, lon: number, f
         }
     }
     return passes;
-}
-
-/** Where the station is right now, for a sanity check. */
-export function whereNow(tle: [string, string], date = new Date()) {
-    const pv = propagate(twoline2satrec(tle[0], tle[1]), date);
-    const pos = pv?.position;
-    if (!pos || typeof pos === "boolean") return null;
-    const gd = (() => {
-        const ecf = eciToEcf(pos, gstime(date));
-        const lonR = Math.atan2(ecf.y, ecf.x);
-        const latR = Math.atan2(ecf.z, Math.hypot(ecf.x, ecf.y));
-        return { lat: degreesLat(latR), lon: degreesLong(lonR) };
-    })();
-    return gd;
 }

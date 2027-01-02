@@ -1,10 +1,9 @@
-import { SERVERS, type Backend, type Part } from "@/lib/backend";
+import { type Backend, type Part, PARTS } from "@/lib/backend";
 
 // Something let loose in the machinery (app/break): every few seconds it breaks a part at
 // random, or puts one right. Netflix does this to its own servers (Chaos Monkey), on
 // purpose, to be sure that a part can go without anyone watching a film noticing.
 
-const PARTS: Part[] = [...SERVERS, "cache", "db"];
 const MOST = 2; // broken at once: past that there's nothing to learn
 
 const down = (b: Backend) => PARTS.filter((p) => !b.up[p]);

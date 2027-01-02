@@ -21,13 +21,13 @@ export const TRY_IT: Readonly<Record<string, string>> = { "quick-seed": "/quick-
 // card; ConvoLink's deployment is currently down. mashup-studio,
 // verify-in-browser, vibration-demo, claude-code-quality and semi-e-commerce
 // are kept off the site by choice.
-export const HIDDEN: readonly string[] = ["eye-convnext", "ConvoLink", "mashup-studio", "verify-in-browser", "vibration-demo", "claude-code-quality", "semi-e-commerce"];
+const HIDDEN: readonly string[] = ["eye-convnext", "ConvoLink", "mashup-studio", "verify-in-browser", "vibration-demo", "claude-code-quality", "semi-e-commerce"];
 
 // Excluded regardless of curation: the profile README repo and this site.
-export const ALWAYS_EXCLUDED: readonly string[] = ["miit-daga", "Portfolio"];
+const ALWAYS_EXCLUDED: readonly string[] = ["miit-daga", "Portfolio"];
 
 // Forks are dropped unless named here.
-export const FORK_ALLOWLIST: readonly string[] = ["DisMan"];
+const FORK_ALLOWLIST: readonly string[] = ["DisMan"];
 
 // The shape /api/github-repos returns. Deliberately lean: the raw GitHub repo
 // object is ~1 KB of JSON each, and consumers only need these fields.

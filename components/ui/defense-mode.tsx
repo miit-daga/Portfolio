@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { openAudio } from "@/lib/audio";
 
 // DEFENSE MODE: asteroids drift over the real page, the cursor becomes a
 // targeting reticle, click to blast them. Launched from the command palette via
@@ -15,11 +16,8 @@ type Summary = { score: number; hit: number; fired: number; escaped: number; bes
 let audioCtx: AudioContext | null = null;
 function blip(freq: number, type: OscillatorType, dur: number, vol: number) {
     try {
-        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const ctx = audioCtx;
+        const ctx = (audioCtx = openAudio(audioCtx));
+        if (!ctx) return;
         const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();

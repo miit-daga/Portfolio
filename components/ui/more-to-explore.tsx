@@ -1,23 +1,10 @@
 "use client";
-import { EXPERIMENTS, type Page } from "@/constants/experiments";
+import { EXPERIMENTS, PAGES, READING, type Tile } from "@/constants/experiments";
 import { TILE_PREVIEWS } from "@/constants/tile-previews";
 import { trackEvent } from "@/lib/track";
 
 // The site's other pages, above the footer, each by a picture of what's on it
 // (public/pages): the experiments in rows of two and three, then the rest.
-
-type Tile = Pick<Page, "href" | "event" | "title" | "line" | "newTab">;
-const PAGES: Tile[] = [
-    { href: "/bugs", event: "bugs_link", title: "Meet the bugs I fixed", line: "In Mongoose, NestJS and more. Run into them yourself" },
-    { href: "/arcade", event: "arcade_link", title: "Crew arcade", line: "Space games under real NASA skies", newTab: true },
-    { href: "/isro", event: "isro_link", title: "India in space", line: "ISRO's satellites, live, and its journeys to scale" },
-    { href: "/time-machine", event: "time_machine_link", title: "Time machine", line: "How this site grew since March 2025" },
-];
-// (two that are all words)
-const READING: Tile[] = [
-    { href: "/log", event: "log_link", title: "Engineering log", line: "How this site is built" },
-    { href: "/status", event: "status_link", title: "Mission status", line: "The machinery behind it, live" },
-];
 
 const opens = ({ event, newTab }: Tile) => ({ onClick: () => trackEvent(event, { from: "footer" }), ...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {}) });
 

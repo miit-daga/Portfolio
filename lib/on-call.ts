@@ -1,13 +1,12 @@
-import { SERVERS, type Backend, type Part, type Safety } from "@/lib/backend";
+import { type Backend, type Part, type Safety, PARTS } from "@/lib/backend";
 
 // A minute on call (app/break): things break when they like, faster as it goes on, and
 // whoever's on call has to see it and put it right. The site doesn't stop asking a dead
 // database by itself, or there'd be little to do. What counts is how many visitors still got their page.
 
 export const SHIFT_S = 60;
-export type Fault = Part | "slow" | "crowd";
+type Fault = Part | "slow" | "crowd";
 type Due = { at: number; what: Fault };
-const PARTS: Part[] = [...SERVERS, "cache", "db"];
 const FIRST_S = 2.5;
 /** What the site does for itself meanwhile. */
 export const ON_CALL: Safety = { retry: true, breaker: false };

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { brake, readJson } from "@/lib/guard";
 import { SECTIONS } from "@/constants/sections";
-import { hasKv, kvPipeline } from "@/lib/store";
+import { hasKv, kvPipeline, pairs } from "@/lib/store";
 import { cityOf } from "@/lib/visitor-city";
 
 // Who else is aboard right now, and where on the page (lib/presence.ts): each
@@ -32,7 +32,7 @@ type Entry = { s: string; c: string | null; k: string | null; t: number };
 export type Explorer = { section: string; city: string | null; country: string | null };
 
 /** Redis's flat list of fields and values, by tab. */
-const byTab = (flat: string[]): Record<string, string> => Object.fromEntries(flat.flatMap((k, i) => (i % 2 ? [] : [[k, flat[i + 1]]])));
+const byTab = (flat: string[]): Record<string, string> => Object.fromEntries(pairs(flat));
 
 /** A tab as it was stored; null if it's damaged. */
 function readEntry(json: string): Entry | null {

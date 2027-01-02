@@ -58,7 +58,6 @@ export async function GET(req: Request) {
             places: placesAt(new Date(now)),
             travelling: some(mail.filter((m) => !hasArrived(m, now)).sort((a, b) => b.at - a.at), 200),
             arrived: some(mail.filter((m) => hasArrived(m, now)).sort((a, b) => b.arrives - a.arrives), SHOWN),
-            sent: mail.length,
         } satisfies Inbox,
         { headers: { "Cache-Control": "no-store" } },
     );

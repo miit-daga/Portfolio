@@ -4,7 +4,9 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-mot
 import { subscribeIss } from "@/lib/iss";
 import { farOff, KOLKATA, LOWEST, targets, towards, wind, type Look, type Target } from "@/lib/station";
 import type { Station } from "./dish-scene";
-import { ago, readMine, useGuestbook, type Signature } from "./station-guestbook";
+import { ago, useGuestbook } from "./station-guestbook";
+import { readMine, type Signature } from "@/lib/guestbook";
+import { visitorPlace } from "@/lib/guess-place";
 
 // The contact section's ground station: a big dish, as ISRO and NASA talk to their
 // spacecraft with, turned to something that's really over Kolkata at this moment
@@ -136,11 +138,11 @@ function useSky(watching: boolean) {
 /** The visitor's own city, roughly, as the globe below has it, and which way it lies from Kolkata; null for one in Kolkata, or if it isn't known. */
 type Home = { spot: { lat: number; lon: number }; city: string; aim: { az: number; el: number } };
 async function homeOf(): Promise<Home | null> {
-    const d = await fetch("/api/visitor-location").then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (!d || !Number.isFinite(d.lat) || !Number.isFinite(d.lon)) return null;
-    const spot = { lat: Number(d.lat), lon: Number(d.lon) };
+    const d = await visitorPlace();
+    if (!d) return null;
+    const spot = { lat: d.lat, lon: d.lon };
     const { az, km } = towards(KOLKATA, spot);
-    return km > 60 ? { spot, city: String(d.city || "your city"), aim: { az, el: 14 } } : null;
+    return km > 60 ? { spot, city: d.city || "your city", aim: { az, el: 14 } } : null;
 }
 
 /** What it's up to, or what it's pointing at: how far, and where that is in Kolkata's sky and the visitor's own. */

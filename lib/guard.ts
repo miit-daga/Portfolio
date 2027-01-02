@@ -12,6 +12,8 @@ export const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.sp
  *  GUESTBOOK_SALT it leans on a secret the server has anyway, not on a fixed word. */
 const SALTS = ["GUESTBOOK_SALT", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_TOKEN", "GITHUB_API_TOKEN"];
 export const salt = () => SALTS.map((k) => process.env[k]).find(Boolean) ?? "miit-guestbook-v1";
+/** A visitor's address as the guestbook and the boards keep it. */
+export const hashIp = (ip: string) => createHash("sha256").update(`${salt()}:${ip}`).digest("hex").slice(0, 16);
 const who = (req: Request) => createHash("sha256").update(`${salt()}:guard:${clientIp(req)}`).digest("hex").slice(0, 16);
 
 // ---- how often -----------------------------------------------------------------

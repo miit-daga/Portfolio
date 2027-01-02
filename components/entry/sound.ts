@@ -1,4 +1,5 @@
 import { BANG_AT, ENTER_MS, PORTHOLE_MS } from "./times"
+import { makeAudio } from "@/lib/audio"
 
 // What the two entries sound like (components/EnterScreen.tsx), all of it made here
 
@@ -27,9 +28,9 @@ function fillEcho(a: AudioContext) {
 }
 const whenIdle = (run: () => void) => (window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 1500 }) : window.setTimeout(run, 80))
 export function openSound() {
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AC || sound) return
-    const a = (sound = new AC())
+    if (sound) return
+    const a = (sound = makeAudio())
+    if (!a) return
     whenIdle(() => {
         noiseBank ??= fillNoise(a)
         whenIdle(() => (echo ??= fillEcho(a)))

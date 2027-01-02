@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, Section, Sub } from "@/components/ui/legal-page";
+import { EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = {
     title: "Privacy policy",
@@ -147,7 +148,7 @@ export default function PrivacyPage() {
             <Section title="Your choices and rights">
                 <ul>
                     <li>
-                        <strong>Guestbook or leaderboard removal:</strong> email <a href="mailto:miitcodes27@gmail.com">miitcodes27@gmail.com</a> with the name and the date, and the entry will be removed.
+                        <strong>Guestbook or leaderboard removal:</strong> email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> with the name and the date, and the entry will be removed.
                     </li>
                     <li>
                         <strong>Access or deletion:</strong> you can ask what the site holds about you, or ask for it to be deleted. Because the site stores only hashes rather than IP addresses, entries usually have to be found by the name and time you used.

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { hasKv, kvPipeline } from "@/lib/store";
 import { routeStates, type RouteState } from "@/lib/mission-control/chain";
+import { dayKey } from "@/lib/utils";
 
 // The site's own machinery, for the status page (app/status): each of
 // Mission Control's models (ready, resting and why, or out for today, and
@@ -45,7 +46,7 @@ const hoursAgo = (t: number) => {
 };
 
 async function build(): Promise<Status> {
-    const day = new Date().toISOString().slice(0, 10);
+    const day = dayKey();
     const redisCheck = async () => {
         if (!hasKv()) return { ok: false, ms: null, note: "not configured", keys: null };
         const t0 = performance.now();

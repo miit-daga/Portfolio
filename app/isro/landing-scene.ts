@@ -2,9 +2,11 @@ import * as THREE from "three";
 import { glowTexture, spaceEnvironment, starPoints } from "@/app/arcade/space";
 import { arrival, freeKit, materials } from "./craft-parts";
 import { RAD, smooth } from "./flight-path";
-import { BRAKED, DOWN, heightAt, leanAt, secondsAt, smoothly, togoAt } from "./descent";
+import { BRAKED, DOWN, heightAt, leanAt, secondsAt, togoAt } from "./descent";
+import { smoothly } from "@/lib/curve";
 import { buildGround, curve, GROUND_SUN } from "./ground";
 import { buildVikram } from "./vikram";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // The last act of ./moon-flight.tsx: Vikram from close by, over the real ground
 // (./ground.ts), down the way it flew (./descent.ts). Like the flight before it,
@@ -155,11 +157,7 @@ export function buildLanding(renderer: THREE.WebGLRenderer, changed: () => void)
             dot.dispose();
             around.dispose();
             sun.dispose();
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((q) => q.dispose());
-            });
+            disposeScene(scene, { maps: false });
         },
     };
 }

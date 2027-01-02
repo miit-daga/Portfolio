@@ -1,4 +1,5 @@
 import type { Reading } from "./reading";
+import { escapeRegExp } from "@/lib/utils";
 
 // The MATCH disk's working (disks.tsx): a job description on one side, the
 // resume on the other, and the skills both name. It matches words, by a list of
@@ -19,13 +20,12 @@ const SKILLS: [string, string?, "only"?][] = [
 ];
 
 type Skill = { name: string; pattern: string };
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // (these are ordinary words or letters too, so they count only as written; the rest in any case)
 const AS_WRITTEN = new Set(["C", "Go", "Swift", "Express", "Spring Boot", "Spark"]);
 const strict = (s: { name: string }) => AS_WRITTEN.has(s.name);
 const patternFor = (name: string, more?: string, only?: "only") => {
-    if (!more) return esc(name);
-    return only ? `(?:${more})` : `(?:${more}|${esc(name)})`;
+    if (!more) return escapeRegExp(name);
+    return only ? `(?:${more})` : `(?:${more}|${escapeRegExp(name)})`;
 };
 const ALL: Skill[] = SKILLS.map(([name, more, only]) => ({ name, pattern: patternFor(name, more, only) }));
 const whole = (s: Skill) => new RegExp(`(?<![A-Za-z0-9])${s.pattern}(?![A-Za-z0-9])`, strict(s) ? "" : "i");

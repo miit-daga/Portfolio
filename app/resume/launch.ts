@@ -7,12 +7,13 @@
 // The movements are the browser's own, worked out ahead. They use `translate` and
 // `rotate`, which add to whatever `transform` the parts have already.
 
+import { parts, playWhenIn } from "@/lib/arriving";
+
 const LIFT = 350; // the engine lights
 const STOP = 2350; // and stops
 const MS = 3500;
 const PICTURE_MS = 700; // how long to wait for the cabin's picture, at most
 
-const parts = (name: string) => [...document.querySelectorAll<HTMLElement>(`[data-arrive="${name}"]`)];
 const from = (el: HTMLElement, frames: Keyframe[], duration: number, delay = 0, easing = "ease-out") => el.animate(frames, { duration, delay, easing, fill: "both" });
 
 /** How hard it shakes (0 to 1): at once as the engine lights, then easing off with the air. */
@@ -84,10 +85,7 @@ export function launch() {
         from(light, flicker(), MS, 0, "linear"),
     ];
     // (all of it waits a moment for the cabin's picture, never long)
-    all.forEach((a) => a.pause());
-    const go = () => all.forEach((a) => a.playState === "paused" && a.play());
-    const picture = parts("picture")[0] as HTMLImageElement | undefined;
-    void Promise.race([picture?.decode().catch(() => {}), new Promise((done) => window.setTimeout(done, PICTURE_MS))]).then(go);
+    playWhenIn(all, parts("picture")[0] as HTMLImageElement | undefined, PICTURE_MS);
     return {
         all,
         stop: () => {

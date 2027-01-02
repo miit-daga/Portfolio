@@ -5,7 +5,7 @@ import { IconMicroscope, IconMoonStars, IconShovel, IconBallpen, IconMap2, IconR
 
 export type Page = { href: string; event: string; title: string; line: string; Icon: Icon; rgb: string; newTab?: boolean };
 /** `words`: what finds it in the menu; `hint`: what the menu says of it. */
-export type Experiment = Page & { words: string; hint: string };
+type Experiment = Page & { words: string; hint: string };
 
 export const EXPERIMENTS: Experiment[] = [
     { href: "/lightspeed", event: "lightspeed_link", title: "The slowest inbox", line: "Messages to the stars, at the speed of light", Icon: IconMailFast, rgb: "251,191,36", words: "slowest inbox message light speed moon mars voyager star send", hint: "messages at the speed of light" },
@@ -23,4 +23,17 @@ export const EXPERIMENTS: Experiment[] = [
     { href: "/up", event: "up_link", title: "Go straight up", line: "Rise over your own streets, past the space station, to the Moon", Icon: IconArrowBigUpLines, rgb: "125,211,252", words: "go straight up rise sky space satellite edge of space altitude atmosphere iss moon karman balloon", hint: "from your own streets to the Moon" },
     { href: "/quakes", event: "quakes_link", title: "The Earth shook today", line: "Every earthquake of the last day, and what each one feels like", Icon: IconRipple, rgb: "251,146,60", words: "earthquakes today globe seismic waves magnitude richter shake usgs", hint: "the last day's earthquakes, live" },
     { href: "/password", event: "password_link", title: "How long would your password last?", line: "Type one like yours, and see what gives it away", Icon: IconLockQuestion, rgb: "190,242,100", words: "password strength crack guess hash bcrypt md5 security passphrase", hint: "what gives it away, and how soon" },
+];
+
+export type Tile = Pick<Page, "href" | "event" | "title" | "line" | "newTab">;
+export const PAGES: Tile[] = [
+    { href: "/bugs", event: "bugs_link", title: "Meet the bugs I fixed", line: "In Mongoose, NestJS and more. Run into them yourself" },
+    { href: "/arcade", event: "arcade_link", title: "Crew arcade", line: "Space games under real NASA skies", newTab: true },
+    { href: "/isro", event: "isro_link", title: "India in space", line: "ISRO's satellites, live, and its journeys to scale" },
+    { href: "/time-machine", event: "time_machine_link", title: "Time machine", line: "How this site grew since March 2025" },
+];
+// (two that are all words)
+export const READING: Tile[] = [
+    { href: "/log", event: "log_link", title: "Engineering log", line: "How this site is built" },
+    { href: "/status", event: "status_link", title: "Mission status", line: "The machinery behind it, live" },
 ];

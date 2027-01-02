@@ -1,33 +1,15 @@
 "use client";
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { HeroBlobs } from "./hero-blobs";
-
-const useIsMobile = (breakpoint = 768) => {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const mediaQuery = window.matchMedia(`(max-width: ${breakpoint}px)`);
-
-    const handleResize = () => setIsMobile(mediaQuery.matches);
-    handleResize();
-
-    mediaQuery.addEventListener("change", handleResize);
-    return () => mediaQuery.removeEventListener("change", handleResize);
-  }, [breakpoint]);
-
-  return isMobile;
-};
+import { useMedia } from "@/lib/use-media";
 
 // (on the box itself, which alone uses them: on <body>, every element of the page
 // inherited them, and all of it was restyled as the hero appeared)
 const COLOURS = {
   "--gradient-background-start": "rgb(0, 0, 0)",
   "--gradient-background-end": "rgb(0, 0, 0)",
-  "--first-color": "180, 120, 255",
   "--second-color": "120, 180, 255",
   "--third-color": "150, 220, 180",
   "--fourth-color": "220, 180, 150",
@@ -48,7 +30,7 @@ export const BackgroundGradientAnimation = ({ children }: { children?: React.Rea
   // moves exactly as it did through state, without re-rendering on every move
   const cur = useRef({ x: 0, y: 0 });
 
-  const isMobile = useIsMobile();
+  const isMobile = useMedia("(max-width: 768px)");
   const isInteractive = !isMobile;
   const baseSpeed = isMobile ? SPEED * 2 : SPEED;
 
@@ -126,16 +108,6 @@ export const BackgroundGradientAnimation = ({ children }: { children?: React.Rea
           isSafari || isMobile ? "blur-2xl" : "[filter:url(#blurMe)_blur(40px)]"
         )}
       >
-        <div
-          className={cn(
-            `absolute [background:radial-gradient(circle_at_center,_var(--first-color)_0,_var(--first-color)_50%)_no-repeat]`,
-            `[mix-blend-mode:var(--blending-value)] w-[var(--size)] h-[var(--size)] top-[calc(50%-var(--size)/2)] left-[calc(50%-var(--size)/2)]`,
-            `[transform-origin:center_center]`,
-            `animate-first`,
-            `opacity-100`
-          )}
-          style={{ animationDuration: `${baseSpeed * 4}s` }}
-        ></div>
         <div
           className={cn(
             `absolute [background:radial-gradient(circle_at_center,_rgba(var(--second-color),_0.8)_0,_rgba(var(--second-color),_0)_50%)_no-repeat]`,

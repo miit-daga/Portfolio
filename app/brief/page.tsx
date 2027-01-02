@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RESUME_DOWNLOAD_URL } from "@/lib/resume";
+import { ORCID_URL } from "@/lib/orcid";
+import { EMAIL, LINKEDIN_URL } from "@/lib/contact";
 
 export const metadata: Metadata = {
     title: "In brief",
@@ -16,7 +18,6 @@ export const metadata: Metadata = {
 // command menu; the link to put in an application. Keep it in step with the
 // resume (experience, projects) and Stats (papers).
 
-const EMAIL = "miitcodes27@gmail.com";
 
 const NUMBERS = [
     { value: "6 min → 30 s", label: "a Tata Power data pipeline, after my work on it" },
@@ -107,8 +108,8 @@ export default function BriefPage() {
                 <footer className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-5 text-[15px] text-neutral-300">
                     <a className={link} href={`mailto:${EMAIL}`}>{EMAIL}</a>
                     <a className={link} href="https://github.com/miit-daga" target="_blank" rel="noopener noreferrer">GitHub</a>
-                    <a className={link} href="https://www.linkedin.com/in/miit-daga" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-                    <a className={link} href="https://orcid.org/0009-0005-4629-458X" target="_blank" rel="noopener noreferrer">All papers</a>
+                    <a className={link} href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                    <a className={link} href={ORCID_URL} target="_blank" rel="noopener noreferrer">All papers</a>
                     <a className={link} href="/bugs">Bugs I fixed</a>
                     <Link className={`${link} md:ml-auto`} href="/">See the full site, planets and all</Link>
                 </footer>

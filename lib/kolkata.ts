@@ -2,7 +2,10 @@
 // status chip and the contact globe's reply-time line, so the two can never
 // disagree about whether Miit is awake.
 
-export type KolkataMood = {
+/** Where the city is, to the nearest hundredth of a degree. */
+export const KOLKATA = { lat: 22.57, lon: 88.36 };
+
+type KolkataMood = {
   /** Short status for the hero chip. */
   label: string;
   color: string;

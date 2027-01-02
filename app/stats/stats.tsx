@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Odometer } from "@/components/ui/odometer";
 import { countOwnVisits, isOwnVisit, markOwnBrowser } from "@/lib/own-visits";
+import { dayKey } from "@/lib/utils";
 
 // The site's tally, read with the admin key (kept for this tab only, in
 // sessionStorage, never sent anywhere but /api/tally)
@@ -133,7 +134,7 @@ export function Stats() {
         }
     }, []);
 
-    const days = Array.from({ length: DAYS }, (_, i) => new Date(Date.now() - (DAYS - 1 - i) * 86_400_000).toISOString().slice(0, 10));
+    const days = Array.from({ length: DAYS }, (_, i) => dayKey(Date.now() - (DAYS - 1 - i) * 86_400_000));
     const count = (k: string, d?: string) => (d ? (tally?.days[d]?.[k] ?? 0) : days.reduce((n, dd) => n + (tally?.days[dd]?.[k] ?? 0), 0));
     const keysWith = (prefix: string) => [...new Set(days.flatMap((d) => Object.keys(tally?.days[d] ?? {}).filter((k) => k.startsWith(prefix))))];
 

@@ -6,7 +6,7 @@
 // dependencies, plus what Miit has confirmed directly. A skill with no entry
 // falls back to FALLBACK_USAGE, so add to this rather than guessing.
 
-export type Usage = { label: string };
+type Usage = { label: string };
 
 const TALENDY: Usage = { label: "Talendy Holdings" };
 const TATA: Usage = { label: "Tata Power" };

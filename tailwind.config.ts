@@ -12,7 +12,6 @@ const config: Config = {
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       animation: {
-        first: "moveVertical 15s ease infinite",
         second: "moveInCircle 10s reverse infinite",
         third: "moveInCircle 20s linear infinite",
         fourth: "moveHorizontal 20s ease infinite",
@@ -45,17 +44,6 @@ const config: Config = {
           },
           "100%": {
             transform: "rotate(360deg)",
-          },
-        },
-        moveVertical: {
-          "0%": {
-            transform: "translateY(-50%)",
-          },
-          "50%": {
-            transform: "translateY(50%)",
-          },
-          "100%": {
-            transform: "translateY(-50%)",
           },
         },
       },

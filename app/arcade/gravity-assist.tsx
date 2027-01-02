@@ -20,6 +20,8 @@ import { PopCheck, SwapText } from "@/components/ui/copied-swap";
 import { PLANET_AIR, PLANET_MAPS, noiseGlsl, glowTexture, laterTexture, loadTexture, rockGeometry, rockMaterial, startSharpening, warm, gameStage, spaceSky } from "./space";
 import { SUN_VERT, diskFrag, photonRing } from "./worlds";
 import { DT, KMS, LEVELS, VMAX, arriveRadius, bodyAt, fly, launch, passRadius, racer, ringsOf, speedAgainst, step, type Body, type Kind, type Level, type Probe, type Section } from "./assist-sim";
+import { disposeScene } from "@/lib/dispose-scene";
+import { listSaid } from "@/lib/utils";
 
 // Gravity Assist: send a probe from Earth to another world, bending its path
 // round the planets on the way. Drag back from anywhere to aim (the further,
@@ -109,7 +111,6 @@ const unlocked = (stars: number[], i: number) => {
     return k === 0 || stars[list[k - 1]] > 0;
 };
 /** "Mars", "Jupiter and Saturn": the flybys named. */
-const listNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "");
 /** A body's name without "the", for short labels ("Flyby captured giant"). */
 const bareOf = (b: Body) => called(b).replace(/^the /, "");
 
@@ -698,7 +699,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             const p = probe!;
             const hit = p.hit >= 0 ? level.bodies[p.hit] : null;
             // it got to the target too soon: say which flybys it skipped
-            const skipped = p.early ? listNames((level.flyby ?? []).filter((k) => !p.passed[k]).map((k) => bareOf(level.bodies[k]))) : undefined;
+            const skipped = p.early ? listSaid((level.flyby ?? []).filter((k) => !p.passed[k]).map((k) => bareOf(level.bodies[k]))) : undefined;
             if (p.state === "arrived") {
                 const cs = Math.max(1, Math.round(p.flight * 100));
                 const arrived = { kind: "arrived" as const, body: called(level.bodies[level.target]), top: p.fastest * KMS, flight: cs, shot, challenge: challengeResult(cs) };
@@ -1404,11 +1405,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             cv.removeEventListener("pointercancel", onCancel);
             clearWorld();
             [trail, ghost, aimLine, hintLine, challengeLine].forEach(drop);
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                (m.material as THREE.Material | undefined)?.dispose?.();
-            });
+            disposeScene(scene, { maps: false });
             [trailMat, ghostMat, aimMat, hintMat, challengeMat, rockMat].forEach((m) => m.dispose());
             [planetGeo, airGeo, ...rockGeos].forEach((g) => g.dispose());
             [...maps.values(), ringTex, glowWarm, glowProbe, glowBang, ringGlow, sky].forEach((x) => x.dispose());
@@ -1556,7 +1553,7 @@ export default function GravityAssist({ onExit }: { onExit: () => void }) {
             {hud.phase === "flying" && hud.warn > 0 && (
                 <div key={hud.warn} className="pointer-events-none absolute inset-x-0 top-1/3 flex animate-[arcade-hit_2.8s_ease-in_forwards] justify-center px-4">
                     <p className="rounded-full border border-amber-300/40 bg-black/70 px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-amber-200 backdrop-blur">
-                        Fly past {listNames((L.flyby ?? []).filter((_, i) => !hud.passed[i]).map((k) => bareOf(L.bodies[k])))} first
+                        Fly past {listSaid((L.flyby ?? []).filter((_, i) => !hud.passed[i]).map((k) => bareOf(L.bodies[k])))} first
                     </p>
                 </div>
             )}

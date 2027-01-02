@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { m, AnimatePresence, useReducedMotion, useInView } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { CalmLoop, useCalmLoop } from "./calm-loop";
+import { openAudio } from "@/lib/audio";
+import { DESK_FRAGMENT_KEY } from "@/lib/storage";
 
 export const FRAGMENT_IDS = ["workex", "education", "skills", "projects", "publications"] as const;
 const TOTAL = FRAGMENT_IDS.length;
@@ -12,11 +14,8 @@ export const FRAGMENTS_STORAGE_KEY = "cosmic-fragments";
 let audioCtx: AudioContext | null = null;
 export function playPickup() {
     try {
-        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const ctx = audioCtx;
+        const ctx = (audioCtx = openAudio(audioCtx));
+        if (!ctx) return;
         const now = ctx.currentTime;
         // Two-note ascending sparkle
         [880, 1320].forEach((freq, i) => {
@@ -72,7 +71,7 @@ export function CollectiblesProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const redeem = () => {
             try {
-                if (localStorage.getItem("desk-fragment") !== "1" || sessionStorage.getItem("desk-fragment-counted")) return;
+                if (localStorage.getItem(DESK_FRAGMENT_KEY) !== "1" || sessionStorage.getItem("desk-fragment-counted")) return;
                 sessionStorage.setItem("desk-fragment-counted", "1");
                 setFound((prev) => {
                     const id = FRAGMENT_IDS.find((f) => !prev.has(f));
@@ -88,7 +87,7 @@ export function CollectiblesProvider({ children }: { children: ReactNode }) {
         };
         // after the hydrate above has read the session's progress
         const id = window.setTimeout(redeem, 0);
-        const onStorage = (e: StorageEvent) => e.key === "desk-fragment" && redeem();
+        const onStorage = (e: StorageEvent) => e.key === DESK_FRAGMENT_KEY && redeem();
         window.addEventListener("storage", onStorage);
         return () => {
             window.clearTimeout(id);

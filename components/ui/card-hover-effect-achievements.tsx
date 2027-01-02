@@ -1,5 +1,5 @@
 "use client";
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CardBackdrop } from "./card-backdrop";
 import { useTilt } from "@/lib/use-tilt";

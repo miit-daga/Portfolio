@@ -1,5 +1,5 @@
 import { fit, program } from "@/app/eclipse/gl";
-import { THROUGH, below, conditions, kmAt, type Stop } from "@/lib/dig";
+import { THROUGH, below, conditions, kmAt, type Stop, CORE_KM, INNER_CORE_KM, inSea } from "@/lib/dig";
 import { smooth } from "@/lib/utils";
 
 // The shaft, looking down it (WebGL): walls of real rock, photographed (Poly Haven, CC0),
@@ -171,9 +171,9 @@ export function glowOf(celsius: number): [r: number, g: number, b: number, hot: 
 function kindsAt(km: number, sea: boolean): number[] {
     const down = below(km);
     const far = km > THROUGH / 2;
-    if (sea && far && down < 3.7) return [0, 0, 0, 0, 0, 0, 1];
+    if (sea && inSea(km)) return [0, 0, 0, 0, 0, 0, 1];
     const past = (at: number, give: number) => smooth(at * (1 - give), at * (1 + give), down);
-    const marks = [far && sea ? 1 : past(0.06, 0.6), far && sea ? 1 : past(2.8, 0.25), past(far && sea ? 12 : 40, 0.12), past(2891, 0.006), past(5150, 0.004)];
+    const marks = [far && sea ? 1 : past(0.06, 0.6), far && sea ? 1 : past(2.8, 0.25), past(far && sea ? 12 : 40, 0.12), past(CORE_KM, 0.006), past(INNER_CORE_KM, 0.004)];
     const [strata, stone, mantle, iron, core] = marks;
     return [1 - strata, strata * (1 - stone), stone * (1 - mantle), mantle * (1 - iron), iron * (1 - core), core, 0];
 }

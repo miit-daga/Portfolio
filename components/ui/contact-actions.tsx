@@ -4,6 +4,9 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { IconAddressBook, IconCamera, IconDownload, IconPhotoUp, IconTicket, IconTrash, IconX } from "@tabler/icons-react";
 import { drawPass } from "./visitor-pass";
+import { savedCallsign } from "@/lib/guestbook";
+import { downloadBlob } from "@/lib/download";
+import { EMAIL, LINKEDIN_URL, PHONE } from "@/lib/contact";
 
 // Two actions under the crew ID card:
 //   Save contact  - a real vCard, so the details land in the visitor's phone
@@ -22,18 +25,18 @@ const VCARD_LINES = [
     "N:Daga;Miit;;;",
     "FN:Miit Daga",
     "TITLE:Software Development Engineer",
-    "EMAIL;TYPE=INTERNET:miitcodes27@gmail.com",
-    "TEL;TYPE=CELL:+917003816564",
+    `EMAIL;TYPE=INTERNET:${EMAIL}`,
+    `TEL;TYPE=CELL:${PHONE}`,
     "URL:https://miitdaga.in",
     // Labelled links show on Android and elsewhere; X-SOCIALPROFILE is read
     // only by Apple's Contacts, so both are given
-    "item1.URL:https://www.linkedin.com/in/miit-daga",
+    `item1.URL:${LINKEDIN_URL}`,
     "item1.X-ABLabel:LinkedIn",
     "item2.URL:https://github.com/miit-daga",
     "item2.X-ABLabel:GitHub",
     "item3.URL:https://miitdaga.in/resume",
     "item3.X-ABLabel:Resume",
-    "X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/miit-daga",
+    `X-SOCIALPROFILE;TYPE=linkedin:${LINKEDIN_URL}`,
     "X-SOCIALPROFILE;TYPE=github:https://github.com/miit-daga",
     // City and country only, not tagged as a home address
     "ADR:;;;Kolkata;;;India",
@@ -43,7 +46,7 @@ const VCARD_LINES = [
 // The face on the contact: the crew card's headshot, 240px (public/contact-photo.jpg)
 let photoB64: string | null = null;
 let photoLoading: Promise<void> | null = null;
-export function preloadContactPhoto() {
+function preloadContactPhoto() {
     photoLoading ??= fetch("/contact-photo.jpg")
         .then((r) => (r.ok ? r.blob() : Promise.reject()))
         .then(
@@ -74,16 +77,7 @@ function buildVCard() {
     return lines.join("\r\n");
 }
 
-function download(vcard: string) {
-    const url = URL.createObjectURL(new Blob([vcard], { type: "text/vcard" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "Miit-Daga.vcf";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+const download = (vcard: string) => downloadBlob(new Blob([vcard], { type: "text/vcard" }), "Miit-Daga.vcf");
 
 export function saveContact() {
     // Usually the photo is already in (preloaded with the contact section);
@@ -95,15 +89,7 @@ export function saveContact() {
 
 // --- Visitor pass ---------------------------------------------------------
 
-function readCallsign(): string {
-    try {
-        const saved = sessionStorage.getItem("visitor-callsign");
-        if (saved) return saved;
-    } catch {
-        /* ignore */
-    }
-    return `VISITOR-${10 + Math.floor(Math.random() * 90)}`;
-}
+const readCallsign = () => savedCallsign() || `VISITOR-${10 + Math.floor(Math.random() * 90)}`;
 
 function readOrigin(): string {
     try {

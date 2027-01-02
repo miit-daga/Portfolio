@@ -123,10 +123,12 @@ export function buildEarth(renderer: THREE.WebGLRenderer, radius: number, sun: T
         depthWrite: false,
         blending: THREE.AdditiveBlending,
     });
-    group.add(new THREE.Mesh(new THREE.SphereGeometry(radius * 1.06, 128, 96), airMat));
+    const air = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.06, 128, 96), airMat);
+    group.add(air);
     return {
         group,
         earth,
+        air,
         ready: () => loaded,
         /** the full-size day and clouds, in place of the half-size ones; `done` runs as each goes in (`clouds` false: only the ground) */
         sharpen(done: () => void, clouds = true) {

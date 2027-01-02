@@ -1,43 +1,18 @@
 import { useEffect, useState } from "react";
+import { visit } from "@/lib/storage";
 
-// What the resume computer remembers: for good (scores), or for the visit (its
-// dials). A browser that won't store anything just starts afresh each time.
-
-export const store = {
-    get: (k: string) => {
-        try {
-            return localStorage.getItem(k);
-        } catch {
-            return null;
-        }
-    },
-    set: (k: string, v: string) => {
-        try {
-            localStorage.setItem(k, v);
-        } catch {
-            /* ignore */
-        }
-    },
-};
+// The resume computer's dials, which it remembers for the visit (lib/storage.ts).
 
 /** A setting kept for the visit. */
 export function useSession<T extends string>(key: string, init: T, allowed: readonly T[]) {
     const [v, setV] = useState<T>(init);
     useEffect(() => {
-        try {
-            const s = sessionStorage.getItem(key) as T | null;
-            if (s && allowed.includes(s)) setV(s);
-        } catch {
-            /* ignore */
-        }
+        const s = visit.get(key) as T | null;
+        if (s && allowed.includes(s)) setV(s);
     }, [key, allowed]);
     const set = (next: T) => {
         setV(next);
-        try {
-            sessionStorage.setItem(key, next);
-        } catch {
-            /* ignore */
-        }
+        visit.set(key, next);
     };
     return [v, set] as const;
 }

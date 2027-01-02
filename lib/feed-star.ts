@@ -1,11 +1,12 @@
 import { isOwnVisit } from "@/lib/own-visits";
 import type { StarNow } from "@/lib/visitors-star";
+import { dayKey } from "@/lib/utils";
 
 // A visit feeds the visitors' star (lib/visitors-star.ts), once a day from each browser.
 // Miit's own don't: he can't keep it going by himself.
 
 const KEY = "star-fed";
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dayKey();
 let asked: Promise<StarNow | null> | null = null;
 
 const ask = (method: "GET" | "POST") =>

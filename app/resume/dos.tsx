@@ -5,7 +5,8 @@ import type { Phosphor } from "./pdf-screen";
 import { playModem, playPostBeep } from "./crt-sound";
 import { trackEvent } from "@/lib/track";
 import { LABEL_KEY } from "./floppy";
-import { store } from "./storage";
+import { store } from "@/lib/storage";
+import { EMAIL, LINKEDIN_SAID, PHONE_SAID } from "@/lib/contact";
 
 // The resume computer's operating system: MIIT-DOS (retro-computer.tsx).
 //   DosBoot    power-on self test, memory count, drives, then C:\> RESUME.EXE
@@ -224,10 +225,10 @@ const FILES = {
         "The full record: type RESUME, or press F2 to download it.",
     ],
     "CONTACT.TXT": [
-        "EMAIL     miitcodes27@gmail.com",
-        "PHONE     +91 7003816564",
+        `EMAIL     ${EMAIL}`,
+        `PHONE     ${PHONE_SAID}`,
         "SITE      https://miitdaga.in",
-        "LINKEDIN  linkedin.com/in/miit-daga",
+        `LINKEDIN  ${LINKEDIN_SAID}`,
         "GITHUB    github.com/miit-daga",
         "BASE      Kolkata, India",
     ],
@@ -403,9 +404,9 @@ export function DosPrompt({
             onJump();
             return;
         } else if (cmd === "hire") {
-            say("Opening a message to miitcodes27@gmail.com ...");
+            say(`Opening a message to ${EMAIL} ...`);
             trackEvent("email_click", { from: "resume" });
-            window.location.href = "mailto:miitcodes27@gmail.com?subject=" + encodeURIComponent("Found you on MIIT-DOS") + "&body=" + encodeURIComponent("Hi Miit,\n\n");
+            window.location.href = `mailto:${EMAIL}?subject=` + encodeURIComponent("Found you on MIIT-DOS") + "&body=" + encodeURIComponent("Hi Miit,\n\n");
         } else if (cmd === "mem") {
             say(
                 "Memory Type        Total   Used    Free",
@@ -451,10 +452,10 @@ export function DosPrompt({
             playModem();
             onDisk(true);
             window.setTimeout(() => onDisk(false), 3800);
-            say("ATDT +91 7003816564");
+            say(`ATDT ${PHONE_SAID}`);
             later(1400, "RINGING");
             later(2600, "CONNECT 2400");
-            later(3900, "", "Welcome to KOLKATA STATION.", "  Email   miitcodes27@gmail.com", "  Phone   +91 7003816564", "  Link    linkedin.com/in/miit-daga", "", "NO CARRIER", "");
+            later(3900, "", "Welcome to KOLKATA STATION.", `  Email   ${EMAIL}`, `  Phone   ${PHONE_SAID}`, `  Link    ${LINKEDIN_SAID}`, "", "NO CARRIER", "");
         } else if (cmd === "degauss") {
             onDegauss();
             say("*thwum*");

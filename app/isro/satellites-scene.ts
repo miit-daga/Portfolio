@@ -9,6 +9,7 @@ import { sayGlobeIn } from "./headed-for";
 import { buildClose } from "./satellites-close";
 import { buildLights, buildLoops, buildMarks, buildMoonlight, buildTails, colourOf } from "./satellites-lights";
 import { buildTrail, type Trail } from "./trail";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // The picture on the live globe (./satellites-globe.tsx): the Earth under the real Sun,
 // each satellite a point of light with the way it has come fading out behind it, and
@@ -41,7 +42,7 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
     // the Earth, lit by the real Sun (its direction, Earth-fixed)
     const sunDir = new THREE.Vector3(1, 0, 0);
     const earth = buildEarth(renderer, 1, sunDir, true);
-    const air = (earth.group.children[1] as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>).material.uniforms;
+    const air = earth.air.material.uniforms;
     const t0 = wish.current.simT;
     const lights = buildLights(live);
     const tails = buildTails(live, t0);
@@ -311,14 +312,7 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
         controls.dispose();
         close.dispose();
         earth.dispose();
-        scene.traverse((o) => {
-            const m = o as THREE.Mesh;
-            m.geometry?.dispose();
-            for (const mat of [m.material ?? []].flat()) {
-                (mat as THREE.SpriteMaterial).map?.dispose();
-                mat.dispose();
-            }
-        });
+        disposeScene(scene);
         renderer.dispose();
         renderer.forceContextLoss();
         canvas.remove();

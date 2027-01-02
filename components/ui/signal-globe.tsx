@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { IconX } from "@tabler/icons-react";
 import { kolkataNow } from "@/lib/kolkata";
-import { cn } from "@/lib/utils";
-import { describeLocation } from "@/lib/locate";
+import { cn, regionName } from "@/lib/utils";
+import { describeLocation, haversineKm } from "@/lib/locate";
 import { LAND_COLS, LAND_MASK, LAND_ROWS, LAND_STEP } from "@/constants/land-mask";
 import { issNow, subscribeIss } from "@/lib/iss";
 import { onBeat } from "@/lib/calm";
 import { buildGlobeEarth } from "./globe-earth";
+import { KOLKATA } from "@/lib/kolkata";
+import { visitorPlace } from "@/lib/guess-place";
+import { weatherWord } from "@/lib/weather";
 
 // The Earth as it is right now (globe-earth.ts), slowly swaying, with a glowing signal arc from the
 // visitor's location (IP-geolocated by Vercel's edge headers, with a
@@ -36,7 +39,7 @@ import { buildGlobeEarth } from "./globe-earth";
 //               every 10), ISRO's own
 //               INSAT-3DS (every 30), or today's sharper view from NASA; the
 //               weather there, the time and the reply line
-const BASE = { lat: 22.57, lon: 88.36 }; // Kolkata
+const BASE = KOLKATA;
 const LIGHTSPEED_KM_S = 299792;
 
 // Approximate coordinates for common IANA timezones: [lat, lon]
@@ -95,15 +98,6 @@ const slerp = (a: Vec3, b: Vec3, t: number): Vec3 => {
     const sb = Math.sin(t * om) / Math.sin(om);
     return [sa * a[0] + sb * b[0], sa * a[1] + sb * b[1], sa * a[2] + sb * b[2]];
 };
-const haversineKm = (aLat: number, aLon: number, bLat: number, bLon: number) => {
-    const r = Math.PI / 180;
-    const dLat = (bLat - aLat) * r;
-    const dLon = (bLon - aLon) * r;
-    const h =
-        Math.sin(dLat / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(dLon / 2) ** 2;
-    return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)));
-};
-
 // Where the sun is overhead right now: declination from the day of the year,
 // longitude from UTC. Ignores the equation of time, so the terminator can sit
 // a few degrees off, which at this size is under a pixel.
@@ -163,14 +157,6 @@ const loadCities = () =>
         )
         .catch(() => []));
 
-const regionName = (() => {
-    try {
-        const dn = new Intl.DisplayNames(["en"], { type: "region" });
-        return (cc: string) => dn.of(cc) ?? cc;
-    } catch {
-        return (cc: string) => cc;
-    }
-})();
 const localTime = (tz: string) => {
     try {
         return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date());
@@ -181,10 +167,6 @@ const localTime = (tz: string) => {
 const lightMs = (km: number) => Math.max(1, Math.round((km / LIGHTSPEED_KM_S) * 1000));
 
 // WMO weather codes, as Open-Meteo reports them
-const weatherWord = (code: number) =>
-    code === 0 ? "clear" : code <= 2 ? "partly cloudy" : code === 3 ? "overcast" : code <= 48 ? "fog" : code <= 57 ? "drizzle"
-        : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "showers" : code <= 86 ? "snow" : "thunderstorms";
-
 type Hover = { x: number; y: number; title: string; sub: string };
 type Iss = { lat: number; lon: number; alt: number; vel: number };
 
@@ -280,13 +262,11 @@ export const SignalGlobe = () => {
         };
 
         let cancelled = false;
-        fetch("/api/visitor-location")
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null)
+        void visitorPlace()
             .then((d) => {
                 if (cancelled) return;
-                if (d && Number.isFinite(d.lat) && Number.isFinite(d.lon)) {
-                    setOrigin({ lat: d.lat, lon: d.lon, city: (d.city as string) || fromTimezone().city });
+                if (d) {
+                    setOrigin({ lat: d.lat, lon: d.lon, city: d.city || fromTimezone().city });
                 } else {
                     setOrigin(fromTimezone());
                 }
@@ -383,7 +363,7 @@ export const SignalGlobe = () => {
         const vFrom = toVec(origin.lat, origin.lon);
         const vTo = toVec(BASE.lat, BASE.lon);
         // (next door, there's no arc to draw)
-        const far = haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon) > 60;
+        const far = Math.round(haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon)) > 60;
         // Face the midpoint of the arc, then sway gently around it
         const mid = slerp(vFrom, vTo, 0.5);
         const thetaBase = Math.atan2(mid[2], mid[0]) - Math.PI / 2;
@@ -758,11 +738,11 @@ export const SignalGlobe = () => {
                 best = c;
             }
         }
-        const kmHome = haversineKm(lat, lon, BASE.lat, BASE.lon);
+        const kmHome = Math.round(haversineKm(lat, lon, BASE.lat, BASE.lon));
         const far = `${kmHome.toLocaleString()} km from Kolkata · light ${lightMs(kmHome)} ms`;
         if (best && bestKm < 450) {
             const place = `${best.name}, ${regionName(best.cc)}`;
-            const km = haversineKm(best.lat, best.lon, BASE.lat, BASE.lon);
+            const km = Math.round(haversineKm(best.lat, best.lon, BASE.lat, BASE.lon));
             return { x: 0, y: 0, title: place, sub: `${localTime(best.tz)} there · ${km.toLocaleString()} km from Kolkata · light ${lightMs(km)} ms` };
         }
         const where = describeLocation(lat, lon);
@@ -865,7 +845,7 @@ export const SignalGlobe = () => {
     function goHome(on: boolean, where: "kolkata" | "you" = station) {
         // Your own sky needs to know where you are, and a visitor in Kolkata
         // already has Kolkata's
-        const at = where === "you" && origin && haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon) > 60 ? "you" : "kolkata";
+        const at = where === "you" && origin && Math.round(haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon)) > 60 ? "you" : "kolkata";
         homeAt.current = at === "you" && origin ? origin : BASE;
         setStation(at);
         homeRef.current = on;
@@ -902,7 +882,7 @@ export const SignalGlobe = () => {
         pingTimer.current = window.setTimeout(() => setPing(null), 9000);
     }
 
-    const distance = origin ? haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon) : null;
+    const distance = origin ? Math.round(haversineKm(origin.lat, origin.lon, BASE.lat, BASE.lon)) : null;
     // A visitor in Kolkata already has Kolkata's sky
     const yourPlace: Place | null = origin && distance !== null && distance > 60 ? { lat: origin.lat, lon: origin.lon, city: origin.city, kolkata: false } : null;
     const rttMs = distance !== null ? Math.max(1, Math.round((distance / LIGHTSPEED_KM_S) * 1000 * 2)) : null;

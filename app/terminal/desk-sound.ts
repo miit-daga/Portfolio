@@ -2,18 +2,16 @@
 // Browsers allow sound only after the visitor has clicked or typed, on the
 // desk or in the terminal inside it; before that, these stay silent.
 
+import { noise, openAudio } from "@/lib/audio";
+
 let ctx: AudioContext | null = null;
 
 function audio(): AudioContext | null {
-    if (typeof window === "undefined") return null;
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return null;
     const made = !ctx;
-    ctx ??= new AC();
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    ctx = openAudio(ctx);
     // (one made just now counts as not running yet: a sound that is the first
     // thing ever asked of it stays silent, as it did when it was made at load)
-    return !made && ctx.state === "running" ? ctx : null;
+    return !made && ctx?.state === "running" ? ctx : null;
 }
 
 /** At the first press: make the audio, so it is running by the time a
@@ -50,15 +48,6 @@ function tone(a: AudioContext, f: number, t: number, dur: number, level: number,
     o.connect(swell(a, t, t + 0.01, level, t + dur)).connect(a.destination);
     o.start(t);
     o.stop(t + dur + 0.02);
-}
-
-function noise(a: AudioContext, seconds: number) {
-    const buf = a.createBuffer(1, Math.floor(a.sampleRate * seconds), a.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = a.createBufferSource();
-    src.buffer = buf;
-    return src;
 }
 
 /** A stick seated in its port: a click and a soft rising pair. */
@@ -253,10 +242,6 @@ export function playSparkle() {
 // notes from a pentatonic scale through a long echo
 
 let music: { stop: () => void } | null = null;
-
-export function musicPlaying() {
-    return !!music;
-}
 
 export function playMusic(): boolean {
     const a = audio();

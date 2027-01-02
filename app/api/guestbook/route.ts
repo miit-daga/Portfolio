@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { isCrude, plainText } from "@/lib/words";
-import { clientIp, limited, readJson, refuseUnlessAdmin, salt } from "@/lib/guard";
+import { clientIp, hashIp, limited, readJson, refuseUnlessAdmin } from "@/lib/guard";
 import { readFile, storeReady, writeFile } from "@/lib/store";
 
-// Terminal guestbook, stored as a JSON file inside a GitHub gist so it needs no
-// extra service. Requires:
-//   GUESTBOOK_GIST_ID  - id of a gist containing a `guestbook.json` file
-//   GITHUB_API_TOKEN   - must carry the `gist` scope to write
-//   GUESTBOOK_SALT     - optional, salts the stored IP hashes
+// Terminal guestbook, one JSON file in the site's store (lib/store.ts: Redis, or
+// the GitHub gist it lived in before).
+//   GUESTBOOK_SALT - optional, salts the stored IP hashes
 //
 // Reads and writes are read-modify-write against the whole file. Two signatures
 // landing inside the same few hundred milliseconds can clobber one another;
@@ -32,24 +30,12 @@ type Entry = {
 
 type PublicEntry = Omit<Entry, "ipHash">;
 
-async function hashIp(ip: string): Promise<string> {
-  const data = new TextEncoder().encode(`${salt()}:${ip}`);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(digest))
-    .slice(0, 8)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 async function readEntries(): Promise<Entry[]> {
   const raw = await readFile(GIST_FILE);
   if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed?.entries) ? (parsed.entries as Entry[]) : [];
-  } catch {
-    return [];
-  }
+  // (a damaged file throws, so that it isn't written over)
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed?.entries) ? (parsed.entries as Entry[]) : [];
 }
 
 async function writeEntries(entries: Entry[]): Promise<void> {
@@ -168,7 +154,7 @@ export async function POST(request: Request) {
   if (await limited(request, "sign", MAX_PER_DAY * 3, 86_400)) {
     return NextResponse.json({ error: `That is ${MAX_PER_DAY} for today. Come back tomorrow.` }, { status: 429 });
   }
-  const ipHash = await hashIp(clientIp(request));
+  const ipHash = hashIp(clientIp(request));
 
   try {
     const entries = await book;

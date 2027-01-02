@@ -3,6 +3,9 @@ import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { kolkataNow } from "@/lib/kolkata";
+import { signGuestbook } from "@/lib/guestbook";
+import { weatherWord } from "@/lib/weather";
+import { EMAIL } from "@/lib/contact";
 
 // The terminal desk's props (desk.tsx), drawn in the scene's design units
 // (1440 x 900). The display and tower are shaped after a pro desktop's: a thin
@@ -251,7 +254,7 @@ export function StickArt({ stick }: { stick: Stick }) {
 
 // [label, width in units, KeyboardEvent.code]
 type K = [string, number, string];
-const ROW = (s: string, prefix = "Key"): K[] => [...s].map((c) => [c.toUpperCase(), 1, /\d/.test(c) ? `Digit${c}` : `${prefix}${c.toUpperCase()}`]);
+const ROW = (s: string): K[] => [...s].map((c) => [c.toUpperCase(), 1, /\d/.test(c) ? `Digit${c}` : `Key${c.toUpperCase()}`]);
 const ROWS: { h: number; keys: K[] }[] = [
     { h: 14, keys: [["esc", 1.3, "Escape"], ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n): K => [`F${n}`, 1, `F${n}`]), ["", 1.1, "__lock"]] },
     { h: 22, keys: [["`", 1, "Backquote"], ...ROW("1234567890"), ["-", 1, "Minus"], ["=", 1, "Equal"], ["⌫", 1.5, "Backspace"]] },
@@ -626,24 +629,16 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
         if (!message || state === "sending") return;
         setState("sending");
         try {
-            const res = await fetch("/api/guestbook", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.trim(), message }) });
-            const data = await res.json().catch(() => null);
-            if (!res.ok) {
-                setError((data && data.error) || "Could not send it.");
+            const { ok, entry, error } = await signGuestbook(name.trim(), message);
+            if (!ok) {
+                setError(error || "Could not send it.");
                 setState("error");
                 return;
-            }
-            // It shows in amber over the station, as a signature made from the main page does
-            try {
-                const mine = JSON.parse(localStorage.getItem("guestbook-mine") || "[]");
-                localStorage.setItem("guestbook-mine", JSON.stringify([...mine, data?.entry?.id].filter(Boolean).slice(-20)));
-            } catch {
-                /* ignore */
             }
             setSent((s) => [...s, message]);
             setText("");
             setState("sent");
-            onSigned(data?.entry?.name || name.trim() || "Anonymous", message);
+            onSigned(entry?.name || name.trim() || "Anonymous", message);
         } catch {
             setError("No signal. Try again.");
             setState("error");
@@ -687,7 +682,7 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
                         {state === "sending" ? "…" : "↑"}
                     </button>
                 </div>
-                <a href="mailto:miitcodes27@gmail.com?subject=Hello%20from%20the%20terminal%20desk" className="block text-center text-[6px] text-sky-300 hover:underline">
+                <a href={`mailto:${EMAIL}?subject=Hello%20from%20the%20terminal%20desk`} className="block text-center text-[6px] text-sky-300 hover:underline">
                     or email instead
                 </a>
             </div>
@@ -696,8 +691,6 @@ function MessagesApp({ reply, onSigned }: { reply: string; onSigned: (name: stri
 }
 
 // Weather: Kolkata's, now, from the same free service as the globe
-const weatherWord = (code: number) =>
-    code === 0 ? "Clear" : code <= 2 ? "Partly cloudy" : code === 3 ? "Overcast" : code <= 48 ? "Fog" : code <= 57 ? "Drizzle" : code <= 67 ? "Rain" : code <= 77 ? "Snow" : code <= 82 ? "Showers" : "Thunderstorms";
 const weatherIcon = (code: number, day: boolean) =>
     code === 0 ? (day ? "☀️" : "🌙") : code <= 2 ? (day ? "⛅" : "☁️") : code === 3 ? "☁️" : code <= 48 ? "🌫️" : code <= 67 ? "🌧️" : code <= 77 ? "❄️" : code <= 82 ? "🌦️" : "⛈️";
 
@@ -719,7 +712,7 @@ function WeatherApp() {
             {w ? (
                 <>
                     <p className="text-[34px] font-extralight leading-none">{w.temp}°</p>
-                    <p className="text-[7.5px]">{weatherWord(w.code)}</p>
+                    <p className="text-[7.5px]">{weatherWord(w.code).replace(/^./, (c) => c.toUpperCase())}</p>
                     <p className="text-[7px] text-white/80">
                         H:{w.hi}° L:{w.lo}°
                     </p>

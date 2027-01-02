@@ -9,12 +9,15 @@ import type { CuratedRepo } from "@/constants/projects";
 import { saveContact } from "@/components/ui/contact-actions";
 import { playAlienChirps } from "./crt-sound";
 import { Snake } from "./snake";
-import { store } from "./storage";
+import { store } from "@/lib/storage";
 import { useSelection } from "./selection";
 import { SwapText } from "@/components/ui/copied-swap";
 import { MatchDisk } from "./match-disk";
 import type { Match } from "./match";
 import type { Reading } from "./reading";
+import { savedCallsign, signGuestbook } from "@/lib/guestbook";
+import { copyText, useCopied } from "@/lib/use-copied";
+import { EMAIL, LINKEDIN_SAID, LINKEDIN_URL, PHONE, PHONE_SAID } from "@/lib/contact";
 
 // The programs on the resume computer's floppies (floppy.tsx). Each fills the
 // screen above the function-key bar while its disk is in drive A:
@@ -105,21 +108,13 @@ function Projects({ phosphor, covered }: Props) {
 
 function Papers({ phosphor, covered }: Props) {
     const c = dosColours(phosphor);
-    const [copied, setCopied] = useState<string | null>(null);
+    const [copied, said] = useCopied<string>(1600);
     const [sel, setSel] = useSelection(Publications.length, (i) => {
         const p = Publications[i];
         if (p.link) window.open(p.link, "_blank", "noopener");
     }, theirs, covered);
-    const uncopy = useRef(0);
     const copy = async (text: string, what: string) => {
-        try {
-            await navigator.clipboard.writeText(text);
-            setCopied(what);
-            window.clearTimeout(uncopy.current);
-            uncopy.current = window.setTimeout(() => setCopied(null), 1600);
-        } catch {
-            /* ignore */
-        }
+        if (await copyText(text)) said(what);
     };
     return (
         <div>
@@ -160,9 +155,9 @@ function Papers({ phosphor, covered }: Props) {
 function Contact({ phosphor }: Props) {
     const c = dosColours(phosphor);
     const rows: [string, string, string][] = [
-        ["EMAIL", "miitcodes27@gmail.com", "mailto:miitcodes27@gmail.com"],
-        ["PHONE", "+91 7003816564", "tel:+917003816564"],
-        ["LINKEDIN", "linkedin.com/in/miit-daga", "https://www.linkedin.com/in/miit-daga"],
+        ["EMAIL", EMAIL, `mailto:${EMAIL}`],
+        ["PHONE", PHONE_SAID, `tel:${PHONE}`],
+        ["LINKEDIN", LINKEDIN_SAID, LINKEDIN_URL],
         ["GITHUB", "github.com/miit-daga", "https://github.com/miit-daga"],
         ["SITE", "miitdaga.in", "https://miitdaga.in"],
     ];
@@ -208,11 +203,7 @@ function Sign({ phosphor, onDisk, onLabel }: Props) {
     const [again, setAgain] = useState(false);
     const [callsign, setCallsign] = useState("");
     useEffect(() => {
-        try {
-            setCallsign(sessionStorage.getItem("visitor-callsign") ?? "");
-        } catch {
-            /* ignore */
-        }
+        setCallsign(savedCallsign());
     }, []);
 
     const write = async () => {
@@ -220,24 +211,12 @@ function Sign({ phosphor, onDisk, onLabel }: Props) {
         setStatus({ kind: "writing" });
         onDisk(true);
         try {
-            const res = await fetch("/api/guestbook", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: name.trim() || callsign || "anonymous", message: message.trim() }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.entry) throw new Error(data.error || "Write fault writing drive A");
-            // It shows in amber over the station, as a signature made from the main page does
-            try {
-                const mine = JSON.parse(localStorage.getItem("guestbook-mine") || "[]");
-                localStorage.setItem("guestbook-mine", JSON.stringify([...mine, data.entry.id].slice(-20)));
-            } catch {
-                /* ignore */
-            }
-            store.set(LABEL_KEY, data.entry.name);
-            store.set(`${LABEL_KEY}-message`, data.entry.message);
-            setLabel(data.entry.name);
-            onLabel(data.entry.name);
+            const { ok, entry, error } = await signGuestbook(name.trim() || callsign || "anonymous", message.trim());
+            if (!ok || !entry) throw new Error(error || "Write fault writing drive A");
+            store.set(LABEL_KEY, entry.name);
+            store.set(`${LABEL_KEY}-message`, entry.message);
+            setLabel(entry.name);
+            onLabel(entry.name);
             setStatus({ kind: "done" });
             setAgain(false);
             setMessage("");

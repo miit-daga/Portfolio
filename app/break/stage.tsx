@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { SERVERS, type Backend, type Part } from "@/lib/backend";
+import { type Backend, type Part, PARTS } from "@/lib/backend";
 import { gsap, isCalm, useMotion } from "@/lib/motion";
 import { TALL, WIDE, drawAll, easeRooms, type Film } from "./draw";
 import { throwSparks } from "./sparks";
@@ -8,7 +8,6 @@ import { JOBS, NAMES } from "./say";
 
 // The picture of it: each part a button that switches it off, and the requests between them.
 
-const PARTS: Part[] = [...SERVERS, "cache", "db"];
 const WIDE_FROM = 620;
 const LIVELY = 0.05; // at most this much goes by in a frame, however long it took
 

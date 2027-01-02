@@ -219,17 +219,6 @@ export function spaceSky(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoa
     return { sky, stars, quality };
 }
 
-/** Frees a scene's shapes, materials and pictures, on leaving a game. */
-export function disposeScene(scene: THREE.Scene) {
-    scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        m.geometry?.dispose();
-        const mat = m.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined;
-        mat?.map?.dispose();
-        mat?.dispose();
-    });
-}
-
 /**
  * Builds the shaders of everything in a scene before it's seen (what's hidden
  * too), without holding up the page, so nothing waits for its own the first
@@ -378,7 +367,7 @@ export const PLANET_AIR: Record<"mars" | "jupiter" | "saturn" | "uranus" | "nept
 };
 
 /** The whole sky, for scene.background: stars and the Milky Way. */
-export function skyTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader) {
+function skyTexture(renderer: THREE.WebGLRenderer, loader: THREE.TextureLoader) {
     const t = loadTexture(renderer, loader, "sky.webp", true, true);
     t.mapping = THREE.EquirectangularReflectionMapping;
     // (no sharper copy: three.js draws a background from a cube it makes of the

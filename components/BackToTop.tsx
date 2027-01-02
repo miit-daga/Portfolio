@@ -15,6 +15,7 @@ import { RocketIcon } from "@/components/ui/rocket";
 import { CalmLoop } from "./ui/calm-loop";
 import { RiderOn, type RiderKind } from "@/components/ui/rocket-rider";
 import { DOCK_ROCKET, RIDER_SCALE, THRESHOLD } from "@/components/ui/rocket-dock";
+import { noise, openAudio } from "@/lib/audio";
 
 // The back-to-top rocket.
 //
@@ -35,11 +36,8 @@ const BOB = { y: [0, -3, 0] };
 let audioCtx: AudioContext | null = null;
 function playWhoosh() {
     try {
-        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const ctx = audioCtx;
+        const ctx = (audioCtx = openAudio(audioCtx));
+        if (!ctx) return;
         const now = ctx.currentTime;
         const dur = 0.9;
 
@@ -48,12 +46,7 @@ function playWhoosh() {
         master.connect(ctx.destination);
 
         // 1. Filtered-noise "whoosh" — sweeps up on liftoff, then trails off
-        const size = Math.floor(ctx.sampleRate * dur);
-        const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
+        const hiss = noise(ctx, dur);
         const bp = ctx.createBiquadFilter();
         bp.type = "bandpass";
         bp.Q.value = 0.9;
@@ -64,9 +57,9 @@ function playWhoosh() {
         noiseGain.gain.setValueAtTime(0.0001, now);
         noiseGain.gain.exponentialRampToValueAtTime(0.15, now + 0.12);
         noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-        noise.connect(bp).connect(noiseGain).connect(master);
-        noise.start(now);
-        noise.stop(now + dur);
+        hiss.connect(bp).connect(noiseGain).connect(master);
+        hiss.start(now);
+        hiss.stop(now + dur);
 
         // 2. Low rumble — engine "power"; sine so it never buzzes
         const rumble = ctx.createOscillator();

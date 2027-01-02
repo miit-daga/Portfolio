@@ -2,6 +2,7 @@ import type { Craft, SolarNow } from "@/app/api/solar-system/route";
 import { issNow } from "@/lib/iss";
 import { afterPortrait } from "@/lib/first-picture";
 import { describeLocation } from "@/lib/locate";
+import { AU_KM } from "@/lib/light-mail";
 
 // The solar system in the site's background (components/ui/animated-background.tsx),
 // round the big half-Sun on the left, seen from above and a little to the side
@@ -77,7 +78,6 @@ const MAX_BACK_DAYS = (Date.now() - YEAR_ONE) / 86_400_000;
 // angle that shows the most planets, nearest this
 const EARTH_AT = 0.5;
 const AU_OF = [0.387, 0.723, 1, 1.524, 5.203, 9.537, 19.19, 30.07, 39.48];
-const AU_KM = 149_597_870.7;
 // each one's year, in days (for how fast it whirls round in the time-lapse)
 const YEAR_DAYS: Record<string, number> = { Mercury: 87.97, Venus: 224.7, Earth: 365.26, Mars: 686.98, Jupiter: 4332.6, Saturn: 10759, Uranus: 30687, Neptune: 60190, Pluto: 90560 };
 
@@ -208,7 +208,7 @@ function paint(sp: Sprite, size: number, spin: number, lx: number, ly: number, k
     return true;
 }
 
-export type SunPlace = { x: number; y: number; r: number };
+type SunPlace = { x: number; y: number; r: number };
 
 /** A small label with a dark outline, so it reads over the Sun as well as over space. */
 function label(c: CanvasRenderingContext2D, text: string, x: number, y: number, align: CanvasTextAlign, alpha: number) {
@@ -243,7 +243,8 @@ type Arrow = { text: string; x: number; y: number; align: CanvasTextAlign; ray?:
  * today and tomorrow), between the points either side of now (or on from the last two, if the
  * day's track is late). Its angle round the Sun, distance, speed, and how fast it's moving away.
  */
-function craftNow(c: Craft, at = Date.now()) {
+function craftNow(c: Craft) {
+    const at = Date.now();
     const tr = c.track;
     if (!tr || tr.length < 2) return { lon: c.lon, au: c.au, speed: null as number | null, away: null as number | null };
     let i = tr.findIndex((p) => p[0] > at);
@@ -328,7 +329,7 @@ export function createSolarSystem() {
         g.fill();
         return c;
     });
-    let view = { mouse: { x: 0, y: 0 }, implode: 1, cx: 0, cy: 0, size: 1 };
+    let view = { implode: 1, cx: 0, cy: 0, size: 1 };
     // the view's camera: on the screen, x·z + ox (and y·z + oy); eased toward its targets.
     // `follow`, flown in to the Earth, keeps it in the middle as it goes round
     const cam = { z: 1, ox: 0, oy: 0, tz: 1, tox: 0, toy: 0, follow: false, w: 1, h: 1 };
@@ -521,7 +522,7 @@ export function createSolarSystem() {
      * Where everything is this frame; call before drawBack. `implode` (1 down to 0) pulls it all into (cx, cy).
      * `sky`: how far into the solar system view (0 to 1, eased), and where the Sun is in each view.
      */
-    const layout = (w: number, h: number, sun: SunPlace, mouse: { x: number; y: number }, implode: number, sky: { e: number; left: SunPlace; centre: SunPlace }): SunPlace => {
+    const layout = (w: number, h: number, sun: SunPlace, implode: number, sky: { e: number; left: SunPlace; centre: SunPlace }): SunPlace => {
         sunAt = sun;
         placed = [];
         dots = [];
@@ -547,7 +548,7 @@ export function createSolarSystem() {
         const cx = w / 2;
         const cy = h / 2;
         lastImplode = implode;
-        view = { mouse, implode, cx, cy, size };
+        view = { implode, cx, cy, size };
         // the framing, for each view, worked out again only when the day's positions or the
         // screen change; between the two, the view turns from one to the other
         const key = `${now.at}|${w}|${h}`;

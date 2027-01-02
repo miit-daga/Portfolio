@@ -127,7 +127,8 @@ export function sayStar(km: number, from: { lat: number; lon: number }): string 
 export type Point = { x: number; y: number };
 export type LatLon = { lat: number; lon: number };
 const RAD = Math.PI / 180;
-const ROUND_M = 40_075_016.686;
+/** The Earth's way round at the equator, in metres. */
+export const ROUND_M = 40_075_016.686;
 const RADIUS_M = 6_371_008.8;
 export const TILE = 256;
 const EDGE = 85.05112878; // the map has no poles

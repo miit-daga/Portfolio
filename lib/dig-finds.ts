@@ -1,4 +1,5 @@
 import { placeOf, type Stop } from "@/lib/dig";
+import { listSaid } from "@/lib/utils";
 
 // What's buried in the shaft's walls (app/dig), each about where it could be found, or
 // made; and where on the screen it is, from so far above it.
@@ -38,5 +39,5 @@ export function seenFrom(stops: Stop[], find: Pick<Find, "km" | "way">, u: numbe
 /** Those that were passed by, to end a sentence with. */
 export function sayMissed(found: string[]) {
     const names = FINDS.filter((f) => !found.includes(f.id)).map((f) => `${f.name.toLowerCase()} at ${new Intl.NumberFormat("en-US").format(f.km)} km`);
-    return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+    return listSaid(names);
 }

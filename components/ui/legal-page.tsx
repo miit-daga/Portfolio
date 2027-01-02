@@ -1,6 +1,7 @@
 import type React from "react";
 import Link from "next/link";
 import { PageHead } from "./page-head";
+import { EMAIL } from "@/lib/contact";
 
 // The layout of the site's privacy policy and terms (app/privacy, app/terms):
 // the engineering log's plain page, with headed sections.
@@ -16,7 +17,7 @@ export function LegalPage({ title, intro, children }: { title: string; intro: Re
                 <div className="mt-6 text-sm leading-relaxed text-neutral-300 md:text-base">{intro}</div>
                 <div className="mt-10 space-y-10">{children}</div>
                 <p className="mt-14 border-t border-white/10 pt-6 text-sm text-neutral-500">
-                    Questions: <a href="mailto:miitcodes27@gmail.com" className="text-teal-300/90 hover:text-teal-200">miitcodes27@gmail.com</a> · Miit Daga, Kolkata, India ·{" "}
+                    Questions: <a href={`mailto:${EMAIL}`} className="text-teal-300/90 hover:text-teal-200">{EMAIL}</a> · Miit Daga, Kolkata, India ·{" "}
                     <Link href="/privacy" className="hover:text-neutral-300">Privacy</Link> ·{" "}
                     <Link href="/terms" className="hover:text-neutral-300">Terms</Link>
                 </p>

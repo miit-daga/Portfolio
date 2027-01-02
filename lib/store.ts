@@ -15,6 +15,9 @@ const kvUrl = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_RES
 const kvToken = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 export const hasKv = () => !!(kvUrl() && kvToken());
 const gistId = () => process.env.LEADERBOARD_GIST_ID || process.env.GUESTBOOK_GIST_ID;
+/** For trying things locally without the live store: LEADERBOARD_MEMORY=1 keeps
+ *  them in this process's memory instead (never in production). */
+export const LOCAL_MEMORY = process.env.NODE_ENV !== "production" && process.env.LEADERBOARD_MEMORY === "1";
 /** Whether there is anywhere to keep things. */
 export const storeReady = () => hasKv() || !!gistId();
 
@@ -35,6 +38,9 @@ export async function kv<T = unknown>(cmd: Cmd): Promise<T> {
     if (!r.ok || d.error) throw new Error(`Redis: ${d.error ?? r.status}`);
     return d.result as T;
 }
+
+/** A hash's fields and values, from the flat list HGETALL gives. */
+export const pairs = (flat: string[] | null | undefined) => (flat ?? []).flatMap((name, i, all): [string, string][] => (i % 2 ? [] : [[name, all[i + 1]]]));
 
 /** Several Redis commands in one request. */
 export async function kvPipeline<T = unknown>(cmds: Cmd[]): Promise<T[]> {

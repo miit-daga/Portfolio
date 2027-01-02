@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isCrude, plainText } from "@/lib/words";
-import { clientIp, limited, readJson, refuseUnlessAdmin, salt } from "@/lib/guard";
-import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile } from "@/lib/store";
+import { clientIp, limited, readJson, refuseUnlessAdmin, hashIp } from "@/lib/guard";
+import { hasKv, kv, kvPipeline, readFile, storeReady, writeFile, LOCAL_MEMORY, pairs } from "@/lib/store";
 import { GAMES, GAME_KEYS, isGameKey, type GameKey } from "@/constants/games";
 import { dailyMission, dayKey, isDayKey } from "@/app/arcade/assist-daily";
 import { LEVELS, fly } from "@/app/arcade/assist-sim";
@@ -60,9 +60,8 @@ async function neosFor(day: string, sent: unknown): Promise<RunNeo[] | null> {
   return clean;
 }
 
-// Arcade leaderboards, stored as a second file inside the guestbook's gist.
-// A PATCH only touches the files it names, so leaderboard writes never disturb
-// guestbook.json.
+// Arcade leaderboards. In Redis each board is its own hash (below); without it,
+// they are all one file in the guestbook's gist (lib/store.ts).
 //
 // The 3D arcade's boards ride along (constants/games.ts, arcade: true): kept
 // out of the terminal's listing, signed with initials, and for Gravity
@@ -82,8 +81,9 @@ async function neosFor(day: string, sent: unknown): Promise<RunNeo[] | null> {
 // stop the board becoming immediately worthless. Anyone determined enough to
 // read this file can still post a plausible lie, and that is fine.
 //
-// Reads and writes are read-modify-write on the whole file, so two submissions
-// landing within the same few hundred milliseconds can clobber one another.
+// In the gist, reads and writes are read-modify-write on the whole file, so two
+// submissions landing within the same few hundred milliseconds can clobber one
+// another.
 // Acceptable at this traffic level; the caps below bound the damage.
 
 export const dynamic = "force-dynamic";
@@ -110,45 +110,30 @@ type Board = Record<string, Entry[]>;
 type Stored = { boards: Board; recent: { ipHash: string; at: string }[] };
 type PublicEntry = { name: string; score: number; at: string };
 
-// For trying the boards locally without the gist: LEADERBOARD_MEMORY=1 keeps
+// For trying the boards locally without a store: LEADERBOARD_MEMORY=1 keeps
 // them in this process's memory instead (never in production)
-const MEMORY = process.env.NODE_ENV !== "production" && process.env.LEADERBOARD_MEMORY === "1";
 let memory: Stored | null = null;
 
 // (anywhere to keep the boards: Redis, the gist, or this process's memory)
-function gistId(): string | undefined {
-  if (MEMORY) return "memory";
-  return storeReady() ? "store" : undefined;
-}
-
-async function hashIp(ip: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt()}:${ip}`));
-  return Array.from(new Uint8Array(digest))
-    .slice(0, 8)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
+const ready = () => LOCAL_MEMORY || storeReady();
 
 // (a new one each time: a post changes what it was given)
 const empty = (): Stored => ({ boards: {}, recent: [] });
 
 async function read(): Promise<Stored> {
-  if (MEMORY) return structuredClone(memory ?? empty());
+  if (LOCAL_MEMORY) return structuredClone(memory ?? empty());
   const raw = await readFile(GIST_FILE);
   if (!raw) return empty();
-  try {
-    const parsed = JSON.parse(raw);
-    return {
-      boards: parsed?.boards && typeof parsed.boards === "object" ? parsed.boards : {},
-      recent: Array.isArray(parsed?.recent) ? parsed.recent : [],
-    };
-  } catch {
-    return empty();
-  }
+  // (a damaged file throws, so that it isn't written over)
+  const parsed = JSON.parse(raw);
+  return {
+    boards: parsed?.boards && typeof parsed.boards === "object" ? parsed.boards : {},
+    recent: Array.isArray(parsed?.recent) ? parsed.recent : [],
+  };
 }
 
 async function write(data: Stored): Promise<void> {
-  if (MEMORY) {
+  if (LOCAL_MEMORY) {
     memory = structuredClone(data);
     return;
   }
@@ -177,7 +162,6 @@ function judge(board: Entry[], { game, name, score, player, ipHash }: { game: Ga
   }
   const unchanged = () => ({
     reply: NextResponse.json({
-      ok: true,
       improved: false,
       best: bestOf(sameName.map((e) => e.score)),
       rank: board.filter((e) => better(e.score, score)).length + 1,
@@ -199,19 +183,16 @@ function judge(board: Entry[], { game, name, score, player, ipHash }: { game: Ga
 // that fell off (past the top ten, or past three for one player): removing a
 // named field is safe however many posts land at once, so no post can undo
 // another. The rate limits are Redis counters with expiry, atomic too.
-const REDIS = () => hasKv() && !MEMORY;
+const REDIS = () => hasKv() && !LOCAL_MEMORY;
 type Row = Entry & { id: string };
-const rowsOf = (flat: string[] | null): Row[] => {
-  const out: Row[] = [];
-  for (let k = 0; flat && k < flat.length; k += 2) {
+const rowsOf = (flat: string[] | null): Row[] =>
+  pairs(flat).flatMap(([id, json]) => {
     try {
-      out.push({ ...(JSON.parse(flat[k + 1]) as Entry), id: flat[k] });
+      return [{ ...(JSON.parse(json) as Entry), id }];
     } catch {
-      /* skip a damaged row */
+      return []; // (a damaged row is skipped)
     }
-  }
-  return out;
-};
+  });
 const order = (lower?: boolean) => (a: Entry, b: Entry) =>
   (lower ? a.score - b.score : b.score - a.score) || Date.parse(a.at) - Date.parse(b.at);
 async function redisBoards(keys: string[]): Promise<Row[][]> {
@@ -222,7 +203,7 @@ async function redisBoards(keys: string[]): Promise<Row[][]> {
 // The daily mission's board key, for today or yesterday (someone's evening
 // can be the next day in UTC); reading any past day is allowed
 const today = () => dayKey();
-const yesterday = () => dayKey(new Date(Date.now() - 86_400_000));
+const yesterday = () => dayKey(Date.now() - 86_400_000);
 // A daily board, one per day; Gravity Assist's missions, one board each
 const DAILY = new Set<GameKey>(["assist-daily", "run-daily", "stack-daily", "flight-daily"]);
 const isMission = (m: unknown) => typeof m === "string" && /^\d{1,2}$/.test(m) && Number(m) < LEVELS.length;
@@ -230,7 +211,7 @@ const boardKey = (game: GameKey, sub?: string | null) =>
   DAILY.has(game) ? `${game}:${sub}` : game === "assist-mission" ? `assist-mission:${sub}` : game;
 
 export async function GET(request: Request) {
-  if (!gistId()) return NextResponse.json({ configured: false, boards: {} });
+  if (!ready()) return NextResponse.json({ configured: false, boards: {} });
 
   const params = new URL(request.url).searchParams;
   const game = params.get("game");
@@ -243,7 +224,7 @@ export async function GET(request: Request) {
   }
   if (game && !isGameKey(game)) {
     return NextResponse.json(
-      { error: `Unknown game '${game}'.`, games: GAME_KEYS },
+      { error: `Unknown game '${game}'.` },
       { status: 400 },
     );
   }
@@ -269,7 +250,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!gistId()) {
+  if (!ready()) {
     return NextResponse.json({ error: "The leaderboard is not configured yet." }, { status: 503 });
   }
 
@@ -286,7 +267,7 @@ export async function POST(request: Request) {
 
   if (!isGameKey(game)) {
     return NextResponse.json(
-      { error: "Unknown game.", games: GAME_KEYS },
+      { error: "Unknown game." },
       { status: 400 },
     );
   }
@@ -374,7 +355,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Pick a different name." }, { status: 400 });
   }
 
-  const ipHash = await hashIp(clientIp(request));
+  const ipHash = hashIp(clientIp(request));
 
   if (REDIS()) {
     try {
@@ -420,7 +401,6 @@ export async function POST(request: Request) {
       if (drop.length) await kv(["HDEL", `lbe:${key}`, ...drop]);
       const rank = keep.findIndex((r) => r.id === id) + 1;
       return NextResponse.json({
-        ok: true,
         improved: true,
         previous: judged.previous,
         score,
@@ -465,13 +445,12 @@ export async function POST(request: Request) {
     // (the daily boards of more than a week ago go)
     for (const k of Object.keys(data.boards)) {
       const [g, d] = k.split(":");
-      if (DAILY.has(g as GameKey) && d < dayKey(new Date(Date.now() - 7 * 86_400_000))) delete data.boards[k];
+      if (DAILY.has(g as GameKey) && d < dayKey(Date.now() - 7 * 86_400_000)) delete data.boards[k];
     }
     data.recent = [...data.recent, { ipHash, at: new Date().toISOString() }].slice(-RECENT_CAP);
     await write(data);
 
     return NextResponse.json({
-      ok: true,
       improved: true,
       previous: judged.previous,
       score,
@@ -489,7 +468,7 @@ export async function POST(request: Request) {
  * the guestbook's admin key, which lives only on the server.
  */
 export async function DELETE(request: Request) {
-  if (!gistId()) return NextResponse.json({ error: "The leaderboard is not configured yet." }, { status: 503 });
+  if (!ready()) return NextResponse.json({ error: "The leaderboard is not configured yet." }, { status: 503 });
   const body = await readJson(request, 2_000);
   if (body === undefined) return NextResponse.json({ error: "Malformed request." }, { status: 400 });
   const { game, day, key } = (body ?? {}) as Record<string, unknown>;
@@ -503,13 +482,13 @@ export async function DELETE(request: Request) {
     if (REDIS()) {
       const removed = (await redisBoards([k]))[0].length;
       await kv(["DEL", `lbe:${k}`]);
-      return NextResponse.json({ ok: true, board: k, removed });
+      return NextResponse.json({ board: k, removed });
     }
     const data = await read();
     const removed = data.boards[k]?.length ?? 0;
     delete data.boards[k];
     await write(data);
-    return NextResponse.json({ ok: true, board: k, removed });
+    return NextResponse.json({ board: k, removed });
   } catch (error) {
     console.error("Leaderboard clear failed:", error);
     return NextResponse.json({ error: "Could not update the leaderboard." }, { status: 502 });

@@ -3,11 +3,12 @@ import { buildEarth } from "@/app/arcade/earth";
 import { glowTexture, starPoints } from "@/app/arcade/space";
 import { craftAt, flat, KM, LEGS, MOON, moonShort, PAD, PAD_AT, PAD_DEG, R_MOON, RAD, roundMoon, SEPARATION, SITE_AT, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
 import { pointOfLight } from "./craft-parts";
-import { hermite } from "./descent";
+import { hermite } from "@/lib/curve";
 import { buildLanding } from "./landing-scene";
 import { buildMoon } from "./moon";
 import { buildRides, type World } from "./rides";
 import { buildTrail } from "./trail";
+import { disposeScene } from "@/lib/dispose-scene";
 
 // The pictures behind ./moon-flight.tsx: Chandrayaan-3's forty days, to scale
 // (./flight-path.ts), seen from far off here, from beside the craft at five moments of
@@ -154,7 +155,7 @@ function buildWorlds(renderer: THREE.WebGLRenderer, scene: THREE.Scene, changed:
     const earth = buildEarth(renderer, 1, earthSun, true);
     earth.earth.rotation.y = (PAD_DEG - PAD.lon) * RAD;
     earth.update(0);
-    const air = (earth.group.children[1] as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>);
+    const air = earth.air;
     air.renderOrder = 4;
     const thick = air.material.uniforms.uH.value as number;
     const moon = buildMoon(renderer, R_MOON, moonSun, true, changed);
@@ -300,11 +301,7 @@ export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void) 
             landing.dispose();
             dissolve.dispose();
             lights.dispose();
-            scene.traverse((o) => {
-                const m = o as THREE.Mesh;
-                m.geometry?.dispose();
-                if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((q) => q.dispose());
-            });
+            disposeScene(scene, { maps: false });
             renderer.dispose();
             renderer.forceContextLoss();
         },

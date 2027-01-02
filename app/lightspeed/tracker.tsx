@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { onBeat } from "@/lib/calm";
 import { LIGHT_KM_S, NAMES, between, hasArrived, kmAt, lasting, type Mail, type Places } from "@/lib/light-mail";
 import { riseWords, useMotion } from "@/lib/motion";
+import { useCopied } from "@/lib/use-copied";
 
 // One message, followed: how far it has gone, counting up at the speed of light, what
 // it has passed, what's next, and when it's there.
@@ -70,13 +71,12 @@ function Opened({ text }: { text: string }) {
 
 export function Tracker({ mail, own, places, clock, onAgain, onThere }: { mail: Mail; own: boolean; places: Places; clock: () => number; onAgain: () => void; onThere: () => void }) {
     const { km, bar, there, now } = useCount(mail, clock, onThere);
-    const [copied, setCopied] = useState(false);
+    const [copied, said] = useCopied();
     const place = NAMES[mail.to];
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(`${window.location.origin}/lightspeed?m=${mail.id}`);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2000);
+            said(true);
         } catch {
             /* the address can still be copied by hand */
         }

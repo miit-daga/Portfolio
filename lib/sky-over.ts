@@ -24,7 +24,7 @@ function bodyOver(name: BodyName, at: Date, here: A.Observer): Body {
     };
 }
 
-export function skyOver(at: Date, { lat, lon }: { lat: number; lon: number }): Pick<SkyNow, "at" | "turn" | "bodies"> {
+export function skyOver(at: Date, { lat, lon }: { lat: number; lon: number }): SkyNow {
     const here = new A.Observer(lat, lon, 0);
     return { at: at.getTime(), turn: turnOver(at, here), bodies: BODIES.map((b) => bodyOver(b, at, here)) };
 }

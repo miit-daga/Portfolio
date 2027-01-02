@@ -4,6 +4,7 @@ import { carried, moonSaid, onMars, starFor, yearsSince, type BirthStar } from "
 import { gsap, useMotion } from "@/lib/motion";
 import { altOf, azOf, bodyAt, starAt, through, windOf, type SkyNow } from "@/lib/telescope";
 import type { Asked } from "./ask";
+import { listSaid } from "@/lib/utils";
 
 // What that sky held, and what has happened since.
 
@@ -23,11 +24,9 @@ function upThen({ bodies, turn }: SkyNow) {
     const planets = ["Venus", "Jupiter", "Mars", "Saturn", "Mercury"].filter((n) => high(n) > 0);
     return { moon: moonSaid(lon("Moon") - lon("Sun")), moonUp: high("Moon") > 0, planets, day: high("Sun") > -1 };
 }
-const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
-
 function skySaid(sky: SkyNow) {
     const { moon, moonUp, planets, day } = upThen(sky);
-    const were = planets.length ? `${list(planets)} ${planets.length > 1 ? "were" : "was"} up` : "None of the bright planets was up";
+    const were = planets.length ? `${listSaid(planets)} ${planets.length > 1 ? "were" : "was"} up` : "None of the bright planets was up";
     return `There was ${moon}${moonUp ? "" : ", below the horizon just then"}. ${were}${day ? ", hidden by daylight" : ""}.`;
 }
 

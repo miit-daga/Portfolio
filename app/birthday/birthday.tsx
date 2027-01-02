@@ -16,9 +16,9 @@ const BACK_S = 2.6;
 const REST_S = 2.8;
 const SPIN_H = 60; // hours of sky that go by at each end of it
 
-async function skyAt(at: Date, { lat, lon, name }: Asked["town"]): Promise<SkyNow> {
+async function skyAt(at: Date, { lat, lon }: Asked["town"]): Promise<SkyNow> {
     const { skyOver } = await import("@/lib/sky-over");
-    return { ...skyOver(at, { lat, lon }), city: name, iss: null };
+    return skyOver(at, { lat, lon });
 }
 function useBirth() {
     const [given, setGiven] = useState<SkyNow | null>(null);

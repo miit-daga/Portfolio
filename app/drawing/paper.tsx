@@ -9,7 +9,7 @@ import { usePen } from "./use-pen";
 
 const NEAR = 70; // steps from a line that still count as pointing at it
 
-export type Pen = { inHand: boolean; ink: number; pts: Point[] };
+type Pen = { inHand: boolean; ink: number; pts: Point[] };
 type Props = {
     month: Month;
     pen: Pen;

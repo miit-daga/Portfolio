@@ -6,6 +6,8 @@ import { visitSoFar } from "@/lib/visit-tape";
 import { gsap, isCalm, useEntrance } from "@/lib/motion";
 import { dateOf, drawDisc, drawSleeve, fontsOf, lengthOf } from "./art";
 import { play } from "./player";
+import { useCopied } from "@/lib/use-copied";
+import { downloadBlob } from "@/lib/download";
 
 // The record of a visit: pressed from what the visitor has done so far, or, by a link
 // (?v=), from someone else's. Its sleeve, and the vinyl half out of it; played, it slides
@@ -164,14 +166,13 @@ function Cover({ shown, on, sleeve, disc, needle }: { shown: Shown | null; on: b
 
 /** Sharing it, and keeping it as a picture. */
 function Send({ visit, sleeve, disc }: { visit: Visit; sleeve: Canvas; disc: Canvas }) {
-    const [copied, setCopied] = useState(false);
+    const [copied, said] = useCopied(2500);
     const share = async () => {
         const url = `${window.location.origin}/record?v=${encode(visit)}`;
         try {
             if (window.matchMedia("(pointer: coarse)").matches && navigator.share) return await navigator.share({ title: "A visit, on a record", url });
             await navigator.clipboard.writeText(url);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2500);
+            said(true);
         } catch {
             /* they thought better of it */
         }
@@ -179,9 +180,7 @@ function Send({ visit, sleeve, disc }: { visit: Visit; sleeve: Canvas; disc: Can
     const keep = async () => {
         const blob = sleeve.current && disc.current && (await asPicture(sleeve.current, disc.current));
         if (!blob) return;
-        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${visit.name.toLowerCase()}-miitdaga.png` });
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        downloadBlob(blob, `${visit.name.toLowerCase()}-miitdaga.png`);
     };
     const button = "h-11 rounded-lg border border-white/20 bg-white/[0.04] px-5 text-[15px] text-white transition-colors hover:border-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200";
     return (

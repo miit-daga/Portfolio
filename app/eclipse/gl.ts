@@ -3,28 +3,48 @@
 const VERTEX = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 
-/** A shader over the whole picture; null where the browser can't. */
-export function program(gl: WebGL2RenderingContext, fragment: string, name: string) {
+type Gl = WebGLRenderingContext | WebGL2RenderingContext;
+
+/** Two shaders made into one program; null where the browser can't. `first` names the attribute to be given place 0. */
+export function link(gl: Gl, vertex: string, fragment: string, name: string, first?: string) {
     const p = gl.createProgram() as WebGLProgram | null;
     if (!p) return null;
-    for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    const shaders: WebGLShader[] = [];
+    for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
         const s = gl.createShader(kind);
         if (!s) return null;
         gl.shaderSource(s, text);
         gl.compileShader(s);
         gl.attachShader(p, s);
+        shaders.push(s);
     }
+    if (first) gl.bindAttribLocation(p, 0, first);
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-        console.error(`${name}:`, gl.getProgramInfoLog(p), gl.getAttachedShaders(p)?.map((s) => gl.getShaderInfoLog(s)).join(""));
+        console.error(`${name}:`, gl.getProgramInfoLog(p), shaders.map((s) => gl.getShaderInfoLog(s)).join(""));
         return null;
     }
-    gl.useProgram(p);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    // (they go when their program does)
+    for (const s of shaders) gl.deleteShader(s);
+    return p;
+}
+
+/** The corners of the one triangle, fed to the attribute at `place`. */
+export function triangle(gl: Gl, place: number) {
+    const corners = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const place = gl.getAttribLocation(p, "p");
     gl.enableVertexAttribArray(place);
     gl.vertexAttribPointer(place, 2, gl.FLOAT, false, 0, 0);
+    return corners;
+}
+
+/** A shader over the whole picture; null where the browser can't. */
+export function program(gl: WebGL2RenderingContext, fragment: string, name: string) {
+    const p = link(gl, VERTEX, fragment, name);
+    if (!p) return null;
+    gl.useProgram(p);
+    triangle(gl, gl.getAttribLocation(p, "p"));
     return p;
 }
 
