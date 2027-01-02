@@ -6,6 +6,7 @@ import { DiskScreen } from "./disk-screen";
 import { LABEL_KEY, type DiskId } from "./floppy";
 import { Publications } from "@/components/Publications";
 import type { CuratedRepo } from "@/constants/projects";
+import { UPSTREAM_PROJECTS, mergesOf } from "@/constants/upstream";
 import { saveContact } from "@/components/ui/contact-actions";
 import { playAlienChirps } from "./crt-sound";
 import { Snake } from "./snake";
@@ -62,6 +63,32 @@ export function DiskProgram(props: Props) {
 
 // ---- PROJECTS ---------------------------------------------------------------
 
+type Row = { key: string; head?: string; name: string; aside: string; says: React.ReactNode; href: string; live?: string | null };
+
+const rowOf = (r: CuratedRepo): Row => ({
+    key: r.name,
+    name: r.name,
+    aside: Object.entries(r.languages).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "",
+    says: r.description,
+    href: r.html_url,
+    live: r.homepage,
+});
+// What was merged into other people's projects, in the order and the words of the Projects section
+const FIXES: Row[] = UPSTREAM_PROJECTS.flatMap(({ name }) => mergesOf(name)).map((m) => ({
+    key: `#${m.pr}`,
+    name: m.project,
+    aside: `#${m.pr}`,
+    says: (
+        <>
+            {m.says} <del><span className="sr-only">not </span>{m.before}</del>{" "}
+            <ins className="font-bold no-underline"><span className="sr-only">but </span>{m.after}</ins>.
+        </>
+    ),
+    href: m.href,
+}));
+/** The rows, the first of them under a heading. */
+const under = (head: string, rows: Row[]) => rows.map((r, i) => (i ? r : { ...r, head }));
+
 function Projects({ phosphor, covered }: Props) {
     const c = dosColours(phosphor);
     const [repos, setRepos] = useState<CuratedRepo[] | null | "failed">(null);
@@ -71,33 +98,49 @@ function Projects({ phosphor, covered }: Props) {
             .then((d) => setRepos(Array.isArray(d) ? d : "failed"))
             .catch(() => setRepos("failed"));
     }, []);
-    const list = Array.isArray(repos) ? repos : [];
-    const [sel, setSel] = useSelection(list.length, (i) => list[i] && window.open(list[i].html_url, "_blank", "noopener"), theirs, covered);
+    const mine = Array.isArray(repos) ? repos : [];
+    const rows = repos === null ? [] : [
+        ...mine.filter((r) => r.featured).map(rowOf),
+        ...under("MERGED INTO OTHER PEOPLE'S PROJECTS", FIXES),
+        ...under("ALSO ON THE SHELF", mine.filter((r) => !r.featured).map(rowOf)),
+    ];
+    const box = useRef<HTMLDivElement>(null);
+    const [sel, setSel] = useSelection(rows.length, (i) => rows[i] && window.open(rows[i].href, "_blank", "noopener"), theirs, covered);
+    // the arrows take the list along with them
+    useEffect(() => {
+        const follow = (e: KeyboardEvent) => {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") requestAnimationFrame(() => box.current?.querySelector("[data-picked]")?.scrollIntoView({ block: "nearest" }));
+        };
+        window.addEventListener("keydown", follow);
+        return () => window.removeEventListener("keydown", follow);
+    }, []);
 
     if (repos === null) return <p>Fetching from github.com/miit-daga ...</p>;
-    if (repos === "failed") return <p>General failure reading GitHub. Abort, Retry, Fail?</p>;
-    const top = (l: Record<string, number>) => Object.entries(l).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
     return (
-        <div>
-            <p className="mb-2">{list.length} projects, live from GitHub. ↑↓ and Enter, or tap, to open one.</p>
-            {list.map((r, i) => (
-                <div
-                    key={r.name}
-                    onMouseEnter={() => setSel(i)}
-                    className="mb-1 cursor-pointer px-1"
-                    style={i === sel ? { background: c.text, color: c.bg, textShadow: "none" } : undefined}
-                    onClick={() => window.open(r.html_url, "_blank", "noopener")}
-                >
-                    <p className="flex justify-between gap-2">
-                        <span className="font-bold">{r.name.toUpperCase()}</span>
-                        <span className="shrink-0 opacity-80">{top(r.languages)}</span>
-                    </p>
-                    {r.description && <p className="opacity-85">{r.description}</p>}
-                    {r.homepage && (
-                        <a href={r.homepage} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline decoration-dotted">
-                            live: {r.homepage.replace(/^https?:\/\//, "")}
-                        </a>
-                    )}
+        <div ref={box}>
+            <p className="mb-2">
+                {repos === "failed" ? "General failure reading GitHub. Abort, Retry, Fail?" : `${mine.length} projects, live from GitHub, and ${FIXES.length} fixes in other people's. ↑↓ and Enter, or tap, to open one.`}
+            </p>
+            {rows.map((r, i) => (
+                <div key={r.key} className="scroll-my-3" data-picked={i === sel || undefined}>
+                    {r.head && <p className={`mb-1 px-1 ${i ? "mt-4" : ""}`} style={{ color: c.dim }}>{r.head}</p>}
+                    <div
+                        onMouseEnter={() => setSel(i)}
+                        className="mb-1 cursor-pointer px-1"
+                        style={i === sel ? { background: c.text, color: c.bg, textShadow: "none" } : undefined}
+                        onClick={() => window.open(r.href, "_blank", "noopener")}
+                    >
+                        <p className="flex justify-between gap-2">
+                            <span className="font-bold">{r.name.toUpperCase()}</span>
+                            <span className="shrink-0 opacity-80">{r.aside}</span>
+                        </p>
+                        {r.says && <p className="opacity-85">{r.says}</p>}
+                        {r.live && (
+                            <a href={r.live} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="underline decoration-dotted">
+                                live: {r.live.replace(/^https?:\/\//, "")}
+                            </a>
+                        )}
+                    </div>
                 </div>
             ))}
         </div>

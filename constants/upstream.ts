@@ -86,3 +86,6 @@ export const UPSTREAM: Merge[] = [
         change: ["-    text = last_message.text or json.dumps(last_message.to_dict())", "+    text = last_message.text or json.dumps(last_message.to_dict(), ensure_ascii=False)"],
     },
 ];
+
+/** A project's fixes, as they're told wherever the projects are listed. */
+export const mergesOf = (project: string) => UPSTREAM.filter((u) => u.project === project).reverse();

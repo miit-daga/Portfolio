@@ -1,7 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { IconArrowUpRight, IconPlus } from "@tabler/icons-react";
-import { UPSTREAM, UPSTREAM_PROJECTS, type Merge } from "@/constants/upstream";
+import { UPSTREAM_PROJECTS, mergesOf, type Merge } from "@/constants/upstream";
 import { trackEvent } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import { useMoves, type Moves } from "./upstream/use-moves";
@@ -13,7 +13,6 @@ import { useMoves, type Moves } from "./upstream/use-moves";
 const LINK = "inline-flex min-h-9 items-center gap-1 rounded-sm font-medium text-white underline decoration-white/30 underline-offset-4 hover:decoration-[rgb(var(--accent-rgb))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent-rgb))]";
 // (a slanted stroke, as with a pen: a level one turns 12 into 42)
 const STRUCK = { backgroundImage: "linear-gradient(to top right, transparent calc(50% - 1.5px), rgb(251 113 133) calc(50% - 1px), rgb(251 113 133) calc(50% + 1px), transparent calc(50% + 1.5px))" };
-const mergesOf = (project: string) => UPSTREAM.filter((u) => u.project === project).reverse();
 
 function Sentence({ merge: { says, before, after } }: { merge: Merge }) {
     return (
