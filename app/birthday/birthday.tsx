@@ -39,8 +39,10 @@ function useBirth() {
         film.set(year.current, { autoAlpha: 1 })
             .to(count, { y: Number(asked.date.slice(0, 4)), duration: BACK_S + REST_S * 0.35, ease: "power2.inOut", onUpdate: show }, 0)
             .to(sky.film, { hours: -SPIN_H, duration: BACK_S, ease: "power3.in" }, 0)
-            .add(() => setGiven(to))
-            .fromTo(sky.film, { hours: SPIN_H }, { hours: 0, duration: REST_S, ease: "power3.out", immediateRender: false })
+            // (the new sky comes as the old one is wound back, not once the years are: they take a
+            // second more, and the sky stood still for it)
+            .add(() => setGiven(to), BACK_S)
+            .fromTo(sky.film, { hours: SPIN_H }, { hours: 0, duration: REST_S, ease: "power3.out", immediateRender: false }, BACK_S)
             .to(year.current, { autoAlpha: 0, scale: 1.25, duration: 0.7, clearProps: "scale" }, "-=1.1");
         await film.then();
     };
