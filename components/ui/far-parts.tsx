@@ -5,7 +5,7 @@ import { pageY } from "@/lib/page-y";
 // At each frame it draws, the browser goes through all the page is made of, seen or
 // not, to work out what is drawn over what: on a page this long that was most of the
 // work of every frame, and the hero, left behind at the top, the most of that. So a
-// part of the page that's well out of view is marked data-far, and globals.css has the
+// part of the page that's well out of view is marked data-left-out, and globals.css has the
 // browser leave it out until it's near again (content-visibility). It keeps its
 // place, and can still be searched, tabbed to and read out.
 
@@ -29,17 +29,17 @@ export function FarParts() {
                 return { el, top: b.top + y, bottom: b.bottom + y };
             });
             for (const p of parts) {
-                if (p.el.hasAttribute("data-far") || gap(p, y) < FAR) continue;
+                if (p.el.hasAttribute("data-left-out") || gap(p, y) < FAR) continue;
                 // (the hero's height is the window's, said in globals.css)
                 p.el.style.setProperty("--tall", `${p.bottom - p.top}px`);
-                p.el.setAttribute("data-far", "");
+                p.el.setAttribute("data-left-out", "");
             }
         };
         const later = () => {
             window.clearTimeout(still);
             still = window.setTimeout(rest, 600);
         };
-        const wake = (near: (p: Part) => boolean) => parts.forEach((p) => near(p) && p.el.removeAttribute("data-far"));
+        const wake = (near: (p: Part) => boolean) => parts.forEach((p) => near(p) && p.el.removeAttribute("data-left-out"));
         // (told of a scroll before it's drawn, so a jump finds its part there already)
         const onScroll = () => {
             const y = pageY();
