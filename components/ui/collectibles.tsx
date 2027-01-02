@@ -181,7 +181,12 @@ export function Fragment({ id, className }: { id: string; className?: string }) 
             {/* The shard */}
             <m.span
                 ref={shard}
-                className="block h-3.5 w-3.5 rotate-45 rounded-[3px] bg-gradient-to-br from-teal-100 to-teal-500 shadow-[0_0_12px_rgba(45,212,191,0.85)] transition-transform group-hover:scale-125"
+                // (the transition only where it doesn't bob: each step of the bob, a tenth of a
+                // pixel, set off one of its own, and had the window drawn at every frame)
+                className={cn(
+                    "block h-3.5 w-3.5 rotate-45 rounded-[3px] bg-gradient-to-br from-teal-100 to-teal-500 shadow-[0_0_12px_rgba(45,212,191,0.85)] group-hover:scale-125",
+                    reduce && "transition-transform",
+                )}
                 animate={picked ? { scale: [1, 2.2], opacity: [1, 0], rotate: 225 } : undefined}
                 transition={{ duration: 0.36, ease: "easeOut" }}
             />
