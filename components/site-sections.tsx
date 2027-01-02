@@ -32,7 +32,8 @@ function part(
     after?: ReactNode,
 ) {
     return (
-        <div key={key}>
+        // (Projects ends in a margin that reaches past it, so containing it would move what's below)
+        <div key={key} data-may-rest={key === "projects" ? undefined : ""}>
             <SectionDivider variant={variant} section={section} />
             <Reveal>
                 <div className="relative">
@@ -64,7 +65,7 @@ const PARTS: ReactNode[] = [
         </Reveal>,
     ),
     part("publications", "galaxy", "publications", Publications, "publications", "bottom-14 right-8 md:right-24"),
-    <div key="contact">
+    <div key="contact" data-may-rest="">
         <SectionDivider variant="rocket" section="contact" />
         <Reveal>
             <Contact />

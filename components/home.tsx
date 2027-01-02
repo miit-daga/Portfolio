@@ -20,6 +20,7 @@ import { BlackHoleOverlay } from "@/components/ui/black-hole";
 import { arriveAtSection } from "@/lib/scroll-to-section";
 import { setAsleep } from "@/lib/calm";
 import { OffscreenPause } from "@/components/ui/offscreen-pause";
+import { FarParts } from "@/components/ui/far-parts";
 import { HeroFirst } from "@/components/ui/hero-first";
 import { ProjectsData } from "@/components/projects-data";
 import type { CuratedRepo } from "@/constants/projects";
@@ -348,6 +349,8 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
       {!showEnterScreen && !isImploding && built && <ScrollProgress />}
       {/* Pauses the CSS decorations that are out of view */}
       {(awake || sky) && <OffscreenPause />}
+      {/* Parts of the page far out of view are left out of the work of each frame */}
+      {!showEnterScreen && !isImploding && built && <FarParts />}
       {/* Keyboard users can jump past the nav and the hero's toys; shown only on focus */}
       {!showEnterScreen && (
         <a
@@ -455,7 +458,7 @@ const Home = ({ repos }: { repos: CuratedRepo[] | null }) => {
               {awake && <FloatingNav navItems={NAV_ITEMS} isImploding={isImploding} />}
 
               <main id="content">
-              <div>{awake ? <Hero /> : <div className="h-dvh" />}</div>
+              <div data-may-rest="hero">{awake ? <Hero /> : <div className="h-dvh" />}</div>
               {parts > 0 && <Sections parts={parts} />}
               </main>
 

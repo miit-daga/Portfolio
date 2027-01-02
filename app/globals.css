@@ -392,6 +392,11 @@ html[data-mac] .enter-key-other { display: none; }
    (components/ui/background-gradient-animation.tsx) */
 .gradients-container[data-paused] > * { animation-play-state: paused; }
 
+/* Left out of each frame's work while far out of view (components/ui/far-parts.tsx):
+   the same place and height, nothing drawn */
+[data-far] { content-visibility: auto; contain-intrinsic-height: var(--tall); }
+[data-far][data-may-rest="hero"] { contain-intrinsic-height: 100dvh; }
+
 /* Paused while well out of view (components/ui/offscreen-pause.tsx) */
 .meteor-border[data-offscreen]::before,
 .pulse-border[data-offscreen]::before,
