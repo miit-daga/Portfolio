@@ -26,9 +26,6 @@ export function paceAnimations() {
         }
     };
     const undo = onBeat((now) => {
-        // all read first and written after: a write between two reads has the browser
-        // work the styles out again for each one
-        const due: [CSSAnimation, number][] = [];
         for (const h of held.values()) {
             // (its element gone, or its animation taken off it)
             if (!h.el.isConnected || h.it.playState === "idle") {
@@ -36,10 +33,9 @@ export function paceAnimations() {
                 continue;
             }
             if (now - h.last < h.every) continue;
-            if (!resting(h.el)) due.push([h.it, Number(h.it.currentTime ?? 0) + Math.max(0, now - h.last)]);
+            if (!resting(h.el)) h.it.currentTime = Number(h.it.currentTime ?? 0) + Math.max(0, now - h.last);
             h.last = now;
         }
-        for (const [it, time] of due) it.currentTime = time;
     });
     const begun = (e: AnimationEvent) => e.animationName in STEP && take((e.target as Element).getAnimations());
     document.addEventListener("animationstart", begun);
