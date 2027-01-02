@@ -11,7 +11,7 @@ import { resolveSkyHour, skyPalette, type Rgb01, type SkyPalette } from "@/lib/s
 // ember into violet at dusk, deeper indigo at night. Preview with ?sky=<0-23>.
 //
 // The shader runs once on an OFFSCREEN canvas, two moments of cloud-time are
-// snapshotted to pictures, and plain divs carry them, drifting and crossfading
+// snapshotted to data URLs, and plain divs carry them, drifting and crossfading
 // by transform and opacity: nothing is drawn per frame. (The hero's orbs and
 // its Moon are canvases of their own.) If WebGL is unavailable the component
 // renders nothing and the orbs carry the hero alone.
@@ -87,15 +87,15 @@ void main() {
 // Renders the shader at two time offsets on an offscreen canvas, in the given
 // palette, and returns both snapshots, or null when WebGL is missing or
 // anything goes sideways
-const renderFrames = (palette: SkyPalette): Promise<[string, string]> | null => {
+const renderFrames = (palette: SkyPalette): [string, string] | null => {
   try {
     const canvas = document.createElement("canvas")
     canvas.width = 960
     canvas.height = 540
     const gl = canvas.getContext("webgl", {
       alpha: true,
-      premultipliedAlpha: false, // straight alpha so toBlob keeps the colours
-      preserveDrawingBuffer: true, // required for toBlob after draw
+      premultipliedAlpha: false, // straight alpha so toDataURL keeps the colours
+      preserveDrawingBuffer: true, // required for toDataURL after draw
       antialias: false,
       depth: false,
       stencil: false,
@@ -142,15 +142,12 @@ const renderFrames = (palette: SkyPalette): Promise<[string, string]> | null => 
     setColor("u_warp", palette.warp)
     setColor("u_fil", palette.filament)
 
-    // (the picture is taken at once; it's packed as a PNG off the page's own thread)
     const snapshot = (time: number) => {
       gl.uniform1f(uTime, time)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
-      return new Promise<string>((done, fail) =>
-        canvas.toBlob((b) => (b ? done(URL.createObjectURL(b)) : fail(new Error("no picture"))), "image/png"),
-      )
+      return canvas.toDataURL("image/png")
     }
-    const frames = Promise.all([snapshot(7.0), snapshot(33.0)])
+    const frames: [string, string] = [snapshot(7.0), snapshot(33.0)]
     gl.getExtension("WEBGL_lose_context")?.loseContext()
     return frames
   } catch {
@@ -158,32 +155,31 @@ const renderFrames = (palette: SkyPalette): Promise<[string, string]> | null => 
   }
 }
 
-// drawn once a visit, whoever asks first (hero-warm.ts, before the hero is up),
-// and unpacked before it's shown, under short addresses
-let drawn: Promise<[string, string] | null> | undefined
-export const nebulaFrames = () =>
-  (drawn ??= (async () => {
-    const frames = await renderFrames(skyPalette(resolveSkyHour()))
-    if (!frames) return null
-    await Promise.all(
-      frames.map((url) => {
-        const img = new Image()
-        img.src = url
-        return img.decode().catch(() => {})
-      }),
-    )
-    return frames
-  })().catch(() => null))
+// drawn once a visit, whoever asks first (hero-warm.ts, before the hero is up)
+let drawn: [string, string] | null | undefined
+// (undefined: not tried yet; null: it can't be drawn here, which is kept too)
+export const nebulaFrames = () => (drawn !== undefined ? drawn : (drawn = renderFrames(skyPalette(resolveSkyHour()))))
+/** The same, drawn and unpacked ahead of time, under short addresses: a picture written out in a style is slow to read. */
+export async function warmNebula() {
+  const frames = nebulaFrames()
+  if (!frames) return
+  const [a, b] = await Promise.all(
+    frames.map(async (f) => {
+      const url = URL.createObjectURL(await (await fetch(f)).blob())
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      return url
+    }),
+  )
+  drawn = [a, b]
+}
 
 export const HeroNebula = () => {
   const [frames, setFrames] = useState<[string, string] | null>(null)
 
   useEffect(() => {
-    let gone = false
-    void nebulaFrames().then((f) => !gone && setFrames(f))
-    return () => {
-      gone = true
-    }
+    setFrames(nebulaFrames())
   }, [])
 
   if (!frames) return null
