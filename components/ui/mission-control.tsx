@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconArrowRight, IconHeadset, IconSend2, IconX } from "@tabler/icons-react";
+import { pageY } from "@/lib/page-y";
 import { scrollToSection } from "@/lib/scroll-to-section";
 import { trackEvent } from "@/lib/track";
 import { CalmLoop } from "./calm-loop";
@@ -30,8 +31,8 @@ export function MissionControl() {
     // Control" (Hero.tsx), and on a phone the button sat on the Kolkata pill
     const [past, setPast] = useState(false);
     useEffect(() => {
-        const on = () => setPast(window.scrollY > window.innerHeight * 0.7);
-        on();
+        const on = () => setPast(pageY() > window.innerHeight * 0.7);
+        setPast(window.scrollY > window.innerHeight * 0.7);
         window.addEventListener("scroll", on, { passive: true });
         return () => window.removeEventListener("scroll", on);
     }, []);

@@ -6,6 +6,7 @@ import { SECTIONS } from "@/constants/sections";
 import { placeOf, usePresence } from "@/lib/presence";
 import { CalmLoop } from "./calm-loop";
 import { offsetTopOf } from "@/lib/offset-top";
+import { pageY } from "@/lib/page-y";
 
 // Vertical flight-path minimap pinned to the right edge (desktop only).
 // Each section is a tiny waypoint planet at its true position along the
@@ -131,15 +132,16 @@ export const FlightPath = () => {
                 prev.length === next.length && prev.every((p, i) => Math.abs(p - next[i]) < 0.001) ? prev : next,
             );
         };
-        const onScroll = () => {
-            const center = window.scrollY + window.innerHeight / 2;
+        const onScroll = () => mark(pageY());
+        const mark = (y: number) => {
+            const center = y + window.innerHeight / 2;
             let current = 0;
             for (let i = 0; i < topsRef.current.length; i++) if (topsRef.current[i] <= center) current = i;
             setActiveIdx(current);
         };
 
         measure();
-        onScroll();
+        mark(window.scrollY);
         // Re-measure whenever the page height changes (async Projects load,
         // images, reveals settling) so waypoints stay in sync.
         const ro = new ResizeObserver(measure);

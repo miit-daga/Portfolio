@@ -10,6 +10,7 @@ import { fireDisc } from "@/lib/sun-disc"
 import { createSolarSystem } from "@/lib/solar-system"
 import { nextFact } from "@/lib/space-facts"
 import { subscribeIss } from "@/lib/iss"
+import { pageY } from "@/lib/page-y"
 import { isAsleep, onBeat, setPageResting } from "@/lib/calm"
 import { FlightAgain, SolarFlight, fetchFlight } from "@/components/ui/solar-flight"
 import { makeAudio } from "@/lib/audio"
@@ -282,8 +283,8 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
   // would sit on the text: there it stays with the hero
   const [pastHero, setPastHero] = useState(false)
   useEffect(() => {
-    const look = () => setPastHero(window.scrollY > window.innerHeight * 0.6)
-    look()
+    const look = () => setPastHero(pageY() > window.innerHeight * 0.6)
+    setPastHero(window.scrollY > window.innerHeight * 0.6)
     window.addEventListener("scroll", look, { passive: true })
     return () => window.removeEventListener("scroll", look)
   }, [])
@@ -488,6 +489,8 @@ export const AnimatedBackground = ({ children, isImploding = false }: AnimatedBa
     }
     // (and on a scroll, the hero may have moved out from under a still pointer, or in)
     const handleHeroScroll = () => {
+      // (well past it there's nothing to measure: it's as tall as the window)
+      if (pageY() > window.innerHeight * 1.5) return void (overHero = false)
       const b = document.querySelector("[data-hero]")?.getBoundingClientRect()
       const py = (mouseRef.current.y + 0.5) * window.innerHeight
       overHero = !!b && py >= b.top && py <= b.bottom

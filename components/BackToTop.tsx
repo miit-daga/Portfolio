@@ -14,6 +14,7 @@ import {
 import { RocketIcon } from "@/components/ui/rocket";
 import { CalmLoop } from "./ui/calm-loop";
 import { RiderOn, type RiderKind } from "@/components/ui/rocket-rider";
+import { pageY } from "@/lib/page-y";
 import { DOCK_ROCKET, RIDER_SCALE, THRESHOLD } from "@/components/ui/rocket-dock";
 import { noise, openAudio } from "@/lib/audio";
 
@@ -137,8 +138,8 @@ export const BackToTop = () => {
     const suppressClick = useRef(false);
 
     useEffect(() => {
-        const onScroll = () => setIsVisible(window.scrollY > THRESHOLD);
-        onScroll();
+        const onScroll = () => setIsVisible(pageY() > THRESHOLD);
+        setIsVisible(window.scrollY > THRESHOLD);
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
     }, []);

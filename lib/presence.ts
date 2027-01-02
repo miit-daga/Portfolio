@@ -87,8 +87,12 @@ export function startPresence() {
     checkIn();
     const timer = window.setInterval(checkIn, EVERY);
     // moved to another section: tell the others soon, not at the next tick
+    // (looked at four times a second while scrolling: it measures every section)
     let soon = 0;
-    const onScroll = () => {
+    let look = 0;
+    const onScroll = () => void (look ||= window.setTimeout(moved, 250));
+    const moved = () => {
+        look = 0;
         const s = sectionNow();
         if (s === section) return;
         section = s;
@@ -103,6 +107,7 @@ export function startPresence() {
         started = false;
         window.clearInterval(timer);
         window.clearTimeout(soon);
+        window.clearTimeout(look);
         window.removeEventListener("scroll", onScroll);
         document.removeEventListener("visibilitychange", onVisible);
         window.removeEventListener("pagehide", leave);
