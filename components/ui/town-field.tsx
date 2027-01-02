@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type Ref } from "react";
 
 // Finding a town by its name (Open-Meteo's list of places, after GeoNames). Only what's
 // typed here is sent.
@@ -33,7 +33,9 @@ function Found({ towns, onPick }: { towns: Town[]; onPick: (t: Town) => void }) 
     );
 }
 
-export function TownField({ label, town, onPick }: { label: string; town: Town | null; onPick: (t: Town | null) => void }) {
+type Props = { label: string; town: Town | null; onPick: (t: Town | null) => void; field?: Ref<HTMLInputElement>; /** why one is needed, when it was asked for without */ missing?: string };
+
+export function TownField({ label, town, onPick, field, missing = "" }: Props) {
     const id = useId();
     const [typed, setTyped] = useState("");
     const [hits, setHits] = useState<Town[]>([]);
@@ -68,7 +70,10 @@ export function TownField({ label, town, onPick }: { label: string; town: Town |
                 {label}
             </label>
             <input
+                ref={field}
                 id={id}
+                aria-invalid={!!missing}
+                aria-describedby={`${id}-says`}
                 value={typed}
                 onChange={(e) => {
                     setTyped(e.target.value);
@@ -83,11 +88,11 @@ export function TownField({ label, town, onPick }: { label: string; town: Town |
                 }}
                 autoComplete="off"
                 placeholder="Start typing its name"
-                className={`${FIELD} mt-1.5`}
+                className={`${FIELD} mt-1.5 aria-[invalid=true]:border-amber-200`}
             />
             {hits.length > 0 && <Found towns={hits} onPick={pick} />}
-            <p role="status" className="mt-1 text-[13px] text-amber-200 empty:hidden">
-                {says}
+            <p id={`${id}-says`} role="status" className="mt-1 text-[13px] text-amber-200 empty:hidden">
+                {says || missing}
             </p>
         </div>
     );
