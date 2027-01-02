@@ -12,7 +12,7 @@ import type { Frame, Spot } from "./moon-flight-scene";
 // ./moon-flight-scene.ts, to scale, and ./landing-scene.ts). Computers with a
 // mouse or trackpad only, and not under reduced motion: elsewhere the section isn't
 // there, and the replay below it (./journeys.tsx) tells the same story. Its code and
-// pictures come once the globe above is in, or as the visitor sets off down the page.
+// pictures come as the visitor gets near, the pictures behind the globe's.
 
 const km = (n: number) => (n < 1000 ? Math.round(n) : n < 10_000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100).toLocaleString("en-US");
 /** The height, in words: finer as it comes down. */
@@ -54,6 +54,8 @@ export function MoonFlight() {
         if (!shown || !el) return;
         let gone = false;
         let undo: (() => void) | undefined;
+        // (the picture fades in from "top 80%", so that's where it's first in sight)
+        const pictures = whenHeadedFor(el, "0px 0px -20% 0px");
 
         const start = async () => {
             const [{ gsap }, { ScrollTrigger }, { buildMoonFlight }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger"), import("./moon-flight-scene")]);
@@ -73,7 +75,7 @@ export function MoonFlight() {
             const redraw = () => (queued ||= requestAnimationFrame(paint));
             let scene: ReturnType<typeof buildMoonFlight>;
             try {
-                scene = buildMoonFlight(canvas.current, redraw);
+                scene = buildMoonFlight(canvas.current, redraw, pictures.headed);
             } catch {
                 return setShown(false); // (no WebGL here)
             }
@@ -125,11 +127,7 @@ export function MoonFlight() {
             const warm = window.setInterval(() => {
                 if (!scene.ready()) return;
                 window.clearInterval(warm);
-                // (set off only just now, it may be on the screen already, not yet flying: then
-                // it's warmed all the same, and its own picture put back before the screen is drawn)
-                if (near && flight.s > 0) return;
-                scene.warm();
-                paint();
+                if (!near) scene.warm();
             }, 200);
 
             const still = refreshAsPageGrows(ScrollTrigger);
@@ -151,11 +149,10 @@ export function MoonFlight() {
             },
             { rootMargin: "150% 0px" },
         );
-        // (the picture fades in from "top 80%", so that's where it's first in sight)
-        const waiting = whenHeadedFor(el, () => io.observe(el), { margin: "0px 0px -20% 0px" });
+        io.observe(el);
         return () => {
             gone = true;
-            waiting();
+            pictures.stop();
             io.disconnect();
             undo?.();
         };

@@ -4,6 +4,7 @@ import { glowTexture, starPoints } from "@/app/arcade/space";
 import { craftAt, flat, KM, LEGS, MOON, moonShort, PAD, PAD_AT, PAD_DEG, R_MOON, RAD, roundMoon, SEPARATION, SITE_AT, smooth, sunAtEarth, sunAtMoon } from "./flight-path";
 import { pointOfLight } from "./craft-parts";
 import { hermite } from "@/lib/curve";
+import { holdPictures, isOnHold } from "@/app/arcade/space";
 import { buildLanding } from "./landing-scene";
 import { buildMoon } from "./moon";
 import { buildRides, type World } from "./rides";
@@ -191,11 +192,12 @@ export type Frame = {
 };
 
 /** Throws where there's no WebGL. `changed` is called as each picture arrives. */
-export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void) {
+export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void, pictures: Promise<void>) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.setClearColor(0x000000, 1);
+    holdPictures(renderer, pictures);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 0.02, 3000);
     const { stars, earth, moon, set } = buildWorlds(renderer, scene, changed);
@@ -209,7 +211,7 @@ export function buildMoonFlight(canvas: HTMLCanvasElement, changed: () => void) 
     let looks = 0;
     const arriving = window.setInterval(() => {
         changed();
-        if (++looks > 100 || (earth.ready() && moon.ready())) {
+        if ((!isOnHold(renderer) && ++looks > 100) || (earth.ready() && moon.ready())) {
             window.clearInterval(arriving);
             if (earth.ready()) earth.sharpen(changed); // (the launch is seen from close by)
         }

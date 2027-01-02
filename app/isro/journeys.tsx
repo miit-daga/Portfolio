@@ -123,7 +123,8 @@ function run(canvas: HTMLCanvasElement, over: HTMLCanvasElement, live: { current
     const wake = () => {
         if (!raf) raf = requestAnimationFrame(draw);
     };
-    // its code and pictures come within a screen or so, once the globe is in or the visitor has set off
+    // its code and pictures come once it's within a screen or so (the pictures behind the globe's)
+    const pictures = whenHeadedFor(canvas);
     const near = new IntersectionObserver(
         ([e]) => {
             if (!e.isIntersecting) return;
@@ -131,14 +132,14 @@ function run(canvas: HTMLCanvasElement, over: HTMLCanvasElement, live: { current
             import("./replay-scene")
                 .then(({ buildReplay }) => {
                     if (gone) return;
-                    replay = buildReplay(canvas, wake);
+                    replay = buildReplay(canvas, wake, pictures.headed);
                     wake();
                 })
                 .catch(() => {}); // (no WebGL here: the words still tell it)
         },
         { rootMargin: "1000px 0px" },
     );
-    const waiting = whenHeadedFor(canvas, () => near.observe(canvas), { pause: 1000 });
+    near.observe(canvas);
     const io = new IntersectionObserver(([e]) => {
         onScreen = e.isIntersecting;
         if (onScreen) wake();
@@ -148,7 +149,7 @@ function run(canvas: HTMLCanvasElement, over: HTMLCanvasElement, live: { current
         gone = true;
         cancelAnimationFrame(raf);
         io.disconnect();
-        waiting();
+        pictures.stop();
         near.disconnect();
         replay?.dispose();
     };

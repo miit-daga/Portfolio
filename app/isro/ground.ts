@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { loadTexture } from "@/app/arcade/space";
+import { loadTexture, whenLet } from "@/app/arcade/space";
 
 // The ground Vikram came down to, as it is: photographed by NASA's Lunar
 // Reconnaissance Orbiter on 3 July 2023, seven weeks before, with the heights
@@ -177,16 +177,18 @@ export function buildGround(renderer: THREE.WebGLRenderer, manager: THREE.Loadin
     manager.itemStart(url);
     const ask = () => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url))));
     // (asked for twice; without them it lies flat, which is still the real ground to look at)
-    void ask()
-        .catch(ask)
-        .then((b) => new Int16Array(b))
-        .catch(() => new Int16Array(SIDE * SIDE))
-        .then((h) => {
-            heights = h;
-            mesh.geometry.dispose();
-            mesh.geometry = shape(h);
-        })
-        .finally(() => manager.itemEnd(url));
+    whenLet(renderer, () => {
+        void ask()
+            .catch(ask)
+            .then((b) => new Int16Array(b))
+            .catch(() => new Int16Array(SIDE * SIDE))
+            .then((h) => {
+                heights = h;
+                mesh.geometry.dispose();
+                mesh.geometry = shape(h);
+            })
+            .finally(() => manager.itemEnd(url));
+    });
 
     return {
         mesh,

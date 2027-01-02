@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { buildEarth } from "@/app/arcade/earth";
-import { glowTexture, spaceEnvironment, starPoints } from "@/app/arcade/space";
+import { glowTexture, holdPictures, spaceEnvironment, starPoints } from "@/app/arcade/space";
 import { buildWorld } from "@/app/arcade/worlds";
 import { renderSunDisc } from "@/lib/sun-disc";
 import { freeKit, materials, pointOfLight } from "./craft-parts";
@@ -178,8 +178,9 @@ function buildLines(root: THREE.Group) {
     };
 }
 
-export function buildReplay(canvas: HTMLCanvasElement, changed: () => void) {
+export function buildReplay(canvas: HTMLCanvasElement, changed: () => void, pictures: Promise<void>) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    holdPictures(renderer, pictures);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.setScissorTest(true);
     renderer.shadowMap.enabled = true;

@@ -70,6 +70,21 @@ function canUnpack() {
     return unpacks;
 }
 
+// A renderer whose pictures are to wait (the ISRO page's, until its globe has its own):
+// what's built with it is built as ever, and only the fetching holds off
+const onHold = new WeakMap<THREE.WebGLRenderer, Promise<void>>();
+export function holdPictures(renderer: THREE.WebGLRenderer, until: Promise<void>) {
+    onHold.set(renderer, until);
+    until.then(() => onHold.delete(renderer));
+}
+export const isOnHold = (renderer: THREE.WebGLRenderer) => onHold.has(renderer);
+/** Runs `go` now, or once this renderer's pictures are let go. */
+export function whenLet(renderer: THREE.WebGLRenderer, go: () => void) {
+    const until = onHold.get(renderer);
+    if (until) until.then(go);
+    else go();
+}
+
 /** Fetches a picture into a texture: unpacked off the main thread, sent in strips; `done` once it's all there (or has failed). */
 function stream(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: string, done: (ok: boolean) => void, whole = false) {
     const f = feederOf(renderer);
@@ -153,7 +168,7 @@ function stream(renderer: THREE.WebGLRenderer, t: THREE.Texture, file: string, d
             })
             .catch(() => !gone && done(false));
     };
-    go();
+    whenLet(renderer, () => !gone && go());
 }
 
 /**
