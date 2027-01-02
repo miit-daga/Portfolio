@@ -5968,7 +5968,7 @@
 
                             if (!curated) {
                                 const FEATURED = ['quick-seed', 'flowsquire', 'env-guard', 'DriftGuard-ETC', 'FitAI-backend', 'DisMan'];
-                                const HIDDEN = ['miit-daga', 'Portfolio', 'eye-convnext', 'ConvoLink', 'mashup-studio', 'verify-in-browser', 'vibration-demo', 'claude-code-quality', 'semi-e-commerce'];
+                                const HIDDEN = ['miit-daga', 'Portfolio', 'eye-convnext', 'ConvoLink', 'mashup-studio', 'verify-in-browser', 'vibration-demo', 'claude-code-quality', 'semi-e-commerce', 'TaskFlow'];
                                 const rank = (n) => { const i = FEATURED.indexOf(n); return i === -1 ? 99 : i; };
                                 repos = repos
                                     .filter(r => !HIDDEN.includes(r.name) && (!r.fork || r.name === 'DisMan'))

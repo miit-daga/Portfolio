@@ -20,8 +20,9 @@ export const TRY_IT: Readonly<Record<string, string>> = { "quick-seed": "/quick-
 // eye-convnext has no GitHub description, so it would render the placeholder
 // card; ConvoLink's deployment is currently down. mashup-studio,
 // verify-in-browser, vibration-demo, claude-code-quality and semi-e-commerce
-// are kept off the site by choice.
-const HIDDEN: readonly string[] = ["eye-convnext", "ConvoLink", "mashup-studio", "verify-in-browser", "vibration-demo", "claude-code-quality", "semi-e-commerce"];
+// are kept off the site by choice. TaskFlow never showed while GitHub's list was
+// cut off at thirty: take it out of here to show it.
+const HIDDEN: readonly string[] = ["eye-convnext", "ConvoLink", "mashup-studio", "verify-in-browser", "vibration-demo", "claude-code-quality", "semi-e-commerce", "TaskFlow"];
 
 // Excluded regardless of curation: the profile README repo and this site.
 const ALWAYS_EXCLUDED: readonly string[] = ["miit-daga", "Portfolio"];
