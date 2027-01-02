@@ -45,7 +45,7 @@ export const SectionDivider = ({
   // about to be: they rest once it has been scrolled well past, and never
   // run for anyone who asked their system to reduce motion
   const reduceMotion = useReducedMotion()
-  const live = useInView(ref, { margin: "200px" }) && !reduceMotion
+  const live = useInView(ref, { margin: "16px" }) && !reduceMotion
   const accent = toAccent(getSection(section))
 
   return (
