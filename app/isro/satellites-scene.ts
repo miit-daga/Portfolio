@@ -136,7 +136,7 @@ export function buildSatellites(el: HTMLElement, live: Live[], wish: { current: 
     const onMove = (e: PointerEvent) => {
         if (downAt || e.pointerType === "touch") return;
         const best = under(e)?.best;
-        canvas.style.cursor = best ? "pointer" : "";
+        canvas.style.cursor = best ? "var(--cursor-go)" : "";
         hooks.hover(best?.norad ?? null, best?.x ?? 0, best?.y ?? 0);
     };
     const onLeave = () => hooks.hover(null, 0, 0);

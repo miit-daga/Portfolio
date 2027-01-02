@@ -7,6 +7,8 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // the site's own craft, with its claws (app/globals.css)
+      cursor: { grab: "var(--cursor-grab)", grabbing: "var(--cursor-grabbing)" },
       fontFamily: {
         display: ["var(--font-display)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],

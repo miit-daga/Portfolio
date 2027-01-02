@@ -14,7 +14,15 @@ body {
    centred on the same click point, ahead of the craft, which pulls back
    behind them with its engine lit */
 button, a, [role="button"], [onclick], .cursor-pointer {
-  cursor: url('/craft-cursor-go.svg') 7 7, pointer;
+  cursor: var(--cursor-go);
+}
+
+/* Over what can be dragged, it holds out its claws, and shuts them while it drags
+   (tailwind.config.ts gives these to cursor-grab and cursor-grabbing) */
+:root {
+  --cursor-go: url('/craft-cursor-go.svg') 7 7, pointer;
+  --cursor-grab: url('/craft-cursor-grab.svg') 7 7, grab;
+  --cursor-grabbing: url('/craft-cursor-grabbing.svg') 7 7, grabbing;
 }
 
 /* The arcade's games aim at a point, so they get a precise crosshair */

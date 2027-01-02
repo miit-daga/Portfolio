@@ -181,7 +181,7 @@ export const FlightPath = () => {
                     e.preventDefault();
                     e.stopPropagation();
                 }}
-                style={dragging ? { cursor: "grabbing" } : undefined}
+                style={dragging ? { cursor: "var(--cursor-grabbing)" } : undefined}
                 initial={{ opacity: 0, x: 8 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.6, delay: 0.4 }}

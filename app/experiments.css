@@ -9,8 +9,8 @@
 @keyframes enter-anyway { to { visibility: visible; } }
 
 /* The slider of /future, /quakes, /break and /dot */
-.future-range { appearance: none; height: 34px; background: transparent; cursor: grab; }
-.future-range:active { cursor: grabbing; }
+.future-range { appearance: none; height: 34px; background: transparent; cursor: var(--cursor-grab); }
+.future-range:active { cursor: var(--cursor-grabbing); }
 .future-range::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
 .future-range::-moz-range-track { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
 .future-range::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8.5px; border-radius: 50%; background: #fde68a; box-shadow: 0 0 0 5px rgba(253, 230, 138, 0.2); }
