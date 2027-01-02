@@ -45,8 +45,9 @@ async function latest(): Promise<{ url: string; time: string }> {
     return { url: LOOK + file, time };
 }
 
-// (kept ten minutes; MOSDAC down: not asked again for a minute)
-const image = kept("insat", latest, { every: 600, atMost: 1200, rest: 60 });
+// (kept ten minutes. MOSDAC down: the last image, for up to an hour, and not
+// asked again for a minute)
+const image = kept("insat", latest, { every: 600, spare: 3600, rest: 60 });
 
 export async function GET() {
     try {

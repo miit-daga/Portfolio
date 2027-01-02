@@ -119,4 +119,4 @@ async function read(day: string): Promise<Today> {
 }
 
 // (kept half an hour; with a source down, not asked again for a minute)
-const spaceOn = kept("space-today", read, { every: 1800, atMost: 3 * 3600, rest: 60 });
+const spaceOn = kept("space-today", read, { every: 1800, spare: 3 * 3600, rest: 60 });

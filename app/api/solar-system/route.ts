@@ -143,9 +143,9 @@ async function work(): Promise<SolarNow> {
     return v;
 }
 
-// (kept an hour; six hours old it's worked out while the visitor waits. With
-// Horizons down, it isn't asked again for a minute)
-const solar = kept("solar-system", work, { every: 3600, atMost: 6 * 3600, rest: 60 });
+// (kept an hour. With Horizons down, the last full answer serves for up to six,
+// and it isn't asked again for a minute)
+const solar = kept("solar-system", work, { every: 3600, spare: 6 * 3600, rest: 60 });
 
 export async function GET() {
     let v: SolarNow;

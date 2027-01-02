@@ -63,8 +63,9 @@ async function build(): Promise<SunNow> {
     return v;
 }
 
-// (forty minutes: as old as the edge may serve it, by the header below)
-const today = kept("sun", build, { every: 600, atMost: 2400, rest: 60 });
+// (with NASA or NOAA failing, the last full answer serves for up to forty
+// minutes: as old as the edge may serve one, by the header below)
+const today = kept("sun", build, { every: 600, spare: 2400, rest: 60 });
 
 export async function GET() {
     let v: SunNow;

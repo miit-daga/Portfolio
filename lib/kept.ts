@@ -1,10 +1,11 @@
 import { unstable_cache } from "next/cache";
+import { after } from "next/server";
 
 // What outside services said, for the routes whose answer is the same for every
 // visitor: kept by Next (on Vercel, for all its instances), so a function that
-// has just started hands on the last answer at once and asks again after
-// replying. A failure is never kept as an answer, and for a little while the
-// service isn't asked again.
+// has just started hands on an answer another one got, without asking again. A
+// failure is never kept as an answer, and for a little while the service isn't
+// asked again.
 
 /** An answer with something missing: handed on, but not kept. */
 export class Partly<T> extends Error {
@@ -35,30 +36,46 @@ export function rested<A extends string, T>(ask: (arg: A) => Promise<T>, ms: num
     };
 }
 
-/** `ask`'s answer, asked for again once it's `every` seconds old, behind the
- *  visitor's back. One older than `atMost` seconds is waited for instead, and
- *  serves only if asking fails, as does the last good one. */
-export function kept<A extends string, T>(name: string, ask: (arg: A) => Promise<T>, { every, atMost, rest }: { every: number; atMost: number; rest: number }): (arg: A) => Promise<T> {
+/** `ask`'s answer, never older than `every` seconds while the service answers.
+ *  When it fails, the last good one serves until it is `spare` seconds old, and
+ *  while it goes on failing it serves at once, the asking done after the reply. */
+export function kept<A extends string, T>(name: string, ask: (arg: A) => Promise<T>, { every, spare, rest }: { every: number; spare: number; rest: number }): (arg: A) => Promise<T> {
     type Got = { at: number; v: T };
     const last = new Map<A, Got>();
+    const failing = new Set<A>();
     const fresh = rested<A, Got>(async (arg) => {
-        const got = { at: Date.now(), v: await ask(arg) };
-        last.set(arg, got);
-        return got;
+        try {
+            const got = { at: Date.now(), v: await ask(arg) };
+            last.set(arg, got);
+            failing.delete(arg);
+            return got;
+        } catch (error) {
+            failing.add(arg);
+            throw error;
+        }
     }, rest * 1000);
     // (each version of the site keeps its own, as its answers may be shaped differently)
     const stored = unstable_cache(fresh, [name, process.env.VERCEL_GIT_COMMIT_SHA ?? ""], { revalidate: every });
+    /** The answer, if it is no older than that. */
+    const within = (got: Got | undefined, seconds: number) => (got && Date.now() - got.at <= seconds * 1000 ? got : undefined);
     return async (arg) => {
         const mine = last.get(arg);
-        if (mine && Date.now() - mine.at < every * 1000) return mine.v;
+        const now = within(mine, every);
+        if (now) return now.v;
+        const meanwhile = failing.has(arg) && within(mine, spare);
+        if (meanwhile) {
+            after(() => fresh(arg).catch(() => {}));
+            return meanwhile.v;
+        }
         try {
             let got = await stored(arg);
             if (!mine || got.at > mine.at) last.set(arg, got);
-            if (Date.now() - got.at > atMost * 1000) got = await fresh(arg);
+            if (!within(got, every)) got = await fresh(arg);
             return got.v;
         } catch (error) {
             const old = last.get(arg);
-            if (old) return old.v;
+            const spared = within(old, spare);
+            if (spared) return spared.v;
             throw error;
         }
     };

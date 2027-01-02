@@ -116,9 +116,9 @@ async function read(): Promise<Dsn> {
     return parse(await r.text(), map);
 }
 
-// (kept half a minute; older than the edge may serve it, by the header below, it's
-// waited for. NASA slow or down: not asked again for half a minute)
-const now = kept("dsn", read, { every: 30, atMost: 90, rest: 30 });
+// (kept half a minute. NASA slow or down: the last picture, for up to ten
+// minutes, and not asked again for half a minute)
+const now = kept("dsn", read, { every: 30, spare: 600, rest: 30 });
 
 export async function GET() {
     try {

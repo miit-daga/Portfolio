@@ -56,9 +56,9 @@ export async function POST(req: Request) {
     if (!hasKv()) return NextResponse.json({ error: "No sky here." }, { status: 503 });
     const now = Date.now();
     try {
-        // (neither waits for the other: both at once)
-        const [before, again] = await Promise.all([look(), limited(req, "star", 1, 86_400)]);
+        const before = await look();
         const out = !before.star || isOut(before.star, now);
+        const again = await limited(req, "star", 1, 86_400);
         // (one gone out can be lit by anyone, even someone who fed the last)
         if (out && (await light(before.star, now))) return say({ now, ...(await look()), did: "lit" });
         if (again) return say({ now, ...before, did: "already" });
